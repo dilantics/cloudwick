@@ -1,4 +1,4 @@
-import { METALS, SHRINES, MINES } from './rules.js';
+import { METALS, SHRINES, MINES, SECRETS } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -70,7 +70,12 @@ export function sprites() {
   const G4 = ['#5a9f4c', '#83c252'], wheat = v => { const a = P(18, 22), h = [4, 9, 14, 15][v], c = v > 2 ? ['#c98f3a', '#f0c257', '#ffe79a'] : ['#4d9148', '#7fbd50', '#b3dd6c']; for (const [i, x] of [3, 7, 11, 14].entries()) { const q = h - (i % 2) * 2; a.l(x, 20, x, 20 - q, c[i % 2], 1); if (v > 1) a.r(x - 1, 20 - q, 3, 5, c[1]).r(x - 1, 20 - q, 1, 5, c[2]); else a.p(x + 1, 20 - q + 1, c[1]).p(x - 1, 20 - q + 2, c[1]); } return a.o().c(); };
   const vine = (v, C) => { const a = P(20, 18); a.b(6, 14, [2.5, 4, 5, 5][v], 2.6, G4).b(14, 14.5, [2, 3.5, 4.5, 4.5][v], 2.4, G4, 2); if (v === 2) a.b(10, 12, 3, 3, C); if (v === 3) { a.b(10, 9.5, 6.5, 6, C, 2); for (const x of [6, 10, 13]) a.l(x, 5, x, 13, C[0]); a.r(9, 2, 2, 2, G4[0]); } return a.o().c(); };
   const bloom = v => { const a = P(18, 24), h = [4, 9, 13, 15][v]; a.r(8, 22 - h, 2, h, G4[0]).b(5, 19, 3, 2, G4).b(13, 17, 3, 2, G4, 1); if (v > 1) a.b(9, 22 - h, v + 2, v + 2, [FIRE[0], FIRE[1], FIRE[2], FIRE[3]]); return a.o().c(); };
-  S.crops = { wheat: [0, 1, 2, 3].map(wheat), melon: [0, 1, 2, 3].map(v => vine(v, ['#2c7a4b', '#49a258', '#8fd07a'])), ember: [0, 1, 2, 3].map(bloom) };
+  // sunroot: a low sun-coloured root. saltleaf: pale waxy leaves. windbean: pods on a tall stalk. frostberry: blue berries on a bush.
+  const root = v => { const a = P(20, 18); a.b(10, 13, [2.4, 4, 5.5, 5.5][v], [2, 3, 3.6, 3.6][v], G4).l(10, 13, 6, 14 - v * 3, G4[1], 2).l(10, 13, 14, 14 - v * 3, G4[0], 2); if (v > 1) a.b(10, 14, v + 2, v + 1, ['#b5642c', '#e59a3a', '#ffcf6b', '#fff0b0']); return a.o().c(); };
+  const leaf = v => { const a = P(20, 20), h = [4, 8, 12, 14][v], C = ['#4f9a94', '#84c9b8', '#c9efdc']; for (const [x, d, k] of [[7, -3, 0], [13, 3, 0], [10, 0, 1]]) a.l(x, 18, x + d, 18 - h + (k ? 0 : 3), C[k], 3).p(x + d, 18 - h + (k ? 0 : 3), C[2]); if (v > 2) a.r(9, 5, 2, 5, C[2]).r(4, 8, 1, 3, C[2]).r(16, 8, 1, 3, C[2]); return a.o().c(); };
+  const bean = v => { const a = P(18, 26), h = [5, 11, 18, 20][v]; a.l(9, 24, 9, 24 - h, G4[0], 2).b(6, 20, 3, 2, G4); if (v) a.b(13, 24 - h * .5, 3, 2, G4, 1); if (v > 1) for (const [x, y] of [[4, 9], [14, 7], [5, 15], [14, 14]].slice(0, v > 2 ? 4 : 2)) a.r(x - 1, y, 3, 6, v > 2 ? '#8d7bd0' : '#7fbd50').r(x - 1, y, 1, 5, v > 2 ? '#c9baff' : '#b3dd6c'); return a.o().c(); };
+  const berry = v => { const a = P(20, 20); a.b(10, 14, [3, 5, 7.5, 7.5][v], [3, 4, 5.4, 5.4][v], ['#3f7a78', '#5fa39a', '#94cfc0']); if (v > 1) for (const [x, y] of [[6, 12], [11, 10], [14, 14], [9, 16]].slice(0, v > 2 ? 4 : 1)) a.b(x, y, 1.9, 1.9, ['#3f5fae', '#6f9be8', '#cfe6ff']); return a.o().c(); };
+  S.crops = { sunroot: [0, 1, 2, 3].map(root), saltleaf: [0, 1, 2, 3].map(leaf), windbean: [0, 1, 2, 3].map(bean), frostberry: [0, 1, 2, 3].map(berry), wheat: [0, 1, 2, 3].map(wheat), melon: [0, 1, 2, 3].map(v => vine(v, ['#2c7a4b', '#49a258', '#8fd07a'])), ember: [0, 1, 2, 3].map(bloom) };
   // Snuffs: soft scraps of dark with two pale eyes. pose: 0/1 idle, 2 winding up, 3 lunging, 4 dizzy.
   const snuff = (pose, big, tone) => { const w = big ? 34 : 22, h = big ? 32 : 21, a = P(w, h), C = tone || (big ? ['#241c3d', '#37295a', '#54407f', '#7a62a8'] : ['#1d2038', '#2c3154', '#434b78', '#6a75a6']), q = pose === 2 ? -2 : pose === 3 ? 1 : pose === 1 ? 1 : 0, cx = w / 2, cy = h * .56 + (pose === 2 ? 2 : 0); a.b(cx, cy, w * .4 + (pose === 2 ? 1 : 0), h * .36 - q * .6, C, 3); for (let i = 0; i < 4; i++) a.l(cx - w * .28 + i * w * .19, cy + h * .25, cx - w * .3 + i * w * .2 + (pose % 2 ? 1 : -1), h - 2, C[1], big ? 3 : 2); a.l(cx - w * .2, cy - h * .25, cx - w * .3, 2 + (pose === 2 ? 2 : 0), C[2], big ? 3 : 2).l(cx + w * .16, cy - h * .25, cx + w * .26, 2 + (pose === 2 ? 2 : 0), C[1], big ? 3 : 2); const e = big ? 4 : 3, y = Math.round(cy - 2), ec = pose === 2 || pose === 3 ? '#ffb347' : '#e8f4ff'; if (pose === 4) for (const x of [cx - e - 2, cx + e - 1]) a.l(x, y, x + 2, y + 2, ec).l(x + 2, y, x, y + 2, ec); else a.r(cx - e - 2, y, e - 1, e, ec).r(cx + e - 1, y, e - 1, e, ec).p(cx - e - 1, y + 1, INK).p(cx + e, y + 1, INK); if (pose === 3) a.r(cx - 3, y + e + 1, 6, 2, '#f47b34'); return a.o('#0f1020').c(); };
   S.snuff = [0, 1, 2, 3, 4].map(p => snuff(p, false)); S.elder = [0, 1, 2, 3, 4].map(p => snuff(p, true));
@@ -129,6 +134,18 @@ export function sprites() {
     a.b(38, 46 + q * .5, op ? 9 : 5, op ? 9 : 5, op ? ['#c4623a', '#ffb347', '#ffe9a8', '#ffffff'] : ['#3a2440', '#6a3c48', '#a8604a'], 1); if (op) a.r(37, 41, 2, 14, '#fff').r(31, 48, 14, 2, '#fff'); return a.o('#040309').c(); });
   // Mines: the hatch on the island, the stairs below, dark rock all round, and what lives in there.
   S.geode = [0, 1].map(v => rock(a => { a.b(11, 9, 6, 4.6, ['#2c2145', '#46337a'], v); for (const [x, y, h] of v ? [[7, 7, 4], [10, 4, 7], [14, 7, 4]] : [[8, 5, 6], [12, 6, 5], [15, 8, 3]]) a.r(x, y, 2, h, '#b48cff').r(x, y, 1, h, '#e2d0ff').p(x, y - 1, '#ffffff'); }, v ? 9 : 0));
+  // Hidden places: shut, and open. Each looks like what it is; open ones show a warm light inside.
+  const lit = (a, x, y, w, h) => a.r(x, y, w, h, '#ffb347').r(x + 1, y + 1, w - 2, h - 1, '#ffe79a'), hole = (a, x, y, w, h) => a.r(x, y, w, h, '#171326'), door = (a, C, open) => { a.r(3, 3, 14, 15, C[0]).r(4, 4, 12, 14, C[1]).r(4, 4, 12, 1, C[2]); if (open) lit(a, 6, 7, 8, 11); else { a.r(6, 6, 8, 12, C[0]).r(9, 6, 1, 12, C[1]).r(11, 11, 2, 2, C[2]); } };
+  const HID = {
+    quarry: (a, o) => { a.b(10, 12, 9, 6.5, ROCK, 3); o ? lit(a, 5, 9, 10, 6) : a.b(10, 12, 6.5, 4, ['#1c3a63', '#2f5f96', '#5b93c8']).r(7, 11, 4, 1, '#bfe2f5'); },
+    reef: (a, o) => { a.b(10, 9, 6, 7, BRASS).r(3, 14, 14, 3, BRASS[1]).r(3, 14, 14, 1, BRASS[3]).r(8, 1, 4, 2, BRASS[0]).b(5, 16, 3, 2, ['#1f6b52', '#36a07a']); if (o) lit(a, 8, 8, 5, 6); },
+    marsh: (a, o) => { a.b(10, 12, 9, 5.5, [WOOD[0], WOOD[1], WOOD[2]], 5); for (let i = 0; i < 8; i++) a.l(2 + i * 2, 12 + i % 3, 5 + i * 2, 9 + i % 4, WOOD[i % 4]); if (o) lit(a, 6, 9, 8, 5); else a.b(8, 9, 2, 2.4, ['#9fb8b0', '#d6e6dc']).b(12, 9.5, 2, 2.4, ['#9fb8b0', '#d6e6dc']); },
+    dunes: (a, o) => { a.b(10, 13, 9, 5, ['#a5793a', '#c99b52', '#efca82'], 2).b(10, 8, 6.5, 4.5, ['#a5793a', '#c99b52', '#efca82'], 4); o ? lit(a, 7, 9, 6, 7) : a.r(6, 7, 8, 1, '#7a5628').r(7, 11, 7, 1, '#7a5628').r(9, 7, 1, 5, '#7a5628'); },
+    peaks: (a, o) => { a.b(10, 10, 9, 8, ROCK, 7); hole(a, 6, 8, 8, 9); if (o) lit(a, 7, 10, 6, 7); else a.r(7, 11, 2, 1, '#ff7a32').r(11, 11, 2, 1, '#ff7a32'); },
+    home: (a, o) => door(a, [WOOD[0], WOOD[1], WOOD[3]], o), beacon: (a, o) => door(a, [ROCK[0], ROCK[1], ROCK[3]], o), ember: (a, o) => door(a, ['#8a5a1e', '#d9982f', '#fff0a8'], o),
+    garden: (a, o) => { a.b(10, 10, 9, 8, ['#2b2348', '#46366e', '#64509a'], 3); if (o) lit(a, 7, 8, 6, 9); else for (const [x, y, u, v] of [[2, 4, 17, 15], [17, 4, 3, 16], [2, 10, 18, 9]]) a.l(x, y, u, v, '#1d3b30', 2).p(x + 4, y + 2, '#cda8f2').p(u - 3, v - 2, '#cda8f2'); },
+    frost: (a, o) => { a.r(4, 8, 12, 9, TEAL[1]).r(4, 8, 12, 1, BRASS[2]).r(4, 4, 12, 4, TEAL[2]).r(9, 8, 2, 3, BRASS[3]); if (o) lit(a, 5, 4, 10, 4); else a.b(10, 10, 8.5, 7.6, ['#8cc3d6', '#b9e2ec', '#e6fbff'], 4).r(5, 8, 10, 7, '#7fb4c4').r(9, 8, 2, 7, '#d9b25a').l(5, 5, 9, 3, '#ffffff'); },
+  }; S.secret = {}; for (const id in HID) S.secret[id] = [false, true].map(o => { const a = P(20, 19); HID[id](a, o); return a.o().c(); });
   S.hatch = [0, 1].map(open => { const a = P(34, 28); a.b(17, 16, 15, 9.5, ROCK, 6).b(17, 16, 11, 6.5, ['#171326', '#171326']); if (open) { a.r(12, 11, 2, 12, WOOD[2]).r(20, 11, 2, 12, WOOD[2]); for (let y = 13; y < 23; y += 3) a.r(13, y, 8, 1, WOOD[3]); a.b(17, 20, 5, 2, ['#6a4c86', '#8d6bc0']); } else { for (const y of [11, 15, 19]) a.r(7, y, 20, 3, WOOD[1]).r(7, y, 20, 1, WOOD[2]); a.l(9, 11, 25, 21, WOOD[0], 2).r(15, 14, 4, 4, '#8f96a8').r(16, 15, 2, 2, INK); } return a.o().c(); });
   S.stairsdown = (() => { const a = P(28, 24); a.b(14, 13, 12, 9, ROCK, 3); for (let i = 0; i < 5; i++) a.r(6 + i, 7 + i * 3, 16 - i * 2, 3, ['#6b7089', '#565b76', '#41455f', '#2c2f48', '#171326'][i]); return a.o().c(); })();
   S.stairsup = (() => { const a = P(22, 34); a.b(11, 29, 9, 3.6, ['#fff3c4', '#ffe9a8'], 1).r(5, 2, 2, 28, WOOD[2]).r(15, 2, 2, 28, WOOD[2]).r(5, 2, 1, 28, WOOD[3]).r(15, 2, 1, 28, WOOD[3]); for (let y = 5; y < 29; y += 4) a.r(6, y, 10, 2, WOOD[1]).r(6, y, 10, 1, WOOD[3]); return a.o().c(); })();
@@ -183,8 +200,8 @@ export function sprites() {
 
   // Wick, the hero: a storm lantern carrying the beacon's last ember.
   // The flame grows with every beacon repair (stage 0, 1, 2).
-  const wick = ({ dir = 'front', step = 0, face = 'open', stage = 0, friend = false }) => {
-    const a = P(28, 33), CO = ['#26345c', '#35497c', '#4b67a3', '#7d9bcb'], SC = friend ? ['#1f6f7a', '#2fa3a8', '#7fd8cf'] : ['#b83a3a', '#e85b45', '#ff8d63'], back = dir === 'back', side = dir === 'side';
+  const wick = ({ dir = 'front', step = 0, face = 'open', stage = 0, scarf = '' }) => {
+    const a = P(28, 33), CO = ['#26345c', '#35497c', '#4b67a3', '#7d9bcb'], SC = SECRETS[scarf]?.tone || (scarf === 'friend' ? ['#1f6f7a', '#2fa3a8', '#7fd8cf'] : ['#b83a3a', '#e85b45', '#ff8d63']), back = dir === 'back', side = dir === 'side';
     const up = step === 1 || step === 3 ? 1 : 0, y0 = up;
     // boots
     const L = step === 1 ? 1 : 0, Rr = step === 3 ? 1 : 0, sx = side ? (step === 1 ? 2 : step === 3 ? -2 : 0) : 0;
@@ -219,7 +236,7 @@ export function sprites() {
     a.r(12, h, 4, 1, BRASS[2]).p(11, 1 + h, BRASS[2]).p(16, 1 + h, BRASS[1]).p(11, 2 + h, BRASS[2]).p(16, 2 + h, BRASS[1]);
     return a.o().c();
   };
-  S.wick = {}; S.hero = (dir, step, face, stage, friend = false) => { const k = dir + step + face + stage + friend; return S.wick[k] ||= wick({ dir, step, face, stage, friend }); }; // a friend's scarf is teal
+  S.wick = {}; S.hero = (dir, step, face, stage, scarf = '') => { const k = dir + step + face + stage + scarf; return S.wick[k] ||= wick({ dir, step, face, stage, scarf }); }; // a friend's scarf is teal
   const TM = [null, WOOD, ROCK, COPPER, METALS.iron.tone, ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], ['#343f58', '#54668a', '#8098bc', '#c3d6ee'], ['#2f5a86', '#4c8cc0', '#86c4e8', '#d8f3ff'], METALS.rime.tone];
   S.pick = TM.map(m => m && P(14, 14).l(3, 12, 9, 5, WOOD[2], 2).l(4, 1, 9, 2, m[2], 2).l(9, 2, 12, 8, m[1], 2).p(4, 1, m[3]).o().c());
   S.axe = TM.map(m => m && P(14, 14).l(3, 12, 9, 3, WOOD[2], 2).r(8, 1, 5, 6, m[2]).r(11, 1, 2, 7, m[3]).r(8, 6, 4, 1, m[1]).o().c());
@@ -300,6 +317,14 @@ export function sprites() {
   I.bench = S.bench; I.crate = S.crate; S.pick.forEach((c, n) => { if (c) I['tool' + n] = c; }); S.sword.forEach((c, n) => { if (c) I['sword' + n] = c; }); I.furnace = S.furnace[0]; I.picker = S.picker[0]; I.jar = S.jar; I.kite = S.kite; I.post = S.post; I.dock = S.dock; I.gate = S.gate;
   const kernel = c => P(16, 16).b(5, 6, 2.4, 2.8, c).b(10, 5, 2.4, 2.8, c, 1).b(7, 11, 2.4, 2.8, c, 2).b(12, 10, 2.2, 2.6, c, 3).o().c();
   I.seed = kernel(['#a8752f', '#d9a748', '#f7dd8a']); I.melonseed = kernel(['#2a2237', '#4a4260', '#8d86a0']);
+  I.sunroot = P(16, 16).l(8, 5, 5, 1, '#5a9f4c', 2).l(8, 5, 11, 1, '#83c252', 2).b(8, 9, 5.4, 4.6, ['#b5642c', '#e59a3a', '#ffcf6b', '#fff0b0']).l(8, 13, 8, 15, '#b5642c').o().c();
+  I.saltleaf = P(16, 16).b(8, 8, 3.8, 6.4, ['#4f9a94', '#84c9b8', '#c9efdc', '#ffffff']).l(8, 3, 8, 14, '#e9fff6').o().c();
+  I.windbean = P(16, 16).l(3, 4, 12, 13, '#6a59b0', 4).l(3, 4, 12, 13, '#9d8be0', 2).b(5, 6, 1.3, 1.3, ['#c9baff', '#e6deff']).b(8, 9, 1.3, 1.3, ['#c9baff', '#e6deff']).b(11, 12, 1.3, 1.3, ['#c9baff', '#e6deff']).o().c();
+  I.frostberry = P(16, 16).r(7, 1, 3, 3, '#5fa39a').b(5, 7, 3.2, 3.2, ['#3f5fae', '#6f9be8', '#cfe6ff', '#ffffff']).b(11, 7, 3.2, 3.2, ['#3f5fae', '#6f9be8', '#cfe6ff', '#ffffff'], 1).b(8, 12, 3.2, 3.2, ['#3f5fae', '#6f9be8', '#cfe6ff', '#ffffff'], 2).o().c();
+  const bowl = (c, bits) => { const a = P(16, 16).b(8, 6, 6, 3, c).r(1, 7, 14, 2, '#c3c8d2').r(2, 9, 12, 2, '#9ba1b3').r(4, 11, 8, 2, '#7b8096').r(5, 13, 6, 1, '#5d6178'); for (const [x, y, k] of bits) a.r(x, y, 2, 1, k); return a.o().c(); };
+  I.soup = bowl(['#b5642c', '#e59a3a', '#ffcf6b', '#ffe9a6'], [[5, 5, '#fff0b0'], [9, 6, '#8fc1df'], [8, 4, '#fff0b0']]); I.salad = bowl(['#4f9a94', '#84c9b8', '#c9efdc', '#ffffff'], [[4, 5, '#ef5a5f'], [9, 4, '#ef5a5f'], [10, 6, '#ff9a92']]);
+  I.bake = P(16, 16).b(8, 7, 6, 4, ['#a55f30', '#d28b48', '#eeb469', '#ffd896']).r(4, 6, 2, 2, '#8d7bd0').r(8, 4, 2, 2, '#8d7bd0').r(11, 7, 2, 2, '#8d7bd0').r(2, 10, 12, 3, '#7b8096').r(2, 10, 12, 1, '#c3c8d2').o().c();
+  I.pie = P(16, 16).b(8, 8, 6.6, 5, ['#a55f30', '#d28b48', '#eeb469', '#ffd896']).b(8, 7, 4.6, 3, ['#3f5fae', '#6f9be8', '#a9c8f7']).l(4, 6, 12, 9, '#eeb469').l(12, 5, 5, 9, '#eeb469').l(8, 4, 8, 10, '#ffd896').o().c();
   I.wheat = P(16, 16).l(8, 15, 8, 6, '#c98f3a', 1).l(5, 15, 7, 8, '#c98f3a').l(11, 15, 9, 8, '#c98f3a').r(7, 1, 3, 7, '#f0c257').r(3, 4, 3, 6, '#e8b34a').r(11, 4, 3, 6, '#e8b34a').r(7, 1, 1, 7, '#ffe79a').r(3, 4, 1, 6, '#ffe79a').r(4, 11, 9, 2, '#e85b45').o().c();
   I.bread = P(16, 16).b(8, 9, 6.6, 4.6, ['#a55f30', '#d28b48', '#eeb469', '#ffd896']).l(5, 6, 6, 9, '#fff0c4').l(8, 5, 9, 9, '#fff0c4').l(11, 6, 12, 9, '#fff0c4').o().c();
   I.melon = P(16, 16).r(2, 5, 12, 2, '#ef5a5f').r(3, 7, 10, 2, '#ef5a5f').r(5, 9, 6, 2, '#ef5a5f').r(2, 4, 12, 1, '#ff9a92').l(1, 6, 7, 12, '#49a258', 2).l(14, 6, 8, 12, '#49a258', 2).p(5, 6, INK).p(8, 7, INK).p(10, 6, INK).o().c();

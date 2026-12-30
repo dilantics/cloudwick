@@ -43,6 +43,8 @@ export const ITEMS = {
   sail:   { name: 'Sail' },
   pot:    { name: 'Mixing pot' },
   crate:  { name: 'Storage chest' },
+  sunroot: { name: 'Sunroot' }, saltleaf: { name: 'Saltleaf' }, windbean: { name: 'Windbean' }, frostberry: { name: 'Frostberry' },
+  soup: { name: 'Sunroot soup' }, salad: { name: 'Saltleaf salad' }, bake: { name: 'Windbean bake' }, pie: { name: 'Frostberry pie' },
   feather: { name: 'Gale feather' },
   petal:  { name: 'Night petal' },
   nheart: { name: 'Night heart' },
@@ -140,12 +142,13 @@ export const TILES = {
   gloom: { name: 'Gloom',        cost: {}, solid: true, wild: true },
 };
 // What each item in the hotbar becomes when you place it.
-export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], crate: ['machine', 'crate'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], petallamp: ['machine', 'petallamp'], stormjar: ['machine', 'stormjar'], homespark: ['home', 'homespark'], fence: ['machine', 'fence'], flowers: ['machine', 'flowers'], seat: ['machine', 'seat'], banner: ['machine', 'banner'], stonelamp: ['machine', 'stonelamp'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
+export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], soup: ['eat', 'soup'], salad: ['eat', 'salad'], bake: ['eat', 'bake'], pie: ['eat', 'pie'], sunroot: ['sow', 'sunroot'], saltleaf: ['sow', 'saltleaf'], windbean: ['sow', 'windbean'], frostberry: ['sow', 'frostberry'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], crate: ['machine', 'crate'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], petallamp: ['machine', 'petallamp'], stormjar: ['machine', 'stormjar'], homespark: ['home', 'homespark'], fence: ['machine', 'fence'], flowers: ['machine', 'flowers'], seat: ['machine', 'seat'], banner: ['machine', 'banner'], stonelamp: ['machine', 'stonelamp'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
 // Uses that are not simply setting something down.
 export const USES = {
   bed:   { cost: {}, blurb: 'Tap grass to turn it into a garden bed. Hold an empty bed to undo it.' },
   wheat: { cost: { seed: 1 }, blurb: 'Tap a garden bed to sow it.' },
   melon: { cost: { melonseed: 1 }, blurb: 'Tap a garden bed to sow it.' },
+  ...Object.fromEntries(['sunroot', 'saltleaf', 'windbean', 'frostberry'].map(k => [k, { cost: { [k]: 1 }, blurb: 'Tap a garden bed to plant it. One gives two or more.' }])),
   homespark: { cost: {}, blurb: 'Takes Wick Home at once.' },
   rod:   { cost: {}, blurb: 'Tap the clouds near the edge. When the float dips, tap again!' },
 };
@@ -153,11 +156,19 @@ export const USES = {
 export const CROPS = {
   wheat: { name: 'Wheat',  secs: 90,  seed: 'seed',      out: { wheat: 2 }, xp: [4, 5] },
   melon: { name: 'Melon',  secs: 150, seed: 'melonseed', out: { melon: 3 }, xp: [8, 5] },
+  // Found on the first floor of a mine. Each is its own seed.
+  sunroot: { name: 'Sunroot', secs: 90, seed: 'sunroot', out: { sunroot: 2 }, xp: [14, 5], mine: 'dunes' },
+  saltleaf: { name: 'Saltleaf', secs: 90, seed: 'saltleaf', out: { saltleaf: 2 }, xp: [14, 5], mine: 'reef' },
+  windbean: { name: 'Windbean', secs: 90, seed: 'windbean', out: { windbean: 2 }, xp: [14, 5], mine: 'peaks' },
+  frostberry: { name: 'Frostberry', secs: 90, seed: 'frostberry', out: { frostberry: 2 }, xp: [14, 5], mine: 'frost' },
   ember: { name: 'Emberbloom', secs: 90, seed: null,     out: { ember: 1 }, xp: [12, 5] },
 };
 export const WET = 4, DRY = .35, WATERED = 25, CROSS = .4;
 // Eating heals, and being well fed makes Wick swing faster for a while.
 export const FOOD = { melon: { heal: 1, fed: 40 }, bread: { heal: 2, fed: 120 }, cooked: { heal: 3, fed: 120 }, ember: { heal: 5, fed: 300 } };
+// Dishes cooked in a furnace. Each takes the sting out of one place for a while, one at a time. Never needed.
+export const MEAL = 240, DISHES = { soup: { does: 'Cold ground does not slow you.' }, salad: { does: 'You have one extra heart.' }, bake: { does: 'Gusts and wingbeats do not move you.' }, pie: { does: 'Vents and bursts do not hurt.' } };
+for (const k in DISHES) FOOD[k] = { heal: 3, fed: 120 };
 export const SPROUT = 45; // seconds before new ground starts growing
 
 export const MACHINES = {
@@ -260,6 +271,10 @@ export const RECIPES = {
   coal:   { name: 'Coal', in: { wood: 2 }, out: 'coal', secs: 4 },
   cooked: { name: 'Fish', in: { fish: 1, wood: 1 }, out: 'cooked', secs: 5, show: 'fish' },
   copper: { name: 'Copper bar', in: { ore: 2, coal: 1 }, out: 'copper', secs: 4 },
+  soup:   { name: 'Soup', in: { sunroot: 2, fish: 1 }, out: 'soup', secs: 5, show: 'sunroot' },
+  salad:  { name: 'Salad', in: { saltleaf: 2, melon: 1 }, out: 'salad', secs: 5, show: 'saltleaf' },
+  bake:   { name: 'Bake', in: { windbean: 2, bread: 1 }, out: 'bake', secs: 5, show: 'windbean' },
+  pie:    { name: 'Pie', in: { frostberry: 2, bread: 1 }, out: 'pie', secs: 5, show: 'frostberry' },
   oil:    { name: 'Fish oil', in: { fish: 2 }, out: 'oil', secs: 5, needs: 'marsh' },
   // at = the machine that makes it, n = how many come out.
   bronze: { name: 'Bronze', in: { copper: 1, tin: 1, coal: 1 }, out: 'bronze', n: 2, secs: 6, at: 'pot', needs: 'marsh' },
@@ -418,6 +433,22 @@ export const ISLETS = [
 // Wick never speaks.
 export const HERO = 'Wick';
 
+// Ten hidden places on ground you have already crossed. Each opens with something you only have later, and holds one wordless picture and a scarf colour.
+// pic: which picture. under: it sits in the cliff below that island. need: a pickaxe, a blade, a way of travelling set up close by, a boss beaten, or the ending.
+export const SECRETS = {
+  quarry: { name: 'The flooded shaft', off: [2, -3],  pic: 0, need: { tool: 5 },        scarf: 'Deep blue',  tone: ['#23447a', '#3d6fb5', '#8ab4ee'] },
+  reef:   { name: 'The sunken bell',   off: [-3, -1], pic: 1, need: { near: 'dock' },   scarf: 'Sea green',  tone: ['#1f6b52', '#36a07a', '#8fe0b8'] },
+  marsh:  { name: 'The hidden nest',   off: [-3, -2], pic: 2, need: { near: 'gate' },   scarf: 'Moss',       tone: ['#4f6a24', '#7f9c3a', '#c3d873'] },
+  dunes:  { name: 'The high ledge',    off: [-4, 1],  pic: 3, need: { tool: 7 },        scarf: 'Sand',       tone: ['#a5793a', '#dcb163', '#ffe3a4'] },
+  peaks:  { name: 'The dark cave',     off: [3, -2],  pic: 4, need: { sword: 4 },       scarf: 'Storm',      tone: ['#454a78', '#7279b0', '#b4bbea'] },
+  home:   { name: 'The sealed door',   off: [-1, 3],  pic: 5, need: { tool: 8 },        scarf: 'Leaf',       tone: ['#2f6b4f', '#5cab54', '#a9e07a'], under: true },
+  garden: { name: 'The thorn wall',    off: [-4, 1],  pic: 6, need: { sword: 5 },       scarf: 'Violet',     tone: ['#5a3a86', '#8d62c0', '#cda8f2'] },
+  frost:  { name: 'The frozen chest',  off: [3, -2],  pic: 7, need: { sword: 5 },       scarf: 'Ice',        tone: ['#6aa0b4', '#a9d8e2', '#eefcff'] },
+  beacon: { name: 'The cellar',        off: [1, 2],   pic: 8, need: { beat: 'longdark' }, scarf: 'Ash',      tone: ['#3a3648', '#5f5a70', '#a09bb0'], under: true },
+  ember:  { name: 'The gilded door',   off: [-3, -2], pic: 9, need: { won: true },      scarf: 'Gold',       tone: ['#b5762a', '#f0b43f', '#fff0a8'] },
+};
+export const NEAR_WAY = 10; // how close a dock or gate has to stand
+
 // Shrines, one island each: three rooms of one small puzzle. Leave and come back whenever you like. Finishing one changes something for good.
 // kind: which puzzle in puzzles.js. gem: the colour of its light. off: where it likes to stand.
 export const SHRINES = {
@@ -509,6 +540,7 @@ export const KEEP = i => !!ITEMS[i]?.gear || /^(coat|dawnkey|homespark|lava|ice|
 
 // Where each thing comes from, for the pop-up on a material. Things made from others describe themselves.
 export const WHERE = {
+  sunroot: 'Creatures on floor 1 of the Glass Mine drop it. Plant one to grow more.', saltleaf: 'Creatures on floor 1 of the Salt Mine drop it. Plant one to grow more.', windbean: 'Creatures on floor 1 of the Thunder Mine drop it. Plant one to grow more.', frostberry: 'Creatures on floor 1 of the Blue Mine drop it. Plant one to grow more.',
   wood: 'Chop trees.', sapling: 'Falls from trees now and then.', stone: 'Mine rocks, or your stone generator.', fibre: 'Cut tall grass and bushes.', coal: 'Mine it at the Quarry with a stone pickaxe, or burn logs in a furnace.',
   ore: 'Mine it at the Quarry with a stone pickaxe.', ironore: 'Mine it in the Dark End of the Quarry with a copper pickaxe.', tinore: 'Mine it in the Dune Hollow with an iron pickaxe.', silverore: 'Mine it on the Silver Bar with a bronze pickaxe.', stormore: 'Mine it on the Storm Ledge with a steel pickaxe.', rimeore: 'Mine it in the Ice Hollow with a skysteel pickaxe.', emberore: 'Mine it on the Ember with a rime pickaxe.',
   sand: 'Dig sand mounds at the Dunes.', thread: 'Cut cacti at the Dunes with a stone pickaxe.', clay: 'Dig clay banks at the Marsh.', reed: 'Cut reeds at the Marsh.', petal: 'Pick nightbuds in the Night Garden.', cloth: 'Salvage it from the wreck on the Shell Flats.',

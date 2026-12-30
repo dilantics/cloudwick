@@ -15,11 +15,12 @@ export function unpack(text) {
   // The heart flame used to be the last repair, third and then fourth. Later ones took its place, so its cost comes back.
   if (!(d.rev >= 4) && s.stage === (d.rev >= 3 ? 4 : 3)) { s.stage--; s.inv.spark += 8; s.inv.pearl += 2; s.inv.gear += 2; }
   // A pickaxe that a finished repair now counts on: worlds from before it was needed get what creatures would have dropped.
-  if (s.tool >= 2 && s.tool < s.stage + 2) { const c = R.TOOLS[s.tool + 1].cost; for (const i in c) if (!R.RECIPES[i] && !R.CRAFT[i]) s.inv[i] = Math.max(s.inv[i], c[i]); }
+  if (s.tool >= 2 && s.tool < s.stage + 2) { const c = R.TOOLS[s.tool + 1].cost; for (const i in c) if (!R.RECIPES[i] && !R.CRAFT[i]) s.inv[i] = Math.max(s.inv[i], c[i] - Object.values(o.machines || {}).reduce((n, m) => n + num(m?.box?.[i]), 0)); }
   if (s.stage < R.REPAIRS.length) o.stats = { ...o.stats, wonAt: 0 };
   s.part = num(o.part, 0, 2) | 0;
   for (const k in R.UPGRADES) if (Array.isArray(o.spare?.[k])) s.spare[k] = o.spare[k].slice(0, s.inv[k] | 0).map(v => num(v, 1, R.UPGRADES[k].length) | 0);
   for (const id in R.SHRINES) if (o.shrines?.[id] > 0) s.shrines[id] = num(o.shrines[id], 0, R.ROOMS) | 0;
+  for (const id in R.SECRETS) if (o.secrets?.[id]) s.secrets[id] = true;
   for (const m in R.MINES) { const q = o.mines?.[m]; if (q) s.mines[m] = { done: num(q.done, 0, R.FLOORS) | 0, n: num(q.n, 0, 99) | 0 }; }
   for (const k in R.TEMPERS) for (const on of ['tool', 'sword']) if (o.tempers?.own?.[k + '.' + on]) { s.tempers.own[k + '.' + on] = true; if (o.tempers[on] === k) s.tempers[on] = k; }
   for (const id in R.PEOPLE) { const q = o.people?.[id]; if (q) s.people[id] = { step: num(q.step, 0, R.PEOPLE[id].asks.length) | 0, n: num(q.n, 0, 999) | 0 }; }
@@ -36,7 +37,7 @@ export function unpack(text) {
   for (const i of R.ISLETS) if (o.gifts?.[i.id]) s.gifts[i.id] = true;
   for (const i of [...Object.keys(R.ISLANDS), ...R.ISLETS.map(i => i.id)]) if (o.found?.[i]) s.found[i] = true;
   for (const i in s.stats) s.stats[i] = num(o.stats?.[i]);
-  const all = { ...o.guests, ...o.players }; for (const id of Object.keys(all).filter(k => /^[a-z][a-z0-9_]{0,15}$/.test(k)).slice(-40)) { const q = all[id] || {}, p = S.join(s, id); if (S.tileAt(s, Math.floor(q.x), Math.floor(q.y))) { p.x = +q.x; p.y = +q.y; } for (const k in p.skills) p.skills[k] = num(q.skills?.[k], 0, 1e6); for (const i in q.known || {}) if (/^[a-z_]{1,12}$/.test(i)) p.known[i] = 1; p.hp = num(q.hp, 1, S.heartsOf(s)) || R.HEARTS; if (q.hp == null) p.hp = R.HEARTS; p.fed = num(q.fed, 0, 999); for (const k of ['pick', 'blade']) if (q[k] > 0) p[k] = num(q[k], 0, 9) | 0; }
+  const all = { ...o.guests, ...o.players }; for (const id of Object.keys(all).filter(k => /^[a-z][a-z0-9_]{0,15}$/.test(k)).slice(-40)) { const q = all[id] || {}, p = S.join(s, id); if (S.tileAt(s, Math.floor(q.x), Math.floor(q.y))) { p.x = +q.x; p.y = +q.y; } for (const k in p.skills) p.skills[k] = num(q.skills?.[k], 0, 1e6); for (const i in q.known || {}) if (/^[a-z_]{1,12}$/.test(i)) p.known[i] = 1; p.hp = num(q.hp, 1, S.heartsOf(s)) || R.HEARTS; if (q.hp == null) p.hp = R.HEARTS; p.fed = num(q.fed, 0, 999); if (typeof q.scarf === 'string' && s.secrets[q.scarf] === true) p.scarf = q.scarf; if (R.DISHES[q.meal] && q.until > s.time) { p.meal = q.meal; p.until = Math.min(+q.until, s.time + R.MEAL * 2); } for (const k of ['pick', 'blade']) if (q[k] > 0) p[k] = num(q[k], 0, 9) | 0; }
   if (lost.length) { const p = Object.values(s.players)[0] || R.SPAWN; for (const d of lost) s.drops.push({ ...d, x: p.x, y: p.y }); }
   if (!(d.rev >= 7)) S.unload(s);
   for (const id in s.players) if (id.startsWith('g_')) { (s.guests ||= {})[id] = s.players[id]; delete s.players[id]; } // friends who have visited, kept for next time
