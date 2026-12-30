@@ -25,6 +25,10 @@ export const ITEMS = {
   cooked: { name: 'Grilled cloudfish' },
   pearl:  { name: 'Moon pearl' },
   spark:  { name: 'Spark' },
+  dust:   { name: 'Shade dust' },
+  core:   { name: 'Shade core' },
+  amber:  { name: 'Amber' },
+  coat:   { name: 'Thick coat' },
   hoe:    { name: 'Hoe' },
   rod:    { name: 'Fishing rod' },
   // Parts: only ever made by hand, never by a machine.
@@ -40,10 +44,20 @@ export const ITEMS = {
   picker:  { name: 'Clockwork picker' },
   jar:     { name: 'Rain jar' },
   kite:    { name: 'Kite post' },
+  lamp:    { name: 'Standing lamp' },
   post:    { name: 'Rope line post' },
   dock:    { name: 'Ferry dock' },
   gate:    { name: 'Lantern gate' },
 };
+
+// Every metal that comes from an ore. Adding a line here makes its ore block, ore item, bar,
+// furnace recipe and icons. tool = the pickaxe tier that breaks it, tone = dark to light.
+export const METALS = {
+  copper: { name: 'Copper', ore: 'ore', tool: 2, tone: ['#8c4035', '#c4633f', '#e68e55', '#f8bd84'], old: true },
+  iron:   { name: 'Iron', ore: 'ironore', tool: 3, hp: 14, secs: 5, xp: 8, tone: ['#5a4448', '#8f6a60', '#c4957c', '#eccbb0'], needs: 'pit' },
+  tin:    { name: 'Tin', ore: 'tinore', tool: 4, hp: 18, secs: 5, xp: 10, tone: ['#4c7c86', '#74a9ad', '#a9d6d0', '#e2f7ee'], needs: 'dunes' },
+};
+for (const k in METALS) if (!METALS[k].old) { ITEMS[METALS[k].ore] = { name: METALS[k].name + ' ore' }; ITEMS[k] = { name: METALS[k].name + ' bar' }; }
 
 // Things you gather. tool = lowest tool level that can harvest it.
 // xp = [skill, points, the level this stops teaching at]
@@ -60,6 +74,8 @@ export const NODES = {
   coral:  { name: 'Coral',       hp: 6,  drop: 'sand',   n: 2, regrow: 30, tool: 1, fx: 'stone', xp: ['mining', 2, 2] },
 };
 
+for (const k in METALS) if (!METALS[k].old) NODES[METALS[k].ore] = { name: METALS[k].name + ' vein', hp: METALS[k].hp, drop: METALS[k].ore, n: 2, regrow: 34, tool: METALS[k].tool, fx: 'stone', xp: ['mining', METALS[k].xp, 3], vein: true, metal: k };
+
 // Land you can place. Planks must stay within PLANK_REACH of solid ground.
 export const PLANK_REACH = 4;
 export const TILES = {
@@ -71,7 +87,7 @@ export const TILES = {
   gloom: { name: 'Gloom',        cost: {}, solid: true, wild: true },
 };
 // What each item in the hotbar becomes when you place it.
-export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], furnace: ['machine', 'furnace'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
+export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], furnace: ['machine', 'furnace'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
 // Uses that are not simply setting something down.
 export const USES = {
   bed:   { cost: {}, blurb: 'Tap grass to turn it into a garden bed. Hold an empty bed to undo it.' },
@@ -98,6 +114,7 @@ export const MACHINES = {
   picker:  { cost: { picker: 1 }, range: 2.6, cap: 30, dmg: 3, every: 1.1, blurb: 'Gathers everything within 2 tiles. Walk by to empty it.' },
   jar:     { cost: { jar: 1 }, range: 3.2, blurb: 'Everything within 3 tiles regrows three times faster.' },
   kite:    { cost: { kite: 1 }, range: 5.5, every: 2.5, blurb: 'Empties machines within 5 tiles and keeps furnaces loaded.' },
+  lamp:    { cost: { lamp: 1 }, safe: 3, blurb: 'Shades and their kin keep 3 tiles away from it.' },
   // Fast travel. Each kind reaches others of its kind; you still bridge to an island once yourself.
   post:    { cost: { post: 1 }, travel: { range: 26, speed: 11 }, blurb: 'Ride the rope to another post within 26 tiles.' },
   dock:    { cost: { dock: 1 }, travel: { range: 999, speed: 22 }, blurb: 'A little ferry flies to any other dock.' },
@@ -118,7 +135,9 @@ export const CRAFT = {
   rod:     { in: { stick: 3, fibre: 2 }, n: 1, needsTool: 1, once: true },
   bread:   { in: { wheat: 3 }, n: 1, show: 'wheat' },
   gear:    { in: { copper: 2 }, n: 1, needs: 'quarry' },
-  bracket: { in: { copper: 1, plank: 4 }, n: 1, needs: 'quarry' },
+  bracket: { in: { iron: 1, plank: 4 }, n: 1, needs: 'pit' },
+  lamp:    { in: { tin: 1, coal: 1 }, n: 1, needs: 'dunes', show: 'tin' },
+  coat:    { in: { tin: 4, amber: 2 }, n: 1, needs: 'dunes', show: 'tin', once: true },
   picker:  { in: { gear: 1, plank: 4, stone: 4 }, n: 1, needs: 'quarry' },
   pane:    { in: { glass: 3, coal: 1 }, n: 1, needs: 'dunes' },
   cord:    { in: { thread: 3 }, n: 1, needs: 'dunes' },
@@ -142,49 +161,57 @@ export const RECIPES = {
   copper: { name: 'Copper bar', in: { ore: 2, coal: 1 }, out: 'copper', secs: 4 },
   glass:  { name: 'Glass',      in: { sand: 2, coal: 1 }, out: 'glass', secs: 4, needs: 'dunes' },
 };
+for (const k in METALS) if (!METALS[k].old) RECIPES[k] = { name: METALS[k].name + ' bar', in: { [METALS[k].ore]: 2, coal: 1 }, out: k, secs: METALS[k].secs, needs: METALS[k].needs };
 
 export const TOOLS = [
   { name: 'Bare hands',   dmg: 1, cost: {}, blurb: '' },
   { name: 'Wooden pickaxe', uses: 60, fix: 'plank', dmg: 1, cost: { plank: 3, stick: 2 }, blurb: 'Now you can break stone.' },
-  { name: 'Stone tools', uses: 130, fix: 'stone', dmg: 2, cost: { stone: 3, stick: 2 }, blurb: 'Twice as strong. Breaks coal, copper veins and cacti.' },
-  { name: 'Copper tools', uses: 200, fix: 'copper', dmg: 3, cost: { copper: 3, stick: 2 }, sweep: true, blurb: 'Every swing also hits the blocks next to it.' },
-  { name: 'Glass-edge tools', uses: 250, fix: 'glass', dmg: 6, cost: { pane: 2, cord: 1, copper: 4 }, sweep: true, needs: 'dunes', blurb: 'Most things break in one or two sweeps.' },
+  { name: 'Stone pickaxe', uses: 130, fix: 'stone', dmg: 2, cost: { stone: 3, stick: 2 }, blurb: 'Twice as strong. Breaks coal, copper and cacti.' },
+  { name: 'Copper pickaxe', uses: 200, fix: 'copper', dmg: 3, cost: { copper: 3, stick: 2, dust: 2 }, sweep: true, needs: 'quarry', blurb: 'Breaks iron. Every swing also hits the blocks next to it.' },
+  { name: 'Iron pickaxe', uses: 300, fix: 'iron', dmg: 5, cost: { iron: 3, stick: 2, core: 2 }, sweep: true, needs: 'pit', blurb: 'Breaks tin, and most things in two or three swings.' },
 ];
 
+// Blades have tiers of their own. A creature shrugs off anything below its own tier.
 export const SWORDS = [
   { name: 'Bare hands', dmg: 1, cost: {} },
-  { name: 'Wooden sword', uses: 30, fix: 'plank', dmg: 2, cost: { plank: 2, stick: 1 }, blurb: 'Better than mittens.' },
-  { name: 'Stone sword', uses: 65, fix: 'stone', dmg: 3, cost: { stone: 2, stick: 1 }, blurb: 'Bites harder.' },
-  { name: 'Copper sword', uses: 100, fix: 'copper', dmg: 5, cost: { copper: 2, stick: 1 }, blurb: 'The snuffs hate a shiny edge.' },
+  { name: 'Copper blade', uses: 100, fix: 'copper', dmg: 2, cost: { copper: 2, stick: 1 }, needs: 'quarry', blurb: 'Shades feel this one.' },
+  { name: 'Iron blade', uses: 150, fix: 'iron', dmg: 4, cost: { iron: 2, stick: 1 }, needs: 'pit', blurb: 'Breaks a brute\u2019s shield.' },
 ];
 // uses = blocks broken or hits landed before a tool is worn out. Better material, longer life.
-// Worn out never means gone: it works at half speed without its special ability until you mend it with one 'fix'.
+// Worn out never means gone: it works at a third of the speed without its special ability until you mend it with one 'fix'.
 export const GEAR = { hoe: { name: 'Hoe', uses: 60, fix: 'plank' }, rod: { name: 'Fishing rod', uses: 60, fix: 'plank' } };
-export const SWORD_STAGE = 1; // swords appear after this many repairs
 
 // Skills grow by doing the thing by hand. Every level is a new ability, never a percentage.
 export const LEVELS = [25, 100, 300];
 export const FIRST = 10; // bonus the first time you gather something new
 export const SKILLS = {
-  mining:  { name: 'Mining',  how: 'Break stone, coal and copper.', gets: [['Keep going', 'When a block breaks, Wick starts on the next one like it.'], ['Whole vein', 'Breaking coal or copper takes its neighbours too.'], ['Rich stone', 'Your generator sometimes makes coal or copper.']] },
+  mining:  { name: 'Mining',  how: 'Break stone, coal and ore.', gets: [['Keep going', 'When a block breaks, Wick starts on the next one like it.'], ['Whole vein', 'Breaking an ore takes its neighbours too.'], ['Rich stone', 'Your generator sometimes makes coal or copper.']] },
   farming: { name: 'Farming', how: 'Cut tall grass for seeds, make a hoe, then sow and harvest.', gets: [['Green mitten', 'Harvesting replants the bed by itself.'], ['Watering can', 'Tap a growing crop to water it and the beds around it.'], ['Cross-breeding', 'Two different crops side by side can become an emberbloom.']] },
   fishing: { name: 'Fishing', how: 'Make a rod and cast into the clouds from any edge.', gets: [['Second nibble', 'Miss a bite and the fish comes back.'], ['Crate hook', 'Cast at a drifting balloon to reel it in.'], ['Twin hooks', 'Every catch brings two.']] },
-  combat:  { name: 'Combat',  how: 'Fight the snuffs in the Hollow.', gets: [['Wide swing', 'Each swing hits every snuff around you.'], ['Dash', 'Flick the screen to dash. Nothing can touch you mid-dash.'], ['Flare', 'Every fifth hit bursts into light and stuns them.']] },
+  combat:  { name: 'Combat',  how: 'Make a blade and step into the dark end of the Quarry.', gets: [['Wide swing', 'Each swing hits every creature around you.'], ['Dash', 'Flick the screen to dash. Nothing can touch you mid-dash.'], ['Flare', 'Every fifth hit bursts into light and stuns them.']] },
 };
 export const FISH = { xp: 5, wait: [2.5, 6], bite: 1.3, pity: 4,
   sky: [['fish', 1, .6], ['stick', 2, .14], ['fibre', 2, .13], ['seed', 2, .13]], reef: [['fish', 1, .55], ['pearl', 1, .3], ['sand', 3, .15]] };
-export const HEARTS = 5;
-export const FOES = {
-  snuff: { name: 'Snuff', hp: 6, speed: 1.9, dmg: 1, wind: .7, rest: 1.1, spark: 1, xp: 6 },
-  elder: { name: 'Elder snuff', hp: 24, speed: 1.35, dmg: 2, wind: .95, rest: 1.5, spark: 3, xp: 18 },
+export const HEARTS = 5, COAT = 2; // the coat adds this many
+// blade = the lowest blade tier that hurts it. drop = [item, how many].
+export const WORN = 3; // a worn-out tool or blade takes this many times longer
+// Combat locks: an ore stays sealed until enough of one creature is beaten in its patch. The count never resets.
+export const LOCKS = {
+  ironore: { isle: 'pit', foe: 'snuff', n: 4, name: 'The iron seam', what: 'shades' },
+  tinore:  { isle: 'dpit', foe: 'spitter', n: 5, name: 'The tin pit', what: 'spitters' },
 };
-export const PACK = 5; // snuffs in the Hollow at once
+export const FOES = {
+  snuff:   { name: 'Shade', blade: 1, hp: 6, speed: 1.9, dmg: 1, wind: .75, rest: 1.1, drop: ['dust', 1], xp: 6 },
+  brute:   { name: 'Brute', blade: 2, hp: 20, speed: 1.2, dmg: 2, wind: 1, rest: 2, drop: ['core', 2], xp: 20, big: true, shield: 3 },
+  spitter: { name: 'Spitter', blade: 2, hp: 10, speed: 1.3, dmg: 1, wind: 1.1, rest: 1.4, drop: ['amber', 1], xp: 12, lob: 6 },
+  elder:   { name: 'Elder shade', blade: 1, hp: 24, speed: 1.35, dmg: 2, wind: .95, rest: 1.5, drop: ['spark', 3], xp: 18, big: true },
+};
 
 // The beacon. Its light is the edge of the buildable world.
 export const LIGHT = [21, 47, 78, 200];
 export const REPAIRS = [
   { name: 'The copper frame', cost: { gear: 4, bracket: 4, stone: 15 }, blurb: 'Sets the beacon upright, so its light reaches the Dunes.' },
-  { name: 'The glass lens',   cost: { pane: 4, cord: 3, gear: 2 }, blurb: 'Lets the light through, all the way to the Hollow.' },
+  { name: 'The glass lens',   cost: { pane: 4, cord: 3, gear: 2, amber: 3, tin: 2 }, blurb: 'Lets the light through, all the way to the Hollow.' },
   { name: 'The heart flame',  cost: { spark: 8, pearl: 2, gear: 2 }, blurb: 'Relights the beacon for good.' },
 ];
 
@@ -199,7 +226,10 @@ export const ISLANDS = {
   dunes:  { name: 'The Dunes',  cx: 15, cy: 14, rx: 6.4, ry: 5.0, kind: 'sand', nodes: { dune: 8, cactus: 6 } },
   // Later islands are grown separately, so adding one never moves the older ones.
   reef:   { name: 'The Reef',   cx: 15, cy: 79, rx: 5.6, ry: 3.9, kind: 'reef', nodes: { coral: 4 }, late: true },
-  hollow: { name: 'The Hollow', cx: 25, cy: 105, rx: 8.2, ry: 6.0, kind: 'gloom', nodes: {}, late: true },
+  hollow: { name: 'The Hollow', cx: 25, cy: 105, rx: 8.2, ry: 6.0, kind: 'gloom', nodes: {}, late: true, foes: { snuff: 4, elder: 1 }, drop: { snuff: ['spark', 1] } },
+  // Dark patches at the edge of an island. Creatures never leave them.
+  pit:    { name: 'The Dark End', cx: 39, cy: 34, rx: 4.2, ry: 4.4, kind: 'gloom', nodes: { ironore: 5, coal: 1 }, late: 2, foes: { snuff: 3, brute: 1 }, after: 'brute' },
+  dpit:   { name: 'The Dune Hollow', cx: 25, cy: 13, rx: 4.6, ry: 4.2, kind: 'gloom', nodes: { tinore: 5 }, late: 2, foes: { spitter: 3, snuff: 1 } },
 };
 // Chests that hold supplies rather than a lasting gift.
 export const CHESTS = [{ id: 'start', cx: 24, cy: 59, give: { lava: 1, ice: 1 }, name: 'The old chest', blurb: 'A bucket of lava and a block of ice.' }, { id: 'oasis', cx: 16, cy: 13, give: { melonseed: 3 }, name: 'The sand chest', blurb: 'Melon seeds, for your garden.' }];

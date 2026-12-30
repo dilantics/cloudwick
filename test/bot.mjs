@@ -24,14 +24,14 @@ function gather(item, n) {
     const pk = Object.values(s.machines).find(m => m.kind === 'picker' && m.store[item] >= 4); if (pk && walk(pk.x, pk.y, 1)) { idle(.1); if (s.inv[item] >= n) break; }
     const got = s.drops.find(d => d.item === item && d.age > 1.5); if (got && walk(Math.floor(got.x), Math.floor(got.y), 1)) idle(.6);
     if (item === 'wood' && s.inv.sapling && Object.values(s.nodes).filter(n => n.planted).length < 4) { walk(20, 58, 2); let done = false; for (let y = 55; y < 61 && !done; y += 2) for (let x = 19; x < 25 && !done; x += 2) if (!S.whyNotPlant(s, x, y)) { walk(x, y, 2); done = act({ t: 'plant', x, y }); } }
-    const c = Object.keys(s.nodes).filter(k => { const N = s.nodes[k]; return N.k && N.t <= 0 && R.NODES[N.k].drop === item && R.NODES[N.k].tool <= s.tool; })
+    const c = Object.keys(s.nodes).filter(k => { const N = s.nodes[k]; return N.k && N.t <= 0 && R.NODES[N.k].drop === item && R.NODES[N.k].tool <= s.tool && !S.sealed(s, N.k); })
       .map(k => [Math.hypot(k % R.W - p.x, (k / R.W | 0) - p.y), +k]).sort((a, b) => a[0] - b[0]);
     let ok = false;
     for (const [, k] of c.slice(0, 6)) if (walk(k % R.W, k / R.W | 0, 1)) { let t = 0; act({ t: 'mine', x: k % R.W, y: k / R.W | 0 }); while (s.nodes[k]?.t <= 0 && t++ < 400) step(); idle(.9); ok = true; break; }
     if (!ok) idle(1);
   }
 }
-const need = cost => { for (let again = true; again;) { again = false; for (const i in cost) if (s.inv[i] < cost[i]) { again = true; if (R.CRAFT[i]) craft(i, cost[i]); else if (i === 'copper' || i === 'glass') smelt(i, cost[i]); else gather(i, cost[i]); } } };
+const need = cost => { for (let again = true; again;) { again = false; for (const i in cost) if (s.inv[i] < cost[i]) { again = true; if (R.CRAFT[i]) craft(i, cost[i]); else if (R.RECIPES[i]) smelt(i, cost[i]); else gather(i, cost[i]); } } };
 const find = k => Object.values(s.machines).find(m => m.kind === k);
 function smelt(what, n) { const r = R.RECIPES[what], f = find('furnace'), c = n - s.inv[what]; act({ t: 'recipe', id: f.id, recipe: what }); const cost = {}; for (const i in r.in) cost[i] = r.in[i] * c; need(cost); walk(f.x, f.y, 1); act({ t: 'load', id: f.id, n: c }); while (s.inv[what] < n && (f.queue || S.stored(f))) step(); }
 const toBench = () => { const b = Object.values(s.machines).filter(m => m.kind === 'bench').sort((a, z) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(z.x - p.x, z.y - p.y))[0]; walk(b.x, b.y, 1); };
@@ -55,25 +55,34 @@ walk(24, 59, .5); mark('chest'); walk(23, 60, .5); idle(2 * SLOW); if (!act({ t:
 need(R.TOOLS[2].cost); tool(); mark('stone tools');
 bridge(22, 51); walk(22, 51, .5); bridge(I.quarry.cx, I.quarry.cy); walk(I.quarry.cx, I.quarry.cy, 1);
 put('furnace', [I.quarry.cx, I.quarry.cy]); put('bench', [I.quarry.cx, I.quarry.cy]);
-if (process.argv[4] !== 'rush') { if (process.argv[4] !== 'picker') { need(R.TOOLS[3].cost); tool(); mark('copper tools'); } if (process.argv[4] !== 'tools') { // put it where it reaches the most copper, as a player would
-  let best = [0]; for (let y = 28; y < 42; y++) for (let x = 20; x < 36; x++) if (S.isleAt(x, y) === 'quarry' && !s.nodes[S.key(x, y)]) { let c = 0; for (const k in S.MAP.nodes) if (Math.hypot(k % R.W - x, (k / R.W | 0) - y) <= 2.5) c += { ore: 2, coal: 1.5, rock: .5 }[S.MAP.nodes[k]] || 0; if (c > best[0]) best = [c, x, y]; } put('picker', best.slice(1)); } }
+const blade = () => { need(R.SWORDS[s.sword + 1].cost); toBench(); if (!act({ t: 'sword' })) throw Error('blade'); mark(R.SWORDS[s.sword].name); };
+let hits = 0, outs = 0;
+// Fights in a patch until done() is true, stepping aside from every warning a little late, as a person would.
+function hunt(id, done) {
+  const from = s.time, i = I[id], k0 = s.kills, h0 = hits, o0 = outs; if (!S.reachSet(s).has(S.key(i.cx, i.cy))) bridge(i.cx, i.cy);
+  while (!done()) {
+    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== id) walk(i.cx, i.cy, 1.5); if (s.sword && S.left(s, 'sword') < 8) act({ t: 'fix', kind: 'sword' }); if (p.hp < 3) { const f = Object.keys(R.FOOD).find(f => s.inv[f]); if (f) act({ t: 'eat', kind: f }); }
+    const f = s.foes.filter(f => f.isle === id && R.FOES[f.kind].blade <= s.sword).map(f => [Math.hypot(f.x - p.x, f.y - p.y), f]).sort((a, b) => a[0] - b[0])[0], warn = s.foes.find(f => f.st === 'wind' && f.t < .5 * (R.FOES[f.kind].lob ? 1.4 : 1) && (f.tx != null ? Math.hypot(f.tx - p.x, f.ty - p.y) < 1.3 : Math.hypot(f.x - p.x, f.y - p.y) < 3)), d = s.drops.find(d => d.age > 1);
+    let dx = 0, dy = 0; if (warn) { dx = warn.tx != null ? (p.x - warn.tx || .3) : -warn.dy; dy = warn.tx != null ? p.y - warn.ty : warn.dx; const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n; if (!S.tileAt(s, Math.floor(p.x + dx), Math.floor(p.y + dy))) { dx = -dx; dy = -dy; } } else if (f && f[0] > 1.2) { dx = (f[1].x - p.x) / f[0]; dy = (f[1].y - p.y) / f[0]; } else if (!f && d) { dx = d.x - p.x; dy = d.y - p.y; }
+    S.act(s, 'a', { t: 'move', dx, dy }); for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; if (e.e === 'unseal') mark(R.LOCKS[e.kind].name + ' opens'); } if (s.time > 7200) throw Error('stuck in ' + id + JSON.stringify({ inv: s.inv, foes: s.foes, p }));
+  }
+  S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); idle(1); mark(`${id}: ${s.kills - k0} kills in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
+}
+const all = process.argv[4] === 'all';
+if (all) { // put it where it reaches the most copper, as a player would
+  let best = [0]; for (let y = 28; y < 42; y++) for (let x = 20; x < 36; x++) if (S.isleAt(x, y) === 'quarry' && !s.nodes[S.key(x, y)]) { let c = 0; for (const k in S.MAP.nodes) if (Math.hypot(k % R.W - x, (k / R.W | 0) - y) <= 2.5) c += { ore: 2, coal: 1.5, rock: .5 }[S.MAP.nodes[k]] || 0; if (c > best[0]) best = [c, x, y]; } put('picker', best.slice(1)); }
+blade(); hunt('pit', () => !S.sealed(s, 'ironore') && s.inv.dust >= 2);
+need(R.TOOLS[3].cost); tool(); mark('copper pickaxe');
 need(R.REPAIRS[0].cost); walk(22, 51, 1); act({ t: 'repair' }); mark('repair 1');
-if (process.argv[4] === 'picker') { need(R.TOOLS[3].cost); tool(); mark('copper tools'); }
-bridge(I.dunes.cx, I.dunes.cy); walk(I.dunes.cx, I.dunes.cy, 1);
-if (process.argv[4] === 'all') { put('jar', [I.dunes.cx, I.dunes.cy]); put('kite', [I.quarry.cx, I.quarry.cy]); need(R.TOOLS[4].cost); tool(); mark('glass tools'); for (const i of R.ISLETS) { bridge(i.cx, i.cy); walk(i.cx, i.cy, .5); } }
+blade(); hunt('pit', () => s.inv.core >= 2); need(R.TOOLS[4].cost); tool(); mark('iron pickaxe');
+bridge(I.dunes.cx, I.dunes.cy); walk(I.dunes.cx, I.dunes.cy, 1); if (all) { put('jar', [I.dunes.cx, I.dunes.cy]); for (const i of R.ISLETS) { bridge(i.cx, i.cy); walk(i.cx, i.cy, .5); } }
+hunt('dpit', () => !S.sealed(s, 'tinore') && s.inv.amber >= 5); need({ tin: 6 }); if (all) { need(R.CRAFT.coat.in); toBench(); if (!act({ t: 'craft', kind: 'coat', n: 1 })) throw Error('coat'); mark('coat, hearts ' + S.heartsOf(s)); }
 need(R.REPAIRS[1].cost); walk(22, 51, 1); act({ t: 'repair' }); mark('repair 2');
-
-// south: rod and pearls at the Reef, sword and sparks in the Hollow
 if (process.argv[4] === 'all') { const wa = Object.values(s.machines).find(m => m.kind === 'ice'); need({ hoe: 1 }); for (const [x, y] of [[20, 57], [20, 58], [20, 59]]) { walk(20, 60, 1); if (!S.whyNotTill(s, x, y)) act({ t: 'till', x, y }); } need({ seed: 3 }); walk(20, 60, 1); for (const k in s.beds) act({ t: 'sow', kind: 'wheat', x: k % R.W, y: k / R.W | 0 }); while (Object.values(s.beds).some(b => b.crop && b.t > 0)) step(); for (const k in s.beds) { walk(k % R.W, k / R.W | 0, 1); act({ t: 'harvest', x: k % R.W, y: k / R.W | 0 }); } idle(1); mark('harvested ' + s.inv.wheat + ' farming ' + p.skills.farming); }
 need({ rod: 1 }); mark('rod'); bridge(I.reef.cx, I.reef.cy); walk(I.reef.cx, I.reef.cy, 1); let casts = 0;
 const shore = (() => { for (const k of S.reachSet(s)) { const x = k % R.W, y = k / R.W | 0; if (S.isleAt(x, y) === 'reef' && !S.tileAt(s, x - 1, y) && !S.tileAt(s, x - 2, y)) return [x, y]; } })(); walk(...shore, .5);
 while (s.inv.pearl < 2) { act({ t: 'cast', x: shore[0] - 1.5, y: shore[1] + .5 }); casts++; let n = 0; while (!p.line?.bite && n++ < 400) step(); idle(Math.min(.9, .35 * SLOW)); act({ t: 'reel' }); } mark(`pearls after ${casts} casts, fishing ${p.skills.fishing}`);
-need({ gear: 2 }); { const T = R.SWORDS[1].cost; need(T); toBench(); if (!act({ t: 'sword' })) throw Error('sword'); } need(R.SWORDS[2].cost); toBench(); act({ t: 'sword' }); mark('stone sword');
-bridge(I.hollow.cx, I.hollow.cy - 5); let outs = 0; const old = go; let hits = 0;
-while (s.inv.spark < 8) { if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'hollow') walk(I.hollow.cx, I.hollow.cy - 1, 1); const f = s.foes.map(f => [Math.hypot(f.x - p.x, f.y - p.y), f]).sort((a, b) => a[0] - b[0])[0]; const d = s.drops.find(d => d.item === 'spark');
-  let dx = 0, dy = 0; if (f && f[0] < 3 && f[1].st === 'wind' && f[1].t < .45) { dx = -f[1].dy; dy = f[1].dx; } else if (f) { const l = f[0]; if (l > 1.4) { dx = (f[1].x - p.x) / l; dy = (f[1].y - p.y) / l; } } else if (d) { dx = d.x - p.x; dy = d.y - p.y; }
-  S.act(s, 'a', { t: 'move', dx, dy }); for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time > 7200) throw Error('stuck in hollow'); } S.act(s, 'a', { t: 'move', dx: 0, dy: 0 });
-mark(`sparks: ${s.kills} kills, hurt ${hits}, out ${outs}, combat ${p.skills.combat}`);
+bridge(I.hollow.cx, I.hollow.cy - 5); hunt('hollow', () => s.inv.spark >= R.REPAIRS[2].cost.spark);
 need(R.REPAIRS[2].cost); walk(22, 51, 1); act({ t: 'repair' }); if (s.stage !== 3) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills));
 console.log(log.join('\n')); console.log('mended', fixes, 'placed', s.stats.placed, 'gathered', s.stats.gathered, 'save bytes', JSON.stringify(s).length);
 export { s };

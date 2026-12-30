@@ -13,6 +13,8 @@ Blocks are mined by tapping (`mine`), drop items, and are placed from the hotbar
 
 Skills, crops, fish, foes, travel machines and tool wear are data in rules.js (`SKILLS`, `CROPS`, `FISH`, `FOES`, `MACHINES.*.travel`, `uses`/`fix`). New islands are marked `late` so older saves keep their map. Wick never speaks.
 
+Metals: add a line to `METALS` in rules.js and its ore, bar, recipe and icons follow. `LOCKS` seals an ore until enough of a creature is beaten in its dark patch (`ISLANDS` with `foes`).
+
 ## Play and publish
 Every push to `main` runs the tests and, only if they pass, puts the game on GitHub Pages (Settings, Pages, Source: GitHub Actions).
 To play locally, serve this folder with any static server, for example `npx http-server`, and open it. No build step.

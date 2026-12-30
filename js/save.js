@@ -2,14 +2,14 @@
 // store with the same two functions can sit beside this one later.
 import * as S from './sim.js'; import * as R from './rules.js';
 const KEY = 'cloudwick.save', BACK = 'cloudwick.backup';
-export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), s: { ...s, drift: null, _reach: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
+export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: 2, s: { ...s, drift: null, _reach: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
 
 // Rebuilds a clean world from saved data. Returns null if it isn't one of ours.
 export function unpack(text) {
   let d; try { d = JSON.parse(text); } catch { return null; }
   const o = d?.s; if (d?.app !== 'cloudwick' || !o || typeof o !== 'object' || o.v !== R.VERSION) return null;
   const s = S.newWorld(o.seed | 0), num = (v, a = 0, b = 1e9) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a;
-  s.fresh = false; for (const k in s.nodes) if (!s.nodes[k].nat) delete s.nodes[k]; s.made = !!o.made; s.planted = num(o.planted) | 0; s.time = num(o.time); s.stage = num(o.stage, 0, R.REPAIRS.length) | 0; s.tool = num(o.tool, 0, R.TOOLS.length - 1) | 0; s.sword = num(o.sword, 0, R.SWORDS.length - 1) | 0; s.kills = num(o.kills); for (const k of ['tool', 'sword', 'hoe', 'rod']) if (o.wear?.[k] != null) s.wear[k] = Math.floor(num(o.wear[k], 0, 1e5)); s.noPearl = num(o.noPearl);
+  s.fresh = false; for (const k in s.nodes) if (!s.nodes[k].nat) delete s.nodes[k]; s.made = !!o.made; s.planted = num(o.planted) | 0; s.time = num(o.time); s.stage = num(o.stage, 0, R.REPAIRS.length) | 0; s.tool = num(o.tool, 0, R.TOOLS.length - 1) | 0; s.sword = d.rev >= 2 ? num(o.sword, 0, R.SWORDS.length - 1) | 0 : num(o.sword) ? 1 : 0; s.kills = num(o.kills); for (const k in R.LOCKS) s.locks[k] = k === 'ironore' && s.stage > 0 && !o.locks ? R.LOCKS[k].n : num(o.locks?.[k], 0, R.LOCKS[k].n) | 0; for (const k of ['tool', 'sword', 'hoe', 'rod']) if (o.wear?.[k] != null) s.wear[k] = Math.floor(num(o.wear[k], 0, 1e5)); s.noPearl = num(o.noPearl);
   for (const i in R.ITEMS) s.inv[i] = Math.floor(num(o.inv?.[i]));
   for (const k in o.tiles || {}) if (R.TILES[o.tiles[k]] && +k >= 0 && +k < R.W * R.H && !S.MAP.land[k]) s.tiles[+k] = o.tiles[k];
   for (const k in o.nodes || {}) { const n = o.nodes[k] || {}, nat = S.MAP.nodes[k]; if (nat) s.nodes[k] = { k: nat, nat: 1, hp: num(n.hp, 0, R.NODES[nat].hp) || (n.t > 0 ? 0 : R.NODES[nat].hp), t: num(n.t, 0, 999) }; else if (n.planted && S.tileAt(s, k % R.W, k / R.W | 0) === 'turf') s.nodes[k] = { k: 'tree', planted: 1, hp: num(n.hp, 0, R.NODES.tree.hp) || (n.t > 0 ? 0 : R.NODES.tree.hp), t: num(n.t, 0, 999), ...(n.big ? { big: 1 } : {}) }; else if (!n.gen && R.TILES[S.tileAt(s, k % R.W, k / R.W | 0)]?.grows) { const kind = R.NODES[n.k] ? n.k : null; s.nodes[k] = { k: kind, hp: num(n.hp), t: kind ? num(n.t, 0, 999) : num(n.t, .1, 999) }; } }
@@ -24,7 +24,7 @@ export function unpack(text) {
   for (const i of R.ISLETS) if (o.gifts?.[i.id]) s.gifts[i.id] = true;
   for (const i of [...Object.keys(R.ISLANDS), ...R.ISLETS.map(i => i.id)]) if (o.found?.[i]) s.found[i] = true;
   for (const i in s.stats) s.stats[i] = num(o.stats?.[i]);
-  for (const id in o.players || {}) { const q = o.players[id] || {}, p = S.join(s, id); if (S.tileAt(s, Math.floor(q.x), Math.floor(q.y))) { p.x = +q.x; p.y = +q.y; } for (const k in p.skills) p.skills[k] = num(q.skills?.[k], 0, 1e6); for (const i in q.known || {}) if (/^[a-z_]{1,12}$/.test(i)) p.known[i] = 1; p.hp = num(q.hp, 1, R.HEARTS) || R.HEARTS; if (q.hp == null) p.hp = R.HEARTS; p.fed = num(q.fed, 0, 999); }
+  for (const id in o.players || {}) { const q = o.players[id] || {}, p = S.join(s, id); if (S.tileAt(s, Math.floor(q.x), Math.floor(q.y))) { p.x = +q.x; p.y = +q.y; } for (const k in p.skills) p.skills[k] = num(q.skills?.[k], 0, 1e6); for (const i in q.known || {}) if (/^[a-z_]{1,12}$/.test(i)) p.known[i] = 1; p.hp = num(q.hp, 1, S.heartsOf(s)) || R.HEARTS; if (q.hp == null) p.hp = R.HEARTS; p.fed = num(q.fed, 0, 999); }
   return { s, at: num(d.at, 0, 1e15) };
 }
 let memory = null;

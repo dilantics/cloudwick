@@ -1,3 +1,4 @@
+import { METALS } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -37,6 +38,8 @@ export function sprites() {
   S.rock = [rock(null, 0), rock(a => a.r(5, 8, 3, 1, '#7fae5c').r(4, 9, 3, 1, '#5c9150'), 9)];
   S.coal = [rock(a => { for (const [x, y] of [[6, 9], [12, 5], [15, 11], [9, 13]]) a.b(x + 1.5, y + 1.5, 2.4, 2.2, ['#1e1b2b', '#2f2c40', '#55536c']); })];
   S.ore = [rock(a => { for (const [x, y] of [[5, 9], [11, 5], [15, 11], [9, 13]]) a.b(x + 1.5, y + 1.5, 2.5, 2.2, COPPER).p(x + 1, y + 1, '#ffe2b8'); })];
+  for (const k in METALS) if (!METALS[k].old) S[METALS[k].ore] = [rock(a => { for (const [x, y] of [[5, 9], [11, 5], [15, 11], [9, 13]]) a.b(x + 1.5, y + 1.5, 2.7, 2.4, METALS[k].tone).p(x + 1, y + 1, '#ffffff'); })];
+  S.seal = [0, 1].map(v => { const a = P(26, 22), C = ['#1c1533', '#2d2150', '#463573', '#6a52a0']; a.b(8, 15 - v, 6, 5, C, v).b(18, 14 + v, 6.5, 5, C, v + 2).b(13, 9 + v, 6, 5, C, v + 4); for (const [x, y] of [[4, 6], [20, 4], [12, 2]]) a.r(x, y + v, 2, 5, C[2]).p(x, y + v, C[3]); return a.c(); });
   S.cobble = [(() => { const a = P(18, 20); a.r(1, 5, 16, 14, ROCK[1]).r(1, 5, 16, 6, ROCK[3]).r(1, 11, 16, 1, ROCK[0]); for (const [x, y, w] of [[2, 6, 5], [8, 6, 4], [13, 7, 3], [5, 9, 6]]) a.r(x, y, w, 2, ROCK[2]); for (const [x, y, w, h] of [[2, 12, 5, 3], [8, 12, 7, 3], [3, 16, 7, 2], [11, 16, 5, 2]]) a.r(x, y, w, h, ROCK[2]).r(x, y, w, 1, '#afb4c3'); return a.o().c(); })()];
   S.sapling = [0, 1, 2].map(v => { const a = P(14, 20), h = [5, 8, 12][v]; a.r(6, 19 - h, 2, h, WOOD[1]); a.b(4.5, 18 - h, 3, 2.4, LEAF2, v).b(9.5, 17 - h, 3, 2.4, LEAF2, v + 1); if (v) a.b(7, 15 - h, 3.4 + v * .5, 3, LEAF2, 5); return a.o().c(); });
   // Flat pools sit level with the ground. Two frames each.
@@ -67,6 +70,11 @@ export function sprites() {
   // Snuffs: soft scraps of dark with two pale eyes. pose: 0/1 idle, 2 winding up, 3 lunging, 4 dizzy.
   const snuff = (pose, big) => { const w = big ? 34 : 22, h = big ? 32 : 21, a = P(w, h), C = big ? ['#241c3d', '#37295a', '#54407f', '#7a62a8'] : ['#1d2038', '#2c3154', '#434b78', '#6a75a6'], q = pose === 2 ? -2 : pose === 3 ? 1 : pose === 1 ? 1 : 0, cx = w / 2, cy = h * .56 + (pose === 2 ? 2 : 0); a.b(cx, cy, w * .4 + (pose === 2 ? 1 : 0), h * .36 - q * .6, C, 3); for (let i = 0; i < 4; i++) a.l(cx - w * .28 + i * w * .19, cy + h * .25, cx - w * .3 + i * w * .2 + (pose % 2 ? 1 : -1), h - 2, C[1], big ? 3 : 2); a.l(cx - w * .2, cy - h * .25, cx - w * .3, 2 + (pose === 2 ? 2 : 0), C[2], big ? 3 : 2).l(cx + w * .16, cy - h * .25, cx + w * .26, 2 + (pose === 2 ? 2 : 0), C[1], big ? 3 : 2); const e = big ? 4 : 3, y = Math.round(cy - 2), ec = pose === 2 || pose === 3 ? '#ffb347' : '#e8f4ff'; if (pose === 4) for (const x of [cx - e - 2, cx + e - 1]) a.l(x, y, x + 2, y + 2, ec).l(x + 2, y, x, y + 2, ec); else a.r(cx - e - 2, y, e - 1, e, ec).r(cx + e - 1, y, e - 1, e, ec).p(cx - e - 1, y + 1, INK).p(cx + e, y + 1, INK); if (pose === 3) a.r(cx - 3, y + e + 1, 6, 2, '#f47b34'); return a.o('#0f1020').c(); };
   S.snuff = [0, 1, 2, 3, 4].map(p => snuff(p, false)); S.elder = [0, 1, 2, 3, 4].map(p => snuff(p, true));
+  const over = (base, fn) => base.map((c, pose) => { const o = canvas(c.width + 6, c.height + 2), g = o.getContext('2d'); g.drawImage(c, 3, 0); fn(g, pose, c.width + 6, c.height); return o; });
+  S.brute = over([0, 1, 2, 3, 4].map(p => snuff(p, true)), (g, pose, w, h) => { const b = (x, y, a, d, c) => { g.fillStyle = c; g.fillRect(x, y, a, d); }; for (const x of [8, w - 13]) { b(x, 2 + (pose === 2 ? 2 : 0), 5, 7, INK); b(x + 1, 3 + (pose === 2 ? 2 : 0), 3, 5, '#d9c9a8'); } });
+  S.shield = P(24, 14).b(12, 7, 11, 6, ['#4c5068', '#777d97', '#a4a9ba', '#c9cdd6']).r(11, 3, 2, 8, '#e8bb55').r(7, 6, 10, 2, '#e8bb55').o().c();
+  S.spitter = [0, 1, 2, 3, 4].map(pose => { const a = P(22, 24), C = ['#5a2f22', '#86492c', '#b9713a', '#e0a35a'], q = pose === 2 ? 2 : pose === 1 ? 1 : 0; a.b(11, 14 + q * .5, 8, 7.5 - q * .5, C, 4).r(7, 3 + q, 8, 5, C[2]).r(7, 3 + q, 8, 1, C[3]).r(8, 1 + q, 6, 3, INK).r(9, 2 + q, 4, 1, pose === 2 ? '#ffcf6b' : C[0]); for (const x of [4, 10, 16]) a.r(x, 20, 3, 3, C[0]); const e = pose === 4 ? '#8f7a6a' : '#fff0c0'; a.r(6, 12, 3, 3, e).r(13, 12, 3, 3, e).p(8, 13, INK).p(14, 13, INK); return a.o('#1c1218').c(); });
+  S.lamp = (() => { const a = P(16, 30); a.r(7, 12, 2, 15, ROCK[1]).r(4, 27, 8, 2, ROCK[2]).r(4, 3, 8, 10, '#2f5268').r(5, 5, 6, 7, FIRE[1]).r(6, 6, 4, 6, FIRE[2]).r(7, 8, 2, 4, FIRE[3]).r(3, 2, 10, 2, '#a9d6d0').r(3, 12, 10, 1, '#74a9ad').r(6, 0, 4, 2, '#e2f7ee'); return a.o().c(); })();
   S.post = (() => { const a = P(20, 36); a.r(8, 5, 4, 29, WOOD[1]).r(8, 5, 1, 29, WOOD[2]).r(5, 31, 10, 3, ROCK[1]).r(5, 31, 10, 1, ROCK[3]).r(4, 7, 12, 3, WOOD[2]).r(4, 7, 12, 1, WOOD[3]).b(10, 5, 4, 4, COPPER).r(9, 4, 2, 2, INK).l(15, 9, 17, 14, LEAF2[2]).l(5, 9, 3, 14, LEAF2[2]); return a.o().c(); })();
   S.dock = (() => { const a = P(28, 30); a.r(4, 20, 20, 5, WOOD[2]).r(4, 20, 20, 1, WOOD[3]).r(4, 23, 20, 1, WOOD[0]).r(5, 25, 3, 4, WOOD[1]).r(20, 25, 3, 4, WOOD[1]).r(6, 6, 2, 14, WOOD[1]).r(6, 6, 9, 2, WOOD[2]).b(15, 11, 3.4, 3.8, ['#8fb7d8', '#cfe9f5', '#ffffff']).r(14, 7, 2, 2, BRASS[2]).r(18, 16, 5, 4, TEAL[2]).r(18, 16, 5, 1, TEAL[3]); return a.o().c(); })();
   S.gate = (() => { const a = P(30, 38); a.r(4, 10, 4, 25, ROCK[1]).r(4, 10, 1, 25, ROCK[3]).r(22, 10, 4, 25, ROCK[1]).r(25, 10, 1, 25, ROCK[0]).r(3, 33, 6, 3, ROCK[2]).r(21, 33, 6, 3, ROCK[2]).r(5, 6, 20, 4, BRASS[1]).r(5, 6, 20, 1, BRASS[3]).b(15, 4.5, 4, 3.6, FIRE); for (let y = 10; y < 34; y++) for (let x = 8; x < 22; x++) { const v = Math.sin(x * .7 + y * .35) + Math.sin(y * .6 - x * .3); a.p(x, y, v > .9 ? '#ffe7a0' : v > 0 ? '#ffbf5c' : v > -.9 ? '#ef8a3f' : '#c85a34'); } return a.o().c(); })();
@@ -127,11 +135,11 @@ export function sprites() {
     return a.o().c();
   };
   S.wick = {}; S.hero = (dir, step, face, stage) => { const k = dir + step + face + stage; return S.wick[k] ||= wick({ dir, step, face, stage }); };
-  const TM = [null, WOOD, ROCK, COPPER, ['#5fb4c9', '#93d6da', '#d3f3ea', '#ffffff']];
+  const TM = [null, WOOD, ROCK, COPPER, METALS.iron.tone];
   S.pick = TM.map(m => m && P(14, 14).l(3, 12, 9, 5, WOOD[2], 2).l(4, 1, 9, 2, m[2], 2).l(9, 2, 12, 8, m[1], 2).p(4, 1, m[3]).o().c());
   S.axe = TM.map(m => m && P(14, 14).l(3, 12, 9, 3, WOOD[2], 2).r(8, 1, 5, 6, m[2]).r(11, 1, 2, 7, m[3]).r(8, 6, 4, 1, m[1]).o().c());
 
-  S.sword = [null, WOOD, ROCK, COPPER].map(m => m && P(16, 16).l(6, 10, 13, 3, m[2], 2).l(7, 10, 13, 4, m[3], 1).l(4, 8, 8, 12, BRASS[2], 2).l(2, 13, 5, 10, WOOD[1], 2).o().c());
+  S.sword = [null, COPPER, METALS.iron.tone].map(m => m && P(16, 16).l(6, 10, 13, 3, m[2], 2).l(7, 10, 13, 4, m[3], 1).l(4, 8, 8, 12, BRASS[2], 2).l(2, 13, 5, 10, WOOD[1], 2).o().c());
   // Small icons for the interface.
   const I = {};
   I.wood = P(16, 16).l(3, 11, 10, 4, WOOD[1], 4).l(3, 10, 10, 3, WOOD[2], 3).b(12, 5, 2.6, 2.6, ['#e9c48c', '#f7deac']).p(11, 5, WOOD[1]).o().c();
@@ -146,6 +154,11 @@ export function sprites() {
   I.sand = P(16, 16).b(8, 11, 6, 4.4, SAND).b(8, 7, 3.4, 3, SAND, 2).r(0, 14, 16, 2, null).o('#7a5140').c();
   I.glass = P(16, 16).r(4, 3, 8, 10, '#93d6da').r(5, 4, 6, 8, '#c9f0ea').l(6, 9, 9, 5, '#ffffff').o('#2f6d86').c();
   I.thread = P(16, 16).r(4, 4, 8, 9, '#a5dfa0').r(4, 6, 8, 1, '#64b886').r(4, 8, 8, 1, '#64b886').r(4, 10, 8, 1, '#64b886').r(3, 2, 10, 2, WOOD[2]).r(3, 12, 10, 2, WOOD[2]).o().c();
+  for (const k in METALS) if (!METALS[k].old) { const c = METALS[k].tone; I[METALS[k].ore] = P(16, 16).b(8, 9, 6, 5, ROCK).b(6, 8, 2.2, 2.2, c).b(11, 10, 2.2, 2.2, c).b(9, 6, 1.8, 1.8, c).o().c(); I[k] = P(16, 16).r(4, 6, 9, 3, c[3]).r(3, 9, 11, 4, c[1]).r(3, 9, 11, 1, c[2]).r(5, 7, 4, 1, '#ffffff').o().c(); }
+  I.dust = P(16, 16).b(8, 11, 6, 3.4, ['#241c3d', '#434b78', '#6a75a6', '#aab4dc']).b(8, 8, 3, 2.6, ['#434b78', '#6a75a6', '#aab4dc']).p(4, 5, '#aab4dc').p(11, 4, '#6a75a6').p(8, 3, '#e8f4ff').o('#0f1020').c();
+  I.core = P(16, 16).b(8, 8, 5.6, 5.6, ['#241c3d', '#37295a', '#54407f', '#7a62a8']).b(8, 8, 2.6, 2.6, ['#e85b45', '#ffb347', '#fff0a8']).o('#0f1020').c();
+  I.amber = P(16, 16).b(8, 9, 4.6, 5.4, ['#b8621f', '#e8952f', '#ffc658', '#fff0b0']).r(7, 8, 2, 3, '#8a4418').o('#5f2f14').c();
+  I.coat = P(16, 16).r(4, 3, 8, 11, '#35497c').r(4, 3, 2, 11, '#4b67a3').r(1, 4, 3, 7, '#35497c').r(12, 4, 3, 7, '#26345c').r(5, 2, 6, 2, '#e85b45').r(8, 5, 1, 9, '#26345c').p(7, 7, '#fbe08c').p(7, 10, '#fbe08c').r(4, 13, 8, 1, '#a9d6d0').o().c(); I.lamp = S.lamp;
   I.gear = P(16, 16).r(6, 1, 4, 14, COPPER[1]).r(1, 6, 14, 4, COPPER[1]).l(3, 3, 11, 11, COPPER[1], 2).l(11, 3, 3, 11, COPPER[1], 2).b(8, 8, 5, 5, COPPER).r(6, 6, 4, 4, null).o().c();
   I.bracket = P(16, 16).r(2, 2, 4, 12, WOOD[2]).r(2, 2, 1, 12, WOOD[3]).r(2, 10, 12, 4, WOOD[1]).r(2, 10, 12, 1, WOOD[3]).l(6, 5, 10, 9, COPPER[2], 2).p(3, 4, COPPER[3]).p(12, 12, COPPER[3]).p(4, 12, COPPER[3]).o().c();
   I.pane = P(16, 16).b(8, 8, 6.5, 6.5, ['#c08a3a', '#e8bb55']).b(8, 8, 5, 5, ['#5fb4c9', '#93d6da', '#d3f3ea', '#ffffff']).o().c();
