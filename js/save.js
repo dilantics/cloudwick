@@ -13,6 +13,8 @@ export function unpack(text) {
   for (const i in R.ITEMS) s.inv[i] = Math.floor(num(o.inv?.[i]));
   // The heart flame used to be the last repair, third and then fourth. Later ones took its place, so its cost comes back.
   if (!(d.rev >= 4) && s.stage === (d.rev >= 3 ? 4 : 3)) { s.stage--; s.inv.spark += 8; s.inv.pearl += 2; s.inv.gear += 2; }
+  // A pickaxe that a finished repair now counts on: worlds from before it was needed get what creatures would have dropped.
+  if (s.tool >= 2 && s.tool < s.stage + 2) { const c = R.TOOLS[s.tool + 1].cost; for (const i in c) if (!R.RECIPES[i] && !R.CRAFT[i]) s.inv[i] = Math.max(s.inv[i], c[i]); }
   if (s.stage < R.REPAIRS.length) o.stats = { ...o.stats, wonAt: 0 };
   s.part = num(o.part, 0, 2) | 0;
   for (const k in R.UPGRADES) if (Array.isArray(o.spare?.[k])) s.spare[k] = o.spare[k].slice(0, s.inv[k] | 0).map(v => num(v, 1, R.UPGRADES[k].length) | 0);

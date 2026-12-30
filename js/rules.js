@@ -429,7 +429,7 @@ export const ROOMS = 3;
 // bring: handed over. do: [what to count, how many], counted from when they ask. near: [machine or tile, how many, how close to them].
 // Whoever is fully helped changes something for good, and every second one adds a heart.
 export const PEOPLE = {
-  cobb:  { name: 'Cobb', job: 'miner', isle: 'quarry', off: [-2, -1], gift: 'Pickers hold twice as much.', asks: [
+  cobb:  { name: 'Cobb', job: 'miner', isle: 'quarry', off: [-2, -1], gift: 'Your picker machines store twice as much before they fill up.', asks: [
     { say: 'Coal dust in my beard and no coal to show for it. Break six seams with me?', do: ['broke:coal', 6] },
     { say: 'My hands are cold. Set a furnace down near me and I will mind it.', near: ['furnace', 1, 5] },
     { say: 'Something took my lunch into the dark end. Five shades fewer would settle it.', do: ['beat:snuff', 5] }], thanks: 'Best shift in years. I showed your pickers how to pack.' },
