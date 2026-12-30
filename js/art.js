@@ -333,7 +333,7 @@ const rgb = Object.create(null);
 const col = c => rgb[c] ||= [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 
 // Repaints ground tiles x0..x1, y0..y1 into the big world picture.
-export function paintGround(g, tileAt, natural, x0, y0, x1, y1, W, H) {
+export function paintGround(g, tileAt, natural, x0, y0, x1, y1, W, H, left = 0, top = 0) {
   x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W - 1, x1); y1 = Math.min(H - 1, y1);
   const w = (x1 - x0 + 1) * 16, h = (y1 - y0 + 1) * 16, im = g.createImageData(w, h), ox = x0 * 16, oy = y0 * 16;
   const n = (a, b) => Math.floor(hash(a >> 1, b) * 2.6);
@@ -368,7 +368,7 @@ export function paintGround(g, tileAt, natural, x0, y0, x1, y1, W, H) {
     }
     if (c) { const v = col(c), i = (y * w + x) * 4; im.data[i] = v[0]; im.data[i + 1] = v[1]; im.data[i + 2] = v[2]; im.data[i + 3] = 255; }
   }
-  g.putImageData(im, ox, oy);
+  g.putImageData(im, ox - left * 16, oy - top * 16);
 }
 
 // A tileable bank of clouds. Two of these drift at different speeds.

@@ -23,7 +23,7 @@ function gather(item, n) {
   while (s.inv[item] < n) {
     const pk = Object.values(s.machines).find(m => m.kind === 'picker' && m.store[item] >= 4); if (pk && walk(pk.x, pk.y, 1)) { idle(.1); if (s.inv[item] >= n) break; }
     const got = s.drops.find(d => d.item === item && d.age > 1.5); if (got && walk(Math.floor(got.x), Math.floor(got.y), 1)) idle(.6);
-    if (item === 'wood' && s.inv.sapling && Object.values(s.nodes).filter(n => n.planted).length < 4) { walk(20, 58, 2); let done = false; for (let y = 55; y < 61 && !done; y += 2) for (let x = 19; x < 25 && !done; x += 2) if (!S.whyNotPlant(s, x, y)) { walk(x, y, 2); done = act({ t: 'plant', x, y }); } }
+    if (item === 'wood' && s.inv.sapling && Object.values(s.nodes).filter(n => n.planted).length < 4) { walk(62, 74, 2); let done = false; for (let y = 71; y < 77 && !done; y += 2) for (let x = 61; x < 67 && !done; x += 2) if (!S.whyNotPlant(s, x, y)) { walk(x, y, 2); done = act({ t: 'plant', x, y }); } }
     const c = Object.keys(s.nodes).filter(k => { const N = s.nodes[k]; return N.k && N.t <= 0 && R.NODES[N.k].drop === item && R.NODES[N.k].tool <= s.tool && !S.sealed(s, N.k); })
       .map(k => [Math.hypot(k % R.W - p.x, (k / R.W | 0) - p.y), +k]).sort((a, b) => a[0] - b[0]);
     let ok = false;
@@ -50,10 +50,10 @@ function bridge(tx, ty) { // greedy: straight line from the closest reachable ti
   }
 }
 const I = R.ISLANDS;
-idle(5 * SLOW); put('bench', [20, 58]); need(R.TOOLS[1].cost); tool(); mark('wooden pickaxe');
-walk(24, 59, .5); mark('chest'); walk(23, 60, .5); idle(2 * SLOW); if (!act({ t: 'machine', kind: 'lava', x: 22, y: 60 }) || !act({ t: 'machine', kind: 'ice', x: 24, y: 60 })) throw Error('generator'); while (!s.made) step(); mark('generator');
+idle(5 * SLOW); put('bench', [62, 74]); need(R.TOOLS[1].cost); tool(); mark('wooden pickaxe');
+walk(66, 75, .5); mark('chest'); walk(65, 76, .5); idle(2 * SLOW); if (!act({ t: 'machine', kind: 'lava', x: 64, y: 76 }) || !act({ t: 'machine', kind: 'ice', x: 66, y: 76 })) throw Error('generator'); while (!s.made) step(); mark('generator');
 need(R.TOOLS[2].cost); tool(); mark('stone tools');
-bridge(22, 51); walk(22, 51, .5); bridge(I.quarry.cx, I.quarry.cy); walk(I.quarry.cx, I.quarry.cy, 1);
+bridge(64, 67); walk(64, 67, .5); bridge(I.quarry.cx, I.quarry.cy); walk(I.quarry.cx, I.quarry.cy, 1);
 put('furnace', [I.quarry.cx, I.quarry.cy]); put('bench', [I.quarry.cx, I.quarry.cy]);
 const blade = () => { need(R.SWORDS[s.sword + 1].cost); toBench(); if (!act({ t: 'sword' })) throw Error('blade'); mark(R.SWORDS[s.sword].name); };
 let hits = 0, outs = 0;
@@ -90,9 +90,9 @@ const brains = {
     return [gx, gy]; },
 };
 function foreman() {
-  const B = R.BOSSES.foreman, i = I.yard, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, 29); let out = true;
+  const B = R.BOSSES.foreman, i = I.yard, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy + 5); let out = true;
   while (!s.beaten.foreman) {
-    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'yard') { if (S.left(s, 'sword') < 40) { need({ iron: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(27, 27, 1); }
+    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'yard') { if (S.left(s, 'sword') < 40) { need({ iron: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy + 3, 1); }
     const f = s.foes.find(f => f.kind === 'foreman'); let gx = p.x, gy = p.y;
     [gx, gy] = brains.foreman(f, B, 'yard', gx, gy);
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
@@ -102,9 +102,9 @@ function foreman() {
 }
 // The Dune Swallower: wait on a slab, step off when the sand stops, hit it while it is dazed.
 function swallower() {
-  const B = R.BOSSES.swallower, i = I.basin, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, 21); let n = 0, still = 0;
+  const B = R.BOSSES.swallower, i = I.basin, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy + 5); let n = 0, still = 0;
   while (!s.beaten.swallower) {
-    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'basin') { if (S.left(s, 'sword') < 60) { need({ iron: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, 23, 1); }
+    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'basin') { if (S.left(s, 'sword') < 60) { need({ iron: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy + 3, 1); }
     const f = s.foes.find(f => f.kind === 'swallower'); let gx = p.x, gy = p.y; const away = (x, y, r) => { const l = Math.hypot(p.x - x, p.y - y) || 1; let q = l < .2 ? [0, 1] : [(p.x - x) / l, (p.y - y) / l]; for (const a of [0, .8, -.8, 1.6, -1.6, 3]) { const c = q[0] * Math.cos(a) - q[1] * Math.sin(a), d = q[0] * Math.sin(a) + q[1] * Math.cos(a); if (S.isleAt(Math.floor(x + c * r), Math.floor(y + d * r)) === 'basin') return [x + c * r, y + d * r]; } return [i.cx, i.cy]; };
     if (!f || f.st === 'sleep') { gx = i.cx + .5; gy = i.cy + .5; }
     else if (f.st === 'under') { const [a, b] = B.slabs[n % 3]; gx = a + .5; gy = b + .5; still = 0; }
@@ -118,9 +118,9 @@ function swallower() {
 }
 // Old Tidecap: cross to the half that is not glowing, then hit it while it lies open.
 function tidecap() {
-  const B = R.BOSSES.tidecap, i = I.shoal, m = i.cx + .5, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, 87);
+  const B = R.BOSSES.tidecap, i = I.shoal, m = i.cx + .5, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy - 5);
   while (!s.beaten.tidecap) {
-    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'shoal') { if (S.left(s, 'sword') < 80) { need({ silver: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, 89, 1); }
+    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'shoal') { if (S.left(s, 'sword') < 80) { need({ silver: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 3, 1); }
     const f = s.foes.find(f => f.kind === 'tidecap'); let gx = p.x, gy = p.y;
     [gx, gy] = brains.tidecap(f, B, 'shoal', gx, gy);
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
@@ -131,9 +131,9 @@ function tidecap() {
 const angle = (isle, n) => { need({ rod: 1 }); const at = (() => { for (const k of S.reachSet(s)) { const x = k % R.W, y = k / R.W | 0; if (S.isleAt(x, y) === isle && !S.tileAt(s, x - 1, y) && !S.tileAt(s, x - 2, y)) return [x, y]; } })(); walk(...at, .5); while (s.inv.fish < n) { act({ t: 'cast', x: at[0] - 1.5, y: at[1] + .5 }); let q = 0; while (!p.line?.bite && q++ < 400) step(); idle(Math.min(.9, .35 * SLOW)); act({ t: 'reel' }); } };
 // The Snuffer: hit it while three lamps burn, relight the ones it blows out, step out of the breath and the lane.
 function snuffer() {
-  const B = R.BOSSES.snuffer, i = I.court, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, 148); const inn = (x, y) => S.isleAt(Math.floor(x), Math.floor(y)) === 'court';
+  const B = R.BOSSES.snuffer, i = I.court, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy - 5); const inn = (x, y) => S.isleAt(Math.floor(x), Math.floor(y)) === 'court';
   while (!s.beaten.snuffer) {
-    if (!inn(p.x, p.y)) { if (S.left(s, 'sword') < 120) { need({ moonsilver: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, 150, 1); }
+    if (!inn(p.x, p.y)) { if (S.left(s, 'sword') < 120) { need({ moonsilver: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 3, 1); }
     const f = s.foes.find(f => f.kind === 'snuffer'); let gx = p.x, gy = p.y; [gx, gy] = brains.snuffer(f, B, 'court', gx, gy);
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
     for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 900) throw Error('snuffer ' + JSON.stringify([s.foes, p]));
@@ -142,39 +142,39 @@ function snuffer() {
 }
 // The Long Dark: the three fights above, one after another.
 function longdark() {
-  const i = I.last, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, 185); let part = 0;
+  const i = I.last, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy - 5); let part = 0;
   while (!s.beaten.longdark) {
-    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'last') { if (S.left(s, 'sword') < 250) { need({ emberite: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, 187, 1); }
+    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'last') { if (S.left(s, 'sword') < 250) { need({ emberite: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 3, 1); }
     const f = s.foes.find(f => f.kind === 'longdark'), B = S.bossOf(f || { kind: 'longdark' }), [gx, gy] = brains[B.as](f, B, 'last', p.x, p.y), l = Math.hypot(gx - p.x, gy - p.y); if (f && f.part !== part) { part = f.part; mark('  part ' + (part + 1)); }
     S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
     for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 900) throw Error('longdark ' + JSON.stringify([s.foes, p]));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Long Dark falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
-function farm(n) { need({ hoe: 1 }); walk(20, 58, 1); for (let y = 55; y < 61; y++) for (let x = 18; x < 23; x++) if (Object.keys(s.beds).length < 8 && !S.whyNotTill(s, x, y) && Math.hypot(x - p.x, y - p.y) < 3) act({ t: 'till', x, y });
+function farm(n) { need({ hoe: 1 }); walk(62, 74, 1); for (let y = 71; y < 77; y++) for (let x = 60; x < 65; x++) if (Object.keys(s.beds).length < 8 && !S.whyNotTill(s, x, y) && Math.hypot(x - p.x, y - p.y) < 3) act({ t: 'till', x, y });
   while (s.inv.wheat < n) { for (const k in s.beds) { const b = s.beds[k], x = k % R.W, y = k / R.W | 0; if (b.crop && b.t > 0) continue; if (!b.crop) need({ seed: 1 }); walk(x, y, 1); act(b.crop ? { t: 'harvest', x, y } : { t: 'sow', kind: 'wheat', x, y }); } idle(2); if (s.time > 14400) throw Error('farm'); } mark('wheat ' + n); }
 const all = process.argv[4] === 'all';const mill = () => { // put it where it reaches the most copper, as a player would
-  let best = [0]; for (let y = 28; y < 42; y++) for (let x = 20; x < 36; x++) if (S.isleAt(x, y) === 'quarry' && !s.nodes[S.key(x, y)]) { let c = 0; for (const k in S.MAP.nodes) if (Math.hypot(k % R.W - x, (k / R.W | 0) - y) <= 2.5) c += { ore: 2, coal: 1.5, rock: .5 }[S.MAP.nodes[k]] || 0; if (c > best[0]) best = [c, x, y]; } put('picker', best.slice(1)); };
+  let best = [0]; for (let y = I.quarry.cy - 7; y < I.quarry.cy + 7; y++) for (let x = I.quarry.cx - 8; x < I.quarry.cx + 8; x++) if (S.isleAt(x, y) === 'quarry' && !s.nodes[S.key(x, y)]) { let c = 0; for (const k in S.MAP.nodes) if (Math.hypot(k % R.W - x, (k / R.W | 0) - y) <= 2.5) c += { ore: 2, coal: 1.5, rock: .5 }[S.MAP.nodes[k]] || 0; if (c > best[0]) best = [c, x, y]; } put('picker', best.slice(1)); };
 blade(); hunt('pit', () => !S.sealed(s, 'ironore') && s.inv.dust >= 2);
 need(R.TOOLS[3].cost); tool(); mark('copper pickaxe');
-blade(); foreman(); need(R.REPAIRS[0].cost); walk(22, 51, 1); act({ t: 'repair' }); mark('repair 1'); if (all) { hunt('pit', () => s.inv.core >= 6); mill(); }
+blade(); foreman(); need(R.REPAIRS[0].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 1'); if (all) { hunt('pit', () => s.inv.core >= 6); mill(); }
  hunt('pit', () => s.inv.core >= 2); need(R.TOOLS[4].cost); tool(); mark('iron pickaxe');
 bridge(I.dunes.cx, I.dunes.cy); walk(I.dunes.cx, I.dunes.cy, 1); if (all) { for (const i of R.ISLETS) { bridge(i.cx, i.cy); walk(i.cx, i.cy, .5); } }
 hunt('dpit', () => !S.sealed(s, 'tinore') && s.inv.amber >= 5); need({ tin: 6 }); if (all) { need(R.CRAFT.coat.in); toBench(); if (!act({ t: 'craft', kind: 'coat', n: 1 })) throw Error('coat'); mark('coat, hearts ' + S.heartsOf(s)); }
-swallower(); need(R.REPAIRS[1].cost); walk(22, 51, 1); act({ t: 'repair' }); mark('repair 2'); if (all) { bridge(I.dunes.cx, I.dunes.cy); hunt('dpit', () => s.inv.amber >= 10); put('jar', [I.dunes.cx, I.dunes.cy]); }
-if (process.argv[4] === 'all') { const wa = Object.values(s.machines).find(m => m.kind === 'ice'); need({ hoe: 1 }); for (const [x, y] of [[20, 57], [20, 58], [20, 59]]) { walk(20, 60, 1); if (!S.whyNotTill(s, x, y)) act({ t: 'till', x, y }); } need({ seed: 3 }); walk(20, 60, 1); for (const k in s.beds) act({ t: 'sow', kind: 'wheat', x: k % R.W, y: k / R.W | 0 }); while (Object.values(s.beds).some(b => b.crop && b.t > 0)) step(); for (const k in s.beds) { walk(k % R.W, k / R.W | 0, 1); act({ t: 'harvest', x: k % R.W, y: k / R.W | 0 }); } idle(1); mark('harvested ' + s.inv.wheat + ' farming ' + p.skills.farming); }
+swallower(); need(R.REPAIRS[1].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 2'); if (all) { bridge(I.dunes.cx, I.dunes.cy); hunt('dpit', () => s.inv.amber >= 10); put('jar', [I.dunes.cx, I.dunes.cy]); }
+if (process.argv[4] === 'all') { const wa = Object.values(s.machines).find(m => m.kind === 'ice'); need({ hoe: 1 }); for (const [x, y] of [[62, 73], [62, 74], [62, 75]]) { walk(62, 76, 1); if (!S.whyNotTill(s, x, y)) act({ t: 'till', x, y }); } need({ seed: 3 }); walk(62, 76, 1); for (const k in s.beds) act({ t: 'sow', kind: 'wheat', x: k % R.W, y: k / R.W | 0 }); while (Object.values(s.beds).some(b => b.crop && b.t > 0)) step(); for (const k in s.beds) { walk(k % R.W, k / R.W | 0, 1); act({ t: 'harvest', x: k % R.W, y: k / R.W | 0 }); } idle(1); mark('harvested ' + s.inv.wheat + ' farming ' + p.skills.farming); }
 need({ rod: 1 }); mark('rod'); bridge(I.reef.cx, I.reef.cy); walk(I.reef.cx, I.reef.cy, 1); let casts = 0;
 const shore = (() => { for (const k of S.reachSet(s)) { const x = k % R.W, y = k / R.W | 0; if (S.isleAt(x, y) === 'reef' && !S.tileAt(s, x - 1, y) && !S.tileAt(s, x - 2, y)) return [x, y]; } })(); walk(...shore, .5);
 while (s.inv.pearl < 2) { act({ t: 'cast', x: shore[0] - 1.5, y: shore[1] + .5 }); casts++; let n = 0; while (!p.line?.bite && n++ < 400) step(); idle(Math.min(.9, .35 * SLOW)); act({ t: 'reel' }); } mark(`pearls after ${casts} casts, fishing ${p.skills.fishing}`);
 bridge(I.marsh.cx, I.marsh.cy); walk(I.marsh.cx, I.marsh.cy, 1); mark('marsh'); hunt('dpit', () => s.inv.amber >= 4); put('pot', [I.marsh.cx, I.marsh.cy]); need(R.TOOLS[5].cost); tool(); mark('bronze pickaxe'); if (all) delve('quarry');
 bridge(I.bar.cx, I.bar.cy); walk(I.bar.cx, I.bar.cy, 1); blade();
-hunt('flats', () => !S.sealed(s, 'wreck') && s.inv.shell >= 3); tidecap(); angle('reef', 8); smelt('oil', 4); need({ coil: 4, sail: 2 }); need(R.REPAIRS[2].cost); walk(22, 51, 1); act({ t: 'repair' }); mark('repair 3');
+hunt('flats', () => !S.sealed(s, 'wreck') && s.inv.shell >= 3); tidecap(); angle('reef', 8); smelt('oil', 4); need({ coil: 4, sail: 2 }); need(R.REPAIRS[2].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 3');
 if (all) { bridge(I.hollow.cx, I.hollow.cy - 5); hunt('hollow', () => s.inv.spark >= 3); }
 if (s.inv.fish < 10) angle('reef', 12); hunt('flats', () => s.inv.shell >= 2); need(R.TOOLS[6].cost); tool(); mark('steel pickaxe'); if (all) delve('dunes');
 bridge(I.garden.cx, I.garden.cy); hunt('garden', () => !S.sealed(s, 'court')); need({ petal: 6 }); blade(); snuffer();
 bridge(I.peaks.cx, I.peaks.cy); mark('peaks'); hunt('ppit', () => !S.sealed(s, 'stormore') && s.inv.feather >= 2); need(R.TOOLS[7].cost); tool(); mark('skysteel pickaxe'); if (all) delve('reef');
-need(R.REPAIRS[3].cost); walk(22, 51, 1); act({ t: 'repair' }); mark('repair 4');
+need(R.REPAIRS[3].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 4');
 bridge(I.frost.cx, I.frost.cy); hunt('fpit', () => !S.sealed(s, 'rimeore') && s.inv.frostcore >= 2); need(R.TOOLS[8].cost); tool(); mark('rime pickaxe'); if (all) delve('peaks');
-bridge(I.ember.cx, I.ember.cy); { const h = p.hp, o = outs; blade(); mark('hearts on the Ember ' + h + ' to ' + p.hp + ', out ' + (outs - o)); } if (all) delve('frost'); hunt('epit', () => !S.sealed(s, 'crucible')); if (all) delve('ember'); need({ dawnkey: 1 }); mark('dawn key'); farm(12); need({ reed: 6 }); if (s.inv.fish < 8) angle('reef', 8); need({ oil: 4 }); mark('ready for the last fight'); longdark(); need(R.REPAIRS[4].cost); walk(22, 51, 1); act({ t: 'repair' }); if (s.stage !== R.REPAIRS.length) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills));
+bridge(I.ember.cx, I.ember.cy); { const h = p.hp, o = outs; blade(); mark('hearts on the Ember ' + h + ' to ' + p.hp + ', out ' + (outs - o)); } if (all) delve('frost'); hunt('epit', () => !S.sealed(s, 'crucible')); if (all) delve('ember'); need({ dawnkey: 1 }); mark('dawn key'); farm(12); need({ reed: 6 }); if (s.inv.fish < 8) angle('reef', 8); need({ oil: 4 }); mark('ready for the last fight'); longdark(); need(R.REPAIRS[4].cost); walk(64, 67, 1); act({ t: 'repair' }); if (s.stage !== R.REPAIRS.length) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills));
 console.log(log.join('\n')); console.log('mended', fixes, 'placed', s.stats.placed, 'gathered', s.stats.gathered, 'save bytes', JSON.stringify(s).length);
 export { s };

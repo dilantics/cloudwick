@@ -4,12 +4,12 @@ const b = await chromium.launch(), errs = [], d = JSON.parse(fs.readFileSync('/t
 const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text())); await p.addInitScript(s => { if (!localStorage.getItem('cloudwick.save')) localStorage.setItem('cloudwick.save', s); }, JSON.stringify(d));
 await p.goto('http://127.0.0.1:8123/'); await p.waitForTimeout(400); await p.tap('#play'); await p.waitForTimeout(500); const shot = n => p.screenshot({ path: `/tmp/n_${n}.png` }), W = ms => p.waitForTimeout(ms), q = (f, a) => p.evaluate(f, a), until = f => p.waitForFunction(f, null, { timeout: 25000 });
 const go = (x, y) => q(([x, y]) => { const q = game.state.players.p1; q.x = x; q.y = y; q.safe = 0; q.hp = 5; game.view.snap(q); }, [x, y]), boss = s => until(`game.state.foes.some(f => f.kind === 'snuffer' && f.st === '${s}')`);
-await go(11.5, 135.5); await until(() => game.state.time % 10 > 9.3); await shot('p_peak');
-await go(10.5, 142.5); await until(() => game.state.foes.some(f => f.kind === 'moth' && f.st === 'wind')); await shot('p_moth');
-await go(32.5, 141.5); await W(900); await shot('p_garden');
-await go(32.5, 152); await W(2500); await shot('p_shut'); assert.ok(!(await q(() => game.state.foes.some(f => f.kind === 'snuffer' && f.st !== 'sleep'))), 'woke while shut');
+await go(30.5, 154.5); await until(() => game.state.time % 10 > 9.3); await shot('p_peak');
+await go(15.5, 155.5); await until(() => game.state.foes.some(f => f.kind === 'moth' && f.st === 'wind')); await shot('p_moth');
+await go(78.5, 162.5); await W(900); await shot('p_garden');
+await go(80.5, 178); await W(2500); await shot('p_shut'); assert.ok(!(await q(() => game.state.foes.some(f => f.kind === 'snuffer' && f.st !== 'sleep'))), 'woke while shut');
 await q(() => { game.state.locks.court = 8; }); await boss('breath'); await q(() => { game.state.players.p1.safe = 99; }); await until(() => game.state.foes.some(f => f.kind === 'snuffer' && f.st === 'breath' && f.t < .5)); await shot('p_breath'); await boss('aim'); await W(600); await shot('p_aim');
-await q(() => { const f = game.state.foes.find(f => f.kind === 'snuffer'); f.hp = 250; f.lit = [0, 1, 0, 1]; const p = game.state.players.p1; p.x = 30; p.y = 151.2; }); await until(() => game.state.foes.some(f => f.minion)); await W(200); await shot('p_help');
+await q(() => { const f = game.state.foes.find(f => f.kind === 'snuffer'); f.hp = 250; f.lit = [0, 1, 0, 1]; const p = game.state.players.p1; p.x = 78; p.y = 177.2; }); await until(() => game.state.foes.some(f => f.minion)); await W(200); await shot('p_help');
 await q(() => { const f = game.state.foes.find(f => f.kind === 'snuffer'); f.hp = 4; f.lit = [1, 1, 1, 1]; const p = game.state.players.p1; p.x = f.x + 1; p.y = f.y + .5; }); await until(() => game.state.beaten.snuffer); assert.equal(await q(() => game.state.foes.filter(f => f.minion && f.hp > 0).length), 0); await p.tap('#bagb'); await W(400); await shot('p_bag'); await p.tap('#sheet .x');
-await go(22, 51); await W(500); await q(() => { Object.assign(game.state.inv, { mirror: 9, petallamp: 9, nheart: 1 }); game.send({ t: 'repair' }); }); await W(1500); await shot('p_lit'); assert.equal(await q(() => game.state.stage), 4);
+await go(64, 67); await W(500); await q(() => { Object.assign(game.state.inv, { mirror: 9, petallamp: 9, nheart: 1 }); game.send({ t: 'repair' }); }); await W(1500); await shot('p_lit'); assert.equal(await q(() => game.state.stage), 4);
 assert.deepEqual(errs, []); console.log('garden ok'); await b.close();

@@ -1,13 +1,13 @@
 // Where worlds are kept. The game only ever calls load() and save(), so a cloud
 // store with the same two functions can sit beside this one later.
-import * as S from './sim.js'; import * as R from './rules.js';
+import * as S from './sim.js'; import * as R from './rules.js'; import { moved } from './moved.js';
 const KEY = 'cloudwick.save', BACK = 'cloudwick.backup';
-export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: 5, s: { ...s, drift: null, _reach: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
+export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: 6, s: { ...s, drift: null, _reach: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
 
 // Rebuilds a clean world from saved data. Returns null if it isn't one of ours.
 export function unpack(text) {
   let d; try { d = JSON.parse(text); } catch { return null; }
-  const o = d?.s; if (d?.app !== 'cloudwick' || !o || typeof o !== 'object' || o.v !== R.VERSION) return null;
+  let o = d?.s; if (d?.app !== 'cloudwick' || !o || typeof o !== 'object' || o.v !== R.VERSION) return null; if (!(d.rev >= 6)) o = moved(o);
   const s = S.newWorld(o.seed | 0), num = (v, a = 0, b = 1e9) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a;
   s.fresh = false; for (const k in s.nodes) if (!s.nodes[k].nat) delete s.nodes[k]; s.made = !!o.made; s.planted = num(o.planted) | 0; s.time = num(o.time); s.stage = num(o.stage, 0, R.REPAIRS.length) | 0; s.tool = num(o.tool, 0, R.TOOLS.length - 1) | 0; s.sword = d.rev >= 2 ? num(o.sword, 0, R.SWORDS.length - 1) | 0 : num(o.sword) ? 1 : 0; s.kills = num(o.kills); for (const k in R.BOSSES) { if (o.beaten?.[k]) s.beaten[k] = true; s.tries[k] = num(o.tries?.[k], 0, 5) | 0; } for (const k in R.LOCKS) s.locks[k] = k === 'ironore' && s.stage > 0 && !o.locks ? R.LOCKS[k].n : num(o.locks?.[k], 0, R.LOCKS[k].n) | 0; for (const k of ['tool', 'sword', 'hoe', 'rod']) if (o.wear?.[k] != null) s.wear[k] = Math.floor(num(o.wear[k], 0, 1e5)); s.noPearl = num(o.noPearl);
   for (const i in R.ITEMS) s.inv[i] = Math.floor(num(o.inv?.[i]));

@@ -8,7 +8,7 @@ const T = 16, { W, H, BEACON } = R;
 export class View {
   constructor(low, high) {
     this.low = low; this.high = high; this.g = low.getContext('2d'); this.f = high.getContext('2d');
-    this.art = A.sprites(); this.ground = A.canvas(W * T, H * T); this.gg = this.ground.getContext('2d', { willReadFrequently: true });
+    this.art = A.sprites(); this.ground = new Map(); // painted in squares of 8 tiles, each when it first comes into view
     this.dark = A.canvas(1, 1); this.sky = A.clouds(256, 3, 26, ['#3a6787', '#47789a', '#5b8dab'], '#33597a'); this.puff = A.clouds(320, 8, 9, ['#5784a3', '#86a9b9', '#c9b3b4', '#f0c5b0']);
     this.sky2 = A.clouds(256, 3, 26, ['#dd9185', '#eba98d', '#f7c79c'], '#c97d80'); this.puff2 = A.clouds(320, 8, 9, ['#eda088', '#f7c29b', '#ffdfb2', '#fff3d2']);
     this.mood = {}; this.zs = []; this.hits = []; this.flares = []; this.dt = 0;
@@ -21,7 +21,20 @@ export class View {
     this.low.style.width = this.w * this.z + 'px'; this.low.style.height = this.h * this.z + 'px';
     this.high.width = Math.round(w * dpr); this.high.height = Math.round(h * dpr); this.sw = w; this.sh = h;
   }
-  repaint(s, x, y) { const at = (a, b) => S.tileAt(s, a, b), nat = (a, b) => !!S.isleAt(a, b); if (x == null) A.paintGround(this.gg, at, nat, 0, 0, W - 1, H - 1, W, H); else A.paintGround(this.gg, at, nat, x - 1, y - 1, x + 1, y + 3, W, H); }
+  repaint(s, x, y) {
+    if (x == null) return this.ground.clear();
+    for (const k of new Set([[x - 1, y - 1], [x + 1, y - 1], [x - 1, y + 3], [x + 1, y + 3]].map(([a, b]) => (a >> 3) + ',' + (b >> 3)))) { const c = this.ground.get(k); if (c === null) this.ground.delete(k); else if (c) this.paint(s, c, x - 1, y - 1, x + 1, y + 3); }
+  }
+  paint(s, c, x0, y0, x1, y1) { x0 = Math.max(x0, c.x); y0 = Math.max(y0, c.y); x1 = Math.min(x1, c.x + 7); y1 = Math.min(y1, c.y + 7); if (x0 <= x1 && y0 <= y1) A.paintGround(c.g, (a, b) => S.tileAt(s, a, b), (a, b) => !!S.isleAt(a, b), x0, y0, x1, y1, W, H, c.x, c.y); }
+  // One square of ground. Empty sky is remembered as null, so it costs nothing.
+  square(s, a, b) {
+    const k = a + ',' + b; let c = this.ground.get(k); if (c !== undefined) return c; const x = a * 8, y = b * 8; let any = false; for (let v = y - 2; v < y + 8 && !any; v++) for (let u = x; u < x + 8 && !any; u++) any = !!S.tileAt(s, u, v);
+    if (any) { const cv = A.canvas(8 * T, 8 * T); c = { cv, g: cv.getContext('2d'), x, y }; this.paint(s, c, x, y, x + 7, y + 7); } else c = null; this.ground.set(k, c); return c;
+  }
+  // Paints one square just out of view each frame, so walking on never has to wait for the ground.
+  ahead(s, x, y, w, h) { const Q = 8 * T, a0 = Math.floor(x / Q) - 1, a1 = Math.floor((x + w) / Q) + 1, b0 = Math.floor(y / Q) - 1, b1 = Math.floor((y + h) / Q) + 1; for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) if (a >= 0 && b >= 0 && !this.ground.has(a + ',' + b) && this.square(s, a, b)) return; }
+  // Draws the ground inside a box of world pixels. ix, iy is where the screen starts.
+  land(g, s, x, y, w, h, ix, iy) { const Q = 8 * T; for (let b = Math.max(0, Math.floor(y / Q)); b * Q < y + h; b++) for (let a = Math.max(0, Math.floor(x / Q)); a * Q < x + w; a++) { const c = this.square(s, a, b); if (!c) continue; const x0 = Math.max(x, a * Q), y0 = Math.max(y, b * Q), dw = Math.min(x + w, a * Q + Q) - x0, dh = Math.min(y + h, b * Q + Q) - y0; if (dw > 0 && dh > 0) g.drawImage(c.cv, x0 - a * Q, y0 - b * Q, dw, dh, x0 - ix, y0 - iy, dw, dh); } }
   snap(p) { this.cam.x = p.x * T; this.cam.y = p.y * T - 8; }
   toWorld(sx, sy) { return [((sx / this.z) + this.cx) / T, ((sy / this.z) + this.cy) / T]; }
   toScreen(x, y) { return [(x * T - this.cx) * this.z, (y * T - this.cy) * this.z]; }
@@ -111,7 +124,7 @@ export class View {
 
   draw(s, me, dt, ui) { this.me = s.players[me] || me;
     const g = this.g, t = this.t += (this.dt = dt), A_ = this.art, p = s.players[me]; this.holder = me; this.holds = ui.build ? null : ui.hold === 'sword' && s.sword ? 'sword' : 'tool';
-    const tx = p.x * T, ty = p.y * T - 8 + Math.max(-60, Math.min(60, (ui.pad.bottom - ui.pad.top) / 2 / this.z)), bs = !ui.title && !ui.focus && S.bossAt(s, p), bi = bs && R.ISLANDS[bs.isle], fx = bs ? (bi.cx + .5) * T : ui.title ? 21.7 * T : ui.focus ? (BEACON.x + .5) * T : tx, fy = bs ? (bi.cy + .5) * T + Math.max(-60, Math.min(60, (ui.pad.bottom - ui.pad.top) / 2 / this.z)) : ui.title ? 53.4 * T : ui.focus ? (BEACON.y - 1) * T : ty, k = 1 - Math.exp(-dt * (ui.focus || bs ? 3 : 9));
+    const tx = p.x * T, ty = p.y * T - 8 + Math.max(-60, Math.min(60, (ui.pad.bottom - ui.pad.top) / 2 / this.z)), bs = !ui.title && !ui.focus && S.bossAt(s, p), bi = bs && R.ISLANDS[bs.isle], fx = bs ? (bi.cx + .5) * T : ui.title ? (BEACON.x - .3) * T : ui.focus ? (BEACON.x + .5) * T : tx, fy = bs ? (bi.cy + .5) * T + Math.max(-60, Math.min(60, (ui.pad.bottom - ui.pad.top) / 2 / this.z)) : ui.title ? (BEACON.y + 3.4) * T : ui.focus ? (BEACON.y - 1) * T : ty, k = 1 - Math.exp(-dt * (ui.focus || bs ? 3 : 9));
     this.cam.x += (fx - this.cam.x) * k; this.cam.y += (fy - this.cam.y) * k; this.shake = Math.max(0, this.shake - dt);
     const rx = this.cam.x - this.sw / this.z / 2 + (this.shake ? Math.sin(t * 70) * this.shake * 2 : 0), ry = this.cam.y - this.sh / this.z / 2; this.cx = rx; this.cy = ry;
     const ix = Math.floor(rx), iy = Math.floor(ry); this.low.style.transform = `translate3d(${-(rx - ix) * this.z}px,${-(ry - iy) * this.z}px,0)`;
@@ -121,7 +134,7 @@ export class View {
     const tileBg = (c, par, vx) => { const z = c.width, x = ((ix * par + t * vx) % z + z) % z | 0, y = ((iy * par) % z + z) % z | 0; for (let a = -x; a < this.w; a += z) for (let b = -y; b < this.h; b += z) g.drawImage(c, a, b); };
     const cave = !ui.title && !ui.focus && S.floorOf(p); this.cave = cave;
     const d = this.dawn; if (cave) { g.fillStyle = '#1b172b'; g.fillRect(0, 0, this.w, this.h); } else if (d < .99) { tileBg(this.sky, .35, 2); tileBg(this.puff, .6, 5); } if (!cave && d > .01) { g.globalAlpha = Math.min(1, d); tileBg(this.sky2, .35, 2); tileBg(this.puff2, .6, 5); g.globalAlpha = 1; }
-    if (!cave) g.drawImage(this.ground, -ix, -iy); else g.drawImage(this.ground, (cave.cx - 5) * T, (cave.cy - 5) * T, 11 * T, 11 * T, (cave.cx - 5) * T - ix, (cave.cy - 5) * T - iy, 11 * T, 11 * T);
+    if (!cave) { this.land(g, s, ix, iy, g.canvas.width, g.canvas.height, ix, iy); this.ahead(s, ix, iy, g.canvas.width, g.canvas.height); } else this.land(g, s, (cave.cx - 5) * T, (cave.cy - 5) * T, 11 * T, 11 * T, ix, iy);
 
     const X = x => Math.round(x * T) - ix, Y = y => Math.round(y * T) - iy;
     let vx0 = ix / T - 2, vx1 = (ix + this.w) / T + 2, vy0 = iy / T - 2, vy1 = (iy + this.h) / T + 5; if (cave) { vx0 = cave.cx - 6; vx1 = cave.cx + 7; vy0 = cave.cy - 7; vy1 = cave.cy + 7; } const see = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;

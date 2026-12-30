@@ -1,5 +1,5 @@
 // All game data and balance numbers live here. No logic, no drawing.
-export const W = 44, H = 354, VERSION = 2;
+export const W = 140, H = 354, VERSION = 2;
 
 export const ITEMS = {
   wood:   { name: 'Log' },
@@ -181,7 +181,7 @@ export const MACHINES = {
   banner:  { cost: { banner: 1 }, deco: true, blurb: 'Just for looks.' },
   stonelamp: { cost: { stonelamp: 1 }, deco: true, blurb: 'A soft glow, just for looks. It won\u2019t keep shades away.' },
   // Fast travel. Each kind reaches others of its kind; you still bridge to an island once yourself.
-  post:    { cost: { post: 1 }, travel: { range: 26, speed: 11 }, blurb: 'Ride the rope to another post within 26 tiles.' },
+  post:    { cost: { post: 1 }, travel: { range: 45, speed: 11 }, blurb: 'Ride the rope to another post within 45 tiles.' },
   dock:    { cost: { dock: 1 }, travel: { range: 999, speed: 22 }, blurb: 'A little ferry flies to any other dock.' },
   gate:    { cost: { gate: 1 }, travel: { range: 999, speed: 0 }, blurb: 'Step through to any other gate, at once.' },
 };
@@ -358,7 +358,7 @@ export const FOES = {
 };
 
 // The beacon. Its light is the edge of the buildable world.
-export const LIGHT = [21, 47, 78, 110, 150, 220];
+export const LIGHT = [36, 66, 84, 112, 165, 260];
 export const REPAIRS = [
   { name: 'The copper frame', cost: { gear: 4, bracket: 4, stone: 15, pin: 1 }, blurb: 'Sets the beacon upright, so its light reaches the Dunes.' },
   { name: 'The glass lens',   cost: { pane: 4, cord: 3, gear: 2, tin: 2, eye: 1 }, blurb: 'Lets the light through, all the way to the Hollow.' },
@@ -504,5 +504,23 @@ export const WHERE = {
   sand: 'Dig sand mounds at the Dunes.', thread: 'Cut cacti at the Dunes with a stone pickaxe.', clay: 'Dig clay banks at the Marsh.', reed: 'Cut reeds at the Marsh.', petal: 'Pick nightbuds in the Night Garden.', cloth: 'Salvage it from the wreck on the Shell Flats.',
   seed: 'Cut tall grass.', wheat: 'Grow wheat seeds in a garden bed.', melon: 'Grow melon seeds in a garden bed.', ember: 'Grow wheat and melon side by side. Now and then one becomes an emberbloom.', fish: 'Fish from any edge with a rod.', pearl: 'Fish at the Reef.',
   dust: 'Beat shades in the Dark End of the Quarry. You need a copper blade.', core: 'Beat the brute in the Dark End of the Quarry. An iron blade breaks its shield.', spark: 'Beat shades in the Hollow.', amber: 'Beat spitters in the Dune Hollow.', shell: 'Beat shellbacks on the Shell Flats.', feather: 'Beat gale moths on the Storm Ledge.', frostcore: 'Beat the icebound in the Ice Hollow.', embercore: 'Beat cinders by the crucible.', shard: 'Break geodes and beat creatures in the mines.',
-  pin: 'Beat the Foreman, north of the Quarry.', eye: 'Beat the Dune Swallower, south of the Dunes.', bell: 'Beat Old Tidecap, on the Shoal.', nheart: 'Beat the Snuffer, in the Lamp Court.', firstlight: 'Beat the Long Dark, far to the south.',
+  pin: 'Beat the Foreman, north of the Quarry.', eye: 'Beat the Dune Swallower, north of the Dunes.', bell: 'Beat Old Tidecap, on the Shoal.', nheart: 'Beat the Snuffer, in the Lamp Court.', firstlight: 'Beat the Long Dark, far to the south.',
 };
+
+// ---------- where everything sits in the sky.
+// The tables above draw each island on a small sheet, 44 tiles wide, and that fixes its shape for good. FROM_BEACON then sets
+// it out for real: how far the middle of each one is from the beacon. Unrelated islands lie 20 tiles or more apart; an
+// island and its own dark patch or arena stay close. Move an island here and nothing about its shape or rocks changes.
+export const FROM_BEACON = {
+  beacon: [0, 0], home: [-1, 8], quarry: [8, -21], pit: [24, -23], yard: [6, -38], dunes: [-26, -34], dpit: [-42, -36], basin: [-28, -53],
+  reef: [-12, 40], bar: [-27, 36], flats: [4, 42], shoal: [-18, 57], marsh: [38, 36], hollow: [30, 68], peaks: [-34, 88], ppit: [-50, 90],
+  garden: [14, 96], court: [16, 113], frost: [-30, 122], fpit: [-46, 124], ember: [46, 128], epit: [60, 137], last: [8, 150],
+  boots: [-24, -4], reach: [28, -2], charm: [38, -42], seeds: [-50, -16],
+};
+export const DRAWN = { W: 44, isles: Object.fromEntries(Object.entries(ISLANDS).map(([id, I]) => [id, { ...I, rects: I.rects?.map(q => [...q]) }])), islets: ISLETS.map(I => ({ ...I })) };
+export const MOVE = {};
+{ const B = { x: 64, y: 66 }, by = (id, l) => { for (const q of l || []) { q[0] += MOVE[id][0]; q[1] += MOVE[id][1]; } };
+  for (const [id, I] of [...Object.entries(ISLANDS), ...ISLETS.map(I => [I.id, I])]) { const f = FROM_BEACON[id], m = MOVE[id] = f ? [B.x + f[0] - I.cx, B.y + f[1] - I.cy] : [0, 0]; I.cx += m[0]; I.cy += m[1]; by(id, I.rects); }
+  for (const c of CHESTS) { const m = MOVE[c.id === 'start' ? 'home' : 'dunes']; c.cx += m[0]; c.cy += m[1]; }
+  SPAWN.x += MOVE.home[0]; SPAWN.y += MOVE.home[1]; by('home', [HOME.tree, HOME.chest, ...HOME.wild]); Object.assign(BEACON, B);
+  for (const b of Object.values(BOSSES)) for (const q of [b, ...(b.parts || [])]) for (const l of [q.rocks, q.slabs, q.lamps]) by(b.isle, l); }
