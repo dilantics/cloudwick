@@ -48,6 +48,11 @@ export const ITEMS = {
   skysteel: { name: 'Skysteel bar' },
   moonsilver: { name: 'Moonsilver bar' },
   mirror: { name: 'Night mirror' },
+  frostcore: { name: 'Frost core' },
+  embercore: { name: 'Ember core' },
+  dawnmetal: { name: 'Dawnmetal bar' },
+  firstlight: { name: 'First light' },
+  homespark: { name: 'Homeward spark' },
   petallamp: { name: 'Petal lamp' },
   stormjar: { name: 'Storm jar' },
   hoe:    { name: 'Hoe' },
@@ -79,6 +84,8 @@ export const METALS = {
   tin:    { name: 'Tin', ore: 'tinore', tool: 4, hp: 18, secs: 5, xp: 10, tone: ['#4c7c86', '#74a9ad', '#a9d6d0', '#e2f7ee'], needs: 'dunes' },
   silver: { name: 'Silver', ore: 'silverore', tool: 5, hp: 24, secs: 6, xp: 12, tone: ['#6f7690', '#a3adc2', '#d5dde8', '#ffffff'], needs: 'bar' },
   stormite: { name: 'Stormite', ore: 'stormore', tool: 6, hp: 32, secs: 5, xp: 14, tone: ['#3a3f78', '#5b66b8', '#8fa0ee', '#e2ecff'], needs: 'ppit' },
+  rime: { name: 'Rime', ore: 'rimeore', tool: 7, hp: 42, secs: 5, xp: 16, tone: ['#3f86a0', '#74bcd0', '#b4e8ee', '#f4ffff'], needs: 'fpit' },
+  emberite: { name: 'Emberite', ore: 'emberore', tool: 8, hp: 56, secs: 5, xp: 18, tone: ['#7a2430', '#c4423a', '#f47c4c', '#ffd08a'], needs: 'ember' },
 };
 for (const k in METALS) if (!METALS[k].old) { ITEMS[METALS[k].ore] = { name: METALS[k].name + ' ore' }; ITEMS[k] = { name: METALS[k].name + ' bar' }; }
 
@@ -112,16 +119,19 @@ export const TILES = {
   sand:  { name: 'Sand',         cost: { sand: 1 },  solid: true, grows: [['dune', .6], ['cactus', .4]], blurb: 'Sand mounds and cacti grow on it.' },
   reef:  { name: 'Reef',         cost: {}, solid: true, wild: true },
   marsh: { name: 'Marsh',        cost: {}, solid: true, wild: true },
+  frost: { name: 'Frost',        cost: {}, solid: true, wild: true },
+  ash:   { name: 'Ash',          cost: {}, solid: true, wild: true },
   peak:  { name: 'Peak',         cost: {}, solid: true, wild: true },
   gloom: { name: 'Gloom',        cost: {}, solid: true, wild: true },
 };
 // What each item in the hotbar becomes when you place it.
-export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], petallamp: ['machine', 'petallamp'], stormjar: ['machine', 'stormjar'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
+export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], petallamp: ['machine', 'petallamp'], stormjar: ['machine', 'stormjar'], homespark: ['home', 'homespark'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
 // Uses that are not simply setting something down.
 export const USES = {
   bed:   { cost: {}, blurb: 'Tap grass to turn it into a garden bed. Hold an empty bed to undo it.' },
   wheat: { cost: { seed: 1 }, blurb: 'Tap a garden bed to sow it.' },
   melon: { cost: { melonseed: 1 }, blurb: 'Tap a garden bed to sow it.' },
+  homespark: { cost: {}, blurb: 'Takes Wick Home at once.' },
   rod:   { cost: {}, blurb: 'Tap the clouds near the edge. When the float dips, tap again!' },
 };
 // Crops grow in garden beds. Water within WET tiles, or they grow at DRY speed. They never die.
@@ -173,6 +183,7 @@ export const CRAFT = {
   pot:     { in: { clay: 12, tin: 4, glass: 4, amber: 2 }, n: 1, needs: 'marsh', show: 'clay' },
   coil:    { in: { steel: 1, silver: 1 }, n: 1, needs: 'bar', show: 'steel' },
   sail:    { in: { cloth: 2, reed: 2 }, n: 1, needs: 'marsh', show: 'cloth' },
+  homespark: { in: { emberite: 4, embercore: 2, petallamp: 1 }, n: 1, needs: 'epit', once: true, show: 'embercore' },
   petallamp: { in: { petal: 3, moonsilver: 1 }, n: 1, needs: 'garden', show: 'moonsilver' },
   mirror:  { in: { skysteel: 2, moonsilver: 1 }, n: 1, needs: 'garden', show: 'moonsilver' },
   stormjar: { in: { stormite: 3, pane: 1 }, n: 1, needs: 'ppit', show: 'stormite' },
@@ -201,6 +212,8 @@ export const RECIPES = {
   // at = the machine that makes it, n = how many come out.
   bronze: { name: 'Bronze', in: { copper: 1, tin: 1, coal: 1 }, out: 'bronze', n: 2, secs: 6, at: 'pot', needs: 'marsh' },
   skysteel: { name: 'Skysteel', in: { iron: 1, stormite: 1 }, out: 'skysteel', n: 2, secs: 6, at: 'pot', needs: 'ppit' },
+  // Only the crucible's own fire is hot enough. Once its keepers are beaten, any mixing pot can borrow it.
+  dawnmetal: { name: 'Dawnmetal', in: { moonsilver: 1, rime: 1, emberite: 1 }, out: 'dawnmetal', secs: 6, at: 'pot', needs: 'epit', lock: 'crucible' },
   moonsilver: { name: 'Moonsilver', in: { silver: 1, petal: 2 }, out: 'moonsilver', secs: 6, at: 'pot', needs: 'garden' },
   steel:  { name: 'Steel', in: { iron: 1, coal: 1, oil: 1 }, out: 'steel', secs: 6, at: 'pot', needs: 'bar' },
   glass:  { name: 'Glass',      in: { sand: 2, coal: 1 }, out: 'glass', secs: 4, needs: 'dunes' },
@@ -215,7 +228,8 @@ export const TOOLS = [
   { name: 'Iron pickaxe', uses: 300, fix: 'iron', dmg: 5, cost: { iron: 3, stick: 2, core: 2 }, sweep: true, needs: 'pit', blurb: 'Breaks tin, and most things in two or three swings.' },
   { name: 'Bronze pickaxe', uses: 400, fix: 'bronze', dmg: 7, cost: { bronze: 3, stick: 2, amber: 2 }, sweep: true, needs: 'marsh', blurb: 'Salt water does it no harm. Breaks silver.' },
   { name: 'Steel pickaxe', uses: 600, fix: 'steel', dmg: 10, cost: { steel: 3, stick: 2, shell: 2 }, sweep: true, needs: 'flats', blurb: 'Breaks stormite.' },
-  { name: 'Skysteel pickaxe', uses: 800, fix: 'skysteel', dmg: 13, reach: 2, cost: { skysteel: 3, stick: 2, feather: 2 }, sweep: true, needs: 'ppit', blurb: 'Reaches 2 tiles farther than any other.' },
+  { name: 'Skysteel pickaxe', uses: 800, fix: 'skysteel', dmg: 13, reach: 2, cost: { skysteel: 3, stick: 2, feather: 2 }, sweep: true, needs: 'ppit', blurb: 'Breaks rime, and reaches 2 tiles farther.' },
+  { name: 'Rime pickaxe', uses: 1000, fix: 'rime', dmg: 18, reach: 2, cost: { rime: 3, stick: 2, frostcore: 2 }, sweep: true, needs: 'fpit', blurb: 'Cold enough to break emberite.' },
 ];
 
 // Blades have tiers of their own. A creature shrugs off anything below its own tier.
@@ -225,6 +239,7 @@ export const SWORDS = [
   { name: 'Iron blade', uses: 150, fix: 'iron', dmg: 4, cost: { iron: 2, stick: 1 }, needs: 'pit', blurb: 'Breaks a brute\u2019s shield.' },
   { name: 'Silver blade', uses: 225, fix: 'silver', dmg: 6, reach: .6, cost: { silver: 2, stick: 1 }, needs: 'bar', blurb: 'Reaches further, and slips under a shell.' },
   { name: 'Moonsilver blade', uses: 450, fix: 'moonsilver', dmg: 9, reach: .6, cost: { moonsilver: 3, stick: 1 }, needs: 'garden', blurb: 'Even the oldest shadows feel it.' },
+  { name: 'Emberite blade', uses: 600, fix: 'emberite', dmg: 13, reach: .6, spread: 2.4, cost: { emberite: 2, stick: 1 }, needs: 'ember', blurb: 'Its fire jumps to everything nearby.' },
 ];
 // uses = blocks broken or hits landed before a tool is worn out. Better material, longer life.
 // Worn out never means gone: it works at a third of the speed without its special ability until you mend it with one 'fix'.
@@ -251,7 +266,9 @@ export const LOCKS = {
   wreck:   { isle: 'flats', foe: 'shellback', n: 5, name: 'The wreck', what: 'shellbacks' },
   stormore: { isle: 'ppit', foe: 'moth', n: 6, name: 'The storm ledge', what: 'gale moths' },
   // This one holds a boss shut instead of an ore.
-  court:   { isle: 'garden', foe: 'nshade', n: 8, name: 'The Lamp Court', what: 'night shades', boss: 'snuffer' },
+  court:   { isle: 'garden', foe: 'nshade', n: 8, name: 'The Lamp Court', what: 'night shades', boss: 'snuffer', done: 'Something south of the garden can hear you now.' },
+  rimeore: { isle: 'fpit', foe: 'icebound', n: 6, name: 'The ice wall', what: 'the icebound' },
+  crucible: { isle: 'epit', foe: 'cinder', n: 6, name: 'The crucible', what: 'cinders', done: 'Mixing pots can now make dawnmetal.' },
 };
 // Bosses. Each sleeps in its own arena until you come near with the right blade, and holds one piece
 // that a beacon repair needs. crack = the only moments when hits count in full.
@@ -261,6 +278,11 @@ export const BOSSES = {
   tidecap: { isle: 'shoal', piece: 'bell', tag: 'Dodge the claw, then strike', armour: 0, open: 3, warn: 1.2, tide: 6, slow: .55, full: ['open'] },
   // Hits count for more the more lamps are lit. Its breath puts lamps out; stand by one to light it again.
   snuffer: { isle: 'court', piece: 'nheart', tag: 'Keep the lamps lit', lock: 'court', lamps: [[29, 150], [35, 150], [29, 156], [35, 156]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: 1.1, cone: 4.5, wide: .55, lane: .9, run: 9, rest: 1.6, helpers: 2, full: [] },
+  // Everything so far, one after another. Each part borrows an earlier fight; losing keeps the part you reached.
+  longdark: { isle: 'last', piece: 'firstlight', tag: '', parts: [
+    { as: 'foreman', tag: 'It hates stone', rocks: [[19, 187], [25, 187], [19, 193], [25, 193]], rockBack: 8, armour: .25, open: 4, lane: .9, run: 9, ring: 2.3, warn: 1.1, full: ['open'] },
+    { as: 'tidecap', tag: 'Dodge, then strike while its heart shows', armour: 0, open: 3, warn: 1.2, tide: 6, full: ['open'] },
+    { as: 'snuffer', tag: 'Keep the last lamps lit', lamps: [[19, 187], [25, 187], [19, 193], [25, 193]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: 1.1, cone: 4.5, wide: .55, lane: .9, run: 9, rest: 1.6, helpers: 0, full: [] }] },
 };
 export const FOES = {
   snuff:   { name: 'Shade', blade: 1, hp: 6, speed: 1.9, dmg: 1, wind: .75, rest: 1.1, drop: ['dust', 1], xp: 6 },
@@ -271,6 +293,11 @@ export const FOES = {
   tidecap: { name: 'Old Tidecap', blade: 3, hp: 360, speed: 1.1, dmg: 1, big: true, boss: true, size: .8, drop: ['bell', 1], xp: 120 },
   // Shut tight until it has lunged.
   shellback: { name: 'Shellback', blade: 3, hp: 24, speed: 1.3, dmg: 1, wind: .9, rest: 2.2, drop: ['shell', 1], xp: 14, shell: true },
+  // Leaves a patch of ice where it lands.
+  icebound: { name: 'Icebound', blade: 4, hp: 45, speed: 1.2, dmg: 1, wind: 1, rest: 1.6, drop: ['frostcore', 1], xp: 20, big: true, ice: { r: 1.7, secs: 4 } },
+  // Bursts a second after it falls.
+  cinder:  { name: 'Cinder', blade: 5, hp: 52, speed: 1.8, dmg: 1, wind: .9, rest: 1.3, drop: ['embercore', 1], xp: 22, burst: 1.6 },
+  longdark: { name: 'The Long Dark', blade: 5, hp: 1040, speed: 1.7, dmg: 1, big: true, boss: true, size: .9, drop: ['firstlight', 1], xp: 200 },
   snuffer: { name: 'The Snuffer', blade: 4, hp: 630, speed: 1.7, dmg: 1, big: true, boss: true, size: .7, drop: ['nheart', 1], xp: 150 },
   // Its wingbeat throws you back. It can't throw you off an edge.
   moth:    { name: 'Gale moth', blade: 3, hp: 24, speed: 2.1, dmg: 1, wind: .9, rest: 1.3, drop: ['feather', 1], xp: 16, push: 3 },
@@ -279,12 +306,13 @@ export const FOES = {
 };
 
 // The beacon. Its light is the edge of the buildable world.
-export const LIGHT = [21, 47, 78, 110, 200];
+export const LIGHT = [21, 47, 78, 110, 150, 220];
 export const REPAIRS = [
   { name: 'The copper frame', cost: { gear: 4, bracket: 4, stone: 15, pin: 1 }, blurb: 'Sets the beacon upright, so its light reaches the Dunes.' },
   { name: 'The glass lens',   cost: { pane: 4, cord: 3, gear: 2, tin: 2, eye: 1 }, blurb: 'Lets the light through, all the way to the Hollow.' },
   { name: 'The storm coil',  cost: { coil: 4, sail: 2, shell: 3, bell: 1 }, blurb: 'Turns with the wind and never tires.' },
-  { name: 'The night mirror', cost: { mirror: 4, petallamp: 2, nheart: 1 }, blurb: 'Bends the light all the way around the dark.' },
+  { name: 'The night mirror', cost: { mirror: 4, petallamp: 2, nheart: 1 }, blurb: 'Bends the light around the dark, to the Frost and the Ember.' },
+  { name: 'The dawn flame', cost: { dawnmetal: 8, wheat: 20, reed: 10, oil: 6, firstlight: 1 }, blurb: 'Relights the beacon for good.' },
 ];
 
 // The opening follows classic skyblock: an L of grass, one tree, one chest.
@@ -312,6 +340,11 @@ export const ISLANDS = {
   garden: { name: 'The Night Garden', cx: 32, cy: 141, rx: 7, ry: 5.2, kind: 'gloom', nodes: { nightbud: 8 }, late: 2, foes: { nshade: 4 } },
   ppit:   { name: 'The Storm Ledge', cx: 9, cy: 143, rx: 4.6, ry: 4, kind: 'gloom', nodes: { stormore: 5 }, late: 2, foes: { moth: 3 } },
   court:  { name: 'The Lamp Court', cx: 32, cy: 153, rx: 4.5, ry: 5.5, rects: [[29, 148, 7, 11], [28, 149, 9, 9]], kind: 'gloom', nodes: {}, late: 2, foes: { snuffer: 1 }, boss: 'snuffer' },
+  frost:  { name: 'The Frost', cx: 11, cy: 166, rx: 5.6, ry: 4.6, kind: 'frost', nodes: { rock: 4, coal: 5 }, late: 2, cold: { after: 20, slow: .7 } },
+  fpit:   { name: 'The Ice Hollow', cx: 9, cy: 174, rx: 4.6, ry: 4, kind: 'gloom', nodes: { rimeore: 5 }, late: 2, foes: { icebound: 3 } },
+  ember:  { name: 'The Ember', cx: 31, cy: 172, rx: 6, ry: 4.8, kind: 'ash', nodes: { emberore: 6, coal: 3 }, late: 2, vents: { every: 3, warn: 1.1, r: .75 } },
+  epit:   { name: 'The Crucible', cx: 38, cy: 180, rx: 4.4, ry: 4, kind: 'gloom', nodes: {}, late: 2, foes: { cinder: 3 } },
+  last:   { name: 'The Last Dark', cx: 22, cy: 190, rx: 4.5, ry: 5.5, rects: [[19, 185, 7, 11], [18, 186, 9, 9]], kind: 'gloom', nodes: {}, late: 2, foes: { longdark: 1 }, boss: 'longdark' },
 };
 // Chests that hold supplies rather than a lasting gift.
 export const CHESTS = [{ id: 'start', cx: 24, cy: 59, give: { lava: 1, ice: 1 }, name: 'The old chest', blurb: 'A bucket of lava and a block of ice.' }, { id: 'oasis', cx: 16, cy: 13, give: { melonseed: 3 }, name: 'The sand chest', blurb: 'Melon seeds, for your garden.' }];

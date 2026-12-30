@@ -2,7 +2,7 @@
 // store with the same two functions can sit beside this one later.
 import * as S from './sim.js'; import * as R from './rules.js';
 const KEY = 'cloudwick.save', BACK = 'cloudwick.backup';
-export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: 4, s: { ...s, drift: null, _reach: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
+export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: 5, s: { ...s, drift: null, _reach: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
 
 // Rebuilds a clean world from saved data. Returns null if it isn't one of ours.
 export function unpack(text) {
@@ -13,6 +13,8 @@ export function unpack(text) {
   for (const i in R.ITEMS) s.inv[i] = Math.floor(num(o.inv?.[i]));
   // The heart flame used to be the last repair, third and then fourth. Later ones took its place, so its cost comes back.
   if (!(d.rev >= 4) && s.stage === (d.rev >= 3 ? 4 : 3)) { s.stage--; s.inv.spark += 8; s.inv.pearl += 2; s.inv.gear += 2; }
+  if (s.stage < R.REPAIRS.length) o.stats = { ...o.stats, wonAt: 0 };
+  s.part = num(o.part, 0, 2) | 0;
   for (const k in o.tiles || {}) if (R.TILES[o.tiles[k]] && +k >= 0 && +k < R.W * R.H && !S.MAP.land[k]) s.tiles[+k] = o.tiles[k];
   for (const k in o.nodes || {}) { const n = o.nodes[k] || {}, nat = S.MAP.nodes[k]; if (nat) s.nodes[k] = { k: nat, nat: 1, hp: num(n.hp, 0, R.NODES[nat].hp) || (n.t > 0 ? 0 : R.NODES[nat].hp), t: num(n.t, 0, 999) }; else if (n.planted && S.tileAt(s, k % R.W, k / R.W | 0) === 'turf') s.nodes[k] = { k: 'tree', planted: 1, hp: num(n.hp, 0, R.NODES.tree.hp) || (n.t > 0 ? 0 : R.NODES.tree.hp), t: num(n.t, 0, 999), ...(n.big ? { big: 1 } : {}) }; else if (!n.gen && R.TILES[S.tileAt(s, k % R.W, k / R.W | 0)]?.grows) { const kind = R.NODES[n.k] ? n.k : null; s.nodes[k] = { k: kind, hp: num(n.hp), t: kind ? num(n.t, 0, 999) : num(n.t, .1, 999) }; } }
   for (const m of Object.values(o.machines || {})) {
