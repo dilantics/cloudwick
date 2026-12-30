@@ -144,3 +144,22 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .bareline { margin: 18px 0; }
 #sheet .have { grid-column: 3 / -1; }
 #sheet .inbag { margin-top: 18px; }
+/* Online: account form, room code, and the line that says the other player is away */
+#sheet input { width: 100%; min-height: 50px; margin: 0 0 8px; padding: 8px 12px; font: 16px/1.3 Rubik, system-ui, sans-serif; background: #fff; border: 2px solid var(--paper2); border-radius: 0; color: var(--ink); }
+#sheet .row > input { flex: 1 1 0; margin: 0; }
+#sheet .codein, #sheet .code { text-transform: uppercase; letter-spacing: .08em; }
+#sheet .codein::placeholder { text-transform: none; letter-spacing: 0; }
+#sheet .code { font: 400 54px/1 "Jersey 15", sans-serif; text-align: center; background: var(--paper2); padding: 12px 0 16px; user-select: all; -webkit-user-select: all; }
+#sheet .net { color: #a3301f; font-weight: 600; }
+#sheet .net:empty { display: none; }
+#sheet .who { display: block; margin-top: 16px; overflow-wrap: anywhere; }
+#net { position: absolute; left: 50%; top: calc(var(--st) + 84px); translate: -50% 0; max-width: 88vw; padding: 7px 14px 9px; background: rgb(34 28 50 / .86); color: #fff6da; text-align: center; pointer-events: none; }
+
+/* What a material is and where it comes from */
+#tip { position: fixed; z-index: 60; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; width: max-content; max-width: min(280px, calc(100vw - 16px)); padding: 10px 12px 12px; background: var(--ink); color: #fff6da; pointer-events: none; }
+#tip[hidden] { display: none; }
+#tip img { width: 36px; height: 36px; object-fit: contain; image-rendering: pixelated; }
+#tip b, #tip small { display: block; }
+#tip small { color: #ffe08c; font-size: 14px; }
+#tip p { margin: 4px 0 0; font-size: 15px; line-height: 1.3; }
+#sheet .cost [data-tip] { cursor: help; padding: 4px 0; }

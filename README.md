@@ -4,6 +4,8 @@ A vertical-first island building game for the browser. No build step: serve this
 - `js/rules.js` all game data and balance numbers
 - `js/sim.js` the world and its rules, no screen or storage. Every change goes through `act(state, player, action)`
 - `js/host.js` runs the world for one device. Co-op adds a guest version with the same `send` and `step`
+- `js/online.js` the Online panel, `js/cloud.js` accounts and online saves, `js/coop.js` two players in one world, `js/config.js` which Supabase project (empty means everything online is hidden), `js/vendor/supabase.js` Supabase's own library, unchanged (MIT)
+- `supabase/setup.sql` tables, rooms and their protection; run it in the project's SQL editor
 - `js/save.js` on-device saves. A cloud store needs the same `load` and `save`
 - `js/world.js`, `js/art.js` drawing and pixel art, made in code; `js/sound.js` plays `audio/`
 - `js/main.js`, `game.css` interface and controls

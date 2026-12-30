@@ -496,3 +496,13 @@ export const TEMPERS = {
 };
 export const SLICK = { tiles: 6, secs: 10 }; // Ice step
 export const TEMPER_COST = m => ({ shard: 4, [TEMPERS[m].bar]: 2 });
+
+// Where each thing comes from, for the pop-up on a material. Things made from others describe themselves.
+export const WHERE = {
+  wood: 'Chop trees.', sapling: 'Falls from trees now and then.', stone: 'Mine rocks, or your stone generator.', fibre: 'Cut tall grass and bushes.', coal: 'Mine it at the Quarry with a stone pickaxe, or burn logs in a furnace.',
+  ore: 'Mine it at the Quarry with a stone pickaxe.', ironore: 'Mine it in the Dark End of the Quarry with a copper pickaxe.', tinore: 'Mine it in the Dune Hollow with an iron pickaxe.', silverore: 'Mine it on the Silver Bar with a bronze pickaxe.', stormore: 'Mine it on the Storm Ledge with a steel pickaxe.', rimeore: 'Mine it in the Ice Hollow with a skysteel pickaxe.', emberore: 'Mine it on the Ember with a rime pickaxe.',
+  sand: 'Dig sand mounds at the Dunes.', thread: 'Cut cacti at the Dunes with a stone pickaxe.', clay: 'Dig clay banks at the Marsh.', reed: 'Cut reeds at the Marsh.', petal: 'Pick nightbuds in the Night Garden.', cloth: 'Salvage it from the wreck on the Shell Flats.',
+  seed: 'Cut tall grass.', wheat: 'Grow wheat seeds in a garden bed.', melon: 'Grow melon seeds in a garden bed.', ember: 'Grow wheat and melon side by side. Now and then one becomes an emberbloom.', fish: 'Fish from any edge with a rod.', pearl: 'Fish at the Reef.',
+  dust: 'Beat shades in the Dark End of the Quarry. You need a copper blade.', core: 'Beat the brute in the Dark End of the Quarry. An iron blade breaks its shield.', spark: 'Beat shades in the Hollow.', amber: 'Beat spitters in the Dune Hollow.', shell: 'Beat shellbacks on the Shell Flats.', feather: 'Beat gale moths on the Storm Ledge.', frostcore: 'Beat the icebound in the Ice Hollow.', embercore: 'Beat cinders by the crucible.', shard: 'Break geodes and beat creatures in the mines.',
+  pin: 'Beat the Foreman, north of the Quarry.', eye: 'Beat the Dune Swallower, south of the Dunes.', bell: 'Beat Old Tidecap, on the Shoal.', nheart: 'Beat the Snuffer, in the Lamp Court.', firstlight: 'Beat the Long Dark, far to the south.',
+};

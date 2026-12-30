@@ -33,7 +33,8 @@ export function unpack(text) {
   for (const i of R.ISLETS) if (o.gifts?.[i.id]) s.gifts[i.id] = true;
   for (const i of [...Object.keys(R.ISLANDS), ...R.ISLETS.map(i => i.id)]) if (o.found?.[i]) s.found[i] = true;
   for (const i in s.stats) s.stats[i] = num(o.stats?.[i]);
-  for (const id in o.players || {}) { const q = o.players[id] || {}, p = S.join(s, id); if (S.tileAt(s, Math.floor(q.x), Math.floor(q.y))) { p.x = +q.x; p.y = +q.y; } for (const k in p.skills) p.skills[k] = num(q.skills?.[k], 0, 1e6); for (const i in q.known || {}) if (/^[a-z_]{1,12}$/.test(i)) p.known[i] = 1; p.hp = num(q.hp, 1, S.heartsOf(s)) || R.HEARTS; if (q.hp == null) p.hp = R.HEARTS; p.fed = num(q.fed, 0, 999); }
+  const all = { ...o.guests, ...o.players }; for (const id of Object.keys(all).filter(k => /^[a-z][a-z0-9_]{0,15}$/.test(k)).slice(-40)) { const q = all[id] || {}, p = S.join(s, id); if (S.tileAt(s, Math.floor(q.x), Math.floor(q.y))) { p.x = +q.x; p.y = +q.y; } for (const k in p.skills) p.skills[k] = num(q.skills?.[k], 0, 1e6); for (const i in q.known || {}) if (/^[a-z_]{1,12}$/.test(i)) p.known[i] = 1; p.hp = num(q.hp, 1, S.heartsOf(s)) || R.HEARTS; if (q.hp == null) p.hp = R.HEARTS; p.fed = num(q.fed, 0, 999); }
+  for (const id in s.players) if (id.startsWith('g_')) { (s.guests ||= {})[id] = s.players[id]; delete s.players[id]; } // friends who have visited, kept for next time
   return { s, at: num(d.at, 0, 1e15) };
 }
 let memory = null;

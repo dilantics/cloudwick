@@ -388,7 +388,8 @@ function drop(s, item, n, x, y) {
 function stepDrops(s, dt, ev) {
   for (const d of s.drops) {
     d.age += dt; if (d.age < .45) continue; const pull = temper(s, 'tool') === 'mtide' ? 8 : R.REACH + .6 + (s.gifts.reach ? 1.3 : 0); // anything you can mine, you can also collect
-    for (const id in s.players) { const p = s.players[id], dx = p.x - d.x, dy = p.y - d.y, l = Math.hypot(dx, dy); if (l < .45) { s.inv[d.item] += d.n; s.stats.gathered += d.n; ev.push({ e: 'gain', item: d.item, n: d.n, x: p.x, y: p.y - .6, pid: id }); d.n = 0; break; } if (l < pull) { const v = Math.min(l, 7 * dt); d.x += dx / l * v; d.y += dy / l * v; } }
+    const who = Object.keys(s.players), far = i => Math.hypot(s.players[i].x - d.x, s.players[i].y - d.y); if (who.length > 1) who.sort((a, b) => far(a) - far(b)).length = 1; // the closest player gets it
+    for (const id of who) { const p = s.players[id], dx = p.x - d.x, dy = p.y - d.y, l = Math.hypot(dx, dy); if (l < .45) { s.inv[d.item] += d.n; s.stats.gathered += d.n; ev.push({ e: 'gain', item: d.item, n: d.n, x: p.x, y: p.y - .6, pid: id }); d.n = 0; break; } if (l < pull) { const v = Math.min(l, 7 * dt); d.x += dx / l * v; d.y += dy / l * v; } }
   }
   s.drops = s.drops.filter(d => d.n > 0);
 }
@@ -482,29 +483,16 @@ function hit(s, k, dmg, ev, m, pid, chained) {
   }
 }
 
+// Land, or clouds frozen by Ice step.
+const footing = (s, x, y) => tileAt(s, x, y) || s.slick?.[key(x, y)] > 0;
+// Where a ride has got to. Returns 1 when it is over.
+export function glide(p) { const q = p.ride, u = Math.min(1, q.t / q.d), e = q.kind === 'gate' ? (u < .5 ? 0 : 1) : u * u * (3 - 2 * u); if (Math.abs(q.x1 - q.x0) > .3) p.face = Math.sign(q.x1 - q.x0); p.x = q.x0 + (q.x1 - q.x0) * e; p.y = q.y0 + (q.y1 - q.y0) * e; p.swing = 0; return u; }
 function stepPlayer(s, p, pid, dt, ev) {
-  if (p.ride) { const q = p.ride; q.t += dt; const u = Math.min(1, q.t / q.d), e = q.kind === 'gate' ? (u < .5 ? 0 : 1) : u * u * (3 - 2 * u); if (Math.abs(q.x1 - q.x0) > .3) p.face = Math.sign(q.x1 - q.x0); p.x = q.x0 + (q.x1 - q.x0) * e; p.y = q.y0 + (q.y1 - q.y0) * e; p.swing = 0; if (u >= 1) { p.ride = null; ev.push({ e: 'arrive', pid, kind: q.kind, x: p.x, y: p.y }); } return; }
-  const speed = 3.9 * (s.gifts.boots ? 1.34 : 1) * (helped(s, 'wren') ? 1.12 : 1) * (p.slow > 0 ? R.BOSSES.tidecap.slow : 1) * (chilled(p) ? ISLANDS.frost.cold.slow : 1), m = .2; chill(s, p, pid, dt, ev); p.dashIn -= dt; if (p.ghost && (p.ghost.t -= dt) <= 0) p.ghost = null; p.safe -= dt; if (p.slow > 0) p.slow -= dt; p.fed = Math.max(0, p.fed - dt);
-  const at = (x, y) => tileAt(s, x, y) || s.slick?.[key(x, y)] > 0; if (tileAt(s, Math.floor(p.x), Math.floor(p.y))) { p.lx = p.x; p.ly = p.y; p.ice = 0; } else if (at(Math.floor(p.x), Math.floor(p.y))) p.ice = 1; else if (p.ice && !p.ride) { p.x = p.lx; p.y = p.ly; p.ice = 0; ev.push({ e: 'thaw', pid, x: p.x, y: p.y }); }
-  if (temper(s, 'tool') === 'mfrost' && !floorOf(p) && Math.hypot(p.dx, p.dy) > .3) { const l = Math.hypot(p.dx, p.dy), ax = Math.abs(p.dx) >= Math.abs(p.dy), x = Math.floor(p.x + (ax ? p.dx / l * .8 : 0)), y = Math.floor(p.y + (ax ? 0 : p.dy / l * .8)); if (x > 0 && y > 2 && x < W - 1 && y < 272 && !at(x, y) && Object.keys(s.slick ||= {}).length < R.SLICK.tiles) { s.slick[key(x, y)] = R.SLICK.secs; ev.push({ e: 'freeze', x: x + .5, y: y + .5 }); } }
-  const ok = (x, y) => at(Math.floor(x - m), Math.floor(y - m)) && at(Math.floor(x + m), Math.floor(y - m)) && at(Math.floor(x - m), Math.floor(y + m)) && at(Math.floor(x + m), Math.floor(y + m));
-  const vx = p.dx * speed * dt, vy = p.dy * speed * dt;
-  if (Math.abs(p.dx) > .15) p.face = Math.sign(p.dx);
-  const step = (ax, ay) => { if (ok(p.x + ax, p.y + ay)) { p.x += ax; p.y += ay; return true; } return false; };
-  // Blocked along the main direction: slide toward the nearest opening, so narrow bridges are easy to enter.
-  const main = Math.abs(p.dx) > Math.abs(p.dy) ? 'x' : 'y', sp = speed * dt * .8;
-  if (vx && !step(vx, 0) && main === 'x') { const fx = Math.floor(p.x + Math.sign(vx) * .7); for (const o of [0, 1, -1]) { const ty = Math.floor(p.y) + o; if (tileAt(s, fx, ty)) { const d = ty + .5 - p.y; if (Math.abs(d) < 1.01) step(0, Math.sign(d) * Math.min(sp, Math.abs(d))); break; } } }
-  if (vy && !step(0, vy) && main === 'y') { const fy = Math.floor(p.y + Math.sign(vy) * .7); for (const o of [0, 1, -1]) { const tx = Math.floor(p.x) + o; if (tileAt(s, tx, fy)) { const d = tx + .5 - p.x; if (Math.abs(d) < 1.01) step(Math.sign(d) * Math.min(sp, Math.abs(d)), 0); break; } } }
-  // Soft round obstacles you slide around.
-  const cx = Math.floor(p.x), cy = Math.floor(p.y);
-  const push = (x, y, r) => { const ox = p.x - x, oy = p.y - y, d = Math.hypot(ox, oy); if (d < r) { const f = Math.min(r - d, speed * dt * .95), nx = d > .01 ? ox / d : 1, ny = d > .01 ? oy / d : 0; const tx = p.x + nx * f, ty = p.y + ny * f; if (ok(tx, ty)) { p.x = tx; p.y = ty; } else if (ok(tx, p.y)) p.x = tx; else if (ok(p.x, ty)) p.y = ty; } };
-  for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const n = s.nodes[key(cx + a, cy + b)]; if (n?.k && n.t <= 0 && n.k !== 'bush') push(cx + a + .5, cy + b + .6, .34); }
-  for (const id in s.machines) { const q = s.machines[id]; if (Math.abs(q.x - cx) < 2 && Math.abs(q.y - cy) < 2) push(q.x + .5, q.y + .6, .4); }
-  push(BEACON.x + .5, BEACON.y + .5, .72); { const F = floorOf(p); if (F?.floor === 2 && mineOf(s, F.mine).done < 2) push(F.cx + .5, F.cy - 3.5, .95); }
-
-  // Thrown by a gust or a wingbeat: a quick slide that stops at any edge.
-  if (p.shove > 0) { p.shove -= dt; for (let i = 0; i < 3; i++) { const u = p.sx * dt * 4, v = p.sy * dt * 4; if (!step(u, v)) step(u, 0) || step(0, v); } }
-  if (p.dash > 0) { p.dash -= dt; for (let i = 0; i < 4; i++) { const u = p.ddx * dt * 4, v = p.ddy * dt * 4; if (!step(u, v)) step(u, 0) || step(0, v); } }
+  if (p.ride) { const q = p.ride; q.t += dt; const u = glide(p); if (u >= 1) { p.ride = null; ev.push({ e: 'arrive', pid, kind: q.kind, x: p.x, y: p.y }); } return; }
+  if (tileAt(s, Math.floor(p.x), Math.floor(p.y))) { p.lx = p.x; p.ly = p.y; p.ice = 0; } else if (footing(s, Math.floor(p.x), Math.floor(p.y))) p.ice = 1; else if (p.ice && !p.ride) { p.x = p.lx; p.y = p.ly; p.ice = 0; ev.push({ e: 'thaw', pid, x: p.x, y: p.y }); }
+  if (temper(s, 'tool') === 'mfrost' && !floorOf(p) && Math.hypot(p.dx, p.dy) > .3) { const l = Math.hypot(p.dx, p.dy), ax = Math.abs(p.dx) >= Math.abs(p.dy), x = Math.floor(p.x + (ax ? p.dx / l * .8 : 0)), y = Math.floor(p.y + (ax ? 0 : p.dy / l * .8)); if (x > 0 && y > 2 && x < W - 1 && y < 272 && !footing(s, x, y) && Object.keys(s.slick ||= {}).length < R.SLICK.tiles) { s.slick[key(x, y)] = R.SLICK.secs; ev.push({ e: 'freeze', x: x + .5, y: y + .5 }); } }
+  const speed = speedOf(s, p); chill(s, p, pid, dt, ev); p.dashIn -= dt; if (p.ghost && (p.ghost.t -= dt) <= 0) p.ghost = null; p.safe -= dt; if (p.slow > 0) p.slow -= dt; p.fed = Math.max(0, p.fed - dt);
+  const [cx, cy] = walk(s, p, dt, speed);
   if (p.line && (p.line.t -= dt) <= 0) {
     if (!p.line.bite) { p.line.bite = true; p.line.t = R.FISH.bite; ev.push({ e: 'bite', x: p.line.x, y: p.line.y, pid }); }
     else if (levelOf(p, 'fishing') >= 1) { p.line.bite = false; p.line.t = 1.2 + rand(s) * 1.5; } else { p.line = null; ev.push({ e: 'lost', pid }); }
@@ -531,6 +519,30 @@ function stepPlayer(s, p, pid, dt, ev) {
   if (isle && !s.found[isle]) { s.found[isle] = true; ev.push({ e: 'found', isle, x: cx, y: cy }); }
   for (const c of R.CHESTS) if (!s.gifts[c.id] && Math.hypot(c.cx + .5 - p.x, c.cy + .5 - p.y) < 1.15) { s.gifts[c.id] = true; for (const i in c.give) s.inv[i] += c.give[i]; ev.push({ e: 'gift', id: c.id, x: c.cx, y: c.cy }); }
   for (const i of ISLETS) if (!s.gifts[i.id] && Math.hypot(i.cx + .5 - p.x, i.cy + .5 - p.y) < 1.1) { s.gifts[i.id] = true; ev.push({ e: 'gift', id: i.id, x: i.cx, y: i.cy }); }
+}
+const speedOf = (s, p) => 3.9 * (s.gifts.boots ? 1.34 : 1) * (helped(s, 'wren') ? 1.12 : 1) * (p.slow > 0 ? R.BOSSES.tidecap.slow : 1) * (chilled(p) ? ISLANDS.frost.cold.slow : 1);
+// Walking, sliding round things, shoves and dashes. Changes only where p is.
+export function walk(s, p, dt, speed = speedOf(s, p)) {
+  const m = .2;
+  const ok = (x, y) => footing(s, Math.floor(x - m), Math.floor(y - m)) && footing(s, Math.floor(x + m), Math.floor(y - m)) && footing(s, Math.floor(x - m), Math.floor(y + m)) && footing(s, Math.floor(x + m), Math.floor(y + m));
+  const vx = p.dx * speed * dt, vy = p.dy * speed * dt;
+  if (Math.abs(p.dx) > .15) p.face = Math.sign(p.dx);
+  const step = (ax, ay) => { if (ok(p.x + ax, p.y + ay)) { p.x += ax; p.y += ay; return true; } return false; };
+  // Blocked along the main direction: slide toward the nearest opening, so narrow bridges are easy to enter.
+  const main = Math.abs(p.dx) > Math.abs(p.dy) ? 'x' : 'y', sp = speed * dt * .8;
+  if (vx && !step(vx, 0) && main === 'x') { const fx = Math.floor(p.x + Math.sign(vx) * .7); for (const o of [0, 1, -1]) { const ty = Math.floor(p.y) + o; if (tileAt(s, fx, ty)) { const d = ty + .5 - p.y; if (Math.abs(d) < 1.01) step(0, Math.sign(d) * Math.min(sp, Math.abs(d))); break; } } }
+  if (vy && !step(0, vy) && main === 'y') { const fy = Math.floor(p.y + Math.sign(vy) * .7); for (const o of [0, 1, -1]) { const tx = Math.floor(p.x) + o; if (tileAt(s, tx, fy)) { const d = tx + .5 - p.x; if (Math.abs(d) < 1.01) step(Math.sign(d) * Math.min(sp, Math.abs(d)), 0); break; } } }
+  // Soft round obstacles you slide around.
+  const cx = Math.floor(p.x), cy = Math.floor(p.y);
+  const push = (x, y, r) => { const ox = p.x - x, oy = p.y - y, d = Math.hypot(ox, oy); if (d < r) { const f = Math.min(r - d, speed * dt * .95), nx = d > .01 ? ox / d : 1, ny = d > .01 ? oy / d : 0; const tx = p.x + nx * f, ty = p.y + ny * f; if (ok(tx, ty)) { p.x = tx; p.y = ty; } else if (ok(tx, p.y)) p.x = tx; else if (ok(p.x, ty)) p.y = ty; } };
+  for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const n = s.nodes[key(cx + a, cy + b)]; if (n?.k && n.t <= 0 && n.k !== 'bush') push(cx + a + .5, cy + b + .6, .34); }
+  for (const id in s.machines) { const q = s.machines[id]; if (Math.abs(q.x - cx) < 2 && Math.abs(q.y - cy) < 2) push(q.x + .5, q.y + .6, .4); }
+  push(BEACON.x + .5, BEACON.y + .5, .72); { const F = floorOf(p); if (F?.floor === 2 && mineOf(s, F.mine).done < 2) push(F.cx + .5, F.cy - 3.5, .95); }
+
+  // Thrown by a gust or a wingbeat: a quick slide that stops at any edge.
+  if (p.shove > 0) { p.shove -= dt; for (let i = 0; i < 3; i++) { const u = p.sx * dt * 4, v = p.sy * dt * 4; if (!step(u, v)) step(u, 0) || step(0, v); } }
+  if (p.dash > 0) { p.dash -= dt; for (let i = 0; i < 4; i++) { const u = p.ddx * dt * 4, v = p.ddy * dt * 4; if (!step(u, v)) step(u, 0) || step(0, v); } }
+  return [cx, cy];
 }
 
 // ---------- the dark patches. Creatures want Wick's flame, and never leave their patch.
@@ -707,6 +719,14 @@ function stepDrift(s, dt, ev) {
 
 // What the machines made while the game was closed. A small welcome-back gift, never a reason to leave:
 // one total for the whole world, no parts, and furnaces only finish what you loaded yourself.
+// One or two sentences on where something comes from.
+export function source(i) {
+  const list = c => Object.entries(c).map(([k, n]) => `${n} ${R.ITEMS[k].name.toLowerCase()}${n > 1 && /( bar|petal|core|shard|plate|feather|pearl|coil|gear|bracket|cord|pane|spark|log)$/i.test(R.ITEMS[k].name) ? 's' : ''}`).join(' and ').replace(/ and (?=.* and )/g, ', '), q = RECIPES[i], C = R.CRAFT[i], many = n => n > 1 ? ` That makes ${n}.` : '';
+  if (R.WHERE[i]) return R.WHERE[i]; if (q) return `${q.at === 'pot' ? 'Mix' : 'Smelt'} ${list(q.in)} in a ${q.at === 'pot' ? 'mixing pot' : 'furnace'}.${many(q.n)}` + (Object.values(R.METALS).some(M => M.ore in q.in) ? ' ' + R.WHERE[R.METALS[i].ore].replace(/^Mine it/, 'The ore is').replace(/ with an? .*/, '.') : '');
+  return C ? `Make ${C.hand ? 'by hand' : 'at a workbench'} from ${list(C.in)}.${many(C.n)}` : '';
+}
+// Why the next pickaxe or blade is not on offer yet.
+export function heldBack(s, d) { if (d.needs && !s.found[d.needs]) return `Reach ${ISLANDS[d.needs].name.replace('The ', 'the ')} to learn this.`; return null; }
 export function catchUp(s, secs) {
   secs = Math.min(secs, 8 * 3600); const before = { ...s.inv }, had = Object.values(s.machines).reduce((a, m) => (Object.entries(m.store).forEach(([i, n]) => a[i] = (a[i] || 0) + n), a), {});
   const away = { left: R.AWAY_TOTAL };

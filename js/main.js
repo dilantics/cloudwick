@@ -1,5 +1,5 @@
-import * as R from './rules.js'; import * as S from './sim.js'; import { View } from './world.js'; import { LocalHost } from './host.js'; import { local, pack, unpack, retired } from './save.js'; import * as Snd from './sound.js'; import * as Z from './puzzles.js'; import * as Board from './shrine.js';
-const $ = id => document.getElementById(id), ME = 'p1';
+import * as R from './rules.js'; import * as S from './sim.js'; import { View } from './world.js'; import * as Net from './online.js'; import { local, pack, unpack, retired } from './save.js'; import * as Snd from './sound.js'; import * as Z from './puzzles.js'; import * as Board from './shrine.js';
+const $ = id => document.getElementById(id); let ME = 'p1'; // a guest in a friend's world has another id
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null).map(k => cls === 'line' && typeof k === 'string' ? Object.assign(document.createElement('span'), { textContent: k }) : k)); return e; };
 const btn = (cls, text, fn, off) => { const b = el('button', cls, text); b.disabled = !!off; b.onclick = () => { Snd.play('tap'); fn(b); }; return b; };
 
@@ -7,10 +7,10 @@ const ui = { me: ME, chase: null, build: null, stick: null, hover: null, path: n
 let host, view, started = false, open = null, savedAt = 0, urls = {}, dead = false;
 const st = () => host.state, me = () => st().players[ME], send = a => host.send(ME, a);
 
-function begin(state) { host = new LocalHost(state); host.join(ME); if (view) { view.repaint(state); view.snap(me()); view.radius = S.lightOf(state); view.dawn = state.stage >= R.REPAIRS.length ? 1 : 0; view.parts = []; view.floats = []; view.sig = ''; } Snd.vol.stage = state.stage; ui.path = ui.chase = null; news = []; goalSig = barSig = useSig = ''; }
+function begin(state, other) { host = other || Net.hostFor(state); ME = ui.me = other ? other.me : 'p1'; host.join(ME); if (view) { view.repaint(state); view.snap(me()); view.radius = S.lightOf(state); view.dawn = state.stage >= R.REPAIRS.length ? 1 : 0; view.parts = []; view.floats = []; view.sig = ''; } Snd.vol.stage = state.stage; ui.path = ui.chase = null; news = []; goalSig = barSig = useSig = ''; }
 const img = (name, cls = 'i') => { const e = new Image(); e.src = pic(name); e.className = cls; e.alt = ''; e.draggable = false; return e; };
 function pic(n) { if (urls[n]) return urls[n]; let c = view.art.icons[n] || view.art[n]; if (Array.isArray(c)) c = c.find(Boolean); return urls[n] = c.toDataURL(); }
-function cost(c, short) { const w = el('span', 'cost'); for (const i in c) { const have = st().inv[i], e = el('span', have >= c[i] ? 'ok' : 'lack', img(i), short ? String(c[i]) : `${Math.min(have, c[i])}/${c[i]}`); e.title = R.ITEMS[i].name; w.append(e); } return w; }
+function cost(c, short) { const w = el('span', 'cost'); for (const i in c) { const have = st().inv[i], e = el('span', have >= c[i] ? 'ok' : 'lack', img(i), short ? String(c[i]) : `${Math.min(have, c[i])}/${c[i]}`); e.dataset.tip = i; w.append(e); } return w; }
 
 // ---------- messages
 let toastT; function toast(text, big, secs = 1.8) { const t = $('toast'); t.replaceChildren(...(big ? [el('b', '', big)] : []), text); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), secs * 1000); }
@@ -19,6 +19,7 @@ const NEWSET = true, fx = (n, old) => Snd.play(NEWSET ? n : old);
 function react(evs) {
   const s = st(); view.events(evs);
   for (const e of evs) {
+    if (e.who && e.who !== ME && !Net.SHARED.has(e.e)) { if (e.e === 'tile' || e.e === 'untile') view.repaint(s, e.x, e.y); continue; } // the other player did it
     if (e.e === 'hit') { const p = me(); if (!e.m || Math.hypot(e.x - p.x, e.y - p.y) < 4) fx(/coal|ore/.test(e.kind) ? 'ore' : R.NODES[e.kind].fx, R.NODES[e.kind].fx); }
     else if (e.e === 'gain') { Snd.play('gain'); bump = e.item; }
     else if (e.e === 'tile' || e.e === 'untile') { view.repaint(s, e.x, e.y); Snd.play('tile'); }
@@ -85,6 +86,18 @@ function setBuild(b) {
 }
 $('hand').onclick = () => { Snd.play('tap'); setBuild(null); }; $('bagb').onclick = () => { Snd.play('tap'); open === bagSheet ? close() : show(bagSheet); };
 
+// ---------- what is this? A small card for any material: hover with a mouse, tap with a finger.
+let tipOf = null; const hideTip = () => { tipOf = null; $('tip').hidden = true; };
+function showTip(e) {
+  const i = e.dataset.tip, box = $('tip'); if (tipOf === e && !box.hidden) return; tipOf = e;
+  box.replaceChildren(img(i, ''), el('div', '', el('b', '', R.ITEMS[i].name), el('small', '', `You have ${st().inv[i] || 0}`), el('p', '', S.source(i)))); box.hidden = false;
+  const a = e.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, top = a.top - h - 8; box.style.left = Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2)) + 'px'; box.style.top = Math.max(8, top < 8 ? Math.min(innerHeight - h - 8, a.bottom + 8) : top) + 'px';
+}
+addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const q = e.target.closest?.('[data-tip]'); if (q) showTip(q); else hideTip(); });
+addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; const q = e.target.closest?.('.cost [data-tip]'); if (!q || q.closest('button')) return hideTip(); q.dataset.pressed = 1; }, true);
+addEventListener('click', e => { const q = e.target.closest?.('.cost [data-tip]'); if (q && !q.closest('button')) { if (tipOf === q && q.dataset.pressed !== '1') return; delete q.dataset.pressed; showTip(q); } });
+document.addEventListener('scroll', hideTip, true);
+
 // ---------- the bag, which is also the workbench
 let benchId = null, shelf = 'tools'; const bossName = k => R.FOES[k].name.replace('The ', 'the ');
 const shelfOf = k => Object.keys(R.SHELVES).find(c => R.SHELVES[c].next === k || R.SHELVES[c].items.includes(k));
@@ -95,9 +108,9 @@ function bagSheet() {
   if (again('bag' + shelf + JSON.stringify(s.wear) + s.sword + s.tool + by + want + benchId + JSON.stringify(s.tempers) + JSON.stringify(s.inv))) return;
   const sc = $('sheet').scrollTop, mine = Object.keys(R.ITEMS).filter(i => s.inv[i] > 0);
   const named = el('small', '', mine.length ? 'Tap something to use it.' : ''); named.id = 'named';
-  const bag = [mine.length ? el('div', 'grid', ...mine.map(i => { const c = btn('cell', '', () => R.PLACE[i] ? pickItem(i) : ($('named').textContent = R.ITEMS[i].name)); c.append(img(i, ''), el('span', '', String(s.inv[i]))); c.title = c.ariaLabel = R.ITEMS[i].name; return c; })) : el('p', '', 'Nothing in here yet. Tap the tree to chop it.'), named];
+  const bag = [mine.length ? el('div', 'grid', ...mine.map(i => { const c = btn('cell', '', () => R.PLACE[i] ? pickItem(i) : ($('named').textContent = R.ITEMS[i].name)); c.append(img(i, ''), el('span', '', String(s.inv[i]))); c.dataset.tip = i; c.ariaLabel = R.ITEMS[i].name; return c; })) : el('p', '', 'Nothing in here yet. Tap the tree to chop it.'), named];
   const mend = k => { const g = S.gearOf(s, k), n = S.left(s, k); if (!g || n > g.uses * .75) return null; const im = k === 'tool' ? drawn('hammer', view.art.pick[s.tool]) : k === 'sword' ? drawn('hammer', view.art.sword[s.sword]) : img(k, ''); return el('div', 'part', im, el('div', '', el('b', '', n ? g.name : g.name + ', worn out'), life(k), S.helped(s, 'tongs') ? el('small', '', 'Free, thanks to Tongs') : cost({ [g.fix]: 1 })), btn('act alt', 'Mend', () => send({ t: 'fix', kind: k }), !s.inv[g.fix] && !S.helped(s, 'tongs'))); };
-  const next = k => { const T = (k === 'tool' ? R.TOOLS : R.SWORDS)[s[k] + 1]; if (!T || !S.unlocked(s, T)) return null; return el('div', 'part' + (want === k ? ' want' : ''), drawn('hammer', view.art[k === 'tool' ? 'pick' : 'sword'][s[k] + 1]), el('div', '', el('b', '', T.name), cost(T.cost)), btn('act', 'Make', () => send({ t: k }), !S.canPay(s, T.cost))); };
+  const next = k => { const T = (k === 'tool' ? R.TOOLS : R.SWORDS)[s[k] + 1]; if (!T) return null; const shut = S.heldBack(s, T); if (shut) return el('div', 'part', drawn('hammer', view.art[k === 'tool' ? 'pick' : 'sword'][s[k] + 1]), el('div', '', el('b', '', T.name), el('small', '', shut), cost(T.cost))); return el('div', 'part' + (want === k ? ' want' : ''), drawn('hammer', view.art[k === 'tool' ? 'pick' : 'sword'][s[k] + 1]), el('div', '', el('b', '', T.name), cost(T.cost)), btn('act', 'Make', () => send({ t: k }), !S.canPay(s, T.cost))); };
   const powers = on => !s[on] ? [] : Object.keys(R.TEMPERS).filter(k => s.inv[k]).map(k => { const K = R.TEMPERS[k][on], own = s.tempers.own[k + '.' + on], used = s.tempers[on] === k, c = R.TEMPER_COST(k); return el('div', 'part', img(k, ''), el('div', '', el('b', '', `${K.name}, ${on === 'tool' ? 'pickaxe' : 'blade'} power`), el('small', '', K.does), own ? null : cost(c)), btn(used ? 'act alt' : 'act', !own ? 'Make' : used ? 'In use' : 'Use', () => send({ t: 'temper', mark: k, on }), !own && !S.canPay(s, c))); });
   const recipe = k => { const C = R.CRAFT[k];
     if (by && C.plans && !S.taught(s, C.plans)) return s.found[C.needs] ? el('div', 'part', img(k, ''), el('div', '', el('b', '', R.ITEMS[k].name), el('small', '', `Beat ${bossName(C.plans)} to learn this.`), cost(C.in))) : null;
@@ -116,7 +129,7 @@ function bagSheet() {
 }
 
 // ---------- panels
-function sheet(title, text, ...kids) { const s = $('sheet'); s.replaceChildren(...[btn('x', '×', close), el('h2', '', title), text ? el('p', '', text) : null, ...kids].filter(Boolean)); s.querySelector('.x').ariaLabel = 'Close'; if (s.hidden) s.hidden = false; }
+function sheet(title, text, ...kids) { const s = $('sheet'); hideTip(); s.replaceChildren(...[btn('x', '×', close), el('h2', '', title), text ? el('p', '', text) : null, ...kids].filter(Boolean)); s.querySelector('.x').ariaLabel = 'Close'; if (s.hidden) s.hidden = false; }
 function close() { open = benchId = null; barSig = ''; $('sheet').hidden = true; $('sheet').replaceChildren(); useSig = null; }
 function show(fn) { if (ui.build) setBuild(null); ui.path = null; barSig = ''; open = fn; openSig = ''; $('toast').classList.remove('on'); fn(); useSig = null; }
 let openSig = '';
@@ -187,10 +200,10 @@ function playing() { const b = el('span', 'song'), show = () => { const n = Snd.
 function settings() { show(() => {
   if (again('set' + Snd.vol.sound + Snd.vol.music)) return; const tog = k => btn('pick', Snd.vol[k] ? 'On' : 'Off', () => { Snd.vol[k] = !Snd.vol[k]; try { localStorage.setItem('cloudwick.' + k, Snd.vol[k] ? 1 : 0); } catch {} });
   const box = document.createElement('textarea'); box.id = 'code'; box.placeholder = 'Paste a save code here'; box.ariaLabel = 'Save code'; box.spellcheck = false; const note = el('small', '', 'A save code moves your world to another device.');
-  let sure = 0; sheet('Settings', '', document.createElement('claude-share'), el('div', 'line', 'Sound', tog('sound')), el('div', 'line', 'Music', tog('music')), playing(), el('p', '', 'On a computer: WASD or arrows to walk, click to mine and place, 1 to 9 for the hotbar, E for the bag, Space to mine what is closest, K for skills, Esc for this menu.'), box,
+  let sure = 0; sheet('Settings', '', document.createElement('claude-share'), Net.row(), el('div', 'line', 'Sound', tog('sound')), el('div', 'line', 'Music', tog('music')), playing(), el('p', '', 'On a computer: WASD or arrows to walk, click to mine and place, 1 to 9 for the hotbar, E for the bag, Space to mine what is closest, K for skills, Esc for this menu.'), ...(host.remote ? [] : [box,
     el('div', 'row', btn('act alt', 'Copy my code', async () => { const c = btoa(unescape(encodeURIComponent(pack(st())))); box.value = c; try { await navigator.clipboard.writeText(c); note.textContent = 'Copied.'; } catch { box.select(); note.textContent = 'Select the code above and copy it.'; } }),
       btn('act alt', 'Load this code', () => { let w; try { w = unpack(decodeURIComponent(escape(atob(box.value.trim())))); } catch {} if (!w) { let old; try { old = JSON.parse(decodeURIComponent(escape(atob(box.value.trim())))).s.v === 1; } catch {} note.textContent = old ? 'That code is from before the skyblock start, so it cannot load here. Your world is unchanged.' : 'That code does not look right. Your world is unchanged.'; return; } begin(w.s); save(); close(); toast('World loaded'); })), note,
-    el('div', 'row', btn('act', 'Start a new world', b => { if (!sure++) { b.textContent = 'Erase this world?'; return; } local.clear(); begin(S.newWorld()); save(); close(); })));
+    el('div', 'row', btn('act', 'Start a new world', b => { if (!sure++) { b.textContent = 'Erase this world?'; return; } local.clear(); begin(S.newWorld()); save(); close(); }))]));
 }); }
 $('gear').onclick = () => { Snd.play('tap'); open ? close() : settings(); }; $('goal').onclick = () => { Snd.play('tap'); ui.goal?.craft ? show(bagSheet) : beacon(); };
 function ending() { const s = st(), n = R.ISLETS.filter(i => s.gifts[i.id]).length, m = Math.round(s.stats.wonAt / 60); show(() => { if (again('end')) return; sheet('The beacon is lit', '', el('div', 'item', img('wick', ''), el('p', '', 'Wick\u2019s flame burns tall again. Far off, two more lights answer.')), el('div', 'line', 'Time', `${m} ${m === 1 ? 'minute' : 'minutes'}`), el('div', 'line', 'Land placed', String(s.stats.placed)), el('div', 'line', 'Gifts found', `${n} of ${R.ISLETS.length}`), el('div', 'row', btn('act', 'Keep building', close))); }); }
@@ -264,17 +277,21 @@ const up = e => { if (!ptr || e.pointerId !== ptr.id) return; const tap = !ptr.m
 hi.addEventListener('contextmenu', e => e.preventDefault());
 function mineNearest() { const s = st(), p = me(); let b = null, bd = 9; for (const k in s.nodes) { const n = s.nodes[k], x = k % R.W, y = k / R.W | 0, d = Math.hypot(x + .5 - p.x, y + .5 - p.y); if (n.k && (n.t <= 0 || n.gen) && R.NODES[n.k].tool <= s.tool && !S.sealed(s, n.k) && d < bd && S.inReach(s, p, x, y)) { bd = d; b = [x, y]; } } if (b) mineAt(b); }
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'TEXTAREA') return; const k = e.key.toLowerCase(); if (!started) return; const onB = e.target.tagName === 'BUTTON'; if (/^arrow|^ $/.test(k) && !onB) e.preventDefault(); if (e.repeat || e.metaKey || e.ctrlKey) return; const way = board?.walks && open ? { arrowup: 0, w: 0, arrowright: 1, d: 1, arrowdown: 2, s: 2, arrowleft: 3, a: 3 }[k] : null; if (way != null) return board.play(way); keys[k] = 1;
+  if (/TEXTAREA|INPUT/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (!started) return; const onB = e.target.tagName === 'BUTTON'; if (/^arrow|^ $/.test(k) && !onB) e.preventDefault(); if (e.repeat || e.metaKey || e.ctrlKey) return; const way = board?.walks && open ? { arrowup: 0, w: 0, arrowright: 1, d: 1, arrowdown: 2, s: 2, arrowleft: 3, a: 3 }[k] : null; if (way != null) return board.play(way); keys[k] = 1;
   if (k === 'escape') open ? close() : ui.build ? setBuild(null) : started && settings(); else if (k === 'e' || k === 'b') $('bagb').click(); else if (k === 'k') $('skills').click(); else if (k === 'shift') { if (dir[0] || dir[1]) send({ t: 'dash', dx: dir[0], dy: dir[1] }); } else if (k === ' ' && !onB) me().line ? send({ t: 'reel' }) : mineNearest(); else if (/^[1-9]$/.test(k)) (k === '1' ? $('hand') : $('slots').children[k - 2])?.click();
 });
 addEventListener('keyup', e => { delete keys[e.key.toLowerCase()]; }); const letGo = () => { for (const k in keys) delete keys[k]; ptr = null; ui.stick = null; }; addEventListener('blur', letGo);
 function steer(dt) { let x = 0, y = 0; if (ui.stick) { x = ui.stick.dx; y = ui.stick.dy; } else { x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0); y = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0); } if (x || y) ui.path = ui.chase = null; else if (ui.path) [x, y] = follow(dt); else if (ui.chase) { const f = st().foes.find(f => f.id === ui.chase), p = me(), l = f && Math.hypot(f.x - p.x, f.y - p.y); if (!f) ui.chase = null; else if (l > 1.25 + (R.FOES[f.kind].size || 0) * .8) { x = (f.x - p.x) / l; y = (f.y - p.y) / l; } } if (ui.focus || !started) x = y = 0; if (x !== dir[0] || y !== dir[1]) { dir = [x, y]; send({ t: 'move', dx: x, dy: y }); } }
 
 // ---------- running
-function save() { savedAt = performance.now(); if (host && !dead) local.save(st()); }
-let hidAt = 0; const hide = () => { if (!host) return; if (!hidAt) hidAt = Date.now(); letGo(); save(); Snd.hush(true); };
-const back = () => { if (!hidAt) return; const secs = (Date.now() - hidAt) / 1000; hidAt = 0; prev = performance.now(); if (started) { Snd.hush(false); if (secs > 5) welcomeBack(S.catchUp(st(), secs), secs); } };
-document.addEventListener('visibilitychange', () => document.hidden ? hide() : back()); addEventListener('pagehide', hide); addEventListener('pageshow', back);
+function save() { savedAt = performance.now(); if (host && !dead && !host.remote) { local.save(st()); Net.saved(); } }
+let away = null, hidAt = 0; const hide = e => { if (!host) return; const first = !hidAt; if (first) hidAt = Date.now(); letGo(); if (first) { save(); Net.pause(true, 0, e?.type === 'pagehide'); } if (e?.type === 'pagehide') Net.closing(); Snd.hush(true); };
+const back = () => { if (!hidAt) return; const secs = (Date.now() - hidAt) / 1000; hidAt = 0; prev = performance.now(); if (started) { Snd.hush(false); if (secs > 5 && !host.remote) welcomeBack(S.catchUp(st(), secs), secs); } Net.pause(false, secs); };
+document.addEventListener('visibilitychange', () => document.hidden ? hide() : back()); addEventListener('pagehide', hide);
+const rouse = w => { const secs = w?.at ? Math.max(0, (Date.now() - w.at) / 1000) : 0; return secs > 5 ? [S.catchUp(w.s, secs), secs] : null; };
+Net.setup({ el, btn, sheet, show, close, toast, again, pack, begin, save, sheetEl: () => $('sheet'), state: st, started: () => started, remote: () => !!host?.remote, swap: h => { host = h; }, repaint: () => view.repaint(st()), redraw: () => { openSig = ''; if (open) open(); },
+  adopt: t => { const w = unpack(t); if (!w) return false; const gain = rouse(w); begin(w.s); local.save(w.s); if (started) { if (gain) welcomeBack(...gain); } else { away = gain; $('play').textContent = 'Continue'; $('how').textContent = 'Your online world is ready.'; } return true; },
+  home: () => { const w = local.load(); const gain = rouse(w); begin(w ? w.s : S.newWorld()); if (gain) welcomeBack(...gain); } }); addEventListener('pageshow', back);
 addEventListener('resize', () => { view?.resize(); measure(); });
 let prev = performance.now(), hudT = 0;
 function frame(now) {
@@ -284,9 +301,9 @@ function frame(now) {
 }
 function start(hot) {
   for (const k of ['sound', 'music']) try { if (localStorage.getItem('cloudwick.' + k) === '0') Snd.vol[k] = false; } catch {}
-  const w = (hot?.save && unpack(hot.save)) || local.load(); let away = null; begin(w ? w.s : S.newWorld()); if (w && w.at) { const secs = Math.max(0, (Date.now() - w.at) / 1000); if (secs > 5) away = [S.catchUp(w.s, secs), secs]; }
+  const w = (hot?.save && unpack(hot.save)) || local.load(); begin(w ? w.s : S.newWorld()); if (w && w.at) { const secs = Math.max(0, (Date.now() - w.at) / 1000); if (secs > 5) away = [S.catchUp(w.s, secs), secs]; }
   view = new View($('low'), hi); $('bagb').append(img('bag', '')); $('skills').append(img('star', '')); begin(st()); document.body.classList.add('titled'); ui.title = true; view.cam.x = 21.7 * 16; view.cam.y = 53.4 * 16; hud(); if (w) { $('play').textContent = 'Continue'; $('how').textContent = 'Your world is saved on this device.'; } else if (retired) $('how').textContent = 'A brand-new beginning! Your old world does not fit it, so this one starts fresh.';
-  $('play').onclick = () => { if (started) return; started = true; ui.title = false; Snd.wake(); Snd.play('found'); $('title').classList.add('gone'); setTimeout(() => $('title').hidden = true, 350); document.body.classList.remove('titled'); hi.focus({ preventScroll: true }); measure(); prev = performance.now(); if (away) welcomeBack(...away); save(); };
+  $('play').onclick = () => { if (started) return; started = true; ui.title = false; Snd.wake(); Snd.play('found'); $('title').classList.add('gone'); setTimeout(() => $('title').hidden = true, 350); document.body.classList.remove('titled'); hi.focus({ preventScroll: true }); measure(); prev = performance.now(); if (away) welcomeBack(...away); save(); Net.played(); }; Net.start();
   requestAnimationFrame(frame); if (hot?.started) $('play').click();
   window.game = { get state() { return st(); }, view, ui, send, open: machine, shrine, rooms, S, R };
 }

@@ -104,3 +104,5 @@ console.log('rules ok');
 
 // early pickaxes hit one block; area mining starts with steel
 { for (const [tool, hits] of [[3, 0], [5, 0], [6, 4], [7, 4], [8, 8]]) { const z = S.newWorld(9), q = S.join(z, 'a'); z.tool = tool; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { z.tiles[S.key(22 + a, 62 + b)] = 'rock'; z.nodes[S.key(22 + a, 62 + b)] = { k: 'rock', nat: 1, hp: 999, t: 0 }; } z.tiles[S.key(20, 62)] = 'rock'; q.x = 20.8; q.y = 62.5; S.act(z, 'a', { t: 'mine', x: 22, y: 62 }); for (let i = 0; i < 40; i++) S.tick(z, .05); let n = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if ((a || b) && z.nodes[S.key(22 + a, 62 + b)].hp < 999) n++; assert(z.nodes[S.key(22, 62)].hp < 999, 'mined ' + tool); assert.equal(n, hits, 'tool ' + tool); } console.log('area mining ok'); }
+// everything a recipe can ask for says where it comes from
+for (const g of [R.CRAFT, R.RECIPES, R.TOOLS, R.SWORDS, R.UPGRADES, R.REPAIRS]) for (const o of Object.values(g).flat()) for (const i in { ...o.in, ...o.cost }) assert(S.source(i).length > 9, 'no source for ' + i); console.log('sources ok');
