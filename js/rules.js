@@ -52,6 +52,7 @@ export const ITEMS = {
   embercore: { name: 'Ember core' },
   dawnmetal: { name: 'Dawnmetal bar' },
   firstlight: { name: 'First light' },
+  dawnkey: { name: 'Dawn key' },
   homespark: { name: 'Homeward spark' },
   petallamp: { name: 'Petal lamp' },
   stormjar: { name: 'Storm jar' },
@@ -193,6 +194,7 @@ export const CRAFT = {
   pot:     { in: { clay: 12, tin: 4, glass: 4, amber: 2 }, n: 1, needs: 'marsh', show: 'clay' },
   coil:    { in: { steel: 1, silver: 1 }, n: 1, needs: 'bar', show: 'steel' },
   sail:    { in: { cloth: 2, reed: 2 }, n: 1, needs: 'marsh', show: 'cloth' },
+  dawnkey: { in: { dawnmetal: 4 }, n: 1, needs: 'epit', lock: 'crucible', once: true },
   homespark: { in: { emberite: 4, embercore: 2, petallamp: 1 }, n: 1, needs: 'epit', once: true, show: 'embercore' },
   petallamp: { in: { petal: 3, moonsilver: 1 }, n: 1, needs: 'garden', show: 'moonsilver' },
   mirror:  { in: { skysteel: 2, moonsilver: 1 }, n: 1, needs: 'garden', show: 'moonsilver' },
@@ -291,7 +293,8 @@ export const BOSSES = {
   // Hits count for more the more lamps are lit. Its breath puts lamps out; stand by one to light it again.
   snuffer: { isle: 'court', piece: 'nheart', tag: 'Keep the lamps lit', lock: 'court', lamps: [[29, 150], [35, 150], [29, 156], [35, 156]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: 1.1, cone: 4.5, wide: .55, lane: .9, run: 9, rest: 1.6, helpers: 2, full: [] },
   // Everything so far, one after another. Each part borrows an earlier fight; losing keeps the part you reached.
-  longdark: { isle: 'last', piece: 'firstlight', tag: '', parts: [
+  // It only wakes for the Dawn key. The key is shown, not spent.
+  longdark: { isle: 'last', key: 'dawnkey', piece: 'firstlight', tag: '', parts: [
     { as: 'foreman', tag: 'It hates stone', rocks: [[19, 187], [25, 187], [19, 193], [25, 193]], rockBack: 8, armour: .25, open: 4, lane: .9, run: 9, ring: 2.3, warn: 1.1, full: ['open'] },
     { as: 'tidecap', tag: 'Dodge, then strike while its heart shows', armour: 0, open: 3, warn: 1.2, tide: 6, full: ['open'] },
     { as: 'snuffer', tag: 'Keep the last lamps lit', lamps: [[19, 187], [25, 187], [19, 193], [25, 193]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: 1.1, cone: 4.5, wide: .55, lane: .9, run: 9, rest: 1.6, helpers: 0, full: [] }] },
@@ -324,7 +327,7 @@ export const REPAIRS = [
   { name: 'The glass lens',   cost: { pane: 4, cord: 3, gear: 2, tin: 2, eye: 1 }, blurb: 'Lets the light through, all the way to the Hollow.' },
   { name: 'The storm coil',  cost: { coil: 4, sail: 2, shell: 3, bell: 1 }, blurb: 'Turns with the wind and never tires.' },
   { name: 'The night mirror', cost: { mirror: 4, petallamp: 2, nheart: 1 }, blurb: 'Bends the light around the dark, to the Frost and the Ember.' },
-  { name: 'The dawn flame', cost: { dawnmetal: 8, wheat: 20, reed: 10, oil: 6, firstlight: 1 }, blurb: 'Relights the beacon for good.' },
+  { name: 'The dawn flame', cost: { wheat: 12, reed: 6, oil: 4, firstlight: 1 }, blurb: 'Relights the beacon for good.' },
 ];
 
 // The opening follows classic skyblock: an L of grass, one tree, one chest.

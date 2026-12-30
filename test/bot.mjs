@@ -171,7 +171,6 @@ bridge(I.garden.cx, I.garden.cy); hunt('garden', () => !S.sealed(s, 'court')); n
 bridge(I.peaks.cx, I.peaks.cy); mark('peaks'); hunt('ppit', () => !S.sealed(s, 'stormore') && s.inv.feather >= 2); need(R.TOOLS[7].cost); tool(); mark('skysteel pickaxe');
 need(R.REPAIRS[3].cost); walk(22, 51, 1); act({ t: 'repair' }); mark('repair 4');
 bridge(I.frost.cx, I.frost.cy); hunt('fpit', () => !S.sealed(s, 'rimeore') && s.inv.frostcore >= 2); need(R.TOOLS[8].cost); tool(); mark('rime pickaxe');
-bridge(I.ember.cx, I.ember.cy); { const h = p.hp, o = outs; blade(); mark('hearts on the Ember ' + h + ' to ' + p.hp + ', out ' + (outs - o)); } hunt('epit', () => !S.sealed(s, 'crucible')); longdark();
-need({ dawnmetal: 8 }); mark('dawnmetal'); farm(20); if (s.inv.fish < 12) angle('reef', 12); need(R.REPAIRS[4].cost); walk(22, 51, 1); act({ t: 'repair' }); if (s.stage !== R.REPAIRS.length) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills));
+bridge(I.ember.cx, I.ember.cy); { const h = p.hp, o = outs; blade(); mark('hearts on the Ember ' + h + ' to ' + p.hp + ', out ' + (outs - o)); } hunt('epit', () => !S.sealed(s, 'crucible')); need({ dawnkey: 1 }); mark('dawn key'); farm(12); need({ reed: 6 }); if (s.inv.fish < 8) angle('reef', 8); need({ oil: 4 }); mark('ready for the last fight'); longdark(); need(R.REPAIRS[4].cost); walk(22, 51, 1); act({ t: 'repair' }); if (s.stage !== R.REPAIRS.length) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills));
 console.log(log.join('\n')); console.log('mended', fixes, 'placed', s.stats.placed, 'gathered', s.stats.gathered, 'save bytes', JSON.stringify(s).length);
 export { s };

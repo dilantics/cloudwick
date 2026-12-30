@@ -574,7 +574,7 @@ function stepBoss(s, f, ps, dt, ev) {
   // Nobody left to fight: back to the middle and to sleep, good as new.
   if (!near) { if (f.st !== 'sleep' && (f.gone = (f.gone || 0) + dt) > 2.5) { f.st = 'sleep'; f.x = I.cx + .5; f.y = I.cy + .5; f.rocks.fill(0); f.gone = 0; f.t = 0; } if (f.st === 'sleep') return; } else f.gone = 0;
   const d = near ? near[0] : 99, p = near?.[1];
-  if (f.st === 'sleep') { f.max = bossHp(s, f.kind); f.hp = B.parts ? f.max * (B.parts.length - (f.part || 0)) / B.parts.length : f.max; if (B.lamps) f.lit = B.lamps.map(() => 1); s.foes = s.foes.filter(o => !(o.minion && o.isle === f.isle)); if (d < 2.8 && !(f.t > 0) && B.lock && sealed(s, B.lock)) { f.t = 3; const L = R.LOCKS[B.lock]; ev.push({ e: 'shut', x: f.x, y: f.y - .6, left: L.n - (s.locks[B.lock] || 0), what: L.what, pid: near[2] }); } else if (d < 2.8 && !(f.t > 0)) { if (s.sword < F.blade) { f.t = 2.5; ev.push({ e: 'block', x: f.x, y: f.y - .6, need: F.blade, asleep: true, pid: near[2] }); } else { f.st = 'wake'; f.t = 1.6; f.slams = 0; ev.push({ e: 'boss', kind: f.kind, x: f.x, y: f.y }); } } return; }
+  if (f.st === 'sleep') { f.max = bossHp(s, f.kind); f.hp = B.parts ? f.max * (B.parts.length - (f.part || 0)) / B.parts.length : f.max; if (B.lamps) f.lit = B.lamps.map(() => 1); s.foes = s.foes.filter(o => !(o.minion && o.isle === f.isle)); if (d < 2.8 && !(f.t > 0) && B.lock && sealed(s, B.lock)) { f.t = 3; const L = R.LOCKS[B.lock]; ev.push({ e: 'shut', x: f.x, y: f.y - .6, left: L.n - (s.locks[B.lock] || 0), what: L.what, pid: near[2] }); } else if (d < 2.8 && !(f.t > 0) && B.key && !s.inv[B.key] && !(s.part > 0)) { f.t = 3; ev.push({ e: 'shut', x: f.x, y: f.y - .6, key: B.key, pid: near[2] }); } else if (d < 2.8 && !(f.t > 0)) { if (s.sword < F.blade) { f.t = 2.5; ev.push({ e: 'block', x: f.x, y: f.y - .6, need: F.blade, asleep: true, pid: near[2] }); } else { f.st = 'wake'; f.t = 1.6; f.slams = 0; ev.push({ e: 'boss', kind: f.kind, x: f.x, y: f.y }); } } return; }
   const as = B.as || f.kind; if (as === 'swallower') return stepWorm(s, f, here, near, dt, ev, ok);
   if (as === 'tidecap') return stepCrab(s, f, here, near, dt, ev, ok);
   if (as === 'snuffer') return stepSnuffer(s, f, here, near, dt, ev, ok);
@@ -729,6 +729,7 @@ export function goal(s) {
     if (!s.found.ember) return { text: 'Cross to the Ember, south of the Lamp Court', at: to('ember'), build: 'stone' };
     if (s.sword < 5) return make(R.SWORDS[5].cost, { text: 'Make an emberite blade', craft: 'sword' });
     if (sealed(s, 'crucible')) return locked('crucible');
+    if (!i.dawnkey && !s.beaten.longdark && !s.part) return i.dawnmetal >= 4 ? { text: 'Make the Dawn key at a workbench', craft: 'dawnkey', cost: R.CRAFT.dawnkey.in, at: bench() } : { ...make(R.CRAFT.dawnkey.in, {}), cost: R.CRAFT.dawnkey.in };
     return parts(R.REPAIRS[4].cost, 'Light the beacon', BEACON);
   }
   const n = ISLETS.filter(x => !s.gifts[x.id]).length;
