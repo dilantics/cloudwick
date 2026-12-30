@@ -29,6 +29,7 @@ export const ITEMS = {
   core:   { name: 'Shade core' },
   amber:  { name: 'Amber' },
   coat:   { name: 'Thick coat' },
+  pin:    { name: 'Beacon pin' },
   hoe:    { name: 'Hoe' },
   rod:    { name: 'Fishing rod' },
   // Parts: only ever made by hand, never by a machine.
@@ -200,17 +201,23 @@ export const LOCKS = {
   ironore: { isle: 'pit', foe: 'snuff', n: 4, name: 'The iron seam', what: 'shades' },
   tinore:  { isle: 'dpit', foe: 'spitter', n: 5, name: 'The tin pit', what: 'spitters' },
 };
+// Bosses. Each sleeps in its own arena until you come near with the right blade, and holds one piece
+// that a beacon repair needs. crack = the only moments when hits count in full.
+export const BOSSES = {
+  foreman: { isle: 'yard', piece: 'pin', tag: 'Make it run into a boulder', rocks: [[25, 21], [29, 21], [25, 26], [29, 26]], rockBack: 8, armour: .25, open: 4, lane: .9, run: 9, ring: 2.3, warn: 1.1 },
+};
 export const FOES = {
   snuff:   { name: 'Shade', blade: 1, hp: 6, speed: 1.9, dmg: 1, wind: .75, rest: 1.1, drop: ['dust', 1], xp: 6 },
   brute:   { name: 'Brute', blade: 2, hp: 20, speed: 1.2, dmg: 2, wind: 1, rest: 2, drop: ['core', 2], xp: 20, big: true, shield: 3 },
   spitter: { name: 'Spitter', blade: 2, hp: 10, speed: 1.3, dmg: 1, wind: 1.1, rest: 1.4, drop: ['amber', 1], xp: 12, lob: 6 },
+  foreman: { name: 'The Foreman', blade: 2, hp: 140, speed: 1.6, dmg: 1, big: true, boss: true, size: .7, drop: ['pin', 1], xp: 80 },
   elder:   { name: 'Elder shade', blade: 1, hp: 24, speed: 1.35, dmg: 2, wind: .95, rest: 1.5, drop: ['spark', 3], xp: 18, big: true },
 };
 
 // The beacon. Its light is the edge of the buildable world.
 export const LIGHT = [21, 47, 78, 200];
 export const REPAIRS = [
-  { name: 'The copper frame', cost: { gear: 4, bracket: 4, stone: 15 }, blurb: 'Sets the beacon upright, so its light reaches the Dunes.' },
+  { name: 'The copper frame', cost: { gear: 4, bracket: 4, stone: 15, pin: 1 }, blurb: 'Sets the beacon upright, so its light reaches the Dunes.' },
   { name: 'The glass lens',   cost: { pane: 4, cord: 3, gear: 2, amber: 3, tin: 2 }, blurb: 'Lets the light through, all the way to the Hollow.' },
   { name: 'The heart flame',  cost: { spark: 8, pearl: 2, gear: 2 }, blurb: 'Relights the beacon for good.' },
 ];
@@ -230,6 +237,7 @@ export const ISLANDS = {
   // Dark patches at the edge of an island. Creatures never leave them.
   pit:    { name: 'The Dark End', cx: 39, cy: 34, rx: 4.2, ry: 4.4, kind: 'gloom', nodes: { ironore: 5, coal: 1 }, late: 2, foes: { snuff: 3, brute: 1 }, after: 'brute' },
   dpit:   { name: 'The Dune Hollow', cx: 25, cy: 13, rx: 4.6, ry: 4.2, kind: 'gloom', nodes: { tinore: 5 }, late: 2, foes: { spitter: 3, snuff: 1 } },
+  yard:   { name: 'The Foreman\u2019s Yard', cx: 27, cy: 24, rx: 4.5, ry: 5.5, rects: [[24, 19, 7, 11], [23, 20, 9, 9]], kind: 'rock', nodes: {}, late: 2, foes: { foreman: 1 }, boss: 'foreman' },
 };
 // Chests that hold supplies rather than a lasting gift.
 export const CHESTS = [{ id: 'start', cx: 24, cy: 59, give: { lava: 1, ice: 1 }, name: 'The old chest', blurb: 'A bucket of lava and a block of ice.' }, { id: 'oasis', cx: 16, cy: 13, give: { melonseed: 3 }, name: 'The sand chest', blurb: 'Melon seeds, for your garden.' }];

@@ -68,13 +68,29 @@ function hunt(id, done) {
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); idle(1); mark(`${id}: ${s.kills - k0} kills in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
+// The Foreman: stand with a boulder behind you, step out of the lane, then hit it while it is open.
+function foreman() {
+  const B = R.BOSSES.foreman, i = I.yard, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, 29); let out = true;
+  while (!s.beaten.foreman) {
+    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'yard') { if (S.left(s, 'sword') < 40) { need({ iron: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(27, 27, 1); }
+    const f = s.foes.find(f => f.kind === 'foreman'); let gx = p.x, gy = p.y;
+    if (!f || f.st === 'sleep') { gx = 27.5; gy = 24.5; }
+    else if (f.st === 'open') { gx = f.x; gy = f.y; if (Math.hypot(p.x - f.x, p.y - f.y) < 1.5) { gx = p.x; gy = p.y; } }
+    else if (f.st === 'aim' ? f.t < B.warn - .35 : f.st === 'run') { const side = (p.x - f.x) * -f.dy + (p.y - f.y) * f.dx >= 0 ? 1 : -1; gx = p.x - f.dy * side * 2; gy = p.y + f.dx * side * 2; if (S.isleAt(Math.floor(gx), Math.floor(gy)) !== 'yard') { gx = p.x + f.dy * side * 2; gy = p.y - f.dx * side * 2; } }
+    else if (f.st === 'slam') { if (f.t < B.warn - .35) { const l = Math.hypot(p.x - f.x, p.y - f.y) || 1; gx = f.x + (p.x - f.x) / l * 3.2; gy = f.y + (p.y - f.y) / l * 3.2; if (S.isleAt(Math.floor(gx), Math.floor(gy)) !== 'yard') { gx = i.cx + .5; gy = i.cy + .5; } } }
+    else { const [a, b] = B.rocks.filter((_, n) => f.rocks[n] <= 0).map(([a, b]) => [a + .5, b + .5]).sort((q, w) => Math.hypot(q[0] - p.x, q[1] - p.y) - Math.hypot(w[0] - p.x, w[1] - p.y))[0] || [p.x, p.y], l = Math.hypot(f.x - a, f.y - b) || 1; gx = a + (f.x - a) / l * 1.3; gy = b + (f.y - b) / l * 1.3; }
+    const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
+    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; if (e.e === 'crack') mark('  cracked'); } if (s.time - from > 900) throw Error('foreman ' + JSON.stringify(s.foes));
+  }
+  S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Foreman falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
+}
 const all = process.argv[4] === 'all';
 if (all) { // put it where it reaches the most copper, as a player would
   let best = [0]; for (let y = 28; y < 42; y++) for (let x = 20; x < 36; x++) if (S.isleAt(x, y) === 'quarry' && !s.nodes[S.key(x, y)]) { let c = 0; for (const k in S.MAP.nodes) if (Math.hypot(k % R.W - x, (k / R.W | 0) - y) <= 2.5) c += { ore: 2, coal: 1.5, rock: .5 }[S.MAP.nodes[k]] || 0; if (c > best[0]) best = [c, x, y]; } put('picker', best.slice(1)); }
 blade(); hunt('pit', () => !S.sealed(s, 'ironore') && s.inv.dust >= 2);
 need(R.TOOLS[3].cost); tool(); mark('copper pickaxe');
-need(R.REPAIRS[0].cost); walk(22, 51, 1); act({ t: 'repair' }); mark('repair 1');
-blade(); hunt('pit', () => s.inv.core >= 2); need(R.TOOLS[4].cost); tool(); mark('iron pickaxe');
+blade(); foreman(); need(R.REPAIRS[0].cost); walk(22, 51, 1); act({ t: 'repair' }); mark('repair 1');
+ hunt('pit', () => s.inv.core >= 2); need(R.TOOLS[4].cost); tool(); mark('iron pickaxe');
 bridge(I.dunes.cx, I.dunes.cy); walk(I.dunes.cx, I.dunes.cy, 1); if (all) { put('jar', [I.dunes.cx, I.dunes.cy]); for (const i of R.ISLETS) { bridge(i.cx, i.cy); walk(i.cx, i.cy, .5); } }
 hunt('dpit', () => !S.sealed(s, 'tinore') && s.inv.amber >= 5); need({ tin: 6 }); if (all) { need(R.CRAFT.coat.in); toBench(); if (!act({ t: 'craft', kind: 'coat', n: 1 })) throw Error('coat'); mark('coat, hearts ' + S.heartsOf(s)); }
 need(R.REPAIRS[1].cost); walk(22, 51, 1); act({ t: 'repair' }); mark('repair 2');

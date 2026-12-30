@@ -117,3 +117,11 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 .life i { display: block; height: 100%; background: #8bcf62; }
 .life.low i { background: var(--fire); }
 #sheet .part .life { position: static; display: block; height: 7px; margin: 4px 0 6px; max-width: 150px; }
+
+#boss { padding: 8px 14px 13px; min-height: 54px; display: grid; gap: 3px; pointer-events: none; }
+#boss[hidden], #goal[hidden] { display: none; }
+#boss b { font-size: 17px; line-height: 1.1; }
+#boss small { opacity: .8; }
+#boss i { display: block; height: 12px; background: #2a2036; border: 2px solid #2a2036; }
+#boss u { display: block; height: 100%; background: #ef6a4c; transition: width .15s; }
+#boss.open u { background: #ffb347; }

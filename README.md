@@ -13,6 +13,8 @@ Blocks are mined by tapping (`mine`), drop items, and are placed from the hotbar
 
 Skills, crops, fish, foes, travel machines and tool wear are data in rules.js (`SKILLS`, `CROPS`, `FISH`, `FOES`, `MACHINES.*.travel`, `uses`/`fix`). New islands are marked `late` so older saves keep their map. Wick never speaks.
 
+Bosses are in `BOSSES`; each arena is an island with `boss`, and its piece is part of a repair cost.
+
 Metals: add a line to `METALS` in rules.js and its ore, bar, recipe and icons follow. `LOCKS` seals an ore until enough of a creature is beaten in its dark patch (`ISLANDS` with `foes`).
 
 ## Play and publish
