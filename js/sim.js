@@ -69,8 +69,8 @@ export const isleAt = (x, y) => MAP.land[key(x, y)]?.isle;
 export const sealed = (s, k) => { const L = R.LOCKS[k]; return !!L && (s.locks[k] || 0) < L.n; };
 export const cooks = m => m?.kind === 'furnace' || m?.kind === 'pot';
 export const heartsOf = s => R.HEARTS + (s.inv.coat ? R.COAT : 0);
-const safeAt = (s, x, y) => Object.values(s.machines).some(m => m.kind === 'lamp' && Math.hypot(m.x + .5 - x, m.y + .5 - y) < MACHINES.lamp.safe);
-export const inReach = (s, p, x, y) => Math.hypot(p.x - x - .5, p.y - y - .5) <= R.REACH + (s.gifts.reach ? 1.3 : 0);
+const safeAt = (s, x, y) => Object.values(s.machines).some(m => MACHINES[m.kind].safe && Math.hypot(m.x + .5 - x, m.y + .5 - y) < MACHINES[m.kind].safe);
+export const inReach = (s, p, x, y) => Math.hypot(p.x - x - .5, p.y - y - .5) <= R.REACH + (s.gifts.reach ? 1.3 : 0) + (left(s, 'tool') ? TOOLS[s.tool].reach || 0 : 0);
 export const atBench = (s, p) => Object.values(s.machines).some(m => m.kind === 'bench' && Math.hypot(p.x - m.x - .5, p.y - m.y - .5) < 3);
 export const lightOf = s => R.LIGHT[s.stage];
 // Tool wear. gearOf gives the tool in hand; left is how many uses it has before it needs mending.
@@ -330,7 +330,7 @@ function collect(s, m, ev, by) {
 export function tick(s, dt, ev = [], away = false) {
   s.time += dt; s._reach = null;
   if (!away) { for (const id in s.players) stepPlayer(s, s.players[id], id, dt, ev); stepDrops(s, dt, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
-  const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar');
+  const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt;
   const base = dt * (s.gifts.seeds ? 2 : 1);
   for (const k in s.nodes) {
     const n = s.nodes[k]; if (n.t <= 0) continue;
@@ -353,6 +353,7 @@ export function tick(s, dt, ev = [], away = false) {
     ev.push({ e: 'ripe', x, y, kind: b.crop });
   }
   for (const m of ms) {
+    const dt = storms.some(j => Math.hypot(j.x - m.x, j.y - m.y) <= MACHINES.stormjar.range) ? DT * 2 : DT;
     if (m.kind === 'ice') { if (m.left > 0 && (m.left -= dt) <= 0) { m.left = 0; ev.push({ e: 'melt', x: m.x, y: m.y }); generators(s, ev); } }
     else if (cooks(m)) {
       if (m.queue > 0) {
@@ -421,6 +422,8 @@ function stepPlayer(s, p, pid, dt, ev) {
   for (const id in s.machines) { const q = s.machines[id]; if (Math.abs(q.x - cx) < 2 && Math.abs(q.y - cy) < 2) push(q.x + .5, q.y + .6, .4); }
   push(BEACON.x + .5, BEACON.y + .5, .72);
 
+  // Thrown by a gust or a wingbeat: a quick slide that stops at any edge.
+  if (p.shove > 0) { p.shove -= dt; for (let i = 0; i < 3; i++) { const u = p.sx * dt * 4, v = p.sy * dt * 4; if (!step(u, v)) step(u, 0) || step(0, v); } }
   if (p.dash > 0) { p.dash -= dt; for (let i = 0; i < 4; i++) { const u = p.ddx * dt * 4, v = p.ddy * dt * 4; if (!step(u, v)) step(u, 0) || step(0, v); } }
   if (p.line && (p.line.t -= dt) <= 0) {
     if (!p.line.bite) { p.line.bite = true; p.line.t = R.FISH.bite; ev.push({ e: 'bite', x: p.line.x, y: p.line.y, pid }); }
@@ -463,15 +466,15 @@ function fight(s, p, pid, dt, ev) {
     const F = R.FOES[o.kind], l = gap(o) || 1; if (s.sword < F.blade) { ev.push({ e: 'block', x: o.x, y: o.y, need: F.blade, pid }); continue; }
     if (F.shell && o.st !== 'rest') { ev.push({ e: 'block', x: o.x, y: o.y, pid }); continue; }
     if (o.shield > 0 && o.st !== 'rest') { o.shield--; ev.push({ e: 'block', x: o.x, y: o.y, broke: !o.shield, pid }); continue; }
-    if (hidden(o)) continue; const full = !F.boss || R.BOSSES[o.kind].full.includes(o.st), dmg = B.dmg * (full ? 1 : R.BOSSES[o.kind].armour); if (!dmg) { ev.push({ e: 'block', x: o.x, y: o.y - .6, pid }); continue; } o.hp -= dmg; o.hurt = .18; if (F.boss) { ev.push({ e: 'strike', x: o.x, y: o.y - .8, n: dmg, left: o.hp, dull: !full, pid }); if (o.hp <= 0) win(s, o, pid, ev); continue; } if (!F.big || flare) { o.kx = (o.x - p.x) / l * 3.2; o.ky = (o.y - p.y) / l * 3.2; } if (flare) { o.st = 'rest'; o.t = 2; }
+    if (hidden(o)) continue; const share = F.boss ? bossShare(o) : 1, full = share === 1, dmg = B.dmg * share; if (!dmg) { ev.push({ e: 'block', x: o.x, y: o.y - .6, pid }); continue; } o.hp -= dmg; o.hurt = .18; if (F.boss) { ev.push({ e: 'strike', x: o.x, y: o.y - .8, n: dmg, left: o.hp, dull: !full, pid }); if (o.hp <= 0) win(s, o, pid, ev); continue; } if (!F.big || flare) { o.kx = (o.x - p.x) / l * 3.2; o.ky = (o.y - p.y) / l * 3.2; } if (flare) { o.st = 'rest'; o.t = 2; }
     ev.push({ e: 'strike', x: o.x, y: o.y, n: B.dmg, left: o.hp, pid }); if (o.hp > 0) continue;
-    const [item, n] = ISLANDS[o.isle].drop?.[o.kind] || F.drop; s.kills++; for (const k in R.LOCKS) { const L = R.LOCKS[k]; if (L.isle === o.isle && L.foe === o.kind && sealed(s, k)) { s.locks[k] = (s.locks[k] || 0) + 1; ev.push({ e: sealed(s, k) ? 'seal' : 'unseal', kind: k, n: s.locks[k], pid }); } } drop(s, item, n, o.x, o.y); learn(s, pid, 'combat', F.xp, 3, ev, o.kind); ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }); if (p.foe === o.id) p.foe = null;
+    const [item, n] = ISLANDS[o.isle].drop?.[o.kind] || F.drop; s.kills++; if (o.minion) { ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }); if (p.foe === o.id) p.foe = null; continue; } for (const k in R.LOCKS) { const L = R.LOCKS[k]; if (L.isle === o.isle && L.foe === o.kind && sealed(s, k)) { s.locks[k] = (s.locks[k] || 0) + 1; ev.push({ e: sealed(s, k) ? 'seal' : 'unseal', kind: k, n: s.locks[k], pid }); } } drop(s, item, n, o.x, o.y); learn(s, pid, 'combat', F.xp, 3, ev, o.kind); ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }); if (p.foe === o.id) p.foe = null;
   }
   s.foes = s.foes.filter(o => o.hp > 0);
 }
 // A boss piece goes straight into the shared store, so it can't fall off the edge.
 function win(s, o, pid, ev) {
-  const B = R.BOSSES[o.kind]; s.beaten[o.kind] = true; s.kills++; s.inv[B.piece] = 1; learn(s, pid, 'combat', R.FOES[o.kind].xp, 3, ev, o.kind);
+  const B = R.BOSSES[o.kind]; s.beaten[o.kind] = true; for (const f of s.foes) if (f.minion && f.isle === o.isle) f.hp = 0; s.kills++; s.inv[B.piece] = 1; learn(s, pid, 'combat', R.FOES[o.kind].xp, 3, ev, o.kind);
   for (const q of Object.values(s.players)) { q.hp = heartsOf(s); if (q.foe === o.id) q.foe = null; } ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }, { e: 'won', kind: o.kind, x: o.x, y: o.y, item: B.piece, pid });
 }
 function harm(s, p, pid, n, ev) {
@@ -482,14 +485,19 @@ function harm(s, p, pid, n, ev) {
   p.x = q ? q[0] + .5 : SPAWN.x; p.y = q ? q[1] + .5 : SPAWN.y; p.hp = heartsOf(s); p.safe = 2; p.mine = p.foe = null; ev.push({ e: 'out', pid });
 }
 const PITS = Object.keys(ISLANDS).filter(id => ISLANDS[id].foes);
+export const shove = (p, dx, dy, n) => { const l = Math.hypot(dx, dy) || 1; p.sx = dx / l; p.sy = dy / l; p.shove = n / 12; };
+// Wind on the Peaks: a second of warning, then everyone out there slides the same way.
+export const gustOf = (s, id) => { const G = ISLANDS[id]?.gust; if (!G) return null; const n = Math.floor(s.time / G.every), at = s.time % G.every; return { in: G.every - at, warn: at > G.every - G.warn, dir: [[1, 0], [-1, 0], [0, 1], [1, 0], [0, -1]][n % 5], blow: at < .3 }; };
+function gusts(s, dt, ev) { for (const id in ISLANDS) { const G = ISLANDS[id].gust; if (!G || Math.floor(s.time / G.every) === Math.floor((s.time - dt) / G.every)) continue; const n = Math.floor(s.time / G.every) - 1, d = [[1, 0], [-1, 0], [0, 1], [1, 0], [0, -1]][n % 5]; for (const [pid, p] of Object.entries(s.players)) if (!p.ride && isleAt(Math.floor(p.x), Math.floor(p.y)) === id) { shove(p, ...d, G.push); ev.push({ e: 'gust', pid, x: p.x, y: p.y, dir: d }); } } }
 function stepFoes(s, dt, ev) {
+  gusts(s, dt, ev);
   for (const id of PITS) {
     const I = ISLANDS[id], ps = Object.entries(s.players).filter(([, p]) => Math.hypot(p.x - I.cx, p.y - I.cy) < Math.max(I.rx, I.ry) + 7); if (!ps.length) { if (s.foes.some(f => f.isle === id)) s.foes = s.foes.filter(f => f.isle !== id); s.foeT[id] = {}; continue; }
     // Each kind keeps its own number. The first ones are already there; later ones take a while.
     const T = s.foeT[id] ||= {}; for (const kind in I.foes) { if (I.boss) break; if (kind === I.after && Object.keys(R.LOCKS).some(k => R.LOCKS[k].isle === id && sealed(s, k))) continue; if (s.foes.filter(f => f.isle === id && f.kind === kind).length >= I.foes[kind]) { T[kind] = Math.max(T[kind] || 0, 1); continue; } if (T[kind] && (T[kind] = Math.max(.001, T[kind] - dt / 9)) > .001) continue;
       for (let i = 0; i < 14; i++) { const a = rand(s) * 6.283, r = Math.sqrt(rand(s)) * .85, x = I.cx + .5 + Math.cos(a) * r * I.rx, y = I.cy + .5 + Math.sin(a) * r * I.ry; if (isleAt(Math.floor(x), Math.floor(y)) !== id || safeAt(s, x, y) || ps.some(([, p]) => Math.hypot(p.x - x, p.y - y) < 4)) continue;
         s.foes.push({ id: s.nextId++, isle: id, kind, x, y, hp: R.FOES[kind].hp, shield: R.FOES[kind].shield || 0, st: 'idle', t: 1, dx: 0, dy: 0, kx: 0, ky: 0, hurt: 0 }); ev.push({ e: 'spawn', x, y }); break; } }
-    if (I.boss) { let b = s.foes.find(f => f.isle === id); if (!b && !s.beaten[I.boss]) s.foes.push(b = { id: s.nextId++, isle: id, kind: I.boss, x: I.cx + .5, y: I.cy + .5, st: 'sleep', t: 0, hp: 0, kx: 0, ky: 0, hurt: 0, dx: 0, dy: 0, rocks: (R.BOSSES[I.boss].rocks || []).map(() => 0) }); if (b) stepBoss(s, b, ps, dt, ev); continue; }
+    if (I.boss) { let b = s.foes.find(f => f.isle === id && f.kind === I.boss); if (!b && !s.beaten[I.boss]) s.foes.push(b = { id: s.nextId++, isle: id, kind: I.boss, x: I.cx + .5, y: I.cy + .5, st: 'sleep', t: 0, hp: 0, kx: 0, ky: 0, hurt: 0, dx: 0, dy: 0, rocks: (R.BOSSES[I.boss].rocks || []).map(() => 0) }); if (b) stepBoss(s, b, ps, dt, ev); for (const f of s.foes) if (f.isle === id && f !== b) stepFoe(s, f, ps, dt, ev); continue; }
     for (const f of s.foes) if (f.isle === id) stepFoe(s, f, ps, dt, ev);
   }
 }
@@ -503,9 +511,10 @@ function stepBoss(s, f, ps, dt, ev) {
   // Nobody left to fight: back to the middle and to sleep, good as new.
   if (!near) { if (f.st !== 'sleep' && (f.gone = (f.gone || 0) + dt) > 2.5) { f.st = 'sleep'; f.x = I.cx + .5; f.y = I.cy + .5; f.rocks.fill(0); f.gone = 0; f.t = 0; } if (f.st === 'sleep') return; } else f.gone = 0;
   const d = near ? near[0] : 99, p = near?.[1];
-  if (f.st === 'sleep') { f.hp = f.max = bossHp(s, f.kind); if (d < 2.8 && !(f.t > 0)) { if (s.sword < F.blade) { f.t = 2.5; ev.push({ e: 'block', x: f.x, y: f.y - .6, need: F.blade, asleep: true, pid: near[2] }); } else { f.st = 'wake'; f.t = 1.6; f.slams = 0; ev.push({ e: 'boss', kind: f.kind, x: f.x, y: f.y }); } } return; }
+  if (f.st === 'sleep') { f.hp = f.max = bossHp(s, f.kind); if (f.kind === 'snuffer') f.lit = B.lamps.map(() => 1); s.foes = s.foes.filter(o => !(o.minion && o.isle === f.isle)); if (d < 2.8 && !(f.t > 0) && B.lock && sealed(s, B.lock)) { f.t = 3; const L = R.LOCKS[B.lock]; ev.push({ e: 'shut', x: f.x, y: f.y - .6, left: L.n - (s.locks[B.lock] || 0), what: L.what, pid: near[2] }); } else if (d < 2.8 && !(f.t > 0)) { if (s.sword < F.blade) { f.t = 2.5; ev.push({ e: 'block', x: f.x, y: f.y - .6, need: F.blade, asleep: true, pid: near[2] }); } else { f.st = 'wake'; f.t = 1.6; f.slams = 0; ev.push({ e: 'boss', kind: f.kind, x: f.x, y: f.y }); } } return; }
   if (f.kind === 'swallower') return stepWorm(s, f, here, near, dt, ev, ok);
   if (f.kind === 'tidecap') return stepCrab(s, f, here, near, dt, ev, ok);
+  if (f.kind === 'snuffer') return stepSnuffer(s, f, here, near, dt, ev, ok);
   const aim = () => { const l = d || 1; f.dx = (p.x - f.x) / l; f.dy = (p.y - f.y) / l; f.st = 'aim'; f.t = B.warn; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); };
   if (f.st === 'wake') { if (f.t <= 0) { f.st = 'walk'; f.t = .8; f.twice = false; } }
   else if (f.st === 'walk') { if (!p) return; if (d > 1.7) { const x = f.x + (p.x - f.x) / d * F.speed * dt, y = f.y + (p.y - f.y) / d * F.speed * dt; if (ok(x, y)) { f.x = x; f.y = y; } }
@@ -542,6 +551,23 @@ function stepCrab(s, f, here, near, dt, ev, ok) {
   else if (f.t <= 0) { f.st = 'walk'; f.t = 1; }
 }
 export const wading = (f, q) => { const I = ISLANDS[f.isle]; return Math.max(Math.abs(q.x - I.cx - .5) / 2.7, Math.abs(q.y - I.cy - .5) / 3.7) > 1; };
+// The Snuffer: breathes at you, charges, then goes for a lamp, over and over. Stand by a dark lamp to light it.
+export const inCone = (f, x, y) => { const B = R.BOSSES.snuffer, l = Math.hypot(x - f.x, y - f.y); return l < B.cone && (l < .6 || ((x - f.x) * f.dx + (y - f.y) * f.dy) / l > Math.cos(B.wide)); };
+function stepSnuffer(s, f, here, near, dt, ev, ok) {
+  const F = R.FOES[f.kind], B = R.BOSSES[f.kind], p = near?.[1], d = near?.[0], at = i => [B.lamps[i][0] + .5, B.lamps[i][1] + .5]; f.warm ||= B.lamps.map(() => 0);
+  B.lamps.forEach((_, i) => { if (f.lit[i]) return; const [x, y] = at(i); if (here.some(([, q]) => Math.hypot(q.x - x, q.y - y) < 1.25)) { if ((f.warm[i] += dt) >= B.relight) { f.lit[i] = 1; f.warm[i] = 0; ev.push({ e: 'relit', x, y }); } } else f.warm[i] = 0; });
+  const face = (x, y) => { const l = Math.hypot(x - f.x, y - f.y) || 1; f.dx = (x - f.x) / l; f.dy = (y - f.y) / l; }, walk = (x, y) => { face(x, y); const a = f.x + f.dx * F.speed * dt, b = f.y + f.dy * F.speed * dt; if (ok(a, b)) { f.x = a; f.y = b; } }, ready = st => { f.st = st; f.t = B.warn; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); };
+  if (f.st === 'wake') { if (f.t <= 0) { f.st = 'walk'; f.t = 1; f.turn = 0; f.helped = false; } return; }
+  if (f.st === 'walk') { if (!p) return; const turn = f.turn % 3, lit = B.lamps.map((_, i) => i).filter(i => f.lit[i]).sort((a, b) => Math.hypot(at(a)[0] - f.x, at(a)[1] - f.y) - Math.hypot(at(b)[0] - f.x, at(b)[1] - f.y))[0];
+    if (!f.helped && f.hp < f.max / 2) { f.helped = true; for (let i = 0; i < B.helpers; i++) s.foes.push({ id: s.nextId++, isle: f.isle, kind: 'nshade', minion: true, x: f.x + (i ? 1.5 : -1.5), y: f.y, hp: R.FOES.nshade.hp, shield: 0, st: 'rest', t: 1.5, dx: 0, dy: 0, kx: 0, ky: 0, hurt: 0 }); ev.push({ e: 'boss', kind: f.kind, x: f.x, y: f.y, again: true }); }
+    if (turn === 2 && lit != null) { const [x, y] = at(lit); if (Math.hypot(x - f.x, y - f.y) > 3) return walk(x, y); if (f.t <= 0) { face(x, y); f.turn++; ready('breath'); } return; }
+    if (d > 2) walk(p.x, p.y); if (f.t <= 0) { face(p.x, p.y); f.turn++; ready(turn === 1 ? 'aim' : 'breath'); } }
+  else if (f.st === 'breath') { if (f.t <= 0) { ev.push({ e: 'breath', x: f.x, y: f.y, dx: f.dx, dy: f.dy }); B.lamps.forEach((_, i) => { const [x, y] = at(i); if (f.lit[i] && inCone(f, x, y)) { f.lit[i] = 0; ev.push({ e: 'snuffed', x, y }); } }); for (const [id, q] of here) if (inCone(f, q.x, q.y)) harm(s, q, id, F.dmg, ev); f.st = 'rest'; f.t = B.rest; } }
+  else if (f.st === 'aim') { if (f.t <= 0) { f.st = 'run'; f.t = .6; } }
+  else if (f.st === 'run') { const x = f.x + f.dx * B.run * dt, y = f.y + f.dy * B.run * dt; if (ok(x + f.dx * .6, y + f.dy * .6) && f.t > 0) { f.x = x; f.y = y; for (const [id, q] of here) if (Math.hypot(q.x - f.x, q.y - f.y) < B.lane) harm(s, q, id, F.dmg, ev); } else { f.st = 'rest'; f.t = B.rest; } }
+  else if (f.t <= 0) { f.st = 'walk'; f.t = .8; }
+}
+export const bossShare = f => f.lit ? R.BOSSES[f.kind].by[f.lit.reduce((a, b) => a + b, 0)] : R.BOSSES[f.kind].full.includes(f.st) ? 1 : R.BOSSES[f.kind].armour;
 function stepFoe(s, f, ps, dt, ev) {
   const F = R.FOES[f.kind], ok = (x, y) => isleAt(Math.floor(x), Math.floor(y)) === f.isle, free = (x, y) => ok(x, y) && (!safeAt(s, x, y) || safeAt(s, f.x, f.y)), go = (x, y) => { if (free(f.x + x, f.y)) f.x += x; if (free(f.x, f.y + y)) f.y += y; };
   const near = ps.filter(([, p]) => ok(p.x, p.y) && !safeAt(s, p.x, p.y) && !p.ride).map(([id, p]) => [Math.hypot(p.x - f.x, p.y - f.y), p, id]).sort((a, b) => a[0] - b[0])[0], d = near ? near[0] : 99, p = near?.[1]; f.t -= dt; f.hurt -= dt;
@@ -554,7 +580,7 @@ function stepFoe(s, f, ps, dt, ev) {
     else if (d < 1.7) { f.st = 'wind'; f.t = F.wind; f.dx = (p.x - f.x) / (d || 1); f.dy = (p.y - f.y) / (d || 1); ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); } else toward(1);
   }
   else if (f.st === 'wind') { if (f.t <= 0) { if (F.lob) { ev.push({ e: 'spit', x: f.tx, y: f.ty }); for (const [id, q] of ps) if (Math.hypot(q.x - f.tx, q.y - f.ty) < .95) harm(s, q, id, F.dmg, ev); f.st = 'rest'; f.t = F.rest; } else { f.st = 'lunge'; f.t = .24; } } }
-  else if (f.st === 'lunge') { go(f.dx * 9 * dt, f.dy * 9 * dt); if (p && d < (F.big ? .95 : .65)) harm(s, p, near[2], F.dmg, ev); if (f.t <= 0) { f.st = 'rest'; f.t = F.rest; } }
+  else if (f.st === 'lunge') { go(f.dx * 9 * dt, f.dy * 9 * dt); if (p && d < (F.big ? .95 : .65)) { if (F.push && !(p.shove > 0) && !(p.safe > 0)) shove(p, f.dx, f.dy, F.push); harm(s, p, near[2], F.dmg, ev); } if (f.t <= 0) { if (F.twice && !f.again && p) { f.again = true; f.st = 'wind'; f.t = F.twice; f.dx = (p.x - f.x) / (d || 1); f.dy = (p.y - f.y) / (d || 1); ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); } else { f.again = false; f.st = 'rest'; f.t = F.rest; } } }
   else if (f.t <= 0) { f.st = 'chase'; f.t = .4; if (F.shield && !f.shield) f.shield = 0; }
 }
 
@@ -606,7 +632,7 @@ export function goal(s) {
   // What a missing item asks of you.
   const pit = to('pit'), HOW = { copper: { text: 'Mine and smelt copper', at: to('quarry') }, iron: { text: 'Mine iron in the Dark End, then smelt it', at: pit }, dust: { text: 'Beat shades in the Dark End for dust', at: pit }, core: { text: 'Beat the brute in the Dark End for cores', at: pit }, tin: { text: 'Mine tin in the Dune Hollow, then smelt it', at: to('dpit') }, eye: { text: 'Win the clear eye from the Dune Swallower, south of the Dunes', at: to('basin') }, pin: s.sword < 2 ? { text: 'Make an iron blade, for the Foreman north of the Quarry', craft: 'sword', at: bench() } : { text: 'Win the beacon pin from the Foreman, north of the Quarry', at: to('yard') }, amber: { text: 'Beat spitters in the Dune Hollow for amber', at: to('dpit') }, spark: { text: 'Beat shades in the Hollow for sparks', at: to('hollow') }, stone: { text: 'Mine stone' }, thread: { text: 'Cut cacti for thread', at: to('dunes') }, glass: { text: 'Smelt sand into glass', at: to('dunes') }, pearl: { text: 'Fish for moon pearls at the Reef', at: to('reef'), build: 'rod' } };
   const locked = k => sealed(s, k) && (L => ({ text: `Beat ${L.what} in ${ISLANDS[L.isle].name.replace('The', 'the')}: ${s.locks[k] || 0} of ${L.n}`, at: to(L.isle) }))(R.LOCKS[k]);
-  Object.assign(HOW, { clay: { text: 'Dig clay at the Marsh', at: to('marsh') }, reed: { text: 'Cut reeds at the Marsh', at: to('marsh') }, silver: { text: 'Mine silver on the Silver Bar, then smelt it', at: to('bar') }, shell: { text: 'Beat shellbacks on the Shell Flats', at: to('flats') }, cloth: locked('wreck') || { text: 'Salvage sailcloth from the wreck', at: to('flats') }, fish: { text: 'Catch fish from any edge', build: 'rod' }, oil: { text: 'Catch two fish, then press oil in a furnace', build: 'rod' }, bell: { text: 'Win the tide bell from Old Tidecap, on the Shoal', at: to('shoal') } });
+  Object.assign(HOW, { clay: { text: 'Dig clay at the Marsh', at: to('marsh') }, reed: { text: 'Cut reeds at the Marsh', at: to('marsh') }, silver: { text: 'Mine silver on the Silver Bar, then smelt it', at: to('bar') }, shell: { text: 'Beat shellbacks on the Shell Flats', at: to('flats') }, stormite: { text: 'Mine stormite on the Storm Ledge, then smelt it', at: to('ppit') }, feather: { text: 'Beat gale moths on the Storm Ledge', at: to('ppit') }, petal: { text: 'Pick nightbuds in the Night Garden', at: to('garden') }, nheart: locked('court') || { text: 'Win the night heart from the Snuffer, in the Lamp Court', at: to('court') }, cloth: locked('wreck') || { text: 'Salvage sailcloth from the wreck', at: to('flats') }, fish: { text: 'Catch fish from any edge', build: 'rod' }, oil: { text: 'Catch two fish, then press oil in a furnace', build: 'rod' }, bell: { text: 'Win the tide bell from Old Tidecap, on the Shoal', at: to('shoal') } });
   const make = (cost, done) => { for (const c in cost) if (i[c] < cost[c] && (HOW[c] || RECIPES[c]?.at)) { const q = RECIPES[c], where = q?.at === 'pot' ? 'mixing pot' : 'furnace', it = q && Object.values(s.machines).find(m => m.kind === (q.at || 'furnace')); if (q && it && c !== 'coal' && canPay(s, q.in)) return { text: `${q.at ? 'Mix' : 'Smelt'} ${R.ITEMS[c].name.toLowerCase().replace(' bar', '')} in a ${where}`, cost, at: { x: it.x, y: it.y } }; if (q?.at) { if (!it) return i.pot ? { text: 'Place your mixing pot', build: 'pot' } : s.found.marsh ? make(R.CRAFT.pot.in, { text: 'Make a mixing pot at a workbench', craft: 'pot' }) : { text: 'Cross to the Marsh, south-east of the Reef', at: to('marsh'), build: 'stone' }; return make(q.in, done); } const k = sealed(s, R.METALS[c]?.ore) ? (L => ({ text: `Beat ${L.what} in ${ISLANDS[L.isle].name.replace('The', 'the')} to open the seam: ${s.locks[R.METALS[c].ore] || 0} of ${L.n}`, at: to(L.isle) }))(R.LOCKS[R.METALS[c].ore]) : HOW[c]; return { ...k, cost }; } return wood(cost, { ...done, cost, at: bench() }); };
   const parts = (cost, done, at) => { if (canPay(s, cost)) return { text: done, at }; const p = Object.keys(cost).find(c => R.CRAFT[c] && i[c] < cost[c] && canPay(s, R.CRAFT[c].in)); if (p) return { text: `Make ${R.ITEMS[p].name.toLowerCase()}s at a workbench`, cost, craft: p, at: bench() }; for (const c in cost) if (i[c] < cost[c]) { const o = make(R.CRAFT[c]?.in || { [c]: cost[c] }, {}); return { ...o, cost }; } };
   if (!has('furnace') && s.stage < 2) return i.furnace ? { text: 'Place your furnace', build: 'furnace' } : { text: 'Make a furnace at a workbench', cost: R.CRAFT.furnace.in, craft: 'furnace' };
@@ -627,11 +653,10 @@ export function goal(s) {
     return parts(R.REPAIRS[2].cost, 'Fit the storm coil in the beacon', BEACON);
   }
   if (s.stage === 3) {
-    const c = R.REPAIRS[3].cost;
-    if (i.pearl < c.pearl && !s.found.reef) return { text: 'Cross to the Reef, south of Home', at: to('reef'), build: 'stone' };
-    if (i.pearl < c.pearl && !i.rod) return { text: 'Make a fishing rod at a workbench', cost: R.CRAFT.rod.in, craft: 'rod', at: bench() };
-    if (i.spark < c.spark && i.pearl >= c.pearl && !s.found.hollow) return { text: 'Cross to the Hollow, far to the south', at: to('hollow'), build: 'stone' };
-    return parts(c, 'Light the beacon', BEACON);
+    if (s.tool < 6) return make(TOOLS[6].cost, { text: 'Make a steel pickaxe. It breaks stormite', craft: 'tool' });
+    if (!s.found.garden) return { text: 'Cross to the Night Garden, south of the Hollow', at: to('garden'), build: 'stone' };
+    if (s.sword < 4) return make(R.SWORDS[4].cost, { text: 'Make a moonsilver blade. Old shadows fear it', craft: 'sword' });
+    return parts(R.REPAIRS[3].cost, 'Set the night mirror in the beacon', BEACON);
   }
   const n = ISLETS.filter(x => !s.gifts[x.id]).length;
   return { text: n ? `The beacon is lit. ${n} ${n > 1 ? 'gifts' : 'gift'} still out there` : 'The beacon is lit. Every gift is found' };

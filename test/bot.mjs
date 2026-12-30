@@ -113,6 +113,21 @@ function tidecap() {
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`Old Tidecap falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
 const angle = (isle, n) => { need({ rod: 1 }); const at = (() => { for (const k of S.reachSet(s)) { const x = k % R.W, y = k / R.W | 0; if (S.isleAt(x, y) === isle && !S.tileAt(s, x - 1, y) && !S.tileAt(s, x - 2, y)) return [x, y]; } })(); walk(...at, .5); while (s.inv.fish < n) { act({ t: 'cast', x: at[0] - 1.5, y: at[1] + .5 }); let q = 0; while (!p.line?.bite && q++ < 400) step(); idle(Math.min(.9, .35 * SLOW)); act({ t: 'reel' }); } };
+// The Snuffer: hit it while three lamps burn, relight the ones it blows out, step out of the breath and the lane.
+function snuffer() {
+  const B = R.BOSSES.snuffer, i = I.court, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, 148); const inn = (x, y) => S.isleAt(Math.floor(x), Math.floor(y)) === 'court';
+  while (!s.beaten.snuffer) {
+    if (!inn(p.x, p.y)) { if (S.left(s, 'sword') < 120) { need({ moonsilver: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, 150, 1); }
+    const f = s.foes.find(f => f.kind === 'snuffer'); let gx = p.x, gy = p.y; const side = () => { for (const k of [2, -2, 1.2, -1.2]) if (inn(p.x - f.dy * k, p.y + f.dx * k)) { gx = p.x - f.dy * k; gy = p.y + f.dx * k; return; } }, m = s.foes.find(o => o.minion && Math.hypot(o.x - p.x, o.y - p.y) < 2.4 && o.st === 'wind' && o.t < .4);
+    if (!f || f.st === 'sleep') { gx = i.cx + .5; gy = i.cy + .5; }
+    else if (f.st === 'breath' && f.t < B.warn - .35 && S.inCone(f, p.x, p.y)) { const l = Math.hypot(p.x - f.x, p.y - f.y); if (l < 2) { gx = f.x - f.dx * 1.5; gy = f.y - f.dy * 1.5; if (!inn(gx, gy)) side(); } else side(); }
+    else if ((f.st === 'aim' && f.t < B.warn - .35 || f.st === 'run') && Math.abs((p.x - f.x) * f.dy - (p.y - f.y) * f.dx) < 1.2) side(); else if (m) { gx = p.x - m.dy * 1.5; gy = p.y + m.dx * 1.5; }
+    else { const dark = B.lamps.filter((_, i) => !f.lit[i]).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0]; if (dark && f.lit.reduce((a, b) => a + b) < 3) { gx = dark[0] + .5; gy = dark[1] + 1.2; if (Math.hypot(gx - p.x, gy - p.y) < .5) { gx = p.x; gy = p.y; } } else if (Math.hypot(p.x - f.x, p.y - f.y) > 1.7) { gx = f.x; gy = f.y; } }
+    const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
+    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 900) throw Error('snuffer ' + JSON.stringify([s.foes, p]));
+  }
+  S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Snuffer falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
+}
 const all = process.argv[4] === 'all';
 if (all) { // put it where it reaches the most copper, as a player would
   let best = [0]; for (let y = 28; y < 42; y++) for (let x = 20; x < 36; x++) if (S.isleAt(x, y) === 'quarry' && !s.nodes[S.key(x, y)]) { let c = 0; for (const k in S.MAP.nodes) if (Math.hypot(k % R.W - x, (k / R.W | 0) - y) <= 2.5) c += { ore: 2, coal: 1.5, rock: .5 }[S.MAP.nodes[k]] || 0; if (c > best[0]) best = [c, x, y]; } put('picker', best.slice(1)); }
@@ -130,7 +145,10 @@ while (s.inv.pearl < 2) { act({ t: 'cast', x: shore[0] - 1.5, y: shore[1] + .5 }
 bridge(I.marsh.cx, I.marsh.cy); walk(I.marsh.cx, I.marsh.cy, 1); mark('marsh'); hunt('dpit', () => s.inv.amber >= 4); put('pot', [I.marsh.cx, I.marsh.cy]); need(R.TOOLS[5].cost); tool(); mark('bronze pickaxe');
 bridge(I.bar.cx, I.bar.cy); walk(I.bar.cx, I.bar.cy, 1); blade();
 hunt('flats', () => !S.sealed(s, 'wreck') && s.inv.shell >= 3); tidecap(); angle('reef', 8); smelt('oil', 4); need({ coil: 4, sail: 2 }); need(R.REPAIRS[2].cost); walk(22, 51, 1); act({ t: 'repair' }); mark('repair 3');
-bridge(I.hollow.cx, I.hollow.cy - 5); hunt('hollow', () => s.inv.spark >= R.REPAIRS[3].cost.spark);
-need(R.REPAIRS[3].cost); walk(22, 51, 1); act({ t: 'repair' }); if (s.stage !== 4) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills));
+if (all) { bridge(I.hollow.cx, I.hollow.cy - 5); hunt('hollow', () => s.inv.spark >= 3); }
+if (s.inv.fish < 10) angle('reef', 12); hunt('flats', () => s.inv.shell >= 2); need(R.TOOLS[6].cost); tool(); mark('steel pickaxe');
+bridge(I.garden.cx, I.garden.cy); hunt('garden', () => !S.sealed(s, 'court')); need({ petal: 6 }); blade(); snuffer();
+bridge(I.peaks.cx, I.peaks.cy); mark('peaks'); hunt('ppit', () => !S.sealed(s, 'stormore') && s.inv.feather >= 2); if (all) { need(R.TOOLS[7].cost); tool(); mark('skysteel pickaxe'); }
+need(R.REPAIRS[3].cost); walk(22, 51, 1); act({ t: 'repair' }); if (s.stage !== R.REPAIRS.length) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills));
 console.log(log.join('\n')); console.log('mended', fixes, 'placed', s.stats.placed, 'gathered', s.stats.gathered, 'save bytes', JSON.stringify(s).length);
 export { s };
