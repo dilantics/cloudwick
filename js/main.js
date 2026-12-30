@@ -1,4 +1,4 @@
-import * as R from './rules.js'; import * as S from './sim.js'; import { View } from './world.js'; import * as Net from './online.js'; import { local, pack, unpack, retired } from './save.js'; import * as Snd from './sound.js'; import * as Z from './puzzles.js'; import * as Board from './shrine.js'; import { picture } from './pictures.js';
+import * as R from './rules.js'; import * as S from './sim.js'; import { View } from './world.js'; import * as Chart from './map.js'; import * as Net from './online.js'; import { local, pack, unpack, retired } from './save.js'; import * as Snd from './sound.js'; import * as Z from './puzzles.js'; import * as Board from './shrine.js'; import { picture } from './pictures.js';
 const $ = id => document.getElementById(id); let ME = 'p1'; // a guest in a friend's world has another id
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null).map(k => cls === 'line' && typeof k === 'string' ? Object.assign(document.createElement('span'), { textContent: k }) : k)); return e; };
 const btn = (cls, text, fn, off) => { const b = el('button', cls, text); b.disabled = !!off; b.onclick = () => { Snd.play('tap'); fn(b); }; return b; };
@@ -30,7 +30,7 @@ function react(evs) {
     else if (e.e === 'melt') Snd.play('sand'); else if (e.e === 'wear') { fx('craft', 'tap'); if (e.on) view.cheer(ME, 1.2); } else if (e.e === 'stow' || e.e === 'toss') Snd.play('tile'); else if (e.e === 'full') { if (e.pid === ME) toast('Nothing new fits. A storage chest holds 28 more kinds of things.', 'Your bag is full', 3.2); }
     else if (e.e === 'gen') { if (ui.build) setBuild(null); Snd.play('gift'); toast('Endless stone, one block at a time.', 'Stone generator', 4); view.cheer(ME, 2.4); save(); }
     else if (e.e === 'no') { Snd.play('no'); toast(e.why);  }
-    else if (e.e === 'smelt') Snd.play('smelt'); else if (e.e === 'load' || e.e === 'unmachine') Snd.play('tile');
+    else if (e.e === 'smelt') Snd.play('smelt'); else if (e.e === 'load' || e.e === 'unmachine') Snd.play('tile'); else if (e.e === 'cancel') { Snd.play('tile'); if (e.pid === ME) toast('Cancelled. What was not made yet is back in your bag.'); }
     else if (e.e === 'catch') { Snd.play('catch'); toast('You caught a drifting crate'); view.cheer(ME, 1); }
     else if (e.e === 'craft') { fx('craft', 'machine'); if (/gear|bracket|pane|cord/.test(e.kind)) { view.cheer(ME, 1); } if (R.MACHINES[e.kind]) setBuild(piece(e.kind)); }
     else if (e.e === 'tool') { Snd.play('tool'); toast(R.TOOLS[e.level].blurb, R.TOOLS[e.level].name, 3.2); close(); view.cheer(ME); }
@@ -185,7 +185,8 @@ function beacon() { show(() => {
   if (!r) return sheet('The beacon is lit', 'Its light reaches every edge of the sky. You can build anywhere.');
   sheet(s.stage ? 'The beacon stands' : 'The beacon is almost out', 'You can only build where its light reaches. Every repair makes it reach farther.', el('h3', '', r.name), el('p', '', r.blurb + ' Make its parts at a workbench.'), cost(r.cost), el('div', 'row', btn('act', !atB ? 'Walk to the beacon to repair it' : s.stage ? 'Light the beacon' : 'Repair the beacon', () => send({ t: 'repair' }), !atB || !S.canPay(s, r.cost, me()))));
 }); }
-function machine(id) { if (st().machines[id]?.kind === 'bench') { show(bagSheet); benchId = id; openSig = ''; return bagSheet(); } show(() => {
+let look = null; // the recipe being looked at while the machine is busy with another
+function machine(id) { look = null; if (st().machines[id]?.kind === 'bench') { show(bagSheet); benchId = id; openSig = ''; return bagSheet(); } show(() => {
   const s = st(), m = s.machines[id]; if (!m) return close(); const M = R.MACHINES[m.kind], away = btn('act alt', 'Pick up', () => { send({ t: 'unmachine', id }); close(); });
   if (m.box) {
     if (again('box' + JSON.stringify(m.box) + carried())) return; const b = s.bag || [], move = (i, out) => () => send({ t: 'stow', id, item: i, ...(out ? { out: true } : {}) }), inside = Object.keys(m.box), sc = $('sheet').scrollTop;
@@ -193,12 +194,12 @@ function machine(id) { if (st().machines[id]?.kind === 'bench') { show(bagSheet)
     sheet(M.name, 'Tap something to move it. Crafting close by can use what is in here.', el('div', 'pack box', grid(inside, R.SLOTS, true)), el('h3', '', 'Your bag'), el('div', 'pack', grid(b.slice(R.HOT), R.SLOTS - R.HOT), Object.assign(grid(b, R.HOT), { className: 'grid hot' })), el('div', 'row', btn('act alt', inside.length ? 'Empty it to pick it up' : 'Pick up', () => { send({ t: 'unmachine', id }); close(); }, inside.length))); $('sheet').scrollTop = sc; return;
   }
   if (S.cooks(m)) {
-    const r = R.RECIPES[m.recipe]; if (!again('f' + m.recipe + m.queue + m.auto + carried())) {
-      const n = Math.min(50 - m.queue, ...Object.keys(r.in).map(i => Math.floor(S.have(s, i, me()) / r.in[i]))), kite = Object.values(s.machines).some(k => k.kind === 'kite');
-      sheet(M.name, m.queue ? '' : `Choose what to ${m.kind === 'pot' ? 'mix' : 'smelt'}, then load it. Come back to collect.`, el('div', 'picks', ...Object.keys(R.RECIPES).filter(k => (R.RECIPES[k].at || 'furnace') === m.kind && S.unlocked(s, R.RECIPES[k])).map(k => { const b = btn('pick', '', () => send({ t: 'recipe', id, recipe: k })); b.append(img(R.RECIPES[k].out), el('span', '', R.RECIPES[k].name)); b.ariaPressed = m.recipe === k; return b; })),
-        el('p', '', r.n ? `Makes ${r.n}. Each load takes` : 'Each one takes'), cost(r.in), m.queue ? el('div', '', el('div', 'bar', el('i')), el('small', '', `${m.queue} left, about ${Math.ceil((m.queue - 1) * r.secs + m.left || r.secs)} seconds`)) : null,
-        el('div', 'row', btn('act', 'Load 1', () => send({ t: 'load', id, n: 1 }), n < 1), btn('act', n > 1 ? `Load ${n}` : 'Load all', () => send({ t: 'load', id, n }), n < 2)), kite && m.kind === 'furnace' ? el('div', 'line', 'Kite posts load this furnace', btn('pick', m.auto ? 'On' : 'Off', () => send({ t: 'auto', id, on: !m.auto }))) : null, el('div', 'row', away));
-    } const bar = $('sheet').querySelector('.bar i'); if (bar) bar.style.width = (m.queue && m.left > 0 ? (1 - m.left / r.secs) * 100 : 0) + '%'; return;
+    const at = m.queue && R.RECIPES[look] ? look : m.recipe, r = R.RECIPES[at]; if (!again('f' + at + m.recipe + m.queue + JSON.stringify(m.next || 0) + (m.batch || 0) + m.auto + carried())) {
+      const n = Math.min(50 - S.loaded(m), ...Object.keys(r.in).map(i => Math.floor(S.have(s, i, me()) / r.in[i]))), kite = Object.values(s.machines).some(k => k.kind === 'kite');
+      sheet(M.name, m.queue ? '' : `Choose what to ${m.kind === 'pot' ? 'mix' : 'smelt'}, then load it. Come back to collect.`, el('div', 'picks', ...Object.keys(R.RECIPES).filter(k => (R.RECIPES[k].at || 'furnace') === m.kind && S.unlocked(s, R.RECIPES[k])).map(k => { const b = btn('pick', '', () => { look = k; send({ t: 'recipe', id, recipe: k }); openSig = ''; open(); }); b.append(img(R.RECIPES[k].out), el('span', '', R.RECIPES[k].name)); b.ariaPressed = at === k; if (m.queue && m.recipe === k) b.append(el('i', 'busy')); return b; })),
+        el('p', '', r.n ? `Makes ${r.n}. Each load takes` : 'Each one takes'), cost(r.in), m.queue ? el('div', '', el('div', 'bar', el('i')), el('small', '', `Making ${R.RECIPES[m.recipe].name.toLowerCase()}: ${m.queue} left, about ${Math.ceil((m.queue - 1) * R.RECIPES[m.recipe].secs + m.left || R.RECIPES[m.recipe].secs)} seconds.${m.next?.length ? ' Then ' + m.next.map(o => `${o.n} ${R.RECIPES[o.r].name.toLowerCase()}`).join(', ') + '.' : ''}`)) : null,
+        el('div', 'row', btn('act', m.queue ? 'Load 1 more' : 'Load 1', () => send({ t: 'load', id, n: 1, recipe: at }), n < 1), m.queue && m.batch > 1 ? btn('act alt', 'Cancel', () => { send({ t: 'cancel', id }); look = null; }) : btn('act', n > 1 ? `Load ${n}` : 'Load all', () => send({ t: 'load', id, n, recipe: at }), n < 2)), kite && m.kind === 'furnace' ? el('div', 'line', 'Kite posts load this furnace', btn('pick', m.auto ? 'On' : 'Off', () => send({ t: 'auto', id, on: !m.auto }))) : null, el('div', 'row', away));
+    } const bar = $('sheet').querySelector('.bar i'); if (bar) bar.style.width = (m.queue && m.left > 0 ? (1 - m.left / R.RECIPES[m.recipe].secs) * 100 : 0) + '%'; return;
   }
   if (m.kind === 'lava' || m.kind === 'ice') { if (again('w' + s.made)) return; const nm = m.kind === 'lava' ? 'Lava' : 'Spring'; return sheet(nm, s.made ? 'Part of your stone generator. Scoop it up to move it.' : M.blurb, el('div', 'row', btn('act alt', 'Scoop it up', () => { send({ t: 'unmachine', id }); close(); }))); }
   if (M.travel) {
@@ -253,6 +254,30 @@ function shrine(id) {
     const mine = board = { play, walks: H.kind === 'push' || H.kind === 'slide' }; last = performance.now(); const frame = now => { if (board !== mine || !cv.isConnected) { if (board === mine) board = null; return; } const s = q.hist.at(-1); Board.draw(cv.getContext('2d'), H.kind, s, now / 1000, Math.min(.05, (now - last) / 1000), q.v, q.done); last = now; if (cap) [...cap.children].forEach((e, i) => { const x = `${s.a[i]}/${s.cap[i]}`; if (e.textContent !== x) e.textContent = x; }); requestAnimationFrame(frame); }; requestAnimationFrame(frame);
   });
 }
+// The map: tap an island for its name. Wick is the gold dot, the goal the red one.
+let mapPick = null;
+function mapSheet() {
+  mapPick = null; let box, cv, note, base, at = 0; const tags = [];
+  show(() => {
+    const s = st(), p = me(), F = S.floorOf(p), wick = F ? S.HATCH[F.mine].map(v => v + .5) : [p.x, p.y], fresh = !again('map');
+    if (fresh || performance.now() - at > 700) { base = Chart.chart(s); at = performance.now(); }
+    if (fresh) { cv = el('canvas', ''); box = el('div', 'chart', cv); note = el('small', '', ''); sheet('Map', '', box, note, el('div', 'key', el('i', 'me'), 'Wick', el('i', 'aim'), 'Goal', el('i', 'fire'), 'Beacon')); }
+    const wide = box.clientWidth, tall = Math.min(innerHeight * .56, innerHeight - 280), k = Math.max(3, Math.min(7, Math.min(wide / base.w, tall / base.h))), w = Math.round(base.w * k), h = Math.round(base.h * k), q = Math.min(2, devicePixelRatio || 1), sig = [base.x, base.y, w, h].join();
+    const X = x => (x - base.x) * k, Y = y => (y - base.y) * k; box.style.maxHeight = Math.max(120, tall) + 'px';
+    if (cv.dataset.s !== sig || cv.width !== Math.round(w * q)) { cv.width = Math.round(w * q); cv.height = Math.round(h * q); cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.dataset.s = sig; if (fresh) { box.scrollLeft = X(wick[0]) - wide / 2; box.scrollTop = Y(wick[1]) - box.clientHeight / 2; } }
+    const g = cv.getContext('2d'); g.setTransform(q, 0, 0, q, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(base.cv, base.x, base.y, base.w, base.h, 0, 0, w, h);
+    const dot = (x, y, r, c) => { x = Math.round(X(x)); y = Math.round(Y(y)); g.fillStyle = '#221c32'; g.fillRect(x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4); g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2); }, pulse = Math.sin(performance.now() / 260) > 0;
+    const spots = []; dot(R.BEACON.x + .5, R.BEACON.y + .5, 3, '#fff1c4');
+    const aim = ui.goal?.at; if (aim) { const x = Math.max(base.x + 2, Math.min(base.x + base.w - 2, aim.x + .5)), y = Math.max(base.y + 2, Math.min(base.y + base.h - 2, aim.y + .5)); dot(x, y, pulse ? 5 : 4, '#f0694a'); }
+    for (const id in s.players) if (id !== ME && !S.floorOf(s.players[id])) dot(s.players[id].x, s.players[id].y, 3, '#35b3a6'); dot(...wick, pulse ? 5 : 4, '#ffcf6b');
+    // Names, unless one would sit on another. Those answer to a tap.
+    g.font = '400 18px "Jersey 15", sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = '#221c32'; const list = Chart.places(s);
+    for (const I of list) { const m = g.measureText(I.name).width / 2 + 3, x = Math.max(m, Math.min(w - m, X(I.x))), y = Math.max(16, Y(I.y - (R.ISLANDS[I.id].ry || 4)) - 3), r = [x - m, y - 14, x + m, y + 3]; if (spots.some(o => r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1])) continue; spots.push(r); g.strokeText(I.name, x, y); g.fillStyle = I.known ? '#fff6da' : '#ffcf6b'; g.fillText(I.name, x, y); }
+    cv.onclick = e => { const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / k + base.x, y = (e.clientY - b.top) / k + base.y, near = list.map(I => [Math.hypot(I.x - x, I.y - y) - (R.ISLANDS[I.id].rx || 4), I]).filter(o => o[0] < 3).sort((a, z) => a[0] - z[0])[0]; mapPick = near ? near[1].id : null; Snd.play('tap'); };
+    const P = mapPick && R.ISLANDS[mapPick]; note.textContent = !P ? 'Shows what the beacon\u2019s light reaches and where you have been. Tap an island for its name.' + (h > box.clientHeight + 4 || w > wide + 4 ? ' Drag or scroll for the rest.' : '') : s.found[mapPick] ? P.name + '. You have been here.' : 'An island you have not reached yet.';
+  });
+}
+$('mapb').onclick = () => { Snd.play('tap'); open ? close() : mapSheet(); };
 function skills() { show(() => {
   const p = me(); if (again('sk' + JSON.stringify(p.skills) + S.lamps(st()))) return; const L = S.lampsOf(st()), nb = Object.keys(R.LAMPS).find(k => S.dim(st(), k)); sheet('Skills', 'Do a thing by hand to get better at it. Every level is a new ability.', ...Object.entries(R.SKILLS).map(([k, K]) => {
     const l = S.levelOf(p, k), a = R.LEVELS[l - 1] || 0, b = R.LEVELS[l], bar = el('div', 'bar', el('i')); bar.firstChild.style.width = (b ? (p.skills[k] - a) / (b - a) * 100 : 100) + '%';
@@ -345,7 +370,7 @@ function strike(x = me().x, y = me().y, r = 6) { const f = st().foes.filter(f =>
 function mineNearest() { const s = st(), p = me(); let b = null, bd = 9; for (const k in s.nodes) { const n = s.nodes[k], x = k % R.W, y = k / R.W | 0, d = Math.hypot(x + .5 - p.x, y + .5 - p.y); if (n.k && (n.t <= 0 || n.gen) && R.NODES[n.k].tool <= s.tool && !S.sealed(s, n.k) && d < bd && S.inReach(s, p, x, y)) { bd = d; b = [x, y]; } } if (b) mineAt(b); }
 addEventListener('keydown', e => {
   if (/TEXTAREA|INPUT/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (!started) return; const onB = e.target.tagName === 'BUTTON'; if (/^arrow|^ $/.test(k) && !onB) e.preventDefault(); if (e.repeat || e.metaKey || e.ctrlKey) return; const way = board?.walks && open ? { arrowup: 0, w: 0, arrowright: 1, d: 1, arrowdown: 2, s: 2, arrowleft: 3, a: 3 }[k] : null; if (way != null) return board.play(way); keys[k] = 1;
-  if (k === 'escape') open ? close() : ui.build ? setBuild(null) : started && settings(); else if (k === 'e' || k === 'b') $('bagb').click(); else if (k === 'k') $('skills').click(); else if (k === 'shift') { if (dir[0] || dir[1]) send({ t: 'dash', dx: dir[0], dy: dir[1] }); } else if (k === ' ' && !onB) me().line ? send({ t: 'reel' }) : ui.hold === 'sword' && !ui.build && (strike() || ui.kept) ? 0 : mineNearest(); else if (/^[1-7]$/.test(k)) $('slots').children[k - 1]?.click();
+  if (k === 'escape') open ? close() : ui.build ? setBuild(null) : started && settings(); else if (k === 'e' || k === 'b') $('bagb').click(); else if (k === 'k') $('skills').click(); else if (k === 'm') $('mapb').click(); else if (k === 'shift') { if (dir[0] || dir[1]) send({ t: 'dash', dx: dir[0], dy: dir[1] }); } else if (k === ' ' && !onB) me().line ? send({ t: 'reel' }) : ui.hold === 'sword' && !ui.build && (strike() || ui.kept) ? 0 : mineNearest(); else if (/^[1-7]$/.test(k)) $('slots').children[k - 1]?.click();
 });
 addEventListener('keyup', e => { delete keys[e.key.toLowerCase()]; }); const letGo = () => { for (const k in keys) delete keys[k]; ptr = null; ui.stick = null; }; addEventListener('blur', letGo);
 function steer(dt) { let x = 0, y = 0; if (ui.stick) { x = ui.stick.dx; y = ui.stick.dy; } else { x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0); y = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0); } if (x || y) ui.path = ui.chase = null; else if (ui.path) [x, y] = follow(dt); else if (ui.chase) { const f = st().foes.find(f => f.id === ui.chase), p = me(), l = f && Math.hypot(f.x - p.x, f.y - p.y); if (!f) ui.chase = null; else if (l > 1.25 + (R.FOES[f.kind].size || 0) * .8) { x = (f.x - p.x) / l; y = (f.y - p.y) / l; } } if (ui.focus || !started) x = y = 0; if (x !== dir[0] || y !== dir[1]) { dir = [x, y]; send({ t: 'move', dx: x, dy: y }); } }
@@ -369,7 +394,7 @@ function frame(now) {
 function start(hot) {
   for (const k of ['sound', 'music']) try { if (localStorage.getItem('cloudwick.' + k) === '0') Snd.vol[k] = false; } catch {}
   const w = (hot?.save && unpack(hot.save)) || local.load(); begin(w ? w.s : S.newWorld()); if (w && w.at) { const secs = Math.max(0, (Date.now() - w.at) / 1000); if (secs > 5) away = [S.catchUp(w.s, secs), secs]; }
-  view = new View($('low'), hi); $('bagb').append(img('bag', ''), el('span', '')); $('skills').append(img('star', '')); begin(st()); document.body.classList.add('titled'); ui.title = true; view.cam.x = (R.BEACON.x - .3) * 16; view.cam.y = (R.BEACON.y + 3.4) * 16; hud(); if (w) { $('play').textContent = 'Continue'; $('how').textContent = 'Your world is saved on this device.'; } else if (retired) $('how').textContent = 'A brand-new beginning! Your old world does not fit it, so this one starts fresh.';
+  view = new View($('low'), hi); $('bagb').append(img('bag', ''), el('span', '')); $('skills').append(img('star', '')); $('mapb').append(img('map', '')); begin(st()); document.body.classList.add('titled'); ui.title = true; view.cam.x = (R.BEACON.x - .3) * 16; view.cam.y = (R.BEACON.y + 3.4) * 16; hud(); if (w) { $('play').textContent = 'Continue'; $('how').textContent = 'Your world is saved on this device.'; } else if (retired) $('how').textContent = 'A brand-new beginning! Your old world does not fit it, so this one starts fresh.';
   $('play').onclick = () => { if (started) return; started = true; ui.title = false; Snd.wake(); Snd.play('found'); $('title').classList.add('gone'); setTimeout(() => $('title').hidden = true, 350); document.body.classList.remove('titled'); hi.focus({ preventScroll: true }); measure(); prev = performance.now(); if (away) welcomeBack(...away); save(); Net.played(); }; Net.start();
   requestAnimationFrame(frame); if (hot?.started) $('play').click();
   window.game = { get state() { return st(); }, view, ui, send, open: machine, shrine, rooms, S, R };

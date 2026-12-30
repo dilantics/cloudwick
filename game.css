@@ -197,3 +197,14 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .pack .worn .cell.none { background: rgb(107 74 63 / .16); box-shadow: inset 0 0 0 3px rgb(107 74 63 / .28); }
 #sheet .pack .worn .cell.on { box-shadow: inset 0 0 0 4px var(--gold); }
 #sheet .pack .worn small { font: 400 clamp(13px, 3.9vw, 16px)/1 "Jersey 15", sans-serif; color: #6b4a3f; }
+#sheet .picks .pick { position: relative; }
+#sheet .busy { position: absolute; right: 5px; top: 5px; width: 8px; height: 8px; background: var(--fire); }
+#mapb { position: absolute; left: 10px; bottom: calc(max(var(--sb), 8px) + 72px); width: 48px; height: 50px; padding: 0 0 4px; display: grid; place-content: center; }
+#mapb img { width: 32px; height: 32px; image-rendering: pixelated; }
+#use { max-width: calc(100% - 116px); }
+#sheet .chart { overflow: auto; overscroll-behavior: contain; background: #efc7b0; box-shadow: 0 0 0 4px var(--ink); margin: 14px 4px 14px; }
+#sheet .chart canvas { display: block; margin: 0 auto; image-rendering: pixelated; cursor: pointer; }
+#sheet .key { display: flex; align-items: center; gap: 7px; margin-top: 10px; font-size: 15px; }
+#sheet .key i { width: 12px; height: 12px; box-shadow: 0 0 0 2px var(--ink); margin-left: 12px; }
+#sheet .key i:first-child { margin-left: 2px; }
+#sheet .key .me { background: var(--gold); } #sheet .key .aim { background: var(--fire); } #sheet .key .fire { background: #fff1c4; }

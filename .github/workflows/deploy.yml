@@ -29,6 +29,10 @@ jobs:
           mkdir -p site
           cp -r index.html game.css js audio site/
           touch site/.nojekyll
+          # every file carries this update's number, so a browser never mixes old and new ones
+          v=${GITHUB_SHA::8}
+          sed -i -E "s#from '(\./[a-z/]+\.js)'#from '\1?v=$v'#g" site/js/*.js
+          sed -i -E "s#(href=\"game\.css|src=\"js/main\.js)\"#\1?v=$v\"#g" site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

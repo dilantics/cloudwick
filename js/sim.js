@@ -58,7 +58,7 @@ export const MAP = (() => {
 export function newWorld(seed = Date.now() | 0) {
   const s = {
     v: R.VERSION, seed, time: 0, inv: {}, tiles: {}, nodes: {}, machines: {}, nextId: 1,
-    stage: 0, tool: 0, gifts: {}, people: {}, shrines: {}, mines: {}, secrets: {}, tempers: { own: {}, tool: null, sword: null }, found: { home: true }, players: {}, drift: null, driftIn: 14, drops: [], beds: {}, foes: [], foeT: {}, locks: {}, beaten: {}, spare: {}, tries: {}, kills: 0, noPearl: 0, sword: 0, wear: {},
+    stage: 0, tool: 0, gifts: {}, people: {}, shrines: {}, mines: {}, secrets: {}, seen: {}, tempers: { own: {}, tool: null, sword: null }, found: { home: true }, players: {}, drift: null, driftIn: 14, drops: [], beds: {}, foes: [], foeT: {}, locks: {}, beaten: {}, spare: {}, tries: {}, kills: 0, noPearl: 0, sword: 0, wear: {},
     stats: { placed: 0, gathered: 0, wonAt: 0 }, fresh: true, planted: 0, made: false,
   };
   for (const i in R.ITEMS) s.inv[i] = 0;
@@ -105,6 +105,10 @@ export const gearOf = (s, k, p) => { const id = idOf(s, k, p), I = R.ITEMS[id]; 
 export const left = (s, k, p) => { const g = gearOf(s, k, p); return g ? Math.min(g.uses, s.wear[idOf(s, k, p)] ?? g.uses) : 0; };
 export const worn = (s, k, p) => !!gearOf(s, k, p) && left(s, k, p) <= 0;
 function wearOut(s, k, ev, pid) { k = idOf(s, k, s.players[pid]); const g = gearOf(s, k); if (!g) return; const n = left(s, k); if (n <= 0 || (blessed(s, 'marsh') && rand(s) < 1 / 3)) return; s.wear[k] = n - 1; if (n - 1 === Math.floor(g.uses / 10) || n === 1) ev.push({ e: 'worn', kind: k, gone: n === 1, pid }); }
+// What the map remembers: squares of 4 by 4 tiles that someone has been near.
+const CELL = 4, ACROSS = Math.ceil(W / CELL), VIEW = 9;
+export const cellOf = (x, y) => Math.floor(y / CELL) * ACROSS + Math.floor(x / CELL);
+export function look(s, x, y, r = VIEW) { for (let b = Math.floor((y - r) / CELL); b <= (y + r) / CELL; b++) for (let a = Math.floor((x - r) / CELL); a <= (x + r) / CELL; a++) if (a >= 0 && b >= 0 && a < ACROSS && Math.hypot((a + .5) * CELL - x, (b + .5) * CELL - y) <= r) s.seen[b * ACROSS + a] = 1; }
 export const lit = (s, x, y) => Math.hypot(x - BEACON.x, y - BEACON.y) <= lightOf(s);
 // ---------- the bag. s.inv counts what you carry; s.bag remembers which slot each kind sits in.
 export const kinds = s => { let n = 0; for (const i in s.inv) if (s.inv[i] > 0) n++; return n - (wearing(s) ? 1 : 0); };
@@ -285,7 +289,7 @@ export function act(s, pid, a, ev = []) {
     }
     case 'unmachine': {
       const m = s.machines[a.id]; if (!m) break;
-      if (m.box && Object.keys(m.box).length) { no('Empty it first'); break; } const back = { ...m.store }; if (m.queue) { const r = RECIPES[m.recipe]; for (const i in r.in) back[i] = (back[i] || 0) + r.in[i] * m.queue; } for (const i in MACHINES[m.kind].cost) back[i] = 1; delete s.machines[a.id]; for (const i in back) if (give(s, i, back[i], p.x, p.y, ev, pid) && back[i] && i !== m.kind) ev.push({ e: 'gain', item: i, n: back[i], x: p.x, y: p.y - .6, pid });
+      if (m.box && Object.keys(m.box).length) { no('Empty it first'); break; } const back = { ...m.store }; if (m.queue) { const c = unmade(m); for (const i in c) back[i] = (back[i] || 0) + c[i]; } for (const i in MACHINES[m.kind].cost) back[i] = 1; delete s.machines[a.id]; for (const i in back) if (give(s, i, back[i], p.x, p.y, ev, pid) && back[i] && i !== m.kind) ev.push({ e: 'gain', item: i, n: back[i], x: p.x, y: p.y - .6, pid });
       if (m.v) (s.spare[m.kind] ||= []).push(m.v), s.spare[m.kind].sort(); // a better one is still better when you put it down again
       const T = TILES[tileAt(s, m.x, m.y)]; if (T?.grows) s.nodes[key(m.x, m.y)] = { k: null, hp: 0, t: R.SPROUT };
       generators(s, ev); ev.push({ e: 'unmachine', x: m.x, y: m.y, kind: m.kind }); break;
@@ -301,15 +305,19 @@ export function act(s, pid, a, ev = []) {
       s.inv.sapling--; s.planted++; s.nodes[key(a.x, a.y)] = { k: 'tree', hp: 0, t: NODES.tree.regrow, planted: 1 }; ev.push({ e: 'plant', x: a.x, y: a.y, count: s.planted }); break;
     }
     case 'recipe': {
-      const m = s.machines[a.id], r = RECIPES[a.recipe]; if (!cooks(m) || !r || (r.at || 'furnace') !== m.kind || !unlocked(s, r) || m.recipe === a.recipe) break;
-      refundQueue(s, m, p, ev, pid); m.recipe = a.recipe; break;
+      const m = s.machines[a.id], r = RECIPES[a.recipe]; if (!cooks(m) || !r || (r.at || 'furnace') !== m.kind || !unlocked(s, r) || m.queue) break; // while it works, looking at another recipe changes nothing
+      m.recipe = a.recipe; break;
     }
     case 'load': {
       const m = s.machines[a.id]; if (!cooks(m)) break;
-      const r = RECIPES[m.recipe]; let n = 0;
-      while (n < Math.min(50, a.n) && m.queue < 50 && canPay(s, r.in, p)) { pay(s, r.in, p); m.queue++; n++; }
-      if (n) ev.push({ e: 'load', x: m.x, y: m.y, n }); else no(m.queue >= 50 ? 'It is full' : 'Not enough ' + missing(s, r.in, p)); break;
+      const want = a.recipe ?? m.recipe, r = Object.hasOwn(RECIPES, want) && RECIPES[want]; if (!r || (r.at || 'furnace') !== m.kind || !unlocked(s, r)) break; let n = 0; const room = 50 - loaded(m);
+      while (n < Math.min(room, a.n) && canPay(s, r.in, p)) { pay(s, r.in, p); n++; }
+      if (!n) { no(room < 1 ? 'It is full' : 'Not enough ' + missing(s, r.in, p)); break; }
+      if (!m.queue) { m.recipe = want; m.queue = n; m.left = 0; m.batch = n; m.next = []; } else { const l = m.next ||= [], last = l.at(-1); m.batch = (m.batch || 0) + n; if (!l.length && want === m.recipe) m.queue += n; else if (last?.r === want) last.n += n; else l.push({ r: want, n }); }
+      ev.push({ e: 'load', x: m.x, y: m.y, n }); break;
     }
+    // Everything not made yet comes back.
+    case 'cancel': { const m = s.machines[a.id]; if (cooks(m) && m.queue) { refundQueue(s, m, p, ev, pid); ev.push({ e: 'cancel', x: m.x, y: m.y, pid }); } break; }
     case 'auto': { const m = s.machines[a.id]; if (m?.kind === 'furnace') m.auto = !!a.on; break; }
     case 'tool': {
       const T = TOOLS[s.tool + 1]; if (!T) break; if (!atBench(s, p)) { no('Walk to a workbench first'); break; }
@@ -442,7 +450,10 @@ function breakTile(s, x, y, p, ev, no) {
   } while (false);
 }
 const SPROUT_T = s => R.SPROUT * (.5 + rand(s) * .7);
-function refundQueue(s, m, p, ev, pid) { if (m.queue) { const r = RECIPES[m.recipe]; for (const i in r.in) give(s, i, r.in[i] * m.queue, p.x, p.y, ev, pid); m.queue = 0; m.left = 0; } }
+// What a furnace or pot has been given and not made yet: the batch it is on, then others in line.
+export const loaded = m => (m.queue || 0) + (m.next || []).reduce((n, o) => n + o.n, 0);
+const unmade = m => { const c = {}; for (const { r, n } of m.queue ? [{ r: m.recipe, n: m.queue }, ...(m.next || [])] : []) for (const i in RECIPES[r].in) c[i] = (c[i] || 0) + RECIPES[r].in[i] * n; return c; };
+function refundQueue(s, m, p, ev, pid) { const c = unmade(m); for (const i in c) give(s, i, c[i], p.x, p.y, ev, pid); m.queue = 0; m.left = 0; m.batch = 0; m.next = []; }
 // Broken blocks leave their goods on the ground for you to walk over.
 function drop(s, item, n, x, y) {
   const o = s.drops.find(d => d.item === item && Math.hypot(d.x - x, d.y - y) < .9); if (o) { o.n += n; return; }
@@ -497,7 +508,7 @@ export function tick(s, dt, ev = [], away = false) {
       if (m.queue > 0) {
         if (m.left <= 0) m.left = RECIPES[m.recipe].secs;
         m.left -= helped(s, 'sill') ? dt * 1.5 : dt;
-        while (m.left <= 0 && m.queue > 0) { m.queue--; const o = RECIPES[m.recipe].out; m.store[o] = (m.store[o] || 0) + (RECIPES[m.recipe].n || 1); ev.push({ e: 'smelt', x: m.x, y: m.y, item: o }); m.left = m.queue ? m.left + RECIPES[m.recipe].secs : 0; if (!m.queue) break; }
+        while (m.left <= 0 && m.queue > 0) { m.queue--; const o = RECIPES[m.recipe].out; m.store[o] = (m.store[o] || 0) + (RECIPES[m.recipe].n || 1); ev.push({ e: 'smelt', x: m.x, y: m.y, item: o }); if (!m.queue && m.next?.length) { const o = m.next.shift(); m.recipe = o.r; m.queue = o.n; } m.left = m.queue ? m.left + RECIPES[m.recipe].secs : 0; if (!m.queue) { m.batch = 0; break; } }
       }
     } else if (m.kind === 'picker') {
       if ((m.cd -= dt) > 0) continue; m.cd = MACHINES.picker.every;
@@ -509,7 +520,7 @@ export function tick(s, dt, ev = [], away = false) {
         if (o === m || Math.hypot(o.x - m.x, o.y - m.y) > M.range) continue;
         let moved = o.store && collect(s, o, ev, 'kite');
         const F = o.kind === 'furnace' && o.auto && !away && RECIPES[o.recipe]; // tops up a small stock, and never takes your last few materials
-        if (F) while (o.queue < 3 && s.inv[F.out] < 20 && Object.keys(F.in).every(i => s.inv[i] >= F.in[i] + 8)) { pay(s, RECIPES[o.recipe].in); o.queue++; moved = true; }
+        if (F && !o.next?.length) while (o.queue < 3 && s.inv[F.out] < 20 && Object.keys(F.in).every(i => s.inv[i] >= F.in[i] + 8)) { pay(s, RECIPES[o.recipe].in); o.queue++; moved = true; }
         if (moved) ev.push({ e: 'kite', x: m.x, y: m.y, tx: o.x, ty: o.y });
       }
     }
@@ -580,6 +591,7 @@ function stepPlayer(s, p, pid, dt, ev) {
   if (p.cd < 0) p.cd = 0;
   for (const id in s.machines) { const q = s.machines[id]; if (Math.hypot(q.x + .5 - p.x, q.y + .5 - p.y) < 2) { collect(s, q, ev, 'player'); if (kinds(s) >= R.SLOTS && Object.keys(q.store).some(i => q.store[i] > 0)) full(s, p, pid, ev); } }
 
+  const c4 = cellOf(p.x, p.y); if (p._cell !== c4 && !floorOf(p)) { p._cell = c4; look(s, p.x, p.y); }
   const isle = isleAt(cx, cy);
   if (isle && !s.found[isle]) { s.found[isle] = true; ev.push({ e: 'found', isle, x: cx, y: cy }); }
   for (const c of R.CHESTS) if (!s.gifts[c.id] && Math.hypot(c.cx + .5 - p.x, c.cy + .5 - p.y) < 1.15) { s.gifts[c.id] = true; for (const i in c.give) give(s, i, c.give[i], p.x, p.y, ev, pid); ev.push({ e: 'gift', id: c.id, x: c.cx, y: c.cy }); }
