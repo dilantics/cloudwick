@@ -103,12 +103,12 @@ export const NODES = {
   cactus: { name: 'Cactus',      hp: 8,  drop: 'thread', n: 2, regrow: 32, tool: 2, fx: 'leaf',  xp: ['farming', 2, 2] },
   clay:   { name: 'Clay bank',   hp: 8,  drop: 'clay',   n: 3, regrow: 26, tool: 1, fx: 'sand',  xp: ['mining', 3, 3] },
   reed:   { name: 'Reeds',       hp: 2,  drop: 'reed',   n: 2, regrow: 22, tool: 0, fx: 'leaf',  xp: ['farming', 2, 2] },
-  nightbud: { name: 'Nightbud', hp: 4, drop: 'petal',  n: 2, regrow: 26, tool: 0, fx: 'leaf',  xp: ['farming', 6, 3] },
+  nightbud: { name: 'Nightbud', hp: 4, drop: 'petal',  n: 2, regrow: 26, tool: 0, fx: 'leaf',  xp: ['farming', 6, 5] },
   wreck:  { name: 'Sunken wreck', hp: 12, drop: 'cloth', n: 1, regrow: 40, tool: 1, fx: 'wood',  xp: ['mining', 6, 3] },
   coral:  { name: 'Coral',       hp: 6,  drop: 'sand',   n: 2, regrow: 30, tool: 1, fx: 'stone', xp: ['mining', 2, 2] },
 };
 
-for (const k in METALS) if (!METALS[k].old) NODES[METALS[k].ore] = { name: METALS[k].name + ' vein', hp: METALS[k].hp, drop: METALS[k].ore, n: 2, regrow: 34, tool: METALS[k].tool, fx: 'stone', xp: ['mining', METALS[k].xp, 3], vein: true, metal: k };
+for (const k in METALS) if (!METALS[k].old) NODES[METALS[k].ore] = { name: METALS[k].name + ' vein', hp: METALS[k].hp, drop: METALS[k].ore, n: 2, regrow: 34, tool: METALS[k].tool, fx: 'stone', xp: ['mining', METALS[k].xp, METALS[k].tool > 4 ? 5 : 3], vein: true, metal: k };
 
 // Land you can place. Planks must stay within PLANK_REACH of solid ground.
 export const PLANK_REACH = 4;
@@ -136,9 +136,9 @@ export const USES = {
 };
 // Crops grow in garden beds. Water within WET tiles, or they grow at DRY speed. They never die.
 export const CROPS = {
-  wheat: { name: 'Wheat',  secs: 90,  seed: 'seed',      out: { wheat: 2 }, xp: [4, 3] },
-  melon: { name: 'Melon',  secs: 150, seed: 'melonseed', out: { melon: 3 }, xp: [8, 3] },
-  ember: { name: 'Emberbloom', secs: 90, seed: null,     out: { ember: 1 }, xp: [12, 3] },
+  wheat: { name: 'Wheat',  secs: 90,  seed: 'seed',      out: { wheat: 2 }, xp: [4, 5] },
+  melon: { name: 'Melon',  secs: 150, seed: 'melonseed', out: { melon: 3 }, xp: [8, 5] },
+  ember: { name: 'Emberbloom', secs: 90, seed: null,     out: { ember: 1 }, xp: [12, 5] },
 };
 export const WET = 4, DRY = .35, WATERED = 25, CROSS = .4;
 // Eating heals, and being well fed makes Wick swing faster for a while.
@@ -246,14 +246,16 @@ export const SWORDS = [
 export const GEAR = { hoe: { name: 'Hoe', uses: 60, fix: 'plank' }, rod: { name: 'Fishing rod', uses: 60, fix: 'plank' } };
 
 // Skills grow by doing the thing by hand. Every level is a new ability, never a percentage.
-export const LEVELS = [25, 100, 300];
+export const LEVELS = [25, 100, 300, 800, 1600];
 export const FIRST = 10; // bonus the first time you gather something new
 export const SKILLS = {
-  mining:  { name: 'Mining',  how: 'Break stone, coal and ore.', gets: [['Keep going', 'When a block breaks, Wick starts on the next one like it.'], ['Whole vein', 'Breaking an ore takes its neighbours too.'], ['Rich stone', 'Your generator sometimes makes coal or copper.']] },
-  farming: { name: 'Farming', how: 'Cut tall grass for seeds, make a hoe, then sow and harvest.', gets: [['Green mitten', 'Harvesting replants the bed by itself.'], ['Watering can', 'Tap a growing crop to water it and the beds around it.'], ['Cross-breeding', 'Two different crops side by side can become an emberbloom.']] },
-  fishing: { name: 'Fishing', how: 'Make a rod and cast into the clouds from any edge.', gets: [['Second nibble', 'Miss a bite and the fish comes back.'], ['Crate hook', 'Cast at a drifting balloon to reel it in.'], ['Twin hooks', 'Every catch brings two.']] },
-  combat:  { name: 'Combat',  how: 'Make a blade and step into the dark end of the Quarry.', gets: [['Wide swing', 'Each swing hits every creature around you.'], ['Dash', 'Flick the screen to dash. Nothing can touch you mid-dash.'], ['Flare', 'Every fifth hit bursts into light and stuns them.']] },
+  mining:  { name: 'Mining',  how: 'Break stone, coal and ore.', gets: [['Keep going', 'When a block breaks, Wick starts on the next one like it.'], ['Whole vein', 'Breaking an ore takes its neighbours too.'], ['Rich stone', 'Your generator sometimes makes coal or copper.'], ['Light hands', 'Your pickaxe wears out half as fast.'], ['Shatter', 'Breaking a rock or an ore breaks every stone around it.']] },
+  farming: { name: 'Farming', how: 'Cut tall grass for seeds, make a hoe, then sow and harvest.', gets: [['Green mitten', 'Harvesting replants the bed by itself.'], ['Watering can', 'Tap a growing crop to water it and the beds around it.'], ['Cross-breeding', 'Two different crops side by side can become an emberbloom.'], ['Giant harvest', 'Four ripe beds of one crop in a square give double, all at once.'], ['Rainmaker', 'Every garden bed waters itself.']] },
+  fishing: { name: 'Fishing', how: 'Make a rod and cast into the clouds from any edge.', gets: [['Second nibble', 'Miss a bite and the fish comes back.'], ['Crate hook', 'Cast at a drifting balloon to reel it in.'], ['Twin hooks', 'Every catch brings two.'], ['Deep line', 'Now and then a sunken chest comes up, with metal inside.'], ['Quick bite', 'Fish bite twice as fast.']] },
+  combat:  { name: 'Combat',  how: 'Make a blade and step into the dark end of the Quarry.', gets: [['Wide swing', 'Each swing hits every creature around you.'], ['Dash', 'Flick the screen to dash. Nothing can touch you mid-dash.'], ['Flare', 'Every fifth hit bursts into light and stuns them.'], ['Second wind', 'Once a minute, a blow that would put Wick out leaves two hearts instead.'], ['Dawn', 'The burst comes every third hit, and beating a creature mends a heart.']] },
 };
+// A sunken chest holds two bars of a metal you already know.
+export const CHEST = { odds: .12, n: 2, metals: ['iron', 'tin', 'silver', 'stormite'] };
 export const FISH = { xp: 5, wait: [2.5, 6], bite: 1.3, pity: 4,
   sky: [['fish', 1, .6], ['stick', 2, .14], ['fibre', 2, .13], ['seed', 2, .13]], reef: [['fish', 1, .55], ['pearl', 1, .3], ['sand', 3, .15]] };
 export const HEARTS = 5, COAT = 2; // the coat adds this many
