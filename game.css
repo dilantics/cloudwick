@@ -67,6 +67,9 @@ img.i { object-fit: contain; image-rendering: pixelated; width: 24px; height: 24
 #sheet .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 #sheet .row > * { flex: 1 1 0; }
 #sheet .pick { background: var(--paper2); min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+#sheet .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin: 10px 0 4px; }
+#sheet .picks .pick { justify-content: flex-start; text-align: left; line-height: 1.15; padding: 6px; gap: 5px; min-width: 0; font-size: 14px; }
+#sheet .picks img { flex: none; }
 #sheet .pick[aria-pressed=true] { background: var(--gold); }
 #sheet .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-top: 2px solid var(--paper2); }
 #sheet .item { display: flex; align-items: center; gap: 12px; }
