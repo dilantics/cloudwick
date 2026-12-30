@@ -500,7 +500,7 @@ function stepPlayer(s, p, pid, dt, ev) {
   // Mining: you choose the block, Wick keeps swinging until it breaks or you walk off.
   // A generator block stays chosen, because it always comes back.
   const T = TOOLS[s.tool]; p.swing = Math.max(0, p.swing - dt); p.cd -= dt;
-  if (p.mine != null) {
+  if (p.mine != null && !(s.sword && threat(s, p))) { // a creature in reach comes first; the block waits its turn
     const mx = p.mine % W, my = p.mine / W | 0, n = s.nodes[p.mine], live = n?.k && n.t <= 0, floor = !n?.k && p.floor > 0 && s.tiles[p.mine];
     if (!inReach(s, p, mx, my) || (!live && !n?.gen && !floor)) p.mine = null;
     else if (p.cd <= 0 && (live || floor)) {
@@ -553,9 +553,12 @@ export const chilled = p => p.cold > ISLANDS.frost.cold.after;
 export const capOf = (s, m) => statOf(m).cap * (helped(s, 'cobb') ? 2 : 1);
 const warmAt = (s, x, y) => Object.values(s.machines).some(m => (MACHINES[m.kind].safe || m.kind === 'furnace') && Math.hypot(m.x + .5 - x, m.y + .5 - y) < Math.max(4, MACHINES[m.kind].safe || 0));
 function chill(s, p, pid, dt, ev) { const id = isleAt(Math.floor(p.x), Math.floor(p.y)); if (!ISLANDS[id]?.cold && id !== 'fpit' || warmAt(s, p.x, p.y)) { p.cold = 0; return; } const was = chilled(p); p.cold = (p.cold || 0) + dt; if (!was && chilled(p)) ev.push({ e: 'cold', pid }); }
+const gapTo = (p, f) => Math.hypot(f.x - p.x, f.y - p.y) - (R.FOES[f.kind].size || (R.FOES[f.kind].big ? .3 : 0));
+// Something close enough to hit that this blade can hurt.
+export const threat = (s, p) => !p.ride && s.foes.some(f => R.FOES[f.kind].blade <= s.sword && f.st !== 'sleep' && !hidden(f) && gapTo(p, f) < 1.6 + (R.SWORDS[s.sword].reach || 0));
 function fight(s, p, pid, dt, ev) {
   const full = heartsOf(s); if (p.hp < full && !s.foes.some(f => Math.hypot(f.x - p.x, f.y - p.y) < 6)) { if ((p.heal += dt) > (blessed(s, 'garden') ? 3 : 6)) { p.heal = 0; p.hp++; ev.push({ e: 'heal', pid }); } } else p.heal = 0;
-  let f = s.foes.find(f => f.id === p.foe); if (!f) p.foe = null; const gap = f => Math.hypot(f.x - p.x, f.y - p.y) - (R.FOES[f.kind].size || (R.FOES[f.kind].big ? .3 : 0));
+  let f = s.foes.find(f => f.id === p.foe); if (!f) p.foe = null; const gap = f => gapTo(p, f);
   const far = 1.6 + (R.SWORDS[s.sword].reach || 0); if (!f || gap(f) > far || hidden(f)) f = s.foes.filter(o => gap(o) < far && !hidden(o)).sort((a, b) => gap(a) - gap(b))[0]; if (!f || p.cd > 0 || p.dash > 0) return;
   // A plate stops any blade. Wick switches to the pickaxe by himself, and three swings lift it.
   if (f.plate > 0) { const w = worn(s, 'tool'); p.cd = .5 * (w ? R.WORN : 1); p.swing = .26; p.face = Math.sign(f.x - p.x) || 1; p.foe ??= f.id; wearOut(s, 'tool', ev, pid); f.plate -= temper(s, 'sword') === 'mstone' ? 2 : 1; f.hurt = .1; ev.push({ e: 'block', x: f.x, y: f.y, broke: f.plate <= 0, pid }); if (f.plate <= 0) { f.plate = 0; f.open = R.FLOOR[3].open; f.st = 'rest'; f.t = 2; ev.push({ e: 'crack', x: f.x, y: f.y }); } return; }
@@ -609,7 +612,7 @@ function stepFoes(s, dt, ev) {
     const I = ISLANDS[id], ps = Object.entries(s.players).filter(([, p]) => I.floor ? isleAt(Math.floor(p.x), Math.floor(p.y)) === id : Math.hypot(p.x - I.cx, p.y - I.cy) < Math.max(I.rx, I.ry) + 7), pack = packOf(s, id), seen = ps.map(([k, p]) => p.ghost ? [k, { x: p.ghost.x, y: p.ghost.y, safe: 9, hp: 9 }] : [k, p]); /* a mirage is seen in Wick's place */ if (!ps.length) { if (s.foes.some(f => f.isle === id)) s.foes = s.foes.filter(f => f.isle !== id); s.foeT[id] = {}; continue; }
     // Each kind keeps its own number. The first ones are already there; later ones take a while.
     const T = s.foeT[id] ||= {}; for (const kind in pack) { if (I.boss) break; if (kind === I.after && Object.keys(R.LOCKS).some(k => R.LOCKS[k].isle === id && sealed(s, k))) continue; if (s.foes.filter(f => f.isle === id && f.kind === kind).length >= pack[kind]) { T[kind] = Math.max(T[kind] || 0, 1); continue; } if (T[kind] && (T[kind] = Math.max(.001, T[kind] - dt / (I.floor ? 4 : 9))) > .001) continue;
-      for (let i = 0; i < 14; i++) { const a = rand(s) * 6.283, r = Math.sqrt(rand(s)) * .85, x = I.cx + .5 + Math.cos(a) * r * I.rx, y = I.cy + .5 + Math.sin(a) * r * I.ry; if (isleAt(Math.floor(x), Math.floor(y)) !== id || safeAt(s, x, y) || ps.some(([, p]) => Math.hypot(p.x - x, p.y - y) < 4)) continue;
+      for (let i = 0; i < 14; i++) { const a = rand(s) * 6.283, r = Math.sqrt(rand(s)) * .85, x = I.cx + .5 + Math.cos(a) * r * I.rx, y = I.cy + .5 + Math.sin(a) * r * I.ry; if (isleAt(Math.floor(x), Math.floor(y)) !== id || safeAt(s, x, y) || ps.some(([, p]) => Math.hypot(p.x - x, p.y - y) < (i < 9 ? 4 : 2.6))) continue; // closer when there is nowhere else, or a small patch would stay empty around you
         s.foes.push({ id: s.nextId++, isle: id, kind, x, y, hp: R.FOES[kind].hp, shield: R.FOES[kind].shield || 0, ...(R.FOES[kind].elite ? { plate: R.FLOOR[3].plate } : {}), st: 'idle', t: 1, dx: 0, dy: 0, kx: 0, ky: 0, hurt: 0 }); ev.push({ e: 'spawn', x, y }); break; } }
     if (I.boss) { let b = s.foes.find(f => f.isle === id && f.kind === I.boss); if (!b && !s.beaten[I.boss]) s.foes.push(b = { id: s.nextId++, isle: id, kind: I.boss, x: I.cx + .5, y: I.cy + .5, st: 'sleep', t: 0, hp: 0, kx: 0, ky: 0, hurt: 0, dx: 0, dy: 0, rocks: [] }), setPart(b, s.part && R.BOSSES[I.boss].parts ? s.part : 0); if (b) stepBoss(s, b, ps, dt, ev); for (const f of s.foes) if (f.isle === id && f !== b) stepFoe(s, f, seen, f.chill > 0 ? dt / 2 : dt, ev, dt); continue; }
     for (const f of s.foes) if (f.isle === id) stepFoe(s, f, seen, f.chill > 0 ? dt / 2 : dt, ev, dt);
@@ -629,12 +632,12 @@ function stepBoss(s, f, ps, dt, ev) {
   const as = B.as || f.kind; if (as === 'swallower') return stepWorm(s, f, here, near, dt, ev, ok);
   if (as === 'tidecap') return stepCrab(s, f, here, near, dt, ev, ok);
   if (as === 'snuffer') return stepSnuffer(s, f, here, near, dt, ev, ok);
-  const aim = () => { const l = d || 1; f.dx = (p.x - f.x) / l; f.dy = (p.y - f.y) / l; f.st = 'aim'; f.t = B.warn; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); };
+  const aim = () => { const l = d || 1; f.dx = (p.x - f.x) / l; f.dy = (p.y - f.y) / l; f.st = 'aim'; f.t = B.warn; f.fixed = false; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); };
   if (f.st === 'wake') { if (f.t <= 0) { f.st = 'walk'; f.t = .8; f.twice = false; } }
   else if (f.st === 'walk') { if (!p) return; if (d > 1.7) { const x = f.x + (p.x - f.x) / d * F.speed * dt, y = f.y + (p.y - f.y) / d * F.speed * dt; if (ok(x, y)) { f.x = x; f.y = y; } }
     // A slam answers staying close, never twice running, and the first move is always a charge.
     if (f.t <= 0) { if (d < 2.5 && f.moves && f.slams < 1) { f.st = 'slam'; f.t = B.warn; f.slams++; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); } else { aim(); f.slams = 0; f.twice = f.hp < f.max / 2; } f.moves = (f.moves || 0) + 1; } }
-  else if (f.st === 'aim') { if (f.t <= 0) { f.st = 'run'; f.t = 2; } }
+  else if (f.st === 'aim') { if (f.t > B.set) { if (p && d > .3) { const a = Math.atan2(f.dy, f.dx), w = Math.atan2(p.y - f.y, p.x - f.x), o = Math.atan2(Math.sin(w - a), Math.cos(w - a)), n = a + Math.max(-B.turn * dt, Math.min(B.turn * dt, o)); f.dx = Math.cos(n); f.dy = Math.sin(n); } } else if (!f.fixed) { f.fixed = true; ev.push({ e: 'fixed', x: f.x, y: f.y }); } if (f.t <= 0) { f.st = 'run'; f.t = 2; } }
   else if (f.st === 'run') { const x = f.x + f.dx * B.run * dt, y = f.y + f.dy * B.run * dt, i = B.rocks.findIndex(([a, b], i) => f.rocks[i] <= 0 && Math.hypot(a + .5 - x, b + .5 - y) < 1.15 && (a + .5 - f.x) * f.dx + (b + .5 - f.y) * f.dy > 0);
     if (i >= 0) { f.rocks[i] = B.rockBack; f.st = 'open'; f.t = B.open; f.twice = false; ev.push({ e: 'crack', x: B.rocks[i][0] + .5, y: B.rocks[i][1] + .5 }); }
     else if (!ok(x + f.dx * .6, y + f.dy * .6) || f.t <= 0) { ev.push({ e: 'thud', x: f.x, y: f.y }); if (f.twice && p) { f.twice = false; aim(); } else { f.st = 'rest'; f.t = 1; } }

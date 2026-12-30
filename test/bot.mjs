@@ -76,7 +76,7 @@ function delve(m) { const from = s.time, M = R.MINES[m]; for (let n = 1; n <= R.
 const brains = {
   foreman(f, B, isle, gx, gy) { if (!f || f.st === 'sleep') { gx = I[isle].cx + .5; gy = I[isle].cy + .5; }
     else if (f.st === 'open') { gx = f.x; gy = f.y; if (Math.hypot(p.x - f.x, p.y - f.y) < 1.5) { gx = p.x; gy = p.y; } }
-    else if (f.st === 'aim' ? f.t < B.warn - .35 : f.st === 'run') { const side = (p.x - f.x) * -f.dy + (p.y - f.y) * f.dx >= 0 ? 1 : -1; gx = p.x - f.dy * side * 2; gy = p.y + f.dx * side * 2; if (S.isleAt(Math.floor(gx), Math.floor(gy)) !== isle) { gx = p.x + f.dy * side * 2; gy = p.y - f.dx * side * 2; } }
+    else if (f.st === 'aim' ? f.t < B.set - .12 : f.st === 'run') { const side = (p.x - f.x) * -f.dy + (p.y - f.y) * f.dx >= 0 ? 1 : -1; gx = p.x - f.dy * side * 2; gy = p.y + f.dx * side * 2; if (S.isleAt(Math.floor(gx), Math.floor(gy)) !== isle) { gx = p.x + f.dy * side * 2; gy = p.y - f.dx * side * 2; } }
     else if (f.st === 'slam') { if (f.t < B.warn - .35) { const l = Math.hypot(p.x - f.x, p.y - f.y) || 1; gx = f.x + (p.x - f.x) / l * 3.2; gy = f.y + (p.y - f.y) / l * 3.2; if (S.isleAt(Math.floor(gx), Math.floor(gy)) !== isle) { gx = I[isle].cx + .5; gy = I[isle].cy + .5; } } }
     else { const [a, b] = B.rocks.filter((_, n) => f.rocks[n] <= 0).map(([a, b]) => [a + .5, b + .5]).sort((q, w) => Math.hypot(q[0] - p.x, q[1] - p.y) - Math.hypot(w[0] - p.x, w[1] - p.y))[0] || [p.x, p.y], l = Math.hypot(f.x - a, f.y - b) || 1; gx = a + (f.x - a) / l * 1.3; gy = b + (f.y - b) / l * 1.3; }
     return [gx, gy]; },

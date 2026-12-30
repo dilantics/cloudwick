@@ -322,9 +322,9 @@ export const LOCKS = {
   crucible: { isle: 'epit', foe: 'cinder', n: 6, name: 'The crucible', what: 'cinders', done: 'Mixing pots can now make dawnmetal.' },
 };
 // Bosses. Each sleeps in its own arena until you come near with the right blade, and holds one piece
-// that a beacon repair needs. crack = the only moments when hits count in full.
+// that a beacon repair needs. set: how long before a charge its line is fixed; until then it keeps turning to face you, turn radians a second. crack = the only moments when hits count in full.
 export const BOSSES = {
-  foreman: { isle: 'yard', piece: 'pin', tag: 'Make it run into a boulder', rocks: [[25, 21], [29, 21], [25, 26], [29, 26]], rockBack: 8, armour: .25, open: 4, lane: .9, run: 9, ring: 2.3, warn: 1.1, full: ['open'] },
+  foreman: { isle: 'yard', piece: 'pin', tag: 'Make it run into a boulder', rocks: [[25, 21], [29, 21], [25, 26], [29, 26]], rockBack: 8, armour: .25, open: 4, lane: .9, run: 9, ring: 2.3, warn: 1.1, set: .45, turn: 5, full: ['open'] },
   swallower: { isle: 'basin', piece: 'eye', tag: 'Lead it under a stone slab', slabs: [[12, 24], [17, 23], [15, 29]], armour: 1, open: 4, up: 1.6, ring: 1.6, warn: 1, spit: 1.2, blot: .95, full: ['open', 'up', 'spit'] },
   tidecap: { isle: 'shoal', piece: 'bell', tag: 'Dodge the claw, then strike', armour: 0, open: 3, warn: 1.2, tide: 6, slow: .55, full: ['open'] },
   // Hits count for more the more lamps are lit. Its breath puts lamps out; stand by one to light it again.
@@ -332,7 +332,7 @@ export const BOSSES = {
   // Everything so far, one after another. Each part borrows an earlier fight; losing keeps the part you reached.
   // It only wakes for the Dawn key. The key is shown, not spent.
   longdark: { isle: 'last', key: 'dawnkey', piece: 'firstlight', tag: '', parts: [
-    { as: 'foreman', tag: 'It hates stone', rocks: [[19, 187], [25, 187], [19, 193], [25, 193]], rockBack: 8, armour: .25, open: 4, lane: .9, run: 9, ring: 2.3, warn: 1.1, full: ['open'] },
+    { as: 'foreman', tag: 'It hates stone', rocks: [[19, 187], [25, 187], [19, 193], [25, 193]], rockBack: 8, armour: .25, open: 4, lane: .9, run: 9, ring: 2.3, warn: 1.1, set: .45, turn: 5, full: ['open'] },
     { as: 'tidecap', tag: 'Dodge, then strike while its heart shows', armour: 0, open: 3, warn: 1.2, tide: 6, full: ['open'] },
     { as: 'snuffer', tag: 'Keep the last lamps lit', lamps: [[19, 187], [25, 187], [19, 193], [25, 193]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: 1.1, cone: 4.5, wide: .55, lane: .9, run: 9, rest: 1.6, helpers: 0, full: [] }] },
 };
