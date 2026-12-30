@@ -360,3 +360,41 @@ export const ISLETS = [
 
 // Wick never speaks.
 export const HERO = 'Wick';
+
+// People who want a hand, one island each. They ask for three things, one after another, and never hurry you.
+// bring: handed over. do: [what to count, how many], counted from when they ask. near: [machine or tile, how many, how close to them].
+// Whoever is fully helped changes something for good, and every second one adds a heart.
+export const PEOPLE = {
+  cobb:  { name: 'Cobb', job: 'miner', isle: 'quarry', off: [-2, -1], gift: 'Pickers hold twice as much.', asks: [
+    { say: 'Coal dust in my beard and no coal to show for it. Break six seams with me?', do: ['broke:coal', 6] },
+    { say: 'My hands are cold. Set a furnace down near me and I will mind it.', near: ['furnace', 1, 5] },
+    { say: 'Something took my lunch into the dark end. Five shades fewer would settle it.', do: ['beat:snuff', 5] }], thanks: 'Best shift in years. I showed your pickers how to pack.' },
+  sill:  { name: 'Sill', job: 'glassblower', isle: 'dunes', off: [2, 1], gift: 'Furnaces and mixing pots work 50% faster.', asks: [
+    { say: 'All this sand, and not one window. Bring me three panes?', bring: { pane: 3 } },
+    { say: 'I work at night, and night keeps winning. Two lamps by my side would do.', near: ['lamp', 2, 5] },
+    { say: 'Amber makes glass sing. Three pieces, please.', bring: { amber: 3 } }], thanks: 'Listen to it ring! Your fires will burn hotter now.' },
+  tully: { name: 'Tully', job: 'ferry keeper', isle: 'reef', off: [-1, 1], gift: 'Ropes and ferries go twice as fast.', asks: [
+    { say: 'The fish laugh at me. Go and catch eight, so they learn some manners.', do: ['catch', 8] },
+    { say: 'A keeper needs a pier. Nine planks out over the clouds, close to me.', near: ['plank', 9, 8] },
+    { say: 'Shellbacks sat on my bell. Move four of them along?', do: ['beat:shellback', 4] }], thanks: 'There she rings. I oiled every rope you own.' },
+  fen:   { name: 'Fen', job: 'gardener', isle: 'marsh', off: [1, -1], gift: 'Crops grow 50% faster.', asks: [
+    { say: 'I am weaving a fence and I am six reeds short.', bring: { reed: 6 } },
+    { say: 'Grow something you can eat. Harvest eight beds of wheat, and tell me how it smelled.', do: ['harvest:wheat', 8] },
+    { say: 'I have never tasted a melon. Three, if you can spare them.', bring: { melon: 3 } }], thanks: 'Sweet as anything. I had a word with your garden.' },
+  wren:  { name: 'Wren', job: 'kite maker', isle: 'peaks', off: [1, 1], gift: 'Gusts and wings can\u2019t push Wick, and Wick walks a little faster.', asks: [
+    { say: 'My best kite is in pieces. Three cords and four sticks would mend it.', bring: { cord: 3, stick: 4 } },
+    { say: 'It wants company up there. Fly a kite of yours near me.', near: ['kite', 1, 6] },
+    { say: 'Now a tail. Four gale feathers, the long ones.', bring: { feather: 4 } }], thanks: 'Look at it go. Lean into the wind like this, see?' },
+  taper: { name: 'Taper', job: 'lamplighter', isle: 'garden', off: [0, -3], gift: 'Lamps keep the dark a tile and a half farther away.', asks: [
+    { say: 'I lit these paths once. Three lamps near me would be a start.', near: ['lamp', 3, 7] },
+    { say: 'The shades follow me home. Beat five, and I might sleep.', do: ['beat:nshade', 5] },
+    { say: 'Petals keep a wick from smoking. Eight will last me the year.', bring: { petal: 8 } }], thanks: 'Goodnight, little lantern. I trimmed your lamps.' },
+  ladle: { name: 'Ladle', job: 'cook', isle: 'frost', off: [-1, 1], gift: 'Food heals one heart more and lasts twice as long.', asks: [
+    { say: 'Stew needs fish. Four cooked ones, still warm if you can.', bring: { cooked: 4 } },
+    { say: 'And a fire! A furnace near me, before my spoon freezes.', near: ['furnace', 1, 5] },
+    { say: 'My pantry is iced shut and the ice has teeth. Beat four icebound.', do: ['beat:icebound', 4] }], thanks: 'Sit. Eat. I wrote the recipe on your lid.' },
+  tongs: { name: 'Tongs', job: 'smith', isle: 'ember', off: [0, 1], gift: 'Mending tools is free.', asks: [
+    { say: 'Let me feel the weight of them. One bar each of bronze, steel, silver and skysteel.', bring: { bronze: 1, steel: 1, silver: 1, skysteel: 1 } },
+    { say: 'Good. Now the hot stuff. Break six veins of emberite.', do: ['broke:emberore', 6] },
+    { say: 'Cinders got into my forge. Put out four.', do: ['beat:cinder', 4] }], thanks: 'Bring me anything bent, any time. No charge.' },
+};

@@ -15,6 +15,7 @@ export function unpack(text) {
   if (!(d.rev >= 4) && s.stage === (d.rev >= 3 ? 4 : 3)) { s.stage--; s.inv.spark += 8; s.inv.pearl += 2; s.inv.gear += 2; }
   if (s.stage < R.REPAIRS.length) o.stats = { ...o.stats, wonAt: 0 };
   s.part = num(o.part, 0, 2) | 0;
+  for (const id in R.PEOPLE) { const q = o.people?.[id]; if (q) s.people[id] = { step: num(q.step, 0, R.PEOPLE[id].asks.length) | 0, n: num(q.n, 0, 999) | 0 }; }
   for (const k in o.tiles || {}) if (R.TILES[o.tiles[k]] && +k >= 0 && +k < R.W * R.H && !S.MAP.land[k]) s.tiles[+k] = o.tiles[k];
   for (const k in o.nodes || {}) { const n = o.nodes[k] || {}, nat = S.MAP.nodes[k]; if (nat) s.nodes[k] = { k: nat, nat: 1, hp: num(n.hp, 0, R.NODES[nat].hp) || (n.t > 0 ? 0 : R.NODES[nat].hp), t: num(n.t, 0, 999) }; else if (n.planted && S.tileAt(s, k % R.W, k / R.W | 0) === 'turf') s.nodes[k] = { k: 'tree', planted: 1, hp: num(n.hp, 0, R.NODES.tree.hp) || (n.t > 0 ? 0 : R.NODES.tree.hp), t: num(n.t, 0, 999), ...(n.big ? { big: 1 } : {}) }; else if (!n.gen && R.TILES[S.tileAt(s, k % R.W, k / R.W | 0)]?.grows) { const kind = R.NODES[n.k] ? n.k : null; s.nodes[k] = { k: kind, hp: num(n.hp), t: kind ? num(n.t, 0, 999) : num(n.t, .1, 999) }; } }
   for (const m of Object.values(o.machines || {})) {
