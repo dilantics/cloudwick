@@ -59,15 +59,19 @@ const blade = () => { need(R.SWORDS[s.sword + 1].cost); toBench(); if (!act({ t:
 let hits = 0, outs = 0;
 // Fights in a patch until done() is true, stepping aside from every warning a little late, as a person would.
 function hunt(id, done) {
-  const from = s.time, i = I[id], k0 = s.kills, h0 = hits, o0 = outs; if (!S.reachSet(s).has(S.key(i.cx, i.cy))) bridge(i.cx, i.cy);
+  const from = s.time, i = I[id], k0 = s.kills, h0 = hits, o0 = outs; if (!i.floor && !S.reachSet(s).has(S.key(i.cx, i.cy))) bridge(i.cx, i.cy);
   while (!done()) {
-    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== id) walk(i.cx, i.cy, 1.5); if (s.sword && S.left(s, 'sword') < 8) act({ t: 'fix', kind: 'sword' }); if (p.hp < 3) { const f = Object.keys(R.FOOD).find(f => s.inv[f]); if (f) act({ t: 'eat', kind: f }); }
+    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== id) { if (i.floor) into(i.mine, i.floor); else walk(i.cx, i.cy, 1.5); } if (s.sword && S.left(s, 'sword') < 8) act({ t: 'fix', kind: 'sword' }); if (p.hp < 3) { const f = Object.keys(R.FOOD).find(f => s.inv[f]); if (f) act({ t: 'eat', kind: f }); }
     const f = s.foes.filter(f => f.isle === id && R.FOES[f.kind].blade <= s.sword).map(f => [Math.hypot(f.x - p.x, f.y - p.y), f]).sort((a, b) => a[0] - b[0])[0], warn = (b => b && { tx: b.x, ty: b.y })((s.blasts || []).find(b => b.t < .8 && Math.hypot(b.x - p.x, b.y - p.y) < b.r + .2)) || s.foes.find(f => f.st === 'wind' && f.t < .5 * (R.FOES[f.kind].lob ? 1.4 : 1) && (f.tx != null ? Math.hypot(f.tx - p.x, f.ty - p.y) < 1.3 : Math.hypot(f.x - p.x, f.y - p.y) < 3)), d = s.drops.find(d => d.age > 1);
     let dx = 0, dy = 0; if (warn) { dx = warn.tx != null ? (p.x - warn.tx || .3) : -warn.dy; dy = warn.tx != null ? p.y - warn.ty : warn.dx; const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n; if (!S.tileAt(s, Math.floor(p.x + dx), Math.floor(p.y + dy))) { dx = -dx; dy = -dy; } } else if (f && f[0] > 1.2) { dx = (f[1].x - p.x) / f[0]; dy = (f[1].y - p.y) / f[0]; } else if (!f && d) { dx = d.x - p.x; dy = d.y - p.y; }
+    if (i.floor === 2 && !warn) { const gx = i.cx + .5, gy = i.cy - 2.3; dx = gx - p.x; dy = gy - p.y; if (Math.hypot(dx, dy) < .3) dx = dy = 0; }
     S.act(s, 'a', { t: 'move', dx, dy }); for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; if (e.e === 'unseal') mark(R.LOCKS[e.kind].name + ' opens'); } if (s.time > 14400) throw Error('stuck in ' + id + JSON.stringify({ inv: s.inv, foes: s.foes, p }));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); idle(1); mark(`${id}: ${s.kills - k0} kills in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
+// Down a mine: in at the hatch, then every floor in turn.
+const into = (m, n) => { const F = S.floorOf(p); if (F) { const q = S.STAIRS[F.mine + F.floor], down = F.mine === m && n === F.floor + 1; walk(...(down ? q.down : q.up), 1); if (down) { if (act({ t: 'stairs', m, to: n })) return; } else act({ t: 'stairs', m: F.mine, to: 0 }); } walk(...S.HATCH[m], 1); if (!act({ t: 'stairs', m, to: n })) throw Error('hatch ' + m); };
+function delve(m) { const from = s.time, M = R.MINES[m]; for (let n = 1; n <= R.FLOORS; n++) hunt(R.floorId(m, n), () => S.mineOf(s, m).done >= n); const id = R.floorId(m, 3); walk(...S.STAIRS[id].up, 1); act({ t: 'stairs', m, to: 0 }); if (S.floorOf(p) || !s.inv[M.mark]) throw Error('mine ' + m); mark(`${M.name} in ${Math.round(s.time - from)} s, shards ${s.inv.shard}`); }
 // The Foreman: stand with a boulder behind you, step out of the lane, then hit it while it is open.
 const brains = {
   foreman(f, B, isle, gx, gy) { if (!f || f.st === 'sleep') { gx = I[isle].cx + .5; gy = I[isle].cy + .5; }
@@ -162,7 +166,7 @@ if (process.argv[4] === 'all') { const wa = Object.values(s.machines).find(m => 
 need({ rod: 1 }); mark('rod'); bridge(I.reef.cx, I.reef.cy); walk(I.reef.cx, I.reef.cy, 1); let casts = 0;
 const shore = (() => { for (const k of S.reachSet(s)) { const x = k % R.W, y = k / R.W | 0; if (S.isleAt(x, y) === 'reef' && !S.tileAt(s, x - 1, y) && !S.tileAt(s, x - 2, y)) return [x, y]; } })(); walk(...shore, .5);
 while (s.inv.pearl < 2) { act({ t: 'cast', x: shore[0] - 1.5, y: shore[1] + .5 }); casts++; let n = 0; while (!p.line?.bite && n++ < 400) step(); idle(Math.min(.9, .35 * SLOW)); act({ t: 'reel' }); } mark(`pearls after ${casts} casts, fishing ${p.skills.fishing}`);
-bridge(I.marsh.cx, I.marsh.cy); walk(I.marsh.cx, I.marsh.cy, 1); mark('marsh'); hunt('dpit', () => s.inv.amber >= 4); put('pot', [I.marsh.cx, I.marsh.cy]); need(R.TOOLS[5].cost); tool(); mark('bronze pickaxe');
+bridge(I.marsh.cx, I.marsh.cy); walk(I.marsh.cx, I.marsh.cy, 1); mark('marsh'); hunt('dpit', () => s.inv.amber >= 4); put('pot', [I.marsh.cx, I.marsh.cy]); need(R.TOOLS[5].cost); tool(); mark('bronze pickaxe'); if (all) delve('quarry');
 bridge(I.bar.cx, I.bar.cy); walk(I.bar.cx, I.bar.cy, 1); blade();
 hunt('flats', () => !S.sealed(s, 'wreck') && s.inv.shell >= 3); tidecap(); angle('reef', 8); smelt('oil', 4); need({ coil: 4, sail: 2 }); need(R.REPAIRS[2].cost); walk(22, 51, 1); act({ t: 'repair' }); mark('repair 3');
 if (all) { bridge(I.hollow.cx, I.hollow.cy - 5); hunt('hollow', () => s.inv.spark >= 3); }

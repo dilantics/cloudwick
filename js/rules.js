@@ -1,5 +1,5 @@
 // All game data and balance numbers live here. No logic, no drawing.
-export const W = 44, H = 200, VERSION = 2;
+export const W = 44, H = 354, VERSION = 2;
 
 export const ITEMS = {
   wood:   { name: 'Log' },
@@ -53,6 +53,8 @@ export const ITEMS = {
   dawnmetal: { name: 'Dawnmetal bar' },
   firstlight: { name: 'First light' },
   dawnkey: { name: 'Dawn key' },
+  shard: { name: 'Geode shard' },
+  mstone: { name: 'Stone mark' },
   homespark: { name: 'Homeward spark' },
   petallamp: { name: 'Petal lamp' },
   stormjar: { name: 'Storm jar' },
@@ -93,6 +95,7 @@ for (const k in METALS) if (!METALS[k].old) { ITEMS[METALS[k].ore] = { name: MET
 // Things you gather. tool = lowest tool level that can harvest it.
 // xp = [skill, points, the level this stops teaching at]
 export const NODES = {
+  geode:  { name: 'Geode',       hp: 24, drop: 'shard',  n: 1, regrow: 40, tool: 5, fx: 'stone', xp: ['mining', 14, 5], vein: true },
   tree:   { name: 'Tree',        hp: 5,  drop: 'wood',   n: 4, regrow: 24, tool: 0, fx: 'wood',  xp: ['mining', 1, 1] },
   cobble: { name: 'Fresh stone', hp: 3,  drop: 'stone',  n: 1, regrow: 1,  tool: 1, fx: 'stone', xp: ['mining', 1, 2] },
   tuft:   { name: 'Tall grass',  hp: 1,  drop: 'seed',   n: 1, regrow: 20, tool: 0, fx: 'leaf',  xp: ['farming', 1, 1], extra: 'fibre' },
@@ -425,3 +428,26 @@ export const PEOPLE = {
     { say: 'Good. Now the hot stuff. Break six veins of emberite.', do: ['broke:emberore', 6] },
     { say: 'Cinders got into my forge. Put out four.', do: ['beat:cinder', 4] }], thanks: 'Bring me anything bent, any time. No charge.' },
 };
+
+// ---------- mines. Three floors far below an island, past where any light can reach, so nobody can build down there.
+// opens: what the hatch asks for, always from an island after this one. blade: the one its creatures are measured against.
+// foes: two old enemies, grown tough. The second one can break the wall on floor 2.
+export const MINES = {
+  quarry: { name: 'The Quarry Mine', isle: 'quarry', off: [-4, 2], opens: { tool: 5 }, blade: 2, mark: 'mstone', foes: ['snuff', 'brute'], elite: 'Old Plate', tone: '#b48cff' },
+};
+// The same three jobs everywhere. 1: beat enough creatures. 2: get one to break the wall for you. 3: pickaxe to open the plate, then the blade.
+export const FLOORS = 3, FLOOR = { rects: [[2, 0, 7, 11], [0, 2, 11, 7]],
+  1: { pack: [2, 1], beat: 6, nodes: { geode: 3, rock: 3 } },
+  2: { pack: [1, 2], wall: 3, near: 2, nodes: { geode: 3, rock: 3 } },
+  3: { pack: [1, 1], hits: 25, plate: 3, open: 6, nodes: { geode: 6 } } };
+export const DEEP_HITS = 4;
+export const floorId = (m, n) => m + n, ORDER = ['quarry', 'dunes', 'reef', 'peaks', 'frost', 'ember'];
+for (const m in MINES) { const M = MINES[m], dmg = SWORDS[M.blade].dmg;
+  for (const k of M.foes) FOES[m + '_' + k] = { ...FOES[k], name: 'Deep ' + FOES[k].name.toLowerCase(), base: k, deep: m, hp: dmg * DEEP_HITS, drop: ['shard', 1], blade: 1, xp: FOES[k].xp + 6 };
+  FOES[m + '_elite'] = { name: M.elite, deep: m, blade: 1, hp: dmg * FLOOR[3].hits, speed: 1.5, dmg: 1, wind: 1, rest: 1.6, twice: .7, size: .45, drop: ['shard', 4], xp: 60, big: true, elite: true };
+  for (let n = 1; n <= FLOORS; n++) { const x = 2 + (n - 1) * 14, y = 276 + ORDER.indexOf(m) * 13; ISLANDS[floorId(m, n)] = { name: M.name, floor: n, mine: m, cx: x + 5, cy: y + 5, rx: 5.5, ry: 5.5, rects: FLOOR.rects.map(([a, b, w, h]) => [x + a, y + b, w, h]), kind: 'gloom', nodes: FLOOR[n].nodes, late: 2, foes: { [m + '_' + M.foes[0]]: FLOOR[n].pack[0], [m + '_' + M.foes[1]]: FLOOR[n].pack[1] } }; } }
+// A mine's mark opens two tempers: a power for the pickaxe and one for the blade. Each holds one at a time. Swapping is free.
+export const TEMPERS = {
+  mstone: { bar: 'copper', tool: { name: 'Tremor', does: 'Every fourth block you break shakes loose all the stone and ore within 2 tiles.' }, sword: { name: 'Breaker', does: 'Shields, shells and armour let twice as much through.' } },
+};
+export const TEMPER_COST = m => ({ shard: 4, [TEMPERS[m].bar]: 2 });

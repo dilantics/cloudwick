@@ -26,3 +26,5 @@ To play locally, serve this folder with any static server, for example `npx http
 The other files in `test/` drive a real browser with Playwright against a server on port 8123.
 
 Shrines: `SHRINES` in rules.js says where and what, puzzles.js holds the rules of each puzzle, levels.js the boards (all proved solvable in test/rules.mjs) and shrine.js draws them. A finished room is sent as its list of moves and replayed before it counts.
+
+Mines: `MINES` and `FLOOR` in rules.js. Floors are ordinary dark patches far below the map (y 276 and up), made from that data. A mine's mark opens two `TEMPERS`, one for the pickaxe and one for the blade.

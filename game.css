@@ -117,6 +117,7 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .skill .has b { color: #2f6b3c; }
 #sheet .go { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 6px 14px; margin-top: 6px; background: var(--paper2); text-align: left; font-weight: 600; }
 #sheet .go img { width: 36px; height: 40px; object-fit: contain; image-rendering: pixelated; }
+#sheet .go b { white-space: nowrap; }
 #sheet .go:disabled { opacity: .6; }
 .life { position: absolute; left: 7px; right: 7px; bottom: 5px; height: 4px; background: var(--ink); }
 .life i { display: block; height: 100%; background: #8bcf62; }

@@ -60,6 +60,8 @@ export class View {
       else if (e.e === 'plant' || e.e === 'replant') this.burst(e.x + .5, e.y + .8, ['#8bcf62', '#794a3d'], 6, .5);
       else if (e.e === 'gen' || e.e === 'melt') this.burst(e.x + .5, e.y + .5, ['#fff', '#d3f3ea', '#ffb347'], e.e === 'gen' ? 30 : 10);
       else if (e.e === 'catch' || e.e === 'gift') this.burst(e.x + .5, e.y, ['#ffe08c', '#ff9468', '#fff'], 22);
+      else if (e.e === 'delve' && e.wall) this.wallHit = .4;
+      else if (e.e === 'quake') { this.shake = Math.max(this.shake, .16); }
       else if (e.e === 'kite') this.kites.push({ ...e, t: 0 });
       else if (e.e === 'tool') this.burst(e.x, e.y - .8, ['#ffe08c', '#fff', '#93d6da'], 24);
       else if (e.e === 'repair') { this.shake = .9; for (let i = 0; i < 4; i++) this.burst(BEACON.x + .5, BEACON.y - 2.5, ['#ffe08c', '#ff9468', '#fff'], 22, 1.6); }
@@ -115,12 +117,17 @@ export class View {
 
     // sky
     const tileBg = (c, par, vx) => { const z = c.width, x = ((ix * par + t * vx) % z + z) % z | 0, y = ((iy * par) % z + z) % z | 0; for (let a = -x; a < this.w; a += z) for (let b = -y; b < this.h; b += z) g.drawImage(c, a, b); };
-    const d = this.dawn; if (d < .99) { tileBg(this.sky, .35, 2); tileBg(this.puff, .6, 5); } if (d > .01) { g.globalAlpha = Math.min(1, d); tileBg(this.sky2, .35, 2); tileBg(this.puff2, .6, 5); g.globalAlpha = 1; }
-    g.drawImage(this.ground, -ix, -iy);
+    const cave = !ui.title && !ui.focus && S.floorOf(p); this.cave = cave;
+    const d = this.dawn; if (cave) { g.fillStyle = '#1b172b'; g.fillRect(0, 0, this.w, this.h); } else if (d < .99) { tileBg(this.sky, .35, 2); tileBg(this.puff, .6, 5); } if (!cave && d > .01) { g.globalAlpha = Math.min(1, d); tileBg(this.sky2, .35, 2); tileBg(this.puff2, .6, 5); g.globalAlpha = 1; }
+    if (!cave) g.drawImage(this.ground, -ix, -iy); else g.drawImage(this.ground, (cave.cx - 5) * T, (cave.cy - 5) * T, 11 * T, 11 * T, (cave.cx - 5) * T - ix, (cave.cy - 5) * T - iy, 11 * T, 11 * T);
 
     const X = x => Math.round(x * T) - ix, Y = y => Math.round(y * T) - iy;
-    const vx0 = ix / T - 2, vx1 = (ix + this.w) / T + 2, vy0 = iy / T - 2, vy1 = (iy + this.h) / T + 5, see = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
+    let vx0 = ix / T - 2, vx1 = (ix + this.w) / T + 2, vy0 = iy / T - 2, vy1 = (iy + this.h) / T + 5; if (cave) { vx0 = cave.cx - 6; vx1 = cave.cx + 7; vy0 = cave.cy - 7; vy1 = cave.cy + 7; } const see = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
     const list = [], sh = (x, y, w) => { g.fillStyle = 'rgba(32,24,48,.28)'; g.fillRect(x - w + 1, y - 1, w * 2 - 2, 3); g.fillRect(x - w, y, w * 2, 1); };
+    if (cave) { const here = (a, b) => S.isleAt(a, b) === cave.mine + cave.floor; for (let b = Math.floor(iy / T); b <= (iy + this.h) / T; b++) for (let a = Math.floor(ix / T); a <= (ix + this.w) / T; a++) { if (here(a, b)) continue; const v = Math.abs(a * 7 + b * 13) % 3; g.drawImage(here(a, b + 1) ? A_.caveface[v] : A_.cave[v], X(a), Y(b)); if (here(a, b - 1)) { g.fillStyle = '#0f0c1a'; g.fillRect(X(a), Y(b), T, 3); } }
+      const id = cave.mine + cave.floor, M = S.mineOf(s, cave.mine), [ux, uy] = S.STAIRS[id].up, [dx, dy] = S.STAIRS[id].down; g.fillStyle = 'rgba(255,233,168,.16)'; g.beginPath(); g.ellipse(X(ux + .5), Y(uy + .7), 22, 14, 0, 0, 7); g.fill(); list.push([uy + .4, () => g.drawImage(A_.stairsup, X(ux + .5) - 11, Y(uy + .9) - 34)]);
+      if (cave.floor < R.FLOORS) { if (M.done >= cave.floor) list.push([dy - .5, () => g.drawImage(A_.stairsdown, X(dx + .5) - 14, Y(dy + .5) - 12)]); else if (cave.floor === 2) list.push([dy + .8, () => { const c = A_.crackwall[Math.min(2, M.n)], j = this.wallHit > 0 ? Math.round(Math.sin(this.wallHit * 60)) : 0; this.wallHit -= dt; sh(X(dx + .5), Y(dy + 1), 17); g.drawImage(c, X(dx + .5) - 19 + j, Y(dy + 1.15) - 34); }]); else { g.fillStyle = '#2a3148'; g.fillRect(X(dx) - 3, Y(dy) - 1, 22, 18); g.fillStyle = '#4c5c7b'; g.fillRect(X(dx) - 2, Y(dy), 20, 7); g.fillRect(X(dx) - 2, Y(dy) + 9, 20, 7); } } }
+    for (const m in S.HATCH) { const [a, b] = S.HATCH[m]; if (!cave && see(a, b)) { const c = A_.hatch[S.hatchOpen(s, m) ? 1 : 0]; list.push([b + .3, () => g.drawImage(c, X(a + .5) - 17, Y(b + .5) - 14)]); } }
     for (const k in s.nodes) {
       const n = s.nodes[k], x = k % W, y = k / W | 0; if (!see(x, y)) continue;
       if (this.shakes[k] > 0) this.shakes[k] -= dt; if (this.pops[k] > 0) this.pops[k] -= dt;
@@ -156,7 +163,7 @@ export class View {
     if (S.chilled(p) && Math.random() < dt * 9) this.parts.push({ x: p.x * T + (Math.random() - .5) * 12, y: p.y * T - 14 - Math.random() * 12, vx: 6, vy: -12, l: .8, c: ['#eef8fb', '#b4e8ee'][Math.random() * 2 | 0], g: 0, s: 2 });
     { const c = R.ISLANDS.epit; if (see(c.cx, c.cy)) list.push([c.cy + .6, () => { sh(X(c.cx + .5), Y(c.cy + .9), 18); g.drawImage(A_.crucible[S.sealed(s, 'crucible') ? 0 : 1], X(c.cx + .5) - 23, Y(c.cy + 1.1) - A_.crucible[0].height); }]); }
     for (const f of s.foes) if (R.FOES[f.kind].boss) this.boss(g, s, f, list, X, Y, sh, t); else if (see(f.x, f.y)) list.push([f.y + .2, () => {
-      const im = A_[f.kind], big = R.FOES[f.kind].big, pose = f.st === 'wind' ? 2 : f.st === 'lunge' ? 3 : f.st === 'rest' ? 4 : Math.floor(t * 4 + f.id) % 2, c = f.hurt > 0 ? this.worn(im[pose], f.kind + pose, 'w') : im[pose], j = f.st === 'wind' ? Math.round(Math.sin(t * 50)) : 0, hov = Math.round(Math.sin(t * 3 + f.id) * 1.5);
+      const im = A_[f.kind + (f.plate > 0 ? 'P' : '')], big = R.FOES[f.kind].big, pose = f.st === 'wind' ? 2 : f.st === 'lunge' ? 3 : f.st === 'rest' ? 4 : Math.floor(t * 4 + f.id) % 2, c = f.hurt > 0 ? this.worn(im[pose], f.kind + (f.plate > 0 ? 'P' : '') + pose, 'w') : im[pose], j = f.st === 'wind' ? Math.round(Math.sin(t * 50)) : 0, hov = Math.round(Math.sin(t * 3 + f.id) * 1.5);
       sh(X(f.x), Y(f.y + .3), big ? 11 : 7); g.drawImage(c, X(f.x) - (c.width >> 1) + j, Y(f.y + .25) - c.height + hov - 1); if (f.shield > 0 && f.st !== 'rest') g.drawImage(A_.shield, X(f.x) - 12 + j, Y(f.y + .25) - 16 + hov); const F = R.FOES[f.kind], a = X(f.x), b = Y(f.y + .25) + 3; if (f.hp < F.hp) { g.fillStyle = A.INK; g.fillRect(a - 7, b, 14, 4); g.fillStyle = '#ef6a4c'; g.fillRect(a - 6, b + 1, Math.ceil(12 * f.hp / F.hp), 2); }
       if (f.st === 'wind' && F.lob) { const u = 1 - f.t / F.wind, cx = X(f.tx), cy = Y(f.ty); g.fillStyle = 'rgba(255,127,60,.25)'; g.beginPath(); g.ellipse(cx, cy, 15, 11, 0, 0, 7); g.fill(); g.fillStyle = '#ff7f66'; for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; g.fillRect(cx + Math.round(Math.cos(a) * 15), cy + Math.round(Math.sin(a) * 11), 2, 1); } if (u > .45) { const v = (u - .45) / .55; g.fillStyle = A.INK; const bx = X(f.x + (f.tx - f.x) * v), by = Y(f.y + (f.ty - f.y) * v) - 14 - Math.round(Math.sin(v * Math.PI) * 34); g.fillRect(bx - 4, by - 4, 8, 8); g.fillStyle = '#ffb347'; g.fillRect(bx - 3, by - 3, 6, 6); } } else if (f.st === 'wind') { g.fillStyle = '#ff7f66'; for (let i = 2; i < 8; i++) g.fillRect(X(f.x + f.dx * i * .32) - 1, Y(f.y + f.dy * i * .32) - 1, 3, 2); }
     }]);
@@ -197,14 +204,17 @@ export class View {
     const step = mv ? Math.floor(t * 9) % 4 : 0, doze = m.still > 14, face = m.happy ? 'happy' : doze ? 'doze' : t % 3.4 < .12 ? 'blink' : busy && !mv ? 'work' : 'open';
     const bob = mv ? 0 : Math.floor(t * (doze ? .8 : 1.6)) % 2, hop = m.happy ? Math.round(Math.abs(Math.sin(m.happy * 9)) * 4) : 0, c = this.art.hero(m.dir, step, face, Math.min(2, s.stage)); sh(x, y, 7);
     g.save(); g.translate(x, y - 30 + bob - hop); if (m.dir === 'side' && q.face < 0) g.scale(-1, 1);
-    const tool = (s.tool || (foe && s.sword)) && busy && (q.swing > 0 || !mv), draw = () => { if (!tool) return; const n = s.nodes[q.target], ic = foe ? this.art.sword[s.sword] : !n?.k || /rock|coal|ore|dune|cobble|coral|clay|wreck/.test(n.k) ? this.art.pick[s.tool] : this.art.axe[s.tool]; if (!ic) return; g.save(); g.translate(m.dir === 'side' ? 3 : 8, 24); g.rotate(q.swing > 0 ? -1.1 + (1 - q.swing / .26) * 1.9 : -.5); g.drawImage(ic, -2, -13); g.restore(); };
+    const tool = (s.tool || (foe && s.sword)) && busy && (q.swing > 0 || !mv), draw = () => { if (!tool) return; const n = s.nodes[q.target], ic = foe ? (foe.plate > 0 ? this.art.pick[s.tool] : this.art.sword[s.sword]) : !n?.k || /rock|coal|ore|geode|dune|cobble|coral|clay|wreck/.test(n.k) ? this.art.pick[s.tool] : this.art.axe[s.tool]; if (!ic) return; g.save(); g.translate(m.dir === 'side' ? 3 : 8, 24); g.rotate(q.swing > 0 ? -1.1 + (1 - q.swing / .26) * 1.9 : -.5); g.drawImage(ic, -2, -13); g.restore(); };
     if (m.dir === 'back') draw(); g.drawImage(c, -14, 0); if (m.dir !== 'back') draw(); g.restore();
     if (doze && Math.random() < dt * .8) this.zs.push({ x: q.x + .5, y: q.y - 1.6, l: 2 });
   }
   cheer(id, secs = 1.6) { (this.mood[id] ||= { dir: 'front', still: 0, happy: 0 }).happy = secs; }
   light(s, g, X, Y, t) {
     const d = this.dark.getContext('2d'), bx = X(BEACON.x + .5), by = Y(BEACON.y + .5), r = this.radius * T;
-    if (r < 1600) {
+    if (this.cave) {
+      d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, this.w, this.h); d.fillStyle = 'rgba(9,7,20,.74)'; d.fillRect(0, 0, this.w, this.h); d.globalCompositeOperation = 'destination-out'; const id = this.cave.mine + this.cave.floor, [ux, uy] = S.STAIRS[id].up;
+      const hole = (x, y, r) => { const q = d.createRadialGradient(x, y, r * .25, x, y, r); q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(1, 'transparent'); d.fillStyle = q; d.fillRect(x - r, y - r, r * 2, r * 2); }; for (const q of Object.values(s.players)) hole(X(q.x), Y(q.y) - 8, 96); hole(X(ux + .5), Y(uy), 44); for (const f of s.foes) if (f.st === 'wind') hole(X(f.x), Y(f.y) - 6, 26); g.drawImage(this.dark, 0, 0);
+    } else if (r < 1600) {
       d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, this.w, this.h); d.fillStyle = 'rgba(17,24,46,.78)'; d.fillRect(0, 0, this.w, this.h); d.globalCompositeOperation = 'destination-out';
       const gr = d.createRadialGradient(bx, by, r * .9, bx, by, r + 10); gr.addColorStop(0, '#000'); gr.addColorStop(.8, 'rgba(0,0,0,.75)'); gr.addColorStop(1, 'transparent'); d.fillStyle = gr; d.beginPath(); d.arc(bx, by, r + 10, 0, 7); d.fill(); g.drawImage(this.dark, 0, 0);
       const n = Math.floor(r * .5); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + t * .01, x = Math.round(bx + Math.cos(a) * (r + 5)), y = Math.round(by + Math.sin(a) * (r + 5)); if (x < 0 || y < 0 || x > this.w || y > this.h) continue; const v = Math.sin(t * 2 + i * 1.7); g.fillStyle = v > .3 ? '#ffcf6b' : '#d9743f'; if (v > -.6) g.fillRect(x, y + Math.round(v), 2, 2); }
