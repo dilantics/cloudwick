@@ -1,0 +1,22 @@
+# Cloudwick (working title)
+A vertical-first island building game for the browser. No build step: serve this folder and open index.html.
+
+- `js/rules.js` all game data and balance numbers
+- `js/sim.js` the world and its rules, no screen or storage. Every change goes through `act(state, player, action)`
+- `js/host.js` runs the world for one device. Co-op adds a guest version with the same `send` and `step`
+- `js/save.js` on-device saves. A cloud store needs the same `load` and `save`
+- `js/world.js`, `js/art.js` drawing and pixel art, made in code; `js/sound.js` plays `audio/`
+- `js/main.js`, `game.css` interface and controls
+
+Classic start: chop the tree, craft in the bag, workbench, wooden pickaxe, chest (lava and ice), stone generator.
+Blocks are mined by tapping (`mine`), drop items, and are placed from the hotbar (`PLACE` in rules.js). Everything craftable is in `CRAFT`.
+
+Skills, crops, fish, foes, travel machines and tool wear are data in rules.js (`SKILLS`, `CROPS`, `FISH`, `FOES`, `MACHINES.*.travel`, `uses`/`fix`). New islands are marked `late` so older saves keep their map. Wick never speaks.
+
+## Play and publish
+Every push to `main` runs the tests and, only if they pass, puts the game on GitHub Pages (Settings, Pages, Source: GitHub Actions).
+To play locally, serve this folder with any static server, for example `npx http-server`, and open it. No build step.
+
+## Tests
+`npm test` needs Node 22 and nothing else: it checks the rules and old saves, then a bot plays from start to finish.
+The other files in `test/` drive a real browser with Playwright against a server on port 8123.

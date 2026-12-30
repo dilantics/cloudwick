@@ -1,0 +1,6 @@
+{
+  "name": "cloudwick",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node test/rules.mjs && node test/bot.mjs 5 4 all" }
+}

@@ -1,0 +1,238 @@
+import * as R from './rules.js'; import * as S from './sim.js'; import { View } from './world.js'; import { LocalHost } from './host.js'; import { local, pack, unpack, retired } from './save.js'; import * as Snd from './sound.js';
+const $ = id => document.getElementById(id), ME = 'p1';
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null).map(k => cls === 'line' && typeof k === 'string' ? Object.assign(document.createElement('span'), { textContent: k }) : k)); return e; };
+const btn = (cls, text, fn, off) => { const b = el('button', cls, text); b.disabled = !!off; b.onclick = () => { Snd.play('tap'); fn(b); }; return b; };
+
+const ui = { me: ME, chase: null, build: null, stick: null, hover: null, path: null, goal: null, focus: 0, pad: { top: 150, bottom: 100 } };
+let host, view, started = false, open = null, savedAt = 0, urls = {}, dead = false;
+const st = () => host.state, me = () => st().players[ME], send = a => host.send(ME, a);
+
+function begin(state) { host = new LocalHost(state); host.join(ME); if (view) { view.repaint(state); view.snap(me()); view.radius = S.lightOf(state); view.dawn = state.stage >= R.REPAIRS.length ? 1 : 0; view.parts = []; view.floats = []; view.sig = ''; } Snd.vol.stage = state.stage; ui.path = ui.chase = null; news = []; goalSig = barSig = useSig = ''; }
+const img = (name, cls = 'i') => { const e = new Image(); e.src = pic(name); e.className = cls; e.alt = ''; e.draggable = false; return e; };
+function pic(n) { if (urls[n]) return urls[n]; let c = view.art.icons[n] || view.art[n]; if (Array.isArray(c)) c = c.find(Boolean); return urls[n] = c.toDataURL(); }
+function cost(c, short) { const w = el('span', 'cost'); for (const i in c) { const have = st().inv[i], e = el('span', have >= c[i] ? 'ok' : 'lack', img(i), short ? String(c[i]) : `${Math.min(have, c[i])}/${c[i]}`); e.title = R.ITEMS[i].name; w.append(e); } return w; }
+
+// ---------- messages
+let toastT; function toast(text, big, secs = 1.8) { const t = $('toast'); t.replaceChildren(...(big ? [el('b', '', big)] : []), text); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), secs * 1000); }
+// New sound names from the audio set, with today's sound until that set is in.
+const NEWSET = true, fx = (n, old) => Snd.play(NEWSET ? n : old);
+function react(evs) {
+  const s = st(); view.events(evs);
+  for (const e of evs) {
+    if (e.e === 'hit') { const p = me(); if (!e.m || Math.hypot(e.x - p.x, e.y - p.y) < 4) fx(/coal|ore/.test(e.kind) ? 'ore' : R.NODES[e.kind].fx, R.NODES[e.kind].fx); }
+    else if (e.e === 'gain') { Snd.play('gain'); bump = e.item; }
+    else if (e.e === 'tile' || e.e === 'untile') { view.repaint(s, e.x, e.y); Snd.play('tile'); }
+    else if (e.e === 'machine') { Snd.play('machine'); const nx = { lava: 'ice', ice: 'lava' }[e.kind]; setBuild(nx && s.inv[nx] ? piece(nx) : null); }
+    else if (e.e === 'plant') { fx('plant', 'leaf'); if (e.count === R.AUTO_REPLANT) toast('From now on, chopped trees replant themselves.'); }
+    else if (e.e === 'melt') Snd.play('sand');
+    else if (e.e === 'gen') { if (ui.build) setBuild(null); Snd.play('gift'); toast('Endless stone, one block at a time.', 'Stone generator', 4); view.cheer(ME, 2.4); save(); }
+    else if (e.e === 'no') { Snd.play('no'); toast(e.why);  }
+    else if (e.e === 'smelt') Snd.play('smelt'); else if (e.e === 'load' || e.e === 'unmachine') Snd.play('tile');
+    else if (e.e === 'catch') { Snd.play('catch'); toast('You caught a drifting crate'); view.cheer(ME, 1); }
+    else if (e.e === 'craft') { fx('craft', 'machine'); if (/gear|bracket|pane|cord/.test(e.kind)) { view.cheer(ME, 1); } if (R.MACHINES[e.kind]) setBuild(piece(e.kind)); }
+    else if (e.e === 'tool') { Snd.play('tool'); toast(R.TOOLS[e.level].blurb, R.TOOLS[e.level].name, 3.2); close(); view.cheer(ME); }
+    else if (e.e === 'gift' && R.CHESTS.some(c => c.id === e.id)) { const c = R.CHESTS.find(c => c.id === e.id); fx('chest', 'gift'); toast(c.blurb, c.name, 4); view.cheer(ME, 1.6); save(); }
+    else if (e.e === 'level') { const K = R.SKILLS[e.skill], [n, d] = K.gets[e.level - 1]; news.push([d, `${K.name} ${e.level}: ${n}`]); skillSig = ''; }
+    else if (e.e === 'worn') { fx('clunk', 'no'); if (e.gone) toast('Worn out, so it works at half speed. Mend it in your bag.', '', 3); } else if (e.e === 'fix') fx('craft', 'machine');
+    else if (e.e === 'sword') { Snd.play('tool'); toast(R.SWORDS[e.level].blurb, R.SWORDS[e.level].name, 3.2); close(); view.cheer(ME); }
+    else if (e.e === 'till' || e.e === 'untill') { fx('till', 'sand'); } else if (e.e === 'sow' || e.e === 'harvest') fx(e.e === 'sow' ? 'plant' : 'harvest', 'leaf'); else if (e.e === 'water') fx('water', 'sand'); 
+    else if (e.e === 'eat') { fx('eat', 'gain'); toast(`Well fed. Wick swings faster for ${R.FOOD[e.kind].fed} seconds.`); view.cheer(ME, 1); }
+    else if (e.e === 'cast') { fx('cast', 'leaf'); setTimeout(() => fx('plop'), 260); } else if (e.e === 'bite') fx('bite', 'catch'); else if (e.e === 'reel') fx('reel'); else if (e.e === 'wind') fx('warn'); else if (e.e === 'lost') { fx('miss', 'no'); toast('It got away. Tap as soon as the float dips'); }
+    else if (e.e === 'caught') { fx('catch', 'gift'); toast('', `${e.n > 1 ? e.n + ' × ' : ''}${R.ITEMS[e.item].name}`, 1.4); }
+    else if (e.e === 'strike') fx('hit', 'wood'); else if (e.e === 'poof') fx('defeat', 'broke'); else if (e.e === 'flare') fx('spark', 'smelt'); else if (e.e === 'dash') fx('dash', 'leaf');
+    else if (e.e === 'hurt') { fx('hurt', 'no'); if (!hurtTip) { hurtTip = true; toast('When a snuff shakes, step aside', '', 2.6); } } else if (e.e === 'out') { fx('faint', 'no'); ui.chase = ui.path = null; ui.stick = null; view.snap(me()); toast('Wick wakes somewhere safe. Nothing is lost.', 'The flame went out', 4); save(); }
+    else if (e.e === 'ride') { close(); ui.path = ui.chase = null; fx({ post: 'rope', dock: 'ferry', gate: 'gate' }[e.kind], 'machine'); } else if (e.e === 'arrive') { if (e.kind === 'gate') view.snap(me()); fx('dock', 'catch'); save(); }
+    else if (e.e === 'gift') { const g = R.ISLETS.find(i => i.id === e.id); Snd.play('gift'); toast(g.blurb, g.gift, 4); view.cheer(ME, 2.4); save(); }
+    else if (e.e === 'found' && R.ISLANDS[e.isle]) { Snd.play('found'); toast({ beacon: 'It needs copper parts. There is copper across the clouds.', quarry: 'Copper and coal, just what the beacon needs.', dunes: 'Sand melts into glass. New things to build.', reef: 'Pearls hide in the clouds here. Bring a rod.', hollow: 'Snuffs live here. Stand close and Wick fights back.' }[e.isle] || '', R.ISLANDS[e.isle].name, 4); view.cheer(ME, 2.4); save(); }
+    else if (e.e === 'repair') { Snd.play('repair'); Snd.vol.stage = e.stage; close(); setBuild(null); const won = e.stage >= R.REPAIRS.length; ui.focus = won ? 6 : 3.4; if (won) document.body.classList.add('ending'); else toast(e.stage === 1 ? 'Its light now reaches the Dunes in the north and the Reef in the south.' : 'Its light now reaches the Hollow, far to the south.', e.stage === 1 ? 'The beacon stands' : 'The lens is in', 4.5); view.cheer(ME, 4); save(); }
+  }
+}
+let hurtTip = false, bump = '', news = [], newsT = 0, skillSig = '';
+
+// ---------- the always-visible interface
+let goalSig, barSig, useSig;
+function hud() {
+  const s = st(), g = ui.goal = S.goal(s);
+  let sig = g.text + s.stage + JSON.stringify(g.cost ? Object.keys(g.cost).map(i => [i, Math.min(s.inv[i], g.cost[i])]) : '');
+  if (sig !== goalSig) { goalSig = sig; $('pips').replaceChildren(...R.REPAIRS.map((_, i) => img(i < s.stage ? 'flame' : 'unflame'))); $('goaltext').textContent = g.text; $('goalcost').replaceChildren(...(g.cost ? cost(g.cost).childNodes : [])); measure(); }
+  const p = me(), hearts = p.hp < R.HEARTS || S.isleAt(Math.floor(p.x), Math.floor(p.y)) === 'hollow'; sig = hearts ? p.hp + '' : ''; if ($('hearts').dataset.s !== sig) { $('hearts').dataset.s = sig; $('hearts').replaceChildren(...(hearts ? Array.from({ length: R.HEARTS }, (_, i) => img(i < p.hp ? 'heart' : 'unflame')) : [])); }
+  $('skills').hidden = !Object.values(p.skills).some(Boolean); sig = Object.keys(R.SKILLS).map(k => S.levelOf(p, k)).join(); if (sig !== skillSig) { skillSig = sig; measure(); }
+  if (news.length && !open && !ui.focus && performance.now() > newsT && !$('toast').classList.contains('on')) { const [d, n] = news.shift(); newsT = performance.now() + 4300; fx('level', 'tool'); toast(d, n, 4); view.cheer(ME, 2); }
+  if (ui.build && !(s.inv[ui.build.item] > 0)) setBuild(null); hotbar();
+  const near = Object.values(s.machines).filter(m => 'bench furnace'.includes(m.kind)).map(m => [Math.hypot(m.x + .5 - me().x, m.y + .5 - me().y), m]).filter(a => a[0] < 2.3).sort((a, b) => a[0] - b[0])[0]?.[1];
+  const bea = Math.hypot(R.BEACON.x + .5 - me().x, R.BEACON.y + .5 - me().y) < 2.4 && s.stage < R.REPAIRS.length; sig = ui.build || open ? '' : (near?.id || '') + '|' + bea;
+  if (sig !== useSig) { useSig = sig; $('use').replaceChildren(...(sig ? [near && btn('act alt', 'Use ' + R.MACHINES[near.kind].name.toLowerCase(), () => machine(near.id)), bea && btn('act alt', 'Look at the beacon', beacon)].filter(Boolean) : [])); measure(); }
+}
+function measure() { ui.pad.top = $('top').getBoundingClientRect().bottom || 150; ui.pad.bottom = innerHeight - $('bottom').getBoundingClientRect().top || 100; }
+
+// ---------- the hotbar: hands and tools first, then everything you could set down
+const piece = item => { const [cat, kind] = R.PLACE[item]; return { item, cat, kind, def: cat === 'tile' ? R.TILES[kind] : cat === 'plant' ? R.PLANT : cat === 'machine' ? R.MACHINES[kind] : R.USES[kind] }; };
+function hotbar() {
+  const s = st(), items = Object.keys(R.PLACE).filter(i => s.inv[i] > 0), want = ui.goal?.build, sig = s.tool + JSON.stringify(s.wear) + (ui.build?.item || '') + want + (ui.goal?.craft || '') + items.map(i => i + s.inv[i]); if (sig === barSig) return; barSig = sig;
+  const sx = $('slots').scrollLeft, h = $('hand'); h.className = 'slot' + (ui.build ? '' : ' on'); h.replaceChildren(s.tool ? Object.assign(img('hammer', ''), { src: view.art.pick[s.tool].toDataURL() }) : img('hand', ''), life('tool') || '');
+  $('slots').replaceChildren(...items.map(i => { const b = btn('slot' + (ui.build?.item === i ? ' on' : i === want ? ' want' : '') + (bump === i ? ' up' : ''), '', () => pickItem(i)); b.append(img(i, ''), el('span', '', R.CRAFT[i]?.once ? '' : String(s.inv[i])), life(i) || ''); b.dataset.item = i; b.ariaLabel = `${R.PLACE[i][0] === 'eat' ? 'Eat' : 'Use'} ${R.ITEMS[i].name}, ${s.inv[i]} left`; return b; })); bump = '';
+  $('slots').scrollLeft = sx; $('bagb').className = 'slot' + (ui.goal?.craft && !open ? ' want' : '');
+}
+const pickItem = i => { if (R.PLACE[i][0] === 'eat') return send({ t: 'eat', kind: i }); setBuild(ui.build?.item === i ? null : piece(i)); };
+// A thin bar for how much life a tool has left. Hidden while it is new.
+const life = k => { const s = st(), g = S.gearOf(s, k), n = S.left(s, k); if (!g || n >= g.uses) return null; const b = el('i', 'life' + (n <= g.uses / 10 ? ' low' : ''), el('i')); b.firstChild.style.width = Math.max(4, n / g.uses * 100) + '%'; return b; };
+function setBuild(b) {
+  if (me()?.line) send({ t: 'reel' }); ui.build = b; ui.path = ui.chase = null; barSig = ''; useSig = null; ui.hover = null; if (view) view.sig = ''; const h = $('hint'); h.hidden = !b;
+  if (b) { if (open) close(); if (me()?.mine != null) send({ t: 'mine' }); h.replaceChildren(el('b', '', R.ITEMS[b.item].name), ' ' + b.def.blurb); hotbar(); $('slots').querySelector('.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } measure();
+}
+$('hand').onclick = () => { Snd.play('tap'); setBuild(null); }; $('bagb').onclick = () => { Snd.play('tap'); open === bagSheet ? close() : show(bagSheet); };
+
+// ---------- the bag, which is also the workbench
+let benchId = null;
+function bagSheet() {
+  const s = st(), by = S.atBench(s, me()), want = ui.goal?.craft, m = s.machines[benchId]; if (again('bag' + JSON.stringify(s.wear) + s.sword + s.tool + by + want + benchId + JSON.stringify(s.inv))) return;
+  const first = $('sheet').hidden, sc = $('sheet').scrollTop, mine = Object.keys(R.ITEMS).filter(i => s.inv[i] > 0), kids = [];
+  kids.push(mine.length ? el('div', 'grid', ...mine.map(i => { const c = btn('cell', '', () => R.PLACE[i] ? pickItem(i) : ($('named').textContent = R.ITEMS[i].name)); c.append(img(i, ''), el('span', '', String(s.inv[i]))); c.title = c.ariaLabel = R.ITEMS[i].name; return c; })) : el('p', '', 'Nothing in here yet. Tap the tree to chop it.')); const named = el('small', '', mine.length ? 'Tap something to use it.' : ''); named.id = 'named'; kids.push(named);
+  for (const k of ['tool', 'sword', 'hoe', 'rod']) { const g = S.gearOf(s, k), n = S.left(s, k); if (!g || n > g.uses * .75) continue; const im = img('hammer', ''); im.src = k === 'tool' ? view.art.pick[s.tool].toDataURL() : k === 'sword' ? view.art.sword[s.sword].toDataURL() : pic(k); kids.push(el('div', 'part', im, el('div', '', el('b', '', n ? g.name : g.name + ', worn out'), life(k), cost({ [g.fix]: 1 })), btn('act alt', 'Mend', () => send({ t: 'fix', kind: k }), !s.inv[g.fix]))); }
+  const T = R.TOOLS[s.tool + 1];
+  if (by && T && S.unlocked(s, T)) { const im = img('hammer', ''); im.src = view.art.pick[s.tool + 1].toDataURL(); kids.push(el('div', 'part' + (want === 'tool' ? ' want' : ''), im, el('div', '', el('b', '', T.name), cost(T.cost)), btn('act', 'Make', () => send({ t: 'tool' }), !S.canPay(s, T.cost)))); }
+  const D = R.SWORDS[s.sword + 1]; if (by && D && s.stage >= R.SWORD_STAGE) { const im = img('hammer', ''); im.src = view.art.sword[s.sword + 1].toDataURL(); kids.push(el('div', 'part' + (want === 'sword' ? ' want' : ''), im, el('div', '', el('b', '', D.name), cost(D.cost)), btn('act', 'Make', () => send({ t: 'sword' }), !S.canPay(s, D.cost)))); }
+  for (const k in R.CRAFT) { const C = R.CRAFT[k]; if ((!C.hand && !by) || !S.unlocked(s, C) || (C.show && !s.inv[C.show] && !s.inv[k]) || (C.once && s.inv[k])) continue; const n = Math.min(99, ...Object.keys(C.in).map(i => Math.floor(s.inv[i] / C.in[i])));
+    kids.push(el('div', 'part' + (want === k ? ' want' : ''), img(k, ''), el('div', '', el('b', '', (C.n > 1 ? C.n + ' ' : '') + R.ITEMS[k].name), cost(C.in)), btn('act', 'Make', () => send({ t: 'craft', kind: k, n: 1 }), n < 1), R.MACHINES[k] || C.once ? null : btn('act alt', 'All', () => send({ t: 'craft', kind: k, n }), n < 2))); }
+  if (!by && Object.values(s.machines).some(m => m.kind === 'bench')) kids.push(el('p', 'more', 'Stand by a workbench for tools and bigger recipes.'));
+  if (m) kids.push(el('div', 'row', btn('act alt', 'Pick up the workbench', () => { send({ t: 'unmachine', id: m.id }); close(); })));
+  sheet(m ? 'Workbench' : 'Bag', '', ...kids); if (first) $('sheet').querySelector('.want')?.scrollIntoView({ block: 'nearest' }); else $('sheet').scrollTop = sc;
+}
+
+// ---------- panels
+function sheet(title, text, ...kids) { const s = $('sheet'); s.replaceChildren(...[btn('x', '×', close), el('h2', '', title), text ? el('p', '', text) : null, ...kids].filter(Boolean)); s.querySelector('.x').ariaLabel = 'Close'; if (s.hidden) s.hidden = false; }
+function close() { open = benchId = null; barSig = ''; $('sheet').hidden = true; $('sheet').replaceChildren(); useSig = null; }
+function show(fn) { if (ui.build) setBuild(null); ui.path = null; barSig = ''; open = fn; openSig = ''; $('toast').classList.remove('on'); fn(); useSig = null; }
+let openSig = '';
+const again = sig => { if (sig === openSig) return true; openSig = sig; };
+function beacon() { show(() => {
+  const s = st(), r = R.REPAIRS[s.stage], atB = Math.hypot(R.BEACON.x + .5 - me().x, R.BEACON.y + .5 - me().y) <= 4; if (again(s.stage + '' + atB + JSON.stringify(s.inv))) return;
+  if (!r) return sheet('The beacon is lit', 'Its light reaches every edge of the sky. You can build anywhere.');
+  sheet(s.stage ? 'The beacon stands' : 'The beacon is almost out', 'You can only build where its light reaches. Every repair makes it reach farther.', el('h3', '', r.name), el('p', '', r.blurb + ' Make its parts at a workbench.'), cost(r.cost), el('div', 'row', btn('act', !atB ? 'Walk to the beacon to repair it' : s.stage ? 'Light the beacon' : 'Repair the beacon', () => send({ t: 'repair' }), !atB || !S.canPay(s, r.cost))));
+}); }
+function machine(id) { if (st().machines[id]?.kind === 'bench') { show(bagSheet); benchId = id; openSig = ''; return bagSheet(); } show(() => {
+  const s = st(), m = s.machines[id]; if (!m) return close(); const M = R.MACHINES[m.kind], away = btn('act alt', 'Pick up', () => { send({ t: 'unmachine', id }); close(); });
+  if (m.kind === 'furnace') {
+    const r = R.RECIPES[m.recipe]; if (!again('f' + m.recipe + m.queue + m.auto + JSON.stringify(s.inv))) {
+      const n = Math.min(50 - m.queue, ...Object.keys(r.in).map(i => Math.floor(s.inv[i] / r.in[i]))), kite = Object.values(s.machines).some(k => k.kind === 'kite');
+      sheet('Furnace', m.queue ? '' : 'Choose what to smelt, then load it. Come back to collect.', el('div', 'row', ...Object.keys(R.RECIPES).filter(k => S.unlocked(s, R.RECIPES[k]) && (!R.RECIPES[k].show || s.inv[R.RECIPES[k].show] || s.inv[k] || m.recipe === k)).map(k => { const b = btn('pick', '', () => send({ t: 'recipe', id, recipe: k })); b.append(img(R.RECIPES[k].out), R.RECIPES[k].name); b.ariaPressed = m.recipe === k; return b; })),
+        el('p', '', 'Each one takes'), cost(r.in), m.queue ? el('div', '', el('div', 'bar', el('i')), el('small', '', `${m.queue} left, about ${Math.ceil((m.queue - 1) * r.secs + m.left || r.secs)} seconds`)) : null,
+        el('div', 'row', btn('act', 'Load 1', () => send({ t: 'load', id, n: 1 }), n < 1), btn('act', n > 1 ? `Load ${n}` : 'Load all', () => send({ t: 'load', id, n }), n < 2)), kite ? el('div', 'line', 'Kite posts load this furnace', btn('pick', m.auto ? 'On' : 'Off', () => send({ t: 'auto', id, on: !m.auto }))) : null, el('div', 'row', away));
+    } const bar = $('sheet').querySelector('.bar i'); if (bar) bar.style.width = (m.queue && m.left > 0 ? (1 - m.left / r.secs) * 100 : 0) + '%'; return;
+  }
+  if (m.kind === 'lava' || m.kind === 'ice') { if (again('w' + s.made)) return; const nm = m.kind === 'lava' ? 'Lava' : 'Spring'; return sheet(nm, s.made ? 'Part of your stone generator. Scoop it up to move it.' : M.blurb, el('div', 'row', btn('act alt', 'Scoop it up', () => { send({ t: 'unmachine', id }); close(); }))); }
+  if (M.travel) {
+    const by = Math.hypot(m.x + .5 - me().x, m.y + .5 - me().y) <= 3, l = S.stops(s, id); if (again('t' + by + l.length)) return; const names = {}; return sheet(M.name, l.length ? (by ? 'Where to?' : 'Walk up to it to travel.') : `Build another ${M.name.toLowerCase()} somewhere else, and you can travel between them. ${M.blurb}`, ...l.sort((a, b) => a.y - b.y).map(o => { let n = S.placeName(o.x, o.y); names[n] = (names[n] || 0) + 1; if (names[n] > 1) n += ' ' + names[n]; const b = btn('go', '', () => send({ t: 'travel', id, to: o.id }), !by); b.append(img(m.kind, ''), n); return b; }), el('div', 'row', away));
+  }
+  if (again('m' + S.stored(m))) return; sheet(M.name, M.blurb + (m.kind === 'picker' ? ` It holds ${S.stored(m)} of ${M.cap}.` : ''), el('div', 'row', away));
+}); }
+function skills() { show(() => {
+  const p = me(); if (again('sk' + JSON.stringify(p.skills))) return; sheet('Skills', 'Do a thing by hand to get better at it. Every level is a new ability.', ...Object.entries(R.SKILLS).map(([k, K]) => {
+    const l = S.levelOf(p, k), a = R.LEVELS[l - 1] || 0, b = R.LEVELS[l], bar = el('div', 'bar', el('i')); bar.firstChild.style.width = (b ? (p.skills[k] - a) / (b - a) * 100 : 100) + '%';
+    return el('div', 'skill', img(k, ''), el('div', '', el('h3', '', l ? `${K.name} ${l}` : K.name), bar, l < K.gets.length ? el('p', '', el('b', '', 'Next: ' + K.gets[l][0] + '. '), K.gets[l][1] + (p.skills[k] ? '' : ' ' + K.how)) : null, ...K.gets.slice(0, l).reverse().map(([n, d]) => el('p', 'has', el('b', '', n + '. '), d)))); }));
+}); }
+$('skills').onclick = () => { Snd.play('tap'); open ? close() : skills(); };
+function settings() { show(() => {
+  if (again('set' + Snd.vol.sound + Snd.vol.music)) return; const tog = k => btn('pick', Snd.vol[k] ? 'On' : 'Off', () => { Snd.vol[k] = !Snd.vol[k]; try { localStorage.setItem('cloudwick.' + k, Snd.vol[k] ? 1 : 0); } catch {} });
+  const box = document.createElement('textarea'); box.id = 'code'; box.placeholder = 'Paste a save code here'; box.ariaLabel = 'Save code'; box.spellcheck = false; const note = el('small', '', 'A save code moves your world to another device.');
+  let sure = 0; sheet('Settings', '', document.createElement('claude-share'), el('div', 'line', 'Sound', tog('sound')), el('div', 'line', 'Music', tog('music')), el('p', '', 'On a computer: WASD or arrows to walk, click to mine and place, 1 to 9 for the hotbar, E for the bag, Space to mine what is closest, K for skills.'), box,
+    el('div', 'row', btn('act alt', 'Copy my code', async () => { const c = btoa(unescape(encodeURIComponent(pack(st())))); box.value = c; try { await navigator.clipboard.writeText(c); note.textContent = 'Copied.'; } catch { box.select(); note.textContent = 'Select the code above and copy it.'; } }),
+      btn('act alt', 'Load this code', () => { let w; try { w = unpack(decodeURIComponent(escape(atob(box.value.trim())))); } catch {} if (!w) { let old; try { old = JSON.parse(decodeURIComponent(escape(atob(box.value.trim())))).s.v === 1; } catch {} note.textContent = old ? 'That code is from before the skyblock start, so it cannot load here. Your world is unchanged.' : 'That code does not look right. Your world is unchanged.'; return; } begin(w.s); save(); close(); toast('World loaded'); })), note,
+    el('div', 'row', btn('act', 'Start a new world', b => { if (!sure++) { b.textContent = 'Erase this world?'; return; } local.clear(); begin(S.newWorld()); save(); close(); })));
+}); }
+$('gear').onclick = () => { Snd.play('tap'); open ? close() : settings(); }; $('goal').onclick = () => { Snd.play('tap'); ui.goal?.craft ? show(bagSheet) : beacon(); };
+function ending() { const s = st(), n = R.ISLETS.filter(i => s.gifts[i.id]).length, m = Math.round(s.stats.wonAt / 60); show(() => { if (again('end')) return; sheet('The beacon is lit', '', el('div', 'item', img('wick', ''), el('p', '', 'Wick\u2019s flame burns tall again. Far off, two more lights answer.')), el('div', 'line', 'Time', `${m} ${m === 1 ? 'minute' : 'minutes'}`), el('div', 'line', 'Land placed', String(s.stats.placed)), el('div', 'line', 'Gifts found', `${n} of ${R.ISLETS.length}`), el('div', 'row', btn('act', 'Keep building', close))); }); }
+function welcomeBack(gain, secs) { const l = Object.entries(gain); if (!l.length || secs < 60) return; show(() => { if (again('back')) return; const c = el('span', 'cost'); for (const [i, n] of l) c.append(el('span', 'ok', img(i), '+' + n)); sheet('While you were away', 'Wick dozed, and the machines tidied up a little.', c, el('div', 'row', btn('act', 'Carry on', close))); }); }
+
+// ---------- input
+const hi = $('high'), keys = {}; let ptr = null, dir = [0, 0];
+const solid = (s, x, y) => { const n = s.nodes[S.key(x, y)]; return S.isBeacon(x, y) || (n?.k && n.t <= 0 && n.k !== 'bush') || Object.values(s.machines).some(m => m.x === x && m.y === y); };
+// The shortest walk to the first tile where done(x, y) is true, going around blocks when it can.
+function route(done) {
+  const s = st(), p = me(), a = [Math.floor(p.x), Math.floor(p.y)];
+  for (const round of [1, 0]) { const from = new Map([[S.key(...a), null]]), q = [a]; while (q.length) { const c = q.shift(); if (done(c[0] + .5, c[1] + .5)) { const o = []; for (let k = c; k; k = from.get(S.key(...k))) o.unshift([k[0] + .5, k[1] + .5]); return o; } for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = c[0] + i, y = c[1] + j, k = S.key(x, y); if (from.has(k) || !S.tileAt(s, x, y) || S.isBeacon(x, y) || (round && solid(s, x, y))) continue; from.set(k, c); q.push([x, y]); } } }
+}
+function walkTo(done, then, aim) { const p = me(); if (done(p.x, p.y)) { ui.path = null; return then?.(); } const pts = route(done); if (!pts) return toast('Build a way there first'); ui.path = { pts, done, then, aim, far: 1e9, slow: 0 }; }
+const clear = (s, x, y, [u, v]) => { const n = Math.ceil(Math.hypot(u - x, v - y) * 5); for (let i = 1; i <= n; i++) { const a = x + (u - x) * i / n, b = y + (v - y) * i / n; for (const [c, d] of [[-.24, -.24], [.24, -.24], [-.24, .24], [.24, .24]]) if (!S.tileAt(s, Math.floor(a + c), Math.floor(b + d)) || solid(s, Math.floor(a + c), Math.floor(b + d))) return false; } return true; };
+function follow(dt) {
+  const P = ui.path, p = me(), end = () => { ui.path = null; P.then?.(); return [0, 0]; }; if (P.done(p.x, p.y) && P.then) return end();
+  while (P.pts.length > 1 && clear(st(), p.x, p.y, P.pts[1])) P.pts.shift(); const [x, y] = P.pts[0], dx = x - p.x, dy = y - p.y, l = Math.hypot(dx, dy); if (l < .14) { P.pts.shift(); P.far = 1e9; return P.pts.length ? [dx, dy] : end(); }
+  if (l < P.far - .02) { P.far = l; P.slow = 0; } else if ((P.slow += dt) > .7) { ui.path = null; if (P.done(p.x, p.y)) P.then?.(); return [0, 0]; } const q = Math.min(1, l * 4) / l; return [dx * q, dy * q];
+}
+// What is under the finger? The exact tile wins, then anything whose picture covers the spot.
+function under(x, y) {
+  const s = st(), tx = Math.floor(x), ty = Math.floor(y), ok = n => n?.k && (n.t <= 0 || n.gen), ms = Object.values(s.machines); if (ok(s.nodes[S.key(tx, ty)])) return { node: [tx, ty] };
+  const f = s.foes.map(f => [Math.hypot(f.x - x, f.y - .4 - y), f]).sort((a, b) => a[0] - b[0])[0]; if (f && f[0] < 1.1) return { foe: f[1] };
+  if (s.beds[S.key(tx, ty)]) return { bed: [tx, ty] }; const m = ms.find(m => m.x === tx && m.y === ty); if (m) return { m }; let best = null, bd = 9;
+  for (let b = ty; b <= ty + 2; b++) for (let a = tx - 1; a <= tx + 1; a++) { const n = s.nodes[S.key(a, b)]; if (!ok(n) || n.gen) continue; const up = n.k === 'tree' ? 1.25 : .35, d = Math.abs(x - a - .5); if (d < .72 && y > b - up && y < b + 1.1 && d + b - y < bd) { bd = d + b - y; best = [a, b]; } }
+  if (best) return { node: best }; if (Math.abs(x - R.BEACON.x - .5) < 1.2 && y > R.BEACON.y - 3.4 && y < R.BEACON.y + 1.1) return { beacon: 1 };
+  const o = ms.find(m => !/lava|ice/.test(m.kind) && Math.abs(x - m.x - .5) < .7 && y > m.y - .8 && y < m.y + 1.1); return o ? { m: o } : null;
+}
+function mineAt([x, y]) { const s = st(), n = s.nodes[S.key(x, y)], N = R.NODES[n.k]; if (N.tool > s.tool) return react([{ e: 'no', why: 'Needs ' + (N.tool === 1 ? 'a ' : '') + R.TOOLS[N.tool].name.toLowerCase() }]); walkTo((a, b) => S.inReach(s, { x: a, y: b }, x, y), () => send({ t: 'mine', x, y }), [x, y]); }
+function garden([x, y]) {
+  const s = st(), b = s.beds[S.key(x, y)], C = b.crop && R.CROPS[b.crop], go = a => walkTo((c, d) => S.inReach(s, { x: c, y: d }, x, y), () => send({ x, y, ...a }), [x, y]);
+  if (!C) { const k = s.inv.seed ? 'wheat' : s.inv.melonseed ? 'melon' : null; return k ? go({ t: 'sow', kind: k }) : toast('Cut tall grass to find seeds'); } if (b.t <= 0) return go({ t: 'harvest' });
+  if (S.levelOf(me(), 'farming') >= 2 && b.wet <= 0) return go({ t: 'water' }); const w = b.wet > 0 ? 3 : S.wet(s, x, y) ? 1 : R.DRY; toast(`${C.name}, ready in about ${Math.ceil(b.t / w / (s.gifts.seeds ? 2 : 1) / 5) * 5} seconds` + (w < 1 ? '. Water nearby would speed it up' : ''));
+}
+function use(u) { if (u.foe) { ui.path = null; ui.chase = u.foe.id; return send({ t: 'fight', id: u.foe.id }); } if (u.bed) return garden(u.bed); if (u.node) return mineAt(u.node); Snd.play('tap'); if (u.beacon) return beacon(); const { m } = u; if (m.kind === 'bench' || R.MACHINES[m.kind].travel) walkTo((a, b) => Math.hypot(a - m.x - .5, b - m.y - .5) < 2.4, () => machine(m.id), [m.x, m.y]); else machine(m.id); }
+const spotAt = (wx, wy, near) => { const sp = view.spots(st(), me(), ui.build), x = Math.floor(wx), y = Math.floor(wy); return sp.find(q => q[0] === x && q[1] === y) || (near ? sp.map(q => [Math.hypot(q[0] + .5 - wx, q[1] + .5 - wy), q]).sort((a, b) => a[0] - b[0]).find(c => c[0] < .95)?.[1] : null); };
+const place = q => send({ t: ui.build.cat, kind: ui.build.kind, x: q[0], y: q[1] });
+// Too far from the edge? Walk to where the cast would reach, then throw.
+function castAt(x, y) { const far = (a, b) => Math.hypot(a - x, b - y) < 4.6; if (far(me().x, me().y) || (st().drift && Math.hypot(st().drift.x - x, st().drift.y - y) < 2.2)) return send({ t: 'cast', x, y }); walkTo(far, () => send({ t: 'cast', x, y }), null); }
+function tapAt(sx, sy) {
+  if (open) return close(); const [x, y] = view.toWorld(sx, sy), tx = Math.floor(x), ty = Math.floor(y), s = st(), land = S.tileAt(s, tx, ty);
+  if (ui.build?.cat === 'cast') { if (me().line) return send({ t: 'reel' }); const u = under(x, y); if (u) return use(u); if (!land || (s.drift && Math.hypot(s.drift.x - x, s.drift.y - y) < 2.2)) return castAt(x, y); }
+  else if (ui.build) { const q = spotAt(x, y); if (q) return place(q); const u = under(x, y); if (u) return use(u); const near = spotAt(x, y, true); if (near) return place(near); if (!land && ui.build.cat === 'tile') return place([tx, ty]); }
+  else { const u = under(x, y); if (u) return use(u); }
+  if (land) { ui.chase = null; if (me().mine != null) send({ t: 'mine' }); walkTo((a, b) => Math.floor(a) === tx && Math.floor(b) === ty, null, [tx, ty]); }
+}
+// Holding still: on a block, mine it. On land you laid, break it. With something to place, lay a line.
+function held() {
+  if (!ptr || ptr.mode || open || !started) return; const [x, y] = view.toWorld(ptr.x, ptr.y), tx = Math.floor(x), ty = Math.floor(y), s = st();
+  if (ui.build?.cat === 'cast') return; if (ui.build && spotAt(x, y)) { ptr.mode = 'paint'; return place([tx, ty]); } const u = under(x, y); if (u?.node) { ptr.did = 1; return mineAt(u.node); }
+  if (u?.bed && !s.beds[S.key(tx, ty)].crop) { ptr.did = 1; return send({ t: 'untill', x: tx, y: ty }); }
+  if (!u && s.tiles[S.key(tx, ty)]) { ptr.did = 1; walkTo((a, b) => S.inReach(s, { x: a, y: b }, tx, ty) && !(Math.floor(a) === tx && Math.floor(b) === ty), () => send({ t: 'mine', x: tx, y: ty, floor: true }), [tx, ty]); }
+}
+hi.addEventListener('pointerdown', e => {
+  if (!started || ptr) return; e.preventDefault(); hi.focus({ preventScroll: true }); Snd.wake(); try { hi.setPointerCapture(e.pointerId); } catch {} ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, mode: null, x0: e.clientX, y0: e.clientY, at: performance.now() }; const mine = ptr;
+  if (e.pointerType === 'mouse' && ui.build && !open) { const q = spotAt(...view.toWorld(e.clientX, e.clientY)); if (q) { ptr.mode = 'paint'; return place(q); } } setTimeout(() => ptr === mine && held(), 320);
+});
+hi.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') ui.hover = view.toWorld(e.clientX, e.clientY); if (!ptr || e.pointerId !== ptr.id) return; const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y, l = Math.hypot(dx, dy);
+  if (ptr.mode === 'paint') { if (ui.build && ui.build.cat !== 'machine') { const q = spotAt(...view.toWorld(e.clientX, e.clientY)); if (q) place(q); } return; }
+  if (!ptr.mode && l > 9) { ptr.mode = 'stick'; ui.path = ui.chase = null; } if (ptr.mode !== 'stick') return; const q = Math.min(1, l / 40); ui.stick = { x: ptr.x, y: ptr.y, dx: l ? dx / l * q : 0, dy: l ? dy / l * q : 0 };
+  if (l > 70) { ptr.x += dx / l * (l - 70); ptr.y += dy / l * (l - 70); }
+});
+hi.addEventListener('pointerleave', () => { ui.hover = null; });
+const up = e => { if (!ptr || e.pointerId !== ptr.id) return; const tap = !ptr.mode && !ptr.did && e.type === 'pointerup', { x, y } = ptr, fx = e.clientX - ptr.x0, fy = e.clientY - ptr.y0; if (ptr.mode === 'stick' && performance.now() - ptr.at < 230 && Math.hypot(fx, fy) > 34 && S.levelOf(me(), 'combat') >= 2) send({ t: 'dash', dx: fx, dy: fy }); ui.stick = null; ptr = null; if (tap) tapAt(x, y); }; hi.addEventListener('pointerup', up); hi.addEventListener('pointercancel', up);
+hi.addEventListener('contextmenu', e => e.preventDefault());
+function mineNearest() { const s = st(), p = me(); let b = null, bd = 9; for (const k in s.nodes) { const n = s.nodes[k], x = k % R.W, y = k / R.W | 0, d = Math.hypot(x + .5 - p.x, y + .5 - p.y); if (n.k && (n.t <= 0 || n.gen) && R.NODES[n.k].tool <= s.tool && d < bd && S.inReach(s, p, x, y)) { bd = d; b = [x, y]; } } if (b) mineAt(b); }
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA') return; const k = e.key.toLowerCase(); if (!started) return; const onB = e.target.tagName === 'BUTTON'; if (/^arrow|^ $/.test(k) && !onB) e.preventDefault(); if (e.repeat || e.metaKey || e.ctrlKey) return; keys[k] = 1;
+  if (k === 'escape') open ? close() : setBuild(null); else if (k === 'e' || k === 'b') $('bagb').click(); else if (k === 'k') $('skills').click(); else if (k === 'shift') { if (dir[0] || dir[1]) send({ t: 'dash', dx: dir[0], dy: dir[1] }); } else if (k === ' ' && !onB) me().line ? send({ t: 'reel' }) : mineNearest(); else if (/^[1-9]$/.test(k)) (k === '1' ? $('hand') : $('slots').children[k - 2])?.click();
+});
+addEventListener('keyup', e => { delete keys[e.key.toLowerCase()]; }); const letGo = () => { for (const k in keys) delete keys[k]; ptr = null; ui.stick = null; }; addEventListener('blur', letGo);
+function steer(dt) { let x = 0, y = 0; if (ui.stick) { x = ui.stick.dx; y = ui.stick.dy; } else { x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0); y = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0); } if (x || y) ui.path = ui.chase = null; else if (ui.path) [x, y] = follow(dt); else if (ui.chase) { const f = st().foes.find(f => f.id === ui.chase), p = me(), l = f && Math.hypot(f.x - p.x, f.y - p.y); if (!f) ui.chase = null; else if (l > 1.25) { x = (f.x - p.x) / l; y = (f.y - p.y) / l; } } if (ui.focus || !started) x = y = 0; if (x !== dir[0] || y !== dir[1]) { dir = [x, y]; send({ t: 'move', dx: x, dy: y }); } }
+
+// ---------- running
+function save() { savedAt = performance.now(); if (host && !dead) local.save(st()); }
+let hidAt = 0; const hide = () => { if (!host) return; if (!hidAt) hidAt = Date.now(); letGo(); save(); Snd.hush(true); };
+const back = () => { if (!hidAt) return; const secs = (Date.now() - hidAt) / 1000; hidAt = 0; prev = performance.now(); if (started) { Snd.hush(false); if (secs > 5) welcomeBack(S.catchUp(st(), secs), secs); } };
+document.addEventListener('visibilitychange', () => document.hidden ? hide() : back()); addEventListener('pagehide', hide); addEventListener('pageshow', back);
+addEventListener('resize', () => { view?.resize(); measure(); });
+let prev = performance.now(), hudT = 0;
+function frame(now) {
+  requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - prev) / 1000)); prev = now; steer(dt); const evs = started ? host.step(dt) : []; if (evs.length) react(evs);
+  if (ui.focus) { ui.focus = Math.max(0, ui.focus - dt); if (!ui.focus && document.body.classList.contains('ending')) { document.body.classList.remove('ending'); ending(); } }
+  view.draw(st(), ME, dt, ui); if ((hudT -= dt) <= 0) { hudT = .1; hud(); if (open) open(); } if (now - savedAt > 5000 && started) save();
+}
+function start(hot) {
+  for (const k of ['sound', 'music']) try { if (localStorage.getItem('cloudwick.' + k) === '0') Snd.vol[k] = false; } catch {}
+  const w = (hot?.save && unpack(hot.save)) || local.load(); let away = null; begin(w ? w.s : S.newWorld()); if (w && w.at) { const secs = Math.max(0, (Date.now() - w.at) / 1000); if (secs > 5) away = [S.catchUp(w.s, secs), secs]; }
+  view = new View($('low'), hi); $('bagb').append(img('bag', '')); $('skills').append(img('star', '')); begin(st()); document.body.classList.add('titled'); ui.title = true; view.cam.x = 21.7 * 16; view.cam.y = 53.4 * 16; hud(); if (w) { $('play').textContent = 'Continue'; $('how').textContent = 'Your world is saved on this device.'; } else if (retired) $('how').textContent = 'A brand-new beginning! Your old world does not fit it, so this one starts fresh.';
+  $('play').onclick = () => { if (started) return; started = true; ui.title = false; Snd.wake(); Snd.play('found'); $('title').classList.add('gone'); setTimeout(() => $('title').hidden = true, 350); document.body.classList.remove('titled'); hi.focus({ preventScroll: true }); measure(); prev = performance.now(); if (away) welcomeBack(...away); save(); };
+  requestAnimationFrame(frame); if (hot?.started) $('play').click();
+  window.game = { get state() { return st(); }, view, ui, send, S, R };
+}
+const hot = window.claude?.hot; hot?.snapshot?.(() => host ? { save: pack(st()), started } : {}); let begun = false; const once = d => { if (!begun) { begun = true; start(d); } };
+if (hot?.ready) { hot.ready(once); setTimeout(once, 2500); } else once(hot?.data);

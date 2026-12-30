@@ -1,0 +1,244 @@
+// Every picture in the game is drawn here, pixel by pixel, from code.
+const INK = '#2a2237';
+const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+export { hash, INK };
+export function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+// A tiny pixel painter.
+class Px {
+  constructor(w, h) { this.w = w; this.h = h; this.d = new Array(w * h).fill(null); }
+  p(x, y, c) { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = c; return this; }
+  g(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.d[y * this.w + x] : null; }
+  r(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.p(x + i, y + j, c); return this; }
+  // Shaded round shape lit from the upper left. cs = dark to light.
+  b(cx, cy, rx, ry, cs, seed = 0) {
+    for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+      const a = (x + .5 - cx) / rx, b = (y + .5 - cy) / ry; if (a * a + b * b > 1) continue;
+      const v = .5 - a * .3 - b * .5 + (hash(x, y, seed) - .5) * .16; this.p(x, y, cs[Math.max(0, Math.min(cs.length - 1, Math.floor(v * cs.length)))]);
+    } return this;
+  }
+  l(x0, y0, x1, y1, c, t = 1) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= n; i++) this.r(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), t, t, c); return this; }
+  o(c = INK) { const s = this.d.slice(), g = (x, y) => x >= 0 && y >= 0 && x < this.w && y < this.h ? s[y * this.w + x] : null; for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (!g(x, y) && (g(x - 1, y) || g(x + 1, y) || g(x, y - 1) || g(x, y + 1))) this.p(x, y, c); return this; }
+  c() { const c = canvas(this.w, this.h), g = c.getContext('2d'); this.d.forEach((v, i) => { if (v) { g.fillStyle = v; g.fillRect(i % this.w, i / this.w | 0, 1, 1); } }); return c; }
+}
+const P = (w, h) => new Px(w, h);
+
+const LEAF = ['#2f6b4f', '#3f8a52', '#5cab54', '#8bcf62'], LEAF2 = ['#3a7a48', '#5a9f4c', '#83c252', '#b3dd6c'];
+const ROCK = ['#5d6178', '#7b8096', '#9ba1b3', '#c3c8d2'], WOOD = ['#5f3a34', '#8a5640', '#b57c4e', '#d6a266'];
+const BRASS = ['#8a5a2e', '#c08a3a', '#e8bb55', '#fbe08c'], COPPER = ['#8c4035', '#c4633f', '#e68e55', '#f8bd84'];
+const SAND = ['#b98450', '#d9a963', '#efca82', '#fbe3a8'], TEAL = ['#1c4a55', '#2b6a70', '#3f8f8c', '#6bb9a8'];
+const FIRE = ['#d9482f', '#f47b34', '#ffb347', '#fff0a8'];
+
+export function sprites() {
+  const S = {};
+  S.tree = [0, 1].map(v => { const a = P(26, 34); a.r(11, 23, 4, 9, WOOD[1]).r(11, 23, 1, 9, WOOD[2]).r(14, 24, 1, 8, WOOD[0]).r(9, 31, 8, 1, WOOD[0]); a.b(13, 20, 10.5, 6.5, LEAF, v).b(12.5, 13.5, 9, 6.5, LEAF, v + 1).b(13, 7.5, 6.5, 6, LEAF, v + 2); if (v) for (const [x, y] of [[7, 19], [17, 14], [11, 9], [18, 21]]) a.r(x, y, 2, 2, '#f07a4a').p(x, y, '#ffb27a'); return a.o().c(); });
+  S.bush = [0, 1].map(v => { const a = P(20, 16); a.b(6.5, 9.5, 5, 5, LEAF2, v).b(13.5, 9.5, 5, 5, LEAF2, v + 4).b(10, 7, 6, 5.5, LEAF2, v + 8); for (const [x, y] of v ? [[5, 8], [12, 5], [14, 10]] : [[7, 5], [13, 8], [4, 10]]) a.p(x, y, '#fff3d6').p(x + 1, y, '#ffd2c2'); return a.o().c(); });
+  const rock = (extra, v = 0) => { const a = P(22, 19); a.b(8, 11.5, 7, 6.2, ROCK, v).b(15, 12.5, 5.5, 5, ROCK, v + 3).b(11.5, 8, 6, 5.5, ROCK, v + 6); a.l(11, 6, 13, 10, ROCK[0]).p(6, 11, ROCK[0]).p(7, 12, ROCK[0]); extra?.(a); return a.o().c(); };
+  S.rock = [rock(null, 0), rock(a => a.r(5, 8, 3, 1, '#7fae5c').r(4, 9, 3, 1, '#5c9150'), 9)];
+  S.coal = [rock(a => { for (const [x, y] of [[6, 9], [12, 5], [15, 11], [9, 13]]) a.b(x + 1.5, y + 1.5, 2.4, 2.2, ['#1e1b2b', '#2f2c40', '#55536c']); })];
+  S.ore = [rock(a => { for (const [x, y] of [[5, 9], [11, 5], [15, 11], [9, 13]]) a.b(x + 1.5, y + 1.5, 2.5, 2.2, COPPER).p(x + 1, y + 1, '#ffe2b8'); })];
+  S.cobble = [(() => { const a = P(18, 20); a.r(1, 5, 16, 14, ROCK[1]).r(1, 5, 16, 6, ROCK[3]).r(1, 11, 16, 1, ROCK[0]); for (const [x, y, w] of [[2, 6, 5], [8, 6, 4], [13, 7, 3], [5, 9, 6]]) a.r(x, y, w, 2, ROCK[2]); for (const [x, y, w, h] of [[2, 12, 5, 3], [8, 12, 7, 3], [3, 16, 7, 2], [11, 16, 5, 2]]) a.r(x, y, w, h, ROCK[2]).r(x, y, w, 1, '#afb4c3'); return a.o().c(); })()];
+  S.sapling = [0, 1, 2].map(v => { const a = P(14, 20), h = [5, 8, 12][v]; a.r(6, 19 - h, 2, h, WOOD[1]); a.b(4.5, 18 - h, 3, 2.4, LEAF2, v).b(9.5, 17 - h, 3, 2.4, LEAF2, v + 1); if (v) a.b(7, 15 - h, 3.4 + v * .5, 3, LEAF2, 5); return a.o().c(); });
+  // Flat pools sit level with the ground. Two frames each.
+  const pool = (cs, lip, f, foam) => { const a = P(18, 18); for (let y = 0; y < 14; y++) for (let x = 0; x < 16; x++) { if ((x < 2 || x > 13) && (y < 2 || y > 11)) continue; const v = Math.sin((x + f * 3) * .9 + Math.sin(y * .8 + f) * 1.6) + Math.sin(y * 1.1 - f); a.p(x + 1, y + 2, y < 2 ? lip : v > 1.1 ? cs[3] : v > .3 ? cs[2] : v > -.9 ? cs[1] : cs[0]); } if (foam) a.p(5 + f * 2, 8, '#fff').p(11 - f, 11, '#fff'); return a.o().c(); };
+  S.lava = [0, 1].map(f => pool([FIRE[0], FIRE[1], FIRE[1], FIRE[3]], '#8c3230', f)); S.water = [0, 1].map(f => pool(['#2f7fb0', '#3f97c4', '#5cb4d6', '#b5ecf2'], '#2b5f88', f, true));
+  S.ice = [0, 1].map(v => { const a = P(18, 20), t = v * 5; a.r(2 + v, 4 + t, 14 - v * 2, 14 - t, '#7cc0de').r(2 + v, 4 + t, 14 - v * 2, 5, '#d6f5fb').r(3 + v, 5 + t, 5, 2, '#ffffff').l(11, 12 + v, 14, 15, '#c4ecf5').r(2 + v, 9 + t, 14 - v * 2, 1, '#a5dcee'); return a.o('#2f6d86').c(); });
+  S.dune = [0, 1].map(v => { const a = P(22, 14); a.b(11, 11, 9.5, 5, SAND, v).b(9 + v * 4, 7, 5, 4.2, SAND, v + 2); a.r(0, 13, 22, 1, null); return a.o('#7a5140').c(); });
+  S.cactus = [0, 1].map(v => { const C = ['#2c6f62', '#3a9274', '#64b886', '#a5dfa0'], a = P(20, 25); a.b(10, 14, 3.6, 10, C, v).b(4.5, 12, 2.2, 4, C, 2).r(4, 14, 5, 3, C[1]).b(15.5, 9.5, 2.2, 4, C, 3).r(12, 11, 4, 3, C[1]); for (let y = 6; y < 22; y += 3) a.p(9, y, '#e9ffd0').p(11, y + 1, '#1f5650'); a.r(9, 3, 3, 2, '#f27a8c').p(10, 2, '#ffc0b8'); return a.o().c(); });
+
+  S.bench = (() => { const a = P(22, 19); a.r(2, 6, 18, 5, WOOD[2]).r(2, 6, 18, 1, WOOD[3]).r(2, 11, 18, 2, WOOD[1]).r(3, 13, 3, 5, WOOD[1]).r(16, 13, 3, 5, WOOD[1]).r(6, 14, 10, 1, WOOD[0]); a.l(5, 9, 10, 4, WOOD[0]).r(9, 2, 4, 3, ROCK[2]).r(9, 2, 4, 1, ROCK[3]); a.r(14, 7, 4, 2, TEAL[2]).p(14, 7, TEAL[3]); return a.o().c(); })();
+  const furnace = on => { const a = P(22, 28); a.r(3, 9, 16, 17, '#a4584a').r(3, 9, 16, 2, '#cf7c5e'); for (let y = 11; y < 26; y += 3) for (let x = 3 + (y % 2) * 3; x < 19; x += 6) a.r(x, y, 1, 3, '#7a3d3c').r(3, y + 2, 16, 1, '#87453f'); a.r(2, 24, 18, 3, ROCK[1]).r(2, 24, 18, 1, ROCK[2]); a.r(7, 3, 8, 7, ROCK[1]).r(7, 3, 8, 1, ROCK[3]).r(8, 1, 6, 2, ROCK[2]).r(9, 1, 4, 1, INK); a.r(7, 16, 8, 8, INK).r(8, 15, 6, 1, INK); if (on) a.r(8, 20, 6, 4, FIRE[0]).r(8, 21, 6, 3, FIRE[1]).r(9, 19, 2, 4, FIRE[2]).r(12, 21, 1, 2, FIRE[2]).r(10, 22, 2, 2, FIRE[3]); else a.r(8, 22, 6, 2, '#4a3a48'); return a.o().c(); };
+  S.furnace = [furnace(false), furnace(true)];
+  S.picker = [0, 1].map(f => { const a = P(22, 24); a.r(6, 18, 2, 5, BRASS[0]).r(14, 18, 2, 5, BRASS[0]); a.b(11, 13, 7, 6.5, TEAL).r(5, 12, 12, 2, BRASS[2]).r(5, 14, 12, 1, BRASS[0]); a.b(11, 6, 4, 3.5, BRASS); a.r(9, 5, 2, 2, INK).r(12, 5, 2, 2, INK); f ? a.l(17, 13, 20, 17, WOOD[2], 1).r(18, 17, 3, 2, ROCK[3]) : a.l(17, 12, 20, 8, WOOD[2], 1).r(18, 6, 3, 2, ROCK[3]); a.r(1, 11, 3, 1, BRASS[2]).r(2, 10, 1, 3, BRASS[2]); return a.o().c(); });
+  S.jar = (() => { const a = P(18, 22); a.b(9, 13, 6.5, 7.5, ['#3f8fb0', '#5fb4c9', '#93d6da', '#d3f3ea']).r(6, 4, 6, 3, BRASS[2]).r(6, 4, 6, 1, BRASS[3]).r(5, 2, 8, 2, BRASS[1]); a.r(5, 9, 1, 6, '#f2fff5').p(6, 8, '#f2fff5'); a.b(9, 11, 3.5, 2, ['#cfe6ea', '#ffffff']).p(7, 15, '#fff').p(10, 16, '#fff').p(12, 14, '#fff'); a.r(5, 20, 8, 1, WOOD[1]); return a.o().c(); })();
+  S.kite = (() => { const a = P(18, 34); a.r(8, 6, 2, 26, WOOD[2]).r(8, 6, 1, 26, WOOD[3]).r(5, 30, 8, 2, WOOD[1]).r(3, 8, 12, 1, WOOD[1]).b(9, 12, 3, 3, BRASS).r(8, 11, 2, 2, INK); return a.o().c(); })();
+  S.flykite = (() => { const a = P(16, 16); for (let y = 0; y < 13; y++) { const w = y < 5 ? y + 1 : Math.max(0, Math.round((13 - y) * .62)); a.r(7 - w, y + 1, w, 1, '#f0774b').r(7, y + 1, w + 1, 1, '#ffd38a'); } return a.o().c(); })();
+  const chest = open => { const a = P(18, 17); a.r(2, 8, 14, 7, TEAL[1]).r(2, 13, 14, 2, TEAL[0]).r(2, 8, 14, 1, BRASS[2]); if (open) a.r(2, 2, 14, 5, TEAL[0]).r(3, 3, 12, 4, '#ffe9a6').r(2, 1, 14, 1, BRASS[2]); else a.r(2, 4, 14, 4, TEAL[2]).r(3, 3, 12, 1, TEAL[3]); a.r(8, 8, 2, 3, BRASS[3]).r(2, 4, 1, 11, BRASS[1]).r(15, 4, 1, 11, BRASS[1]); return a.o().c(); };
+  S.chest = [chest(false), chest(true)];
+  S.drift = (() => { const a = P(22, 32); a.b(11, 9, 8, 7.8, ['#c04f4a', '#e87757', '#ffb27a', '#ffe0b0']).r(10, 2, 2, 14, '#fff0d0').l(6, 16, 8, 22, WOOD[2]).l(16, 16, 14, 22, WOOD[2]); a.r(7, 22, 8, 7, WOOD[2]).r(7, 22, 8, 1, WOOD[3]).r(7, 25, 8, 1, WOOD[0]).r(10, 22, 2, 7, WOOD[1]); return a.o().c(); })();
+
+  S.tuft = [0, 1].map(v => { const a = P(16, 13); for (const [x, h, d] of v ? [[3, 6, -1], [6, 9, 0], [9, 8, 1], [12, 5, 1]] : [[2, 5, -1], [5, 8, -1], [8, 10, 0], [11, 7, 1]]) a.l(x, 12, x + d, 12 - h, LEAF2[1], 2).p(x + d, 12 - h, '#e9d67e').p(x + d + 1, 12 - h, LEAF2[3]); return a.o().c(); });
+  S.coral = [0, 1].map(v => { const C = v ? ['#b0456e', '#d9668a', '#f59aa8', '#ffd0c9'] : ['#b8532f', '#e57a48', '#ffa873', '#ffd9ae'], a = P(20, 22); a.r(8, 12, 4, 9, C[1]).l(9, 13, 4, 7, C[1], 3).l(10, 13, 15, 5, C[2], 3).l(9, 12, 9, 3, C[2], 3).l(12, 15, 17, 12, C[1], 2).b(5, 6, 2.6, 2.6, C, v).b(16, 5, 2.8, 2.6, C, 1).b(10, 3.6, 2.8, 2.8, C, 2).b(17, 12, 2, 2, C, 3); return a.o().c(); });
+  S.bed = [0, 1].map(w => { const a = P(16, 16), C = w ? ['#4a2c30', '#5d3a38', '#6e4840'] : ['#7a4c3e', '#93604a', '#a9745a']; a.r(1, 2, 14, 12, C[1]); for (let y = 3; y < 14; y += 3) a.r(1, y, 14, 1, C[2]).r(1, y + 1, 14, 1, C[0]); return a.o('#5a3835').c(); });
+  const G4 = ['#5a9f4c', '#83c252'], wheat = v => { const a = P(18, 22), h = [4, 9, 14, 15][v], c = v > 2 ? ['#c98f3a', '#f0c257', '#ffe79a'] : ['#4d9148', '#7fbd50', '#b3dd6c']; for (const [i, x] of [3, 7, 11, 14].entries()) { const q = h - (i % 2) * 2; a.l(x, 20, x, 20 - q, c[i % 2], 1); if (v > 1) a.r(x - 1, 20 - q, 3, 5, c[1]).r(x - 1, 20 - q, 1, 5, c[2]); else a.p(x + 1, 20 - q + 1, c[1]).p(x - 1, 20 - q + 2, c[1]); } return a.o().c(); };
+  const vine = (v, C) => { const a = P(20, 18); a.b(6, 14, [2.5, 4, 5, 5][v], 2.6, G4).b(14, 14.5, [2, 3.5, 4.5, 4.5][v], 2.4, G4, 2); if (v === 2) a.b(10, 12, 3, 3, C); if (v === 3) { a.b(10, 9.5, 6.5, 6, C, 2); for (const x of [6, 10, 13]) a.l(x, 5, x, 13, C[0]); a.r(9, 2, 2, 2, G4[0]); } return a.o().c(); };
+  const bloom = v => { const a = P(18, 24), h = [4, 9, 13, 15][v]; a.r(8, 22 - h, 2, h, G4[0]).b(5, 19, 3, 2, G4).b(13, 17, 3, 2, G4, 1); if (v > 1) a.b(9, 22 - h, v + 2, v + 2, [FIRE[0], FIRE[1], FIRE[2], FIRE[3]]); return a.o().c(); };
+  S.crops = { wheat: [0, 1, 2, 3].map(wheat), melon: [0, 1, 2, 3].map(v => vine(v, ['#2c7a4b', '#49a258', '#8fd07a'])), ember: [0, 1, 2, 3].map(bloom) };
+  // Snuffs: soft scraps of dark with two pale eyes. pose: 0/1 idle, 2 winding up, 3 lunging, 4 dizzy.
+  const snuff = (pose, big) => { const w = big ? 34 : 22, h = big ? 32 : 21, a = P(w, h), C = big ? ['#241c3d', '#37295a', '#54407f', '#7a62a8'] : ['#1d2038', '#2c3154', '#434b78', '#6a75a6'], q = pose === 2 ? -2 : pose === 3 ? 1 : pose === 1 ? 1 : 0, cx = w / 2, cy = h * .56 + (pose === 2 ? 2 : 0); a.b(cx, cy, w * .4 + (pose === 2 ? 1 : 0), h * .36 - q * .6, C, 3); for (let i = 0; i < 4; i++) a.l(cx - w * .28 + i * w * .19, cy + h * .25, cx - w * .3 + i * w * .2 + (pose % 2 ? 1 : -1), h - 2, C[1], big ? 3 : 2); a.l(cx - w * .2, cy - h * .25, cx - w * .3, 2 + (pose === 2 ? 2 : 0), C[2], big ? 3 : 2).l(cx + w * .16, cy - h * .25, cx + w * .26, 2 + (pose === 2 ? 2 : 0), C[1], big ? 3 : 2); const e = big ? 4 : 3, y = Math.round(cy - 2), ec = pose === 2 || pose === 3 ? '#ffb347' : '#e8f4ff'; if (pose === 4) for (const x of [cx - e - 2, cx + e - 1]) a.l(x, y, x + 2, y + 2, ec).l(x + 2, y, x, y + 2, ec); else a.r(cx - e - 2, y, e - 1, e, ec).r(cx + e - 1, y, e - 1, e, ec).p(cx - e - 1, y + 1, INK).p(cx + e, y + 1, INK); if (pose === 3) a.r(cx - 3, y + e + 1, 6, 2, '#f47b34'); return a.o('#0f1020').c(); };
+  S.snuff = [0, 1, 2, 3, 4].map(p => snuff(p, false)); S.elder = [0, 1, 2, 3, 4].map(p => snuff(p, true));
+  S.post = (() => { const a = P(20, 36); a.r(8, 5, 4, 29, WOOD[1]).r(8, 5, 1, 29, WOOD[2]).r(5, 31, 10, 3, ROCK[1]).r(5, 31, 10, 1, ROCK[3]).r(4, 7, 12, 3, WOOD[2]).r(4, 7, 12, 1, WOOD[3]).b(10, 5, 4, 4, COPPER).r(9, 4, 2, 2, INK).l(15, 9, 17, 14, LEAF2[2]).l(5, 9, 3, 14, LEAF2[2]); return a.o().c(); })();
+  S.dock = (() => { const a = P(28, 30); a.r(4, 20, 20, 5, WOOD[2]).r(4, 20, 20, 1, WOOD[3]).r(4, 23, 20, 1, WOOD[0]).r(5, 25, 3, 4, WOOD[1]).r(20, 25, 3, 4, WOOD[1]).r(6, 6, 2, 14, WOOD[1]).r(6, 6, 9, 2, WOOD[2]).b(15, 11, 3.4, 3.8, ['#8fb7d8', '#cfe9f5', '#ffffff']).r(14, 7, 2, 2, BRASS[2]).r(18, 16, 5, 4, TEAL[2]).r(18, 16, 5, 1, TEAL[3]); return a.o().c(); })();
+  S.gate = (() => { const a = P(30, 38); a.r(4, 10, 4, 25, ROCK[1]).r(4, 10, 1, 25, ROCK[3]).r(22, 10, 4, 25, ROCK[1]).r(25, 10, 1, 25, ROCK[0]).r(3, 33, 6, 3, ROCK[2]).r(21, 33, 6, 3, ROCK[2]).r(5, 6, 20, 4, BRASS[1]).r(5, 6, 20, 1, BRASS[3]).b(15, 4.5, 4, 3.6, FIRE); for (let y = 10; y < 34; y++) for (let x = 8; x < 22; x++) { const v = Math.sin(x * .7 + y * .35) + Math.sin(y * .6 - x * .3); a.p(x, y, v > .9 ? '#ffe7a0' : v > 0 ? '#ffbf5c' : v > -.9 ? '#ef8a3f' : '#c85a34'); } return a.o().c(); })();
+  S.ferry = (() => { const a = P(34, 40); a.b(17, 10, 12, 8.5, ['#8fb7d8', '#b9dbea', '#e8f8fb', '#ffffff']).r(16, 1, 2, 17, TEAL[1]).l(8, 17, 9, 27, WOOD[2]).l(26, 17, 25, 27, WOOD[2]).r(5, 30, 24, 6, WOOD[2]).r(5, 30, 24, 1, WOOD[3]).r(7, 36, 20, 2, WOOD[0]).r(5, 33, 24, 1, WOOD[0]); return a.o().c(); })();
+
+  // The beacon: toppled, raised, lit.
+  S.beacon = [0, 1, 2].map(st => {
+    const a = P(44, 76), base = () => { a.b(22, 66, 18, 7.5, ROCK, 3).r(8, 56, 28, 9, ROCK[1]).r(8, 56, 28, 2, ROCK[3]).r(8, 62, 28, 1, ROCK[0]); for (let x = 10; x < 36; x += 7) a.r(x, 58, 1, 4, ROCK[0]); a.r(13, 48, 18, 8, ROCK[2]).r(13, 48, 18, 1, ROCK[3]).r(13, 53, 18, 1, ROCK[0]); };
+    base();
+    if (st === 0) {
+      a.r(17, 38, 4, 10, COPPER[0]).r(17, 37, 2, 2, COPPER[1]).l(26, 47, 38, 40, '#4f8f82', 3).l(27, 47, 38, 41, '#79b8a0', 1).b(36, 53, 5, 5, ['#3d3a4e', '#5c5a70', '#86849a']).r(34, 51, 5, 1, INK);
+      a.r(20, 43, 8, 5, '#4a4358').r(21, 44, 6, 4, FIRE[0]).r(22, 44, 3, 3, FIRE[2]);
+    } else {
+      const c = COPPER; a.r(17, 20, 3, 28, c[1]).r(17, 20, 1, 28, c[2]).r(25, 20, 3, 28, c[1]).r(27, 20, 1, 28, c[0]); for (const y of [27, 34, 41]) a.l(19, y + 5, 25, y, c[0], 1).l(19, y, 25, y + 5, c[2], 1);
+      a.r(12, 18, 21, 3, BRASS[1]).r(12, 18, 21, 1, BRASS[3]).r(13, 5, 19, 2, BRASS[1]).r(15, 3, 15, 2, BRASS[2]).r(18, 1, 9, 2, BRASS[2]).r(21, 0, 3, 1, BRASS[3]).r(13, 7, 2, 11, BRASS[1]).r(30, 7, 2, 11, BRASS[0]);
+      if (st === 1) a.r(15, 7, 15, 11, '#3a3a56').r(20, 13, 5, 5, FIRE[1]).r(21, 11, 3, 6, FIRE[2]).r(22, 14, 1, 3, FIRE[3]);
+      else a.r(15, 7, 15, 11, '#ffcf6b').b(22.5, 12.5, 7, 5.4, ['#ffd976', '#fff1b4', '#ffffff']);
+    }
+    return a.o().c();
+  });
+
+  // Wick, the hero: a storm lantern carrying the beacon's last ember.
+  // The flame grows with every beacon repair (stage 0, 1, 2).
+  const wick = ({ dir = 'front', step = 0, face = 'open', stage = 0 }) => {
+    const a = P(28, 33), CO = ['#26345c', '#35497c', '#4b67a3', '#7d9bcb'], SC = ['#b83a3a', '#e85b45', '#ff8d63'], back = dir === 'back', side = dir === 'side';
+    const up = step === 1 || step === 3 ? 1 : 0, y0 = up;
+    // boots
+    const L = step === 1 ? 1 : 0, Rr = step === 3 ? 1 : 0, sx = side ? (step === 1 ? 2 : step === 3 ? -2 : 0) : 0;
+    a.r(9 + sx, 27 - L, 4, 3, '#5a3a35').r(9 + sx, 27 - L, 4, 1, '#7c5344').r(15 - sx, 27 - Rr, 4, 3, '#5a3a35').r(15 - sx, 27 - Rr, 4, 1, '#7c5344');
+    // scarf tail streams behind
+    if (side) { const w = step ? (up ? 0 : 1) : 2; if (step) a.r(3, 18 + w, 6, 2, SC[1]).r(1, 19 + w, 3, 2, SC[0]).p(1, 21 + w, SC[1]); else a.r(6, 20, 3, 5, SC[0]).r(6, 20, 1, 5, SC[1]); }
+    // coat, a size too big
+    a.r(9, 19 + y0, 10, 2, CO[2]).r(8, 21 + y0, 12, 3, CO[1]).r(7, 24 + y0, 14, 3 - y0, CO[1]).r(7, 26, 14, 1, CO[3]).r(8, 21 + y0, 2, 5 - y0, CO[2]).r(18, 21 + y0, 2, 5 - y0, CO[0]);
+    if (back) a.r(10, 20 + y0, 8, 5, WOOD[1]).r(10, 20 + y0, 8, 2, WOOD[2]).r(13, 21 + y0, 2, 2, BRASS[2]);
+    else { const m = side ? 16 : 14; a.r(m, 20 + y0, 1, 6 - y0, CO[0]).p(m - 2, 22 + y0, BRASS[3]).p(m - 2, 24 + y0, BRASS[3]); a.r(side ? 9 : 17, 23 + y0, 2, 2, '#e8bb55').p(side ? 9 : 17, 23 + y0, '#b83a3a'); }
+    // sleeves and mittens
+    const arm = step === 1 ? 1 : step === 3 ? -1 : 0;
+    if (!side) a.r(6, 20 + y0, 2, 3, CO[1]).r(5, 23 + y0 + arm, 3, 2, SC[1]).r(20, 20 + y0, 2, 3, CO[0]).r(20, 23 + y0 - arm, 3, 2, SC[1]); else a.r(12 + arm, 21 + y0, 3, 2, CO[2]).r(12 + arm * 2, 23 + y0, 3, 2, SC[1]);
+    a.r(8, 17 + y0, 12, 2, SC[1]).r(8, 17 + y0, 12, 1, SC[2]).r(9, 19 + y0, 3, 1, SC[0]); if (dir === 'front') a.r(9, 19 + y0, 2, 4, SC[1]).r(9, 22 + y0, 2, 1, SC[0]);
+    if (back) a.r(16, 19 + y0, 2, 5, SC[1]).r(17, 19 + y0, 1, 5, SC[0]);
+    // the lamp: dark glass in a brass frame, and Wick is the flame inside it
+    const h = y0, GL = ['#22384f', '#2f5268', '#4d7f90']; for (let y = 0; y < 11; y++) { const w = [6, 7, 8, 8, 8, 8, 8, 8, 8, 7, 6][y]; a.r(14 - w, 6 + y + h, w * 2, 1, GL[1]); a.r(14 + w - 2, 6 + y + h, 2, 1, GL[0]); }
+    const shape = [[1, 2, 4, 5, 5, 5, 5, 4], [1, 1, 2, 3, 4, 5, 5, 5, 4], [1, 2, 3, 4, 5, 6, 6, 6, 6, 6, 5]][stage], n = shape.length, sh = side ? 1 : 0, sway = step === 1 || step === 2 ? -1 : 0;
+    shape.forEach((w, y) => { const yy = 17 - n + y + h, tip = y < n / 3 ? sway : 0, x = 14 + sh + tip; a.r(x - w, yy, w * 2, 1, FIRE[1]); if (w > 1) a.r(x - w + 1, yy, w * 2 - 2, 1, FIRE[2]); if (w > 2 && y > 1) a.r(x - w + 2, yy, w * 2 - 4, 1, back ? FIRE[2] : '#ffeba0'); if (back && w > 3) a.r(x - w + 3, yy, w * 2 - 6, 1, '#ffd373'); });
+    a.r(7, 8 + h, 1, 4, '#bfe6e4').r(8, 7 + h, 2, 1, '#bfe6e4'); a.r(5, 8 + h, 1, 9, BRASS[2]).r(22, 8 + h, 1, 9, BRASS[0]);
+    if (!back) {
+      const e = side ? [13, 17] : [10, 16], Y = 11 + h; if (!side) { e[0] = 11; e[1] = 15; }
+      if (face === 'open') for (const x of e) a.r(x, Y, 2, 3, INK).p(x, Y, '#fff');
+      if (face === 'blink' || face === 'doze') for (const x of e) a.r(x, Y + 2, 2, 1, INK);
+      if (face === 'happy') for (const x of e) a.r(x, Y + 1, 2, 1, INK).p(x - 1, Y + 2, INK).p(x + 2 - (x === e[0] ? 0 : 0), Y + 2, INK);
+      if (face === 'work') for (const x of e) a.r(x, Y + 1, 2, 2, INK);
+      const mx = e[0] + 2; if (face === 'happy') a.r(mx, Y + 4, 2, 1, '#c23b34'); else if (face !== 'doze') a.p(mx, Y + 4, '#a0482f').p(mx + 1, Y + 4, '#a0482f');
+      a.p(e[0] - 1, Y + 3, '#ff8a5c').p(e[1] + 2, Y + 3, '#ff8a5c');
+    }
+    // vented brass cap with a carrying ring
+    a.r(7, 5 + h, 14, 2, BRASS[1]).r(7, 5 + h, 14, 1, BRASS[2]).r(9, 4 + h, 10, 1, BRASS[2]).r(11, 3 + h, 6, 1, BRASS[3]).r(7, 17 + h, 14, 1, BRASS[1]);
+    a.r(12, h, 4, 1, BRASS[2]).p(11, 1 + h, BRASS[2]).p(16, 1 + h, BRASS[1]).p(11, 2 + h, BRASS[2]).p(16, 2 + h, BRASS[1]);
+    return a.o().c();
+  };
+  S.wick = {}; S.hero = (dir, step, face, stage) => { const k = dir + step + face + stage; return S.wick[k] ||= wick({ dir, step, face, stage }); };
+  const TM = [null, WOOD, ROCK, COPPER, ['#5fb4c9', '#93d6da', '#d3f3ea', '#ffffff']];
+  S.pick = TM.map(m => m && P(14, 14).l(3, 12, 9, 5, WOOD[2], 2).l(4, 1, 9, 2, m[2], 2).l(9, 2, 12, 8, m[1], 2).p(4, 1, m[3]).o().c());
+  S.axe = TM.map(m => m && P(14, 14).l(3, 12, 9, 3, WOOD[2], 2).r(8, 1, 5, 6, m[2]).r(11, 1, 2, 7, m[3]).r(8, 6, 4, 1, m[1]).o().c());
+
+  S.sword = [null, WOOD, ROCK, COPPER].map(m => m && P(16, 16).l(6, 10, 13, 3, m[2], 2).l(7, 10, 13, 4, m[3], 1).l(4, 8, 8, 12, BRASS[2], 2).l(2, 13, 5, 10, WOOD[1], 2).o().c());
+  // Small icons for the interface.
+  const I = {};
+  I.wood = P(16, 16).l(3, 11, 10, 4, WOOD[1], 4).l(3, 10, 10, 3, WOOD[2], 3).b(12, 5, 2.6, 2.6, ['#e9c48c', '#f7deac']).p(11, 5, WOOD[1]).o().c();
+  I.sapling = S.sapling[1];
+  const bucket = c => P(16, 16).r(3, 5, 10, 9, ROCK[1]).r(3, 5, 2, 9, ROCK[2]).r(4, 13, 8, 1, ROCK[0]).r(3, 3, 10, 3, c[1]).r(5, 3, 4, 1, c[3]).r(3, 6, 10, 1, ROCK[3]).o().c();
+  I.lava = bucket(FIRE); I.ice = P(16, 16).r(3, 3, 10, 10, '#7cc0de').r(3, 3, 10, 4, '#d6f5fb').r(4, 4, 4, 1, '#fff').l(9, 9, 11, 11, '#c4ecf5').o('#2f6d86').c();
+  I.stone = P(16, 16).b(6, 9, 4.5, 4.5, ROCK).b(11, 10, 3.5, 3.5, ROCK, 2).o().c();
+  I.fibre = P(16, 16).l(7, 13, 3, 4, LEAF[2], 2).l(7, 13, 7, 2, LEAF[3], 2).l(8, 13, 12, 5, LEAF[1], 2).r(5, 10, 6, 2, '#efca82').o().c();
+  I.coal = P(16, 16).b(6, 9, 4.2, 4.2, ['#1e1b2b', '#34314a', '#6a6885']).b(11, 9, 3.2, 3.6, ['#1e1b2b', '#34314a', '#6a6885']).o('#141020').c();
+  I.ore = P(16, 16).b(8, 9, 6, 5, ROCK).b(6, 8, 2, 2, COPPER).b(11, 10, 2, 2, COPPER).b(9, 6, 1.6, 1.6, COPPER).o().c();
+  I.copper = P(16, 16).r(4, 6, 9, 3, COPPER[3]).r(3, 9, 11, 4, COPPER[1]).r(3, 9, 11, 1, COPPER[2]).r(5, 7, 4, 1, '#fff0d8').o().c();
+  I.sand = P(16, 16).b(8, 11, 6, 4.4, SAND).b(8, 7, 3.4, 3, SAND, 2).r(0, 14, 16, 2, null).o('#7a5140').c();
+  I.glass = P(16, 16).r(4, 3, 8, 10, '#93d6da').r(5, 4, 6, 8, '#c9f0ea').l(6, 9, 9, 5, '#ffffff').o('#2f6d86').c();
+  I.thread = P(16, 16).r(4, 4, 8, 9, '#a5dfa0').r(4, 6, 8, 1, '#64b886').r(4, 8, 8, 1, '#64b886').r(4, 10, 8, 1, '#64b886').r(3, 2, 10, 2, WOOD[2]).r(3, 12, 10, 2, WOOD[2]).o().c();
+  I.gear = P(16, 16).r(6, 1, 4, 14, COPPER[1]).r(1, 6, 14, 4, COPPER[1]).l(3, 3, 11, 11, COPPER[1], 2).l(11, 3, 3, 11, COPPER[1], 2).b(8, 8, 5, 5, COPPER).r(6, 6, 4, 4, null).o().c();
+  I.bracket = P(16, 16).r(2, 2, 4, 12, WOOD[2]).r(2, 2, 1, 12, WOOD[3]).r(2, 10, 12, 4, WOOD[1]).r(2, 10, 12, 1, WOOD[3]).l(6, 5, 10, 9, COPPER[2], 2).p(3, 4, COPPER[3]).p(12, 12, COPPER[3]).p(4, 12, COPPER[3]).o().c();
+  I.pane = P(16, 16).b(8, 8, 6.5, 6.5, ['#c08a3a', '#e8bb55']).b(8, 8, 5, 5, ['#5fb4c9', '#93d6da', '#d3f3ea', '#ffffff']).o().c();
+  I.cord = P(16, 16).b(8, 9, 6, 5, ['#4d9468', '#64b886', '#a5dfa0']).r(6, 8, 4, 2, INK).l(4, 6, 12, 6, '#d3f5c4').l(3, 12, 12, 12, '#4d9468').l(12, 4, 14, 2, '#a5dfa0', 1).o().c();
+  I.boots = P(16, 16).r(3, 3, 4, 8, TEAL[2]).r(3, 9, 6, 4, TEAL[1]).r(10, 4, 3, 8, TEAL[2]).r(10, 9, 5, 4, TEAL[1]).r(2, 13, 7, 1, '#fff').r(10, 13, 5, 1, '#fff').o().c();
+  I.reach = P(16, 16).b(8, 9, 5, 5, ['#d9543f', '#ef6a4c', '#ff9468']).r(4, 2, 2, 7, '#ff9468').r(7, 1, 2, 7, '#ff9468').r(10, 2, 2, 7, '#ef6a4c').o().c();
+  I.charm = P(16, 16).b(5.5, 5.5, 3, 3, LEAF2).b(10.5, 5.5, 3, 3, LEAF2).b(5.5, 10.5, 3, 3, LEAF2).b(10.5, 10.5, 3, 3, LEAF2).l(8, 9, 11, 14, LEAF[1]).o().c();
+  I.seeds = P(16, 16).b(8, 10, 5.5, 4.8, WOOD).r(5, 4, 6, 2, WOOD[3]).r(5, 6, 6, 1, '#ef6a4c').p(7, 2, LEAF[3]).p(8, 1, LEAF[3]).p(8, 3, LEAF[2]).o().c();
+  I.flame = P(16, 16).b(8, 10, 4.5, 4.8, [FIRE[0], FIRE[1], FIRE[1]]).r(7, 2, 2, 5, FIRE[1]).r(5, 5, 6, 4, FIRE[1]).b(8, 11, 2.6, 3, [FIRE[2], FIRE[3]]).o('#7a2f33').c();
+  I.unflame = P(16, 16).b(8, 10, 4.5, 4.8, ['#5b6b7c', '#74869a']).r(7, 2, 2, 5, '#74869a').r(5, 5, 6, 4, '#74869a').o('#2c3f50').c();
+  I.hammer = P(16, 16).l(3, 13, 9, 6, WOOD[2], 2).r(6, 2, 8, 5, ROCK[2]).r(6, 2, 8, 1, ROCK[3]).r(12, 2, 2, 6, ROCK[1]).o().c();
+  I.stone = P(16, 16).r(2, 2, 12, 12, ROCK[1]).r(2, 2, 12, 4, ROCK[3]).r(3, 3, 4, 2, ROCK[2]).r(9, 3, 4, 2, ROCK[2]).r(2, 6, 12, 1, ROCK[0]).r(3, 7, 4, 3, ROCK[2]).r(8, 7, 5, 3, ROCK[2]).r(3, 11, 6, 2, ROCK[2]).r(10, 11, 3, 2, ROCK[2]).o().c();
+  I.plank = P(16, 16).r(2, 3, 12, 11, WOOD[2]).r(2, 3, 12, 1, WOOD[3]).r(2, 6, 12, 1, WOOD[0]).r(2, 7, 12, 1, WOOD[3]).r(2, 10, 12, 1, WOOD[0]).r(2, 11, 12, 1, WOOD[3]).r(9, 4, 1, 2, WOOD[1]).r(5, 8, 1, 2, WOOD[1]).r(10, 12, 1, 2, WOOD[1]).o().c();
+  I.stick = P(16, 16).l(3, 12, 9, 3, WOOD[2], 2).l(7, 13, 12, 6, WOOD[1], 2).p(4, 11, WOOD[3]).p(7, 6, WOOD[3]).p(11, 8, WOOD[3]).o().c();
+  I.turf = P(16, 16).r(2, 2, 12, 12, '#8a5846').r(2, 2, 12, 5, LEAF2[1]).r(2, 2, 12, 1, LEAF2[3]).r(3, 7, 2, 1, LEAF2[1]).r(7, 7, 3, 1, LEAF2[1]).r(12, 7, 1, 1, LEAF2[1]).r(5, 10, 2, 1, '#6a4038').r(10, 11, 2, 1, '#6a4038').o().c();
+  I.hand = P(16, 16).r(4, 6, 8, 8, '#e85b45').r(4, 6, 8, 2, '#ff8d63').r(4, 3, 2, 4, '#ff8d63').r(7, 2, 2, 5, '#ff8d63').r(10, 3, 2, 4, '#ff8d63').r(2, 8, 2, 3, '#e85b45').r(4, 13, 8, 2, '#4b67a3').o().c();
+  I.bag = P(16, 16).r(3, 5, 10, 9, WOOD[1]).r(3, 5, 10, 4, WOOD[2]).r(3, 5, 10, 1, WOOD[3]).r(5, 2, 6, 1, WOOD[1]).r(5, 2, 1, 3, WOOD[1]).r(10, 2, 1, 3, WOOD[1]).r(7, 8, 2, 3, BRASS[2]).p(7, 8, BRASS[3]).o().c();
+  I.bench = S.bench; I.furnace = S.furnace[0]; I.picker = S.picker[0]; I.jar = S.jar; I.kite = S.kite; I.post = S.post; I.dock = S.dock; I.gate = S.gate;
+  const kernel = c => P(16, 16).b(5, 6, 2.4, 2.8, c).b(10, 5, 2.4, 2.8, c, 1).b(7, 11, 2.4, 2.8, c, 2).b(12, 10, 2.2, 2.6, c, 3).o().c();
+  I.seed = kernel(['#a8752f', '#d9a748', '#f7dd8a']); I.melonseed = kernel(['#2a2237', '#4a4260', '#8d86a0']);
+  I.wheat = P(16, 16).l(8, 15, 8, 6, '#c98f3a', 1).l(5, 15, 7, 8, '#c98f3a').l(11, 15, 9, 8, '#c98f3a').r(7, 1, 3, 7, '#f0c257').r(3, 4, 3, 6, '#e8b34a').r(11, 4, 3, 6, '#e8b34a').r(7, 1, 1, 7, '#ffe79a').r(3, 4, 1, 6, '#ffe79a').r(4, 11, 9, 2, '#e85b45').o().c();
+  I.bread = P(16, 16).b(8, 9, 6.6, 4.6, ['#a55f30', '#d28b48', '#eeb469', '#ffd896']).l(5, 6, 6, 9, '#fff0c4').l(8, 5, 9, 9, '#fff0c4').l(11, 6, 12, 9, '#fff0c4').o().c();
+  I.melon = P(16, 16).r(2, 5, 12, 2, '#ef5a5f').r(3, 7, 10, 2, '#ef5a5f').r(5, 9, 6, 2, '#ef5a5f').r(2, 4, 12, 1, '#ff9a92').l(1, 6, 7, 12, '#49a258', 2).l(14, 6, 8, 12, '#49a258', 2).p(5, 6, INK).p(8, 7, INK).p(10, 6, INK).o().c();
+  I.ember = P(16, 16).b(8, 9, 5, 5, FIRE).r(7, 2, 2, 3, G4[0]).b(11, 3, 2.4, 1.6, G4).o('#7a2f33').c();
+  const fish = (c, x) => P(16, 16).b(7, 8, 5.4, 3.6, c).l(12, 8, 15, 5, c[1], 2).l(12, 8, 14, 11, c[1], 2).r(4, 7, 2, 2, INK).p(4, 7, '#fff').r(7, 5, 2, 1, c[x]).o().c();
+  I.fish = fish(['#5a8fbf', '#8fc1df', '#d3f0f7', '#ffffff'], 3); I.cooked = fish(['#8a4a2c', '#c4743c', '#f0ae5c', '#ffd896'], 0);
+  I.pearl = P(16, 16).b(8, 8, 5.5, 5.5, ['#9a8fc4', '#cdc3ea', '#f3ecff', '#ffffff']).r(5, 5, 2, 2, '#fff').o('#4a4070').c();
+  I.spark = P(16, 16).l(8, 1, 8, 14, FIRE[2]).l(1, 8, 14, 8, FIRE[2]).b(8, 8, 4, 4, FIRE).r(7, 7, 2, 2, '#fff').o('#7a2f33').c();
+  I.hoe = P(16, 16).l(3, 13, 10, 4, WOOD[2], 2).r(6, 2, 8, 2, ROCK[3]).r(6, 3, 3, 4, ROCK[2]).o().c();
+  I.rod = P(16, 16).l(2, 13, 12, 2, WOOD[2], 2).l(13, 3, 13, 11, '#e6edf0').b(13.5, 12.5, 2, 2, ['#d9482f', '#ff8d63']).r(3, 10, 3, 2, BRASS[2]).o().c();
+  I.heart = P(16, 16).b(8, 10, 4.5, 4.8, [FIRE[0], FIRE[1], FIRE[1]]).r(7, 2, 2, 5, FIRE[1]).r(5, 5, 6, 4, FIRE[1]).b(8, 11, 2.6, 3, [FIRE[2], FIRE[3]]).o('#7a2f33').c();
+  I.star = P(16, 16).r(7, 1, 2, 4, '#ffcf6b').r(1, 6, 14, 2, '#ffcf6b').r(5, 4, 6, 5, '#ffcf6b').r(3, 8, 10, 2, '#e8a23f').r(4, 10, 8, 2, '#e8a23f').r(3, 12, 3, 2, '#e8a23f').r(10, 12, 3, 2, '#e8a23f').r(6, 5, 2, 2, '#fff2c2').o().c();
+  I.mining = S.pick[2]; I.farming = I.wheat; I.fishing = I.rod; I.combat = S.sword[2];
+  I.wick = (() => { const c = canvas(22, 20); c.getContext('2d').drawImage(S.hero('front', 0, 'happy', 0), -3, 0); return c; })();
+  S.icons = I;
+  return S;
+}
+
+// ---------- ground
+const G = {
+  turf: { base: '#69aa4f', lo: '#589a4c', hi: '#84c25a', rim: '#a5d96b', lip: '#3d7a45', cliff: ['#96634a', '#794a3d', '#583439', '#412a35'] },
+  rock: { base: '#8f95a8', lo: '#7f859a', hi: '#a5abbb', rim: '#c5cad3', lip: '#666b82', cliff: ['#6c7189', '#555a73', '#41445c', '#323349'] },
+  reef: { base: '#e2a58f', lo: '#cf8b7c', hi: '#f3c3a6', rim: '#ffe0c0', lip: '#a65f66', cliff: ['#a86470', '#874c62', '#643a55', '#462c46'] },
+  gloom: { base: '#3d4a66', lo: '#344059', hi: '#4c5c7b', rim: '#6f83a6', lip: '#28314a', cliff: ['#333d5a', '#29314b', '#20263c', '#181c2e'] },
+  sand: { base: '#eac583', lo: '#dcb171', hi: '#f6d99a', rim: '#fdeab9', lip: '#bd8a56', cliff: ['#c08a59', '#a06c4c', '#7a4f43', '#57393a'] },
+};
+const rgb = Object.create(null);
+const col = c => rgb[c] ||= [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+
+// Repaints ground tiles x0..x1, y0..y1 into the big world picture.
+export function paintGround(g, tileAt, natural, x0, y0, x1, y1, W, H) {
+  x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W - 1, x1); y1 = Math.min(H - 1, y1);
+  const w = (x1 - x0 + 1) * 16, h = (y1 - y0 + 1) * 16, im = g.createImageData(w, h), ox = x0 * 16, oy = y0 * 16;
+  const n = (a, b) => Math.floor(hash(a >> 1, b) * 2.6);
+  const kindAt = (px, py) => {
+    const tx = px >> 4, ty = py >> 4, k = tileAt(tx, ty); if (!k) return null; if (k === 'plank') return k;
+    const lx = px & 15, ly = py & 15, L = !tileAt(tx - 1, ty), Rr = !tileAt(tx + 1, ty), T = !tileAt(tx, ty - 1), B = !tileAt(tx, ty + 1);
+    if (L && lx < n(py, tx * 7)) return null; if (Rr && 15 - lx < n(py, tx * 7 + 3)) return null; if (T && ly < n(px, ty * 7 + 1)) return null; if (B && 15 - ly < n(px, ty * 7 + 2)) return null;
+    const cx = L && lx < 6 ? 6 - lx : Rr && lx > 9 ? lx - 9 : 0, cy = T && ly < 6 ? 6 - ly : B && ly > 9 ? ly - 9 : 0; if (cx && cy && cx * cx + cy * cy > 38) return null;
+    const jx = Math.floor(hash(px >> 1, py >> 1, 5) * 5) - 2, jy = Math.floor(hash(px >> 1, py >> 1, 6) * 5) - 2, k2 = tileAt((px + jx) >> 4, (py + jy) >> 4); return k2 && k2 !== 'plank' ? k2 : k;
+  };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const px = x + ox, py = y + oy, k = kindAt(px, py); let c = null;
+    if (k === 'plank') {
+      const lx = px & 15, ly = py & 15, r = ly >> 2, tx = px >> 4, ty = py >> 4; const shade = hash(tx, ty * 4 + r, 2);
+      c = (ly & 3) === 3 ? '#7d4f38' : shade < .33 ? '#b57e4d' : shade < .66 ? '#c28b56' : '#cb975f'; if ((ly & 3) === 0) c = shade < .5 ? '#d29d63' : '#dba96f'; if ((ly & 3) === 1 && (lx === 2 || lx === 13)) c = '#6b4234';
+      if ((lx === 0 && !tileAt(tx - 1, ty)) || (lx === 15 && !tileAt(tx + 1, ty)) || (ly === 0 && !tileAt(tx, ty - 1))) c = INK;
+    } else if (k) {
+      const q = G[k], up = kindAt(px, py - 1), dn = kindAt(px, py + 1), le = kindAt(px - 1, py), ri = kindAt(px + 1, py), v = hash(px >> 1, py >> 1, 9), patch = hash(px >> 4, py >> 3, 11);
+      c = q.base; if (k === 'sand') { const wv = Math.sin(px * .22 + Math.sin(py * .11) * 2 + py * .75); if (wv > .8) c = q.hi; else if (wv < -.86) c = q.lo; } else { if (v < .07) c = q.lo; else if (v > .95) c = q.hi; if (patch < .16 && hash(px, py, 12) < .3) c = q.lo; }
+      if (k === 'rock' && hash(px >> 3, py >> 3, 14) < .12 && ((px & 7) + (py & 7)) === 7) c = q.lip;
+      if (!up) c = INK; else if (!le || !ri) c = INK; else if (!kindAt(px, py - 2)) c = q.rim; else if (!dn) c = q.lip; else if (!kindAt(px, py + 2)) c = q.lo;
+      if (k === 'turf' && c === q.base) { const f = hash(px >> 3, py >> 3, 20), fx = px & 7, fy = py & 7; if (f < .13) { if ((fx === 2 && fy > 2 && fy < 6) || (fx === 4 && fy > 1 && fy < 6) || (fx === 6 && fy > 3 && fy < 6)) c = q.lip; } else if (f > .965) { if (fx === 3 && fy === 3) c = '#ffd76e'; else if (Math.abs(fx - 3) + Math.abs(fy - 3) === 1) c = '#fff7e2'; } }
+    } else {
+      // The underside of whatever hangs above.
+      for (let d = 1; d < 27; d++) {
+        const u = kindAt(px, py - d); if (!u) continue; const tx = px >> 4, ty = (py - d) >> 4;
+        if (u === 'plank') { const lx = px & 15; if (d < 4) c = d === 3 ? INK : '#7d4f38'; else if (d < 9 && (lx === 3 || lx === 4 || lx === 11 || lx === 12)) c = d === 8 ? INK : '#5f3a34'; break; }
+        const deep = natural(tx, ty) ? 15 + Math.floor(hash(px >> 2, tx, 3) * 10) : 8 + Math.floor(hash(px >> 2, tx, 3) * 5);
+        const L = !kindAt(px - 3, py - d - 2), Rr = !kindAt(px + 3, py - d - 2), lim = deep - (L || Rr ? 5 : 0); if (d > lim) break;
+        const q = G[u].cliff; c = d === lim || d === 1 ? INK : q[Math.min(3, Math.floor((d + hash(px >> 1, py >> 1, 4) * 4) / deep * 4))]; if (hash(px >> 2, py >> 2, 8) < .09 && d > 3 && d < lim - 2) c = q[0]; break;
+      }
+    }
+    if (c) { const v = col(c), i = (y * w + x) * 4; im.data[i] = v[0]; im.data[i + 1] = v[1]; im.data[i + 2] = v[2]; im.data[i + 3] = 255; }
+  }
+  g.putImageData(im, ox, oy);
+}
+
+// A tileable bank of clouds. Two of these drift at different speeds.
+export function clouds(size, seed, count, cols, base) {
+  const c = canvas(size, size), g = c.getContext('2d'); if (base) { g.fillStyle = base; g.fillRect(0, 0, size, size); }
+  const disc = (x, y, r, f) => { g.fillStyle = f; for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) { if (x + ox + r < 0 || x + ox - r > size || y + oy + r < 0 || y + oy - r > size) continue; for (let j = -r; j <= r; j++) { const w = Math.floor(Math.sqrt(r * r - j * j)); g.fillRect(Math.round(x + ox - w), Math.round(y + oy + j), w * 2, 1); } } };
+  const banks = []; for (let i = 0; i < count; i++) banks.push([hash(i, 1, seed) * size, hash(i, 2, seed) * size, 10 + hash(i, 3, seed) * 20]);
+  for (const [i, [x, y, r]] of banks.entries()) { const puffs = []; for (let k = 0; k < 7; k++) { const t = (k - 3) / 3; puffs.push([x + t * r * 1.9, y - Math.cos(t * 1.4) * r * .55 + hash(i, k, seed + 1) * 5, Math.round(r * (.35 + .35 * Math.cos(t * 1.3)) + hash(k, i, seed) * 3)]); } cols.forEach((f, n) => { for (const [a, b, q] of puffs) if (q - n * 2 > 1) disc(a - n * .8, b - n * 2.6 + 4, q - n * 2, f); }); }
+  return c;
+}

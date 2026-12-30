@@ -1,0 +1,37 @@
+// Where worlds are kept. The game only ever calls load() and save(), so a cloud
+// store with the same two functions can sit beside this one later.
+import * as S from './sim.js'; import * as R from './rules.js';
+const KEY = 'cloudwick.save', BACK = 'cloudwick.backup';
+export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), s: { ...s, drift: null, _reach: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
+
+// Rebuilds a clean world from saved data. Returns null if it isn't one of ours.
+export function unpack(text) {
+  let d; try { d = JSON.parse(text); } catch { return null; }
+  const o = d?.s; if (d?.app !== 'cloudwick' || !o || typeof o !== 'object' || o.v !== R.VERSION) return null;
+  const s = S.newWorld(o.seed | 0), num = (v, a = 0, b = 1e9) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a;
+  s.fresh = false; for (const k in s.nodes) if (!s.nodes[k].nat) delete s.nodes[k]; s.made = !!o.made; s.planted = num(o.planted) | 0; s.time = num(o.time); s.stage = num(o.stage, 0, R.REPAIRS.length) | 0; s.tool = num(o.tool, 0, R.TOOLS.length - 1) | 0; s.sword = num(o.sword, 0, R.SWORDS.length - 1) | 0; s.kills = num(o.kills); for (const k of ['tool', 'sword', 'hoe', 'rod']) if (o.wear?.[k] != null) s.wear[k] = Math.floor(num(o.wear[k], 0, 1e5)); s.noPearl = num(o.noPearl);
+  for (const i in R.ITEMS) s.inv[i] = Math.floor(num(o.inv?.[i]));
+  for (const k in o.tiles || {}) if (R.TILES[o.tiles[k]] && +k >= 0 && +k < R.W * R.H && !S.MAP.land[k]) s.tiles[+k] = o.tiles[k];
+  for (const k in o.nodes || {}) { const n = o.nodes[k] || {}, nat = S.MAP.nodes[k]; if (nat) s.nodes[k] = { k: nat, nat: 1, hp: num(n.hp, 0, R.NODES[nat].hp) || (n.t > 0 ? 0 : R.NODES[nat].hp), t: num(n.t, 0, 999) }; else if (n.planted && S.tileAt(s, k % R.W, k / R.W | 0) === 'turf') s.nodes[k] = { k: 'tree', planted: 1, hp: num(n.hp, 0, R.NODES.tree.hp) || (n.t > 0 ? 0 : R.NODES.tree.hp), t: num(n.t, 0, 999), ...(n.big ? { big: 1 } : {}) }; else if (!n.gen && R.TILES[S.tileAt(s, k % R.W, k / R.W | 0)]?.grows) { const kind = R.NODES[n.k] ? n.k : null; s.nodes[k] = { k: kind, hp: num(n.hp), t: kind ? num(n.t, 0, 999) : num(n.t, .1, 999) }; } }
+  for (const m of Object.values(o.machines || {})) {
+    if (!R.MACHINES[m?.kind] || !S.tileAt(s, m.x, m.y)) continue; const id = s.nextId++, store = {}; for (const i in m.store || {}) if (R.ITEMS[i]) store[i] = Math.floor(num(m.store[i], 0, 1e6));
+    s.machines[id] = { id, kind: m.kind, x: m.x | 0, y: m.y | 0, store, cd: num(m.cd, 0, 9), ...(m.kind === 'furnace' ? { recipe: R.RECIPES[m.recipe] ? m.recipe : 'copper', queue: num(m.queue, 0, 50) | 0, left: num(m.left, 0, 9), auto: m.auto !== false } : m.kind === 'ice' ? { left: num(m.left, 0, R.MELT) } : {}) };
+    delete s.nodes[S.key(m.x, m.y)];
+  }
+  for (const k in o.beds || {}) { const b = o.beds[k] || {}; if (S.tileAt(s, k % R.W, k / R.W | 0) !== 'turf' || Object.values(s.machines).some(m => S.key(m.x, m.y) === +k)) continue; const c = R.CROPS[b.crop] ? b.crop : null; s.beds[+k] = { crop: c, t: c ? num(b.t, 0, R.CROPS[c].secs) : 0, wet: num(b.wet, 0, 99) }; delete s.nodes[k]; }
+  S.generators(s); for (const c of R.CHESTS) if (o.gifts?.[c.id]) s.gifts[c.id] = true;
+  for (const d of Array.isArray(o.drops) ? o.drops : []) if (R.ITEMS[d?.item]) s.inv[d.item] += Math.floor(num(d.n, 0, 999));
+  for (const i of R.ISLETS) if (o.gifts?.[i.id]) s.gifts[i.id] = true;
+  for (const i of [...Object.keys(R.ISLANDS), ...R.ISLETS.map(i => i.id)]) if (o.found?.[i]) s.found[i] = true;
+  for (const i in s.stats) s.stats[i] = num(o.stats?.[i]);
+  for (const id in o.players || {}) { const q = o.players[id] || {}, p = S.join(s, id); if (S.tileAt(s, Math.floor(q.x), Math.floor(q.y))) { p.x = +q.x; p.y = +q.y; } for (const k in p.skills) p.skills[k] = num(q.skills?.[k], 0, 1e6); for (const i in q.known || {}) if (/^[a-z_]{1,12}$/.test(i)) p.known[i] = 1; p.hp = num(q.hp, 1, R.HEARTS) || R.HEARTS; if (q.hp == null) p.hp = R.HEARTS; p.fed = num(q.fed, 0, 999); }
+  return { s, at: num(d.at, 0, 1e15) };
+}
+let memory = null;
+// Worlds from before the skyblock opening don't fit the new map. Keep a copy, then start fresh.
+export let retired = false;
+export const local = {
+  load() { let t = memory; try { t = localStorage.getItem(KEY) || t; } catch {} const w = t && unpack(t); if (t && !w) { try { if (JSON.parse(t).s?.v === 1) { retired = true; localStorage.setItem('cloudwick.v1', t); } } catch {} } if (w) try { localStorage.setItem(BACK, t); } catch {} return w; },
+  save(s) { memory = pack(s); try { localStorage.setItem(KEY, memory); return true; } catch { return false; } },
+  clear() { memory = null; try { localStorage.removeItem(KEY); } catch {} },
+};
