@@ -95,6 +95,10 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { #sheet, .slot, .slot img, #sheet .part { animation: none !important; } .slot.want, #sheet .part.want { box-shadow: inset 0 0 0 3px var(--fire); } }
 #sheet claude-share { display: inline-block; margin-top: 6px; }
 #sheet .part small { display: block; }
+#sheet .board { display: block; margin: 4px auto 0; max-width: 100%; image-rendering: pixelated; touch-action: none; cursor: pointer; }
+#sheet .pools { display: flex; margin: 4px auto 0; max-width: 100%; }
+#sheet .pools b { flex: 1; text-align: center; font-size: 17px; }
+#sheet .board ~ small { display: block; margin-top: 10px; }
 #sheet .part { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 8px 6px; margin: 0 -6px; border-top: 2px solid var(--paper2); }
 #sheet .item + .row { margin-bottom: 14px; }
 #sheet .part > img { width: 36px; height: 36px; object-fit: contain; image-rendering: pixelated; }

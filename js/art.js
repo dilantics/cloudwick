@@ -1,4 +1,4 @@
-import { METALS } from './rules.js';
+import { METALS, SHRINES } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -126,6 +126,12 @@ export function sprites() {
     a.r(27, 8 + q, 22, 3, BRASS[0]).r(27, 8 + q, 22, 1, BRASS[2]).r(28, 11 + q, 2, 10, BRASS[0]).r(46, 11 + q, 2, 7, BRASS[0]).l(37, 11 + q, 35, 17 + q, BRASS[1], 1).l(32, 8 + q, 36, 3 + q, BRASS[1], 2).l(36, 3 + q, 43, 6 + q, BRASS[1], 2); a.b(38, 25 + q, 12, 9, ['#05040c', '#0c0a18', '#171330'], 2);
     const e = pose === 2 || pose === 3 ? '#ff7f66' : '#d8f0ff'; if (pose === 5) a.r(30, 25 + q, 5, 1, e).r(41, 25 + q, 5, 1, e); else if (op) a.l(30, 23 + q, 34, 26 + q, e, 1).l(46, 23 + q, 42, 26 + q, e, 1); else a.r(30, 22 + q, 5, 4, e).r(41, 22 + q, 5, 4, e).r(35, 29 + q, 2, 2, e).r(39, 29 + q, 2, 2, e);
     a.b(38, 46 + q * .5, op ? 9 : 5, op ? 9 : 5, op ? ['#c4623a', '#ffb347', '#ffe9a8', '#ffffff'] : ['#3a2440', '#6a3c48', '#a8604a'], 1); if (op) a.r(37, 41, 2, 14, '#fff').r(31, 48, 14, 2, '#fff'); return a.o('#040309').c(); });
+  // Shrines: an old stone arch with a light that wakes room by room.
+  S.shrine = id => S.shrines[id] ||= [0, 1, 2, 3].map(n => { const a = P(36, 44), c = SHRINES[id].gem;
+    a.r(3, 38, 30, 4, ROCK[1]).r(3, 38, 30, 1, ROCK[3]).r(6, 34, 24, 4, ROCK[2]).r(6, 34, 24, 1, ROCK[3]); for (const x of [6, 23]) a.r(x, 13, 7, 21, ROCK[1]).r(x, 13, 2, 21, ROCK[2]).r(x + 6, 13, 1, 21, ROCK[0]).r(x, 22, 7, 1, ROCK[0]).r(x, 28, 7, 1, ROCK[0]);
+    a.b(18, 11, 14, 8, ROCK, 5).r(13, 15, 10, 19, n === 3 ? c : '#2a2f48').b(18, 16, 5, 4, n === 3 ? [c, c] : ['#2a2f48', '#2a2f48']); if (n === 3) a.r(15, 17, 6, 17, '#ffffff'); a.r(5, 8, 5, 1, '#7fae5c').r(25, 15, 4, 1, '#7fae5c').r(7, 9, 2, 2, '#5cab54');
+    for (let i = 0; i < 3; i++) a.r(11 + i * 5, 6, 4, 4, INK).r(12 + i * 5, 7, 2, 2, i < n ? c : ROCK[0]); return a.o().c(); });
+  S.shrines = {};
   // The people: small round folk with a hat that says what they do. Frame 1 is a blink.
   S.people = Object.fromEntries(Object.entries({
     cobb: [['#7a4a2e', '#a8693c', '#cf8f55'], '#e8c29a', a => a.b(12, 6, 7, 4, ['#8a5a2e', '#e8bb55', '#fbe08c'], 1).r(10, 4, 4, 3, '#fff6d0').b(12, 15, 5, 3.4, ['#6b4634', '#8a5a40'], 2)],

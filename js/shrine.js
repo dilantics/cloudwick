@@ -1,0 +1,52 @@
+// Draws the shrine boards and turns taps into moves. The rules of each puzzle are in puzzles.js.
+import { KINDS, DIR, beams, flight, flow } from './puzzles.js';
+import { hash, INK } from './art.js';
+const C = 16, M = 4;
+const FLOOR = { push: ['#8d92a8', '#979cb1'], slide: ['#a9dbe8', '#b9e4ee'], stroke: ['#8a6a4c', '#94734f'], lights: ['#4a4570', '#524c7a'], mirrors: ['#e3bd7a', '#eac888'], vanes: ['#8fb9d6', '#9ac3dd'], pipes: ['#6a4048', '#73474e'] };
+const WALL = { push: ['#4a4e66', '#6b7089', '#878da5'], slide: ['#4c93ad', '#74bcd0', '#e6fbff'], stroke: ['#2f6b4f', '#3f8a52', '#8bcf62'], lights: ['#1f1b38', '#2e2850', '#3f376a'], mirrors: ['#8f6238', '#b98450', '#efca82'], vanes: ['#eef8fb', '#ffffff', '#ffffff'], pipes: ['#2c1a22', '#46282f', '#5d363c'] };
+const BEAM = '#fff6b8', HOT = ['#c4423a', '#ff9a4c', '#ffe08c'];
+export const sizeOf = (kind, s) => kind === 'pour' ? [s.a.length * 34 + 8, 98] : [s.G.w * C + M * 2, s.G.h * C + M * 2];
+
+// Little pieces, each drawn from its top left corner.
+const px = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+function wick(g, x, y, t) { px(g, x + 4, y - 1, 8, 2, INK); px(g, x + 6, y - 3, 4, 2, '#e8bb55'); px(g, x + 3, y + 1, 10, 9, INK); px(g, x + 4, y + 2, 8, 7, '#2f5268'); px(g, x + 5, y + 3 + (Math.sin(t * 6) > 0 ? 1 : 0), 6, 6 - (Math.sin(t * 6) > 0 ? 1 : 0), '#ffb347'); px(g, x + 6, y + 5, 1, 2, INK); px(g, x + 9, y + 5, 1, 2, INK); px(g, x + 3, y + 10, 10, 2, '#ef6f5e'); px(g, x + 4, y + 12, 8, 2, '#35497c'); px(g, x + 5, y + 14, 2, 1, INK); px(g, x + 9, y + 14, 2, 1, INK); }
+function stone(g, x, y, on) { px(g, x + 1, y + 2, 14, 13, INK); px(g, x + 2, y + 1, 12, 13, on ? '#e8bb55' : '#6b7089'); px(g, x + 2, y + 1, 12, 9, on ? '#fbe08c' : '#c3c8d2'); px(g, x + 3, y + 2, 5, 1, '#ffffff'); px(g, x + 7, y + 4, 2, 4, on ? '#c08a3a' : '#7b8096'); }
+function gem(g, x, y, on, c = '#8ff0ff') { px(g, x + 4, y + 3, 8, 10, INK); px(g, x + 3, y + 5, 10, 6, INK); px(g, x + 5, y + 4, 6, 8, on ? c : '#5a6480'); px(g, x + 4, y + 6, 8, 4, on ? c : '#5a6480'); px(g, x + 5, y + 5, 2, 3, on ? '#ffffff' : '#8088a4'); }
+function star(g, x, y, t) { const c = '#ffe08c'; px(g, x + 7, y + 2, 2, 12, c); px(g, x + 2, y + 7, 12, 2, c); px(g, x + 5, y + 5, 6, 6, Math.sin(t * 4) > 0 ? '#fff6d0' : c); }
+function arrow(g, cx, cy, d, c, r = 4) { g.fillStyle = c; for (let i = 0; i <= r; i++) { const w = i, a = r - i; for (let k = -w; k <= w; k++) { const [x, y] = [[k, -a + 1], [a - 1, k], [k, a - 1], [-a + 1, k]][d]; g.fillRect(cx + x, cy + y, 1, 1); } } }
+function line(g, pts, c, w) { for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [x, y] = pts[i]; px(g, Math.min(a, x) - (w >> 1), Math.min(b, y) - (w >> 1), Math.abs(a - x) + w, Math.abs(b - y) + w, c); } }
+
+// v is the picture's own memory: where the moving things are drawn right now, and which pool is picked.
+export function draw(g, kind, s, t, dt, v, done) {
+  const [w, h] = sizeOf(kind, s); g.imageSmoothingEnabled = false; px(g, 0, 0, w, h, INK); if (kind === 'pour') return pools(g, s, t, dt, v, w, h);
+  const G = s.G, X = i => M + i % G.w * C, Y = i => M + (i / G.w | 0) * C, mid = i => [X(i) + 8, Y(i) + 8], cells = G.c.map((_, i) => i), F = FLOOR[kind], W = WALL[kind];
+  // things slide to where they are, quickly
+  const ease = (k, i) => { const p = v[k] ||= [X(i), Y(i)], q = Math.min(1, dt * 22); p[0] += (X(i) - p[0]) * q; p[1] += (Y(i) - p[1]) * q; if (Math.abs(p[0] - X(i)) + Math.abs(p[1] - Y(i)) < .6) { p[0] = X(i); p[1] = Y(i); } return p; };
+  for (const i of cells) { const x = X(i), y = Y(i), wall = G.c[i] === '#';
+    px(g, x, y, C, C, F[(i % G.w + (i / G.w | 0)) % 2]); if (!wall) { if (hash(i, 3) > .6) px(g, x + 2 + hash(i, 4) * 10, y + 3 + hash(i, 5) * 9, 2, 1, kind === 'slide' ? '#ffffff' : F[1]); continue; }
+    if (kind === 'vanes') { px(g, x + 1, y + 5, 14, 8, W[0]); px(g, x + 4, y + 2, 8, 6, W[1]); px(g, x + 2, y + 11, 12, 2, '#c9dfea'); } else { px(g, x, y, C, C, W[0]); px(g, x, y, C, 11, W[1]); px(g, x, y, C, 2, W[2]); px(g, x + 3 + hash(i, 1) * 8, y + 4 + hash(i, 2) * 4, 3, 1, W[0]); } }
+  if (kind === 'push') { for (const i of s.goal) { px(g, X(i) + 2, Y(i) + 2, 12, 12, '#5d6178'); px(g, X(i) + 3, Y(i) + 3, 10, 10, '#ffb347'); px(g, X(i) + 5, Y(i) + 5, 6, 6, '#8d92a8'); } s.st.forEach((i, k) => { const [x, y] = ease('s' + k, i); stone(g, x, y, s.goal.includes(i)); }); }
+  if (kind === 'slide') { star(g, X(s.goal), Y(s.goal), t); for (const i of s.left) { const b = Math.round(Math.sin(t * 4 + i)); px(g, X(i) + 5, Y(i) + 5 + b, 6, 6, '#c4633f'); px(g, X(i) + 6, Y(i) + 4 + b, 4, 6, '#ffb347'); px(g, X(i) + 7, Y(i) + 6 + b, 2, 3, '#fff6d0'); } }
+  if (kind === 'push' || kind === 'slide') { const [x, y] = ease('me', s.me); wick(g, x, y, t); }
+  if (kind === 'stroke') { line(g, s.path.map(mid), '#2f6b4f', 10); line(g, s.path.map(mid), '#5cab54', 6); for (const i of s.path) { px(g, X(i) + 5, Y(i) + 5, 6, 6, '#8bcf62'); if (done || hash(i, 8) > .5) { px(g, X(i) + 6, Y(i) + 6, 4, 4, ['#ff9ab0', '#ffe08c', '#ffffff'][i % 3]); } } const e = s.path[s.path.length - 1]; if (!done) { const p = Math.sin(t * 5) > 0 ? 1 : 0; px(g, X(e) + 3 - p, Y(e) + 3 - p, 10 + p * 2, 10 + p * 2, '#ffe08c'); px(g, X(e) + 5, Y(e) + 5, 6, 6, '#5cab54'); } }
+  if (kind === 'lights') for (const i of cells) if (G.c[i] !== '#') { const x = X(i), y = Y(i), on = s.on[i]; if (on) { g.globalAlpha = .35; px(g, x + 1, y + 1, 14, 14, '#ffc46b'); g.globalAlpha = 1; } px(g, x + 4, y + 2, 8, 12, INK); px(g, x + 5, y + 3, 6, 9, on ? '#ffb347' : '#3b3558'); if (on) px(g, x + 6, y + 5, 4, 6, '#fff6d0'); px(g, x + 4, y + 12, 8, 2, '#e8bb55'); px(g, x + 6, y + 1, 4, 2, '#e8bb55'); }
+  if (kind === 'mirrors') { const L = beams(s), lit = new Set(L.flat()); g.globalAlpha = .75 + Math.sin(t * 6) * .15; for (const b of L) { line(g, b.map(mid), '#ffc46b', 4); line(g, b.map(mid), BEAM, 2); } g.globalAlpha = 1;
+    for (const i of cells) { const c = G.c[i], x = X(i), y = Y(i), d = '^>v<'.indexOf(c); if (d >= 0) { px(g, x + 1, y + 1, 14, 14, INK); px(g, x + 2, y + 2, 12, 12, '#e8bb55'); arrow(g, x + 8, y + 8, d, '#fff6d0', 5); } else if (c === 'T') gem(g, x, y, lit.has(i)); else if (c === '/' || c === '\\') for (let k = 0; k < 11; k++) { const a = x + 2 + k, b = c === '/' ? y + 12 - k : y + 2 + k; px(g, a, b, 3, 3, INK); } if (c === '/' || c === '\\') for (let k = 0; k < 11; k++) px(g, x + 3 + k, c === '/' ? y + 13 - k : y + 3 + k, 1, 1, k % 4 ? '#e2f7ee' : '#8ff0ff'); } }
+  if (kind === 'vanes') { const f = flight(s), n = f.length; for (let k = 1; k < n; k++) { const [a, b] = mid(f[k - 1]), [c, d] = mid(f[k]); for (let q = 0; q < 4; q++) px(g, a + (c - a) * q / 4, b + (d - b) * q / 4, 1, 1, '#ffffff'); }
+    for (const i of cells) { const c = G.c[i], x = X(i), y = Y(i), d = 'URDL'.indexOf(c); if (c === 'o') { const on = f.includes(i), k = on ? '#ffe08c' : '#e0784c'; px(g, x + 3, y + 1, 10, 2, k); px(g, x + 3, y + 13, 10, 2, k); px(g, x + 1, y + 3, 2, 10, k); px(g, x + 13, y + 3, 2, 10, k); } else if (c === 'G') { px(g, x + 4, y + 2, 1, 13, INK); px(g, x + 5, y + 2, 8, 6, f.includes(i) ? '#ffe08c' : '#ef6f5e'); } else if (d >= 0) { px(g, x + 2, y + 2, 12, 12, INK); px(g, x + 3, y + 3, 10, 10, f.includes(i) ? '#3f8f8c' : '#2b6a70'); arrow(g, x + 8, y + 8, d, '#fbe3a8', 4); } else if ('^>v<'.includes(c)) { px(g, x + 1, y + 1, 14, 14, '#8a5640'); px(g, x + 2, y + 2, 12, 12, '#d6a266'); arrow(g, x + 8, y + 8, '^>v<'.indexOf(c), INK, 4); } }
+    const u = t * 5 % (n + 3), k = Math.min(n - 1, u | 0), [a, b] = mid(f[k]), [c, d] = mid(f[Math.min(n - 1, k + 1)]), q = k < n - 1 ? u % 1 : 0, x = Math.round(a + (c - a) * q), y = Math.round(b + (d - b) * q); for (let i = 0; i < 6; i++) { px(g, x - i - 1, y - 6 + i, i * 2 + 2, 1, INK); px(g, x - 5 + i - 1, y + i, 12 - i * 2, 1, INK); } for (let i = 0; i < 5; i++) { px(g, x - i, y - 5 + i, i * 2 || 1, 1, '#ff7f66'); px(g, x - 4 + i, y + i, 8 - i * 2, 1, '#ffb347'); } }
+  if (kind === 'pipes') { const f = flow(s), end = new Set([...s.src, ...s.dst]); for (const i of cells) { const x = X(i), y = Y(i), on = f.has(i); if (!(s.m[i] > 0)) continue; for (const [grow, c] of [[4, INK], [2, on ? HOT[1] : '#a08a90']]) { px(g, x + 8 - grow, y + 8 - grow, grow * 2, grow * 2, c); for (let d = 0; d < 4; d++) if (s.m[i] >> d & 1) { const [a, b] = DIR[d]; px(g, a > 0 ? x + 8 : a < 0 ? x : x + 8 - grow, b > 0 ? y + 8 : b < 0 ? y : y + 8 - grow, a ? 8 : grow * 2, b ? 8 : grow * 2, c); } } if (on) px(g, x + 7, y + 7, 2, 2, HOT[2]);
+      if (end.has(i)) { const src = s.src.includes(i); px(g, x + 3, y + 3, 10, 10, INK); px(g, x + 4, y + 4, 8, 8, src ? HOT[0] : on ? HOT[2] : '#e8bb55'); px(g, x + 6, y + 6, 4, 4, src ? HOT[2] : on ? '#ffffff' : '#46282f'); } } }
+}
+function pools(g, s, t, dt, v, w, h) {
+  const top = Math.max(...s.cap); px(g, 2, 2, w - 4, h - 4, '#26506a'); px(g, 2, 2, w - 4, 3, '#35708a'); v.a ||= [...s.a];
+  s.a.forEach((n, i) => { const u = 64 / top, H = Math.round(s.cap[i] * u), x = 8 + i * 34, y = 82 - H; v.a[i] += (n - v.a[i]) * Math.min(1, dt * 12); const f = Math.round(v.a[i] * u), pick = v.pick === i, lift = pick ? 3 : 0;
+    px(g, x - 1, y - 2 - lift, 28, H + 4, pick ? '#ffe08c' : INK); px(g, x, y - 1 - lift, 26, H + 2, '#e6a48c'); px(g, x + 2, y - 1 - lift, 22, H, '#17384c'); if (f > 0) { px(g, x + 2, y + H - f - 1 - lift, 22, f, '#3fa0b8'); px(g, x + 2, y + H - f - 1 - lift, 22, 1, '#d3f3ea'); px(g, x + 5 + Math.round(Math.sin(t * 2 + i) * 2), y + H - f + 2 - lift, 5, 1, '#8fdce6'); }
+    for (let k = 1; k < s.cap[i]; k++) px(g, x + 2, y + H - 1 - Math.round(k * u) - lift, k % 5 ? 3 : 6, 1, '#e6a48c');
+    if (s.goal[0] === i) { const m = y + H - 1 - Math.round(s.goal[1] * u) - lift; px(g, x - 3, m, 32, 1, '#ffe08c'); px(g, x - 5, m - 2, 3, 5, '#ffe08c'); px(g, x + 28, m - 2, 3, 5, '#ffe08c'); } });
+}
+// Where a tap lands on the board. Gives a move, or null. x and y run from 0 to 1.
+export function tapped(kind, s, x, y, v) {
+  const [w, h] = sizeOf(kind, s); if (kind !== 'pour') { const a = Math.floor((x * w - M) / C), b = Math.floor((y * h - M) / C); if (a < 0 || b < 0 || a >= s.G.w || b >= s.G.h) return null; const m = KINDS[kind].tap(s, b * s.G.w + a); return m < 0 ? null : m; }
+  const i = Math.max(0, Math.min(s.a.length - 1, Math.floor((x * w - 4) / 34))); if (v.pick == null) { if (s.a[i] > 0) v.pick = i; return null; } const f = v.pick; v.pick = null; return f === i ? null : f * 8 + i;
+}

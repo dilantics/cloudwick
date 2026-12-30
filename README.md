@@ -24,3 +24,5 @@ To play locally, serve this folder with any static server, for example `npx http
 ## Tests
 `npm test` needs Node 22 and nothing else: it checks the rules and old saves, then a bot plays from start to finish.
 The other files in `test/` drive a real browser with Playwright against a server on port 8123.
+
+Shrines: `SHRINES` in rules.js says where and what, puzzles.js holds the rules of each puzzle, levels.js the boards (all proved solvable in test/rules.mjs) and shrine.js draws them. A finished room is sent as its list of moves and replayed before it counts.

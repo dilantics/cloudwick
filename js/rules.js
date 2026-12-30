@@ -371,6 +371,20 @@ export const ISLETS = [
 // Wick never speaks.
 export const HERO = 'Wick';
 
+// Shrines, one island each: three rooms of one small puzzle. Leave and come back whenever you like. Finishing one changes something for good.
+// kind: which puzzle in puzzles.js. gem: the colour of its light. off: where it likes to stand.
+export const SHRINES = {
+  quarry: { name: 'The Shrine of Weight',  kind: 'push',    gem: '#ffb347', off: [3, 2],  gift: 'Every ore grows back 50% faster.' },
+  dunes:  { name: 'The Shrine of Light',   kind: 'mirrors', gem: '#fff0a0', off: [-3, 2], gift: 'Blades hit 15% harder.' },
+  marsh:  { name: 'The Shrine of Roots',   kind: 'stroke',  gem: '#8bcf62', off: [-3, 2], gift: 'Tools and blades wear out a third slower.' },
+  reef:   { name: 'The Shrine of Tides',   kind: 'pour',    gem: '#8fdce6', off: [2, -2], gift: 'Every fish you land brings a friend.' },
+  peaks:  { name: 'The Shrine of Wind',    kind: 'vanes',   gem: '#cfe9f5', off: [-3, -2], gift: 'Dash is ready again twice as fast.' },
+  garden: { name: 'The Shrine of Lamps',   kind: 'lights',  gem: '#c9b0ff', off: [3, 2],  gift: 'Hearts mend twice as fast.' },
+  frost:  { name: 'The Shrine of Ice',     kind: 'slide',   gem: '#b4e8ee', off: [3, -2], gift: 'After a hit, nothing can touch Wick for a moment longer.' },
+  ember:  { name: 'The Shrine of Fire',    kind: 'pipes',   gem: '#ff7f66', off: [-3, -2], gift: 'Creatures of the dark drop one more thing.' },
+};
+export const ROOMS = 3;
+
 // People who want a hand, one island each. They ask for three things, one after another, and never hurry you.
 // bring: handed over. do: [what to count, how many], counted from when they ask. near: [machine or tile, how many, how close to them].
 // Whoever is fully helped changes something for good, and every second one adds a heart.
