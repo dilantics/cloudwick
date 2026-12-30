@@ -84,6 +84,22 @@ function foreman() {
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Foreman falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
+// The Dune Swallower: wait on a slab, step off when the sand stops, hit it while it is dazed.
+function swallower() {
+  const B = R.BOSSES.swallower, i = I.basin, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, 21); let n = 0, still = 0;
+  while (!s.beaten.swallower) {
+    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'basin') { if (S.left(s, 'sword') < 60) { need({ iron: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, 23, 1); }
+    const f = s.foes.find(f => f.kind === 'swallower'); let gx = p.x, gy = p.y; const away = (x, y, r) => { const l = Math.hypot(p.x - x, p.y - y) || 1; let q = l < .2 ? [0, 1] : [(p.x - x) / l, (p.y - y) / l]; for (const a of [0, .8, -.8, 1.6, -1.6, 3]) { const c = q[0] * Math.cos(a) - q[1] * Math.sin(a), d = q[0] * Math.sin(a) + q[1] * Math.cos(a); if (S.isleAt(Math.floor(x + c * r), Math.floor(y + d * r)) === 'basin') return [x + c * r, y + d * r]; } return [i.cx, i.cy]; };
+    if (!f || f.st === 'sleep') { gx = i.cx + .5; gy = i.cy + .5; }
+    else if (f.st === 'under') { const [a, b] = B.slabs[n % 3]; gx = a + .5; gy = b + .5; still = 0; }
+    else if (f.st === 'wait') { if (f.t < B.warn - .35 && Math.hypot(p.x - f.x, p.y - f.y) < 2) [gx, gy] = away(f.x, f.y, 2.2); if (!still++) n++; }
+    else if (f.st === 'spit' && f.t < B.spit - .35 && f.shots.some(([a, b]) => Math.hypot(a - p.x, b - p.y) < 1.2)) { const [a, b] = f.shots.find(([a, b]) => Math.hypot(a - p.x, b - p.y) < 1.2); [gx, gy] = away(a, b, 1.5); }
+    else if (Math.hypot(p.x - f.x, p.y - f.y) > 1.4) { gx = f.x; gy = f.y; }
+    const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
+    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 900) throw Error('swallower ' + JSON.stringify([s.foes, p]));
+  }
+  S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Dune Swallower falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
+}
 const all = process.argv[4] === 'all';
 if (all) { // put it where it reaches the most copper, as a player would
   let best = [0]; for (let y = 28; y < 42; y++) for (let x = 20; x < 36; x++) if (S.isleAt(x, y) === 'quarry' && !s.nodes[S.key(x, y)]) { let c = 0; for (const k in S.MAP.nodes) if (Math.hypot(k % R.W - x, (k / R.W | 0) - y) <= 2.5) c += { ore: 2, coal: 1.5, rock: .5 }[S.MAP.nodes[k]] || 0; if (c > best[0]) best = [c, x, y]; } put('picker', best.slice(1)); }
@@ -93,7 +109,7 @@ blade(); foreman(); need(R.REPAIRS[0].cost); walk(22, 51, 1); act({ t: 'repair' 
  hunt('pit', () => s.inv.core >= 2); need(R.TOOLS[4].cost); tool(); mark('iron pickaxe');
 bridge(I.dunes.cx, I.dunes.cy); walk(I.dunes.cx, I.dunes.cy, 1); if (all) { put('jar', [I.dunes.cx, I.dunes.cy]); for (const i of R.ISLETS) { bridge(i.cx, i.cy); walk(i.cx, i.cy, .5); } }
 hunt('dpit', () => !S.sealed(s, 'tinore') && s.inv.amber >= 5); need({ tin: 6 }); if (all) { need(R.CRAFT.coat.in); toBench(); if (!act({ t: 'craft', kind: 'coat', n: 1 })) throw Error('coat'); mark('coat, hearts ' + S.heartsOf(s)); }
-need(R.REPAIRS[1].cost); walk(22, 51, 1); act({ t: 'repair' }); mark('repair 2');
+swallower(); need(R.REPAIRS[1].cost); walk(22, 51, 1); act({ t: 'repair' }); mark('repair 2');
 if (process.argv[4] === 'all') { const wa = Object.values(s.machines).find(m => m.kind === 'ice'); need({ hoe: 1 }); for (const [x, y] of [[20, 57], [20, 58], [20, 59]]) { walk(20, 60, 1); if (!S.whyNotTill(s, x, y)) act({ t: 'till', x, y }); } need({ seed: 3 }); walk(20, 60, 1); for (const k in s.beds) act({ t: 'sow', kind: 'wheat', x: k % R.W, y: k / R.W | 0 }); while (Object.values(s.beds).some(b => b.crop && b.t > 0)) step(); for (const k in s.beds) { walk(k % R.W, k / R.W | 0, 1); act({ t: 'harvest', x: k % R.W, y: k / R.W | 0 }); } idle(1); mark('harvested ' + s.inv.wheat + ' farming ' + p.skills.farming); }
 need({ rod: 1 }); mark('rod'); bridge(I.reef.cx, I.reef.cy); walk(I.reef.cx, I.reef.cy, 1); let casts = 0;
 const shore = (() => { for (const k of S.reachSet(s)) { const x = k % R.W, y = k / R.W | 0; if (S.isleAt(x, y) === 'reef' && !S.tileAt(s, x - 1, y) && !S.tileAt(s, x - 2, y)) return [x, y]; } })(); walk(...shore, .5);

@@ -450,16 +450,18 @@ function stepPlayer(s, p, pid, dt, ev) {
 }
 
 // ---------- the dark patches. Creatures want Wick's flame, and never leave their patch.
+// Asleep, waking or under the sand: nothing to hit.
+export const hidden = f => ['sleep', 'wake', 'under', 'wait'].includes(f.st);
 function fight(s, p, pid, dt, ev) {
   const full = heartsOf(s); if (p.hp < full && !s.foes.some(f => Math.hypot(f.x - p.x, f.y - p.y) < 6)) { if ((p.heal += dt) > 6) { p.heal = 0; p.hp++; ev.push({ e: 'heal', pid }); } } else p.heal = 0;
   let f = s.foes.find(f => f.id === p.foe); if (!f) p.foe = null; const gap = f => Math.hypot(f.x - p.x, f.y - p.y) - (R.FOES[f.kind].size || (R.FOES[f.kind].big ? .3 : 0));
-  if (!f || gap(f) > 1.6 || f.st === 'sleep' || f.st === 'wake') f = s.foes.filter(o => gap(o) < 1.6 && o.st !== 'sleep' && o.st !== 'wake').sort((a, b) => gap(a) - gap(b))[0]; if (!f || p.cd > 0 || p.dash > 0) return;
+  if (!f || gap(f) > 1.6 || hidden(f)) f = s.foes.filter(o => gap(o) < 1.6 && !hidden(o)).sort((a, b) => gap(a) - gap(b))[0]; if (!f || p.cd > 0 || p.dash > 0) return;
   const old = worn(s, 'sword'), B = R.SWORDS[s.sword]; p.cd = (p.fed > 0 ? .32 : .42) * (old ? R.WORN : 1); wearOut(s, 'sword', ev, pid); p.swing = .26; p.face = Math.sign(f.x - p.x) || 1; p.foe ??= f.id; p.hits++;
   const flare = !old && levelOf(p, 'combat') >= 3 && p.hits % 5 === 0, struck = flare ? s.foes.filter(o => gap(o) < 3) : !old && levelOf(p, 'combat') >= 1 ? s.foes.filter(o => gap(o) < 1.8) : [f]; if (flare) ev.push({ e: 'flare', x: p.x, y: p.y });
   for (const o of struck) {
     const F = R.FOES[o.kind], l = gap(o) || 1; if (s.sword < F.blade) { ev.push({ e: 'block', x: o.x, y: o.y, need: F.blade, pid }); continue; }
     if (o.shield > 0 && o.st !== 'rest') { o.shield--; ev.push({ e: 'block', x: o.x, y: o.y, broke: !o.shield, pid }); continue; }
-    if (o.st === 'sleep' || o.st === 'wake') continue; const dmg = B.dmg * (F.boss && o.st !== 'open' ? R.BOSSES[o.kind].armour : 1); o.hp -= dmg; o.hurt = .18; if (F.boss) { ev.push({ e: 'strike', x: o.x, y: o.y - .8, n: dmg, left: o.hp, dull: o.st !== 'open', pid }); if (o.hp <= 0) win(s, o, pid, ev); continue; } if (!F.big || flare) { o.kx = (o.x - p.x) / l * 3.2; o.ky = (o.y - p.y) / l * 3.2; } if (flare) { o.st = 'rest'; o.t = 2; }
+    if (hidden(o)) continue; const full = !F.boss || R.BOSSES[o.kind].full.includes(o.st), dmg = B.dmg * (full ? 1 : R.BOSSES[o.kind].armour); o.hp -= dmg; o.hurt = .18; if (F.boss) { ev.push({ e: 'strike', x: o.x, y: o.y - .8, n: dmg, left: o.hp, dull: !full, pid }); if (o.hp <= 0) win(s, o, pid, ev); continue; } if (!F.big || flare) { o.kx = (o.x - p.x) / l * 3.2; o.ky = (o.y - p.y) / l * 3.2; } if (flare) { o.st = 'rest'; o.t = 2; }
     ev.push({ e: 'strike', x: o.x, y: o.y, n: B.dmg, left: o.hp, pid }); if (o.hp > 0) continue;
     const [item, n] = ISLANDS[o.isle].drop?.[o.kind] || F.drop; s.kills++; for (const k in R.LOCKS) { const L = R.LOCKS[k]; if (L.isle === o.isle && L.foe === o.kind && sealed(s, k)) { s.locks[k] = (s.locks[k] || 0) + 1; ev.push({ e: sealed(s, k) ? 'seal' : 'unseal', kind: k, n: s.locks[k], pid }); } } drop(s, item, n, o.x, o.y); learn(s, pid, 'combat', F.xp, 3, ev, o.kind); ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }); if (p.foe === o.id) p.foe = null;
   }
@@ -485,7 +487,7 @@ function stepFoes(s, dt, ev) {
     const T = s.foeT[id] ||= {}; for (const kind in I.foes) { if (I.boss) break; if (kind === I.after && Object.keys(R.LOCKS).some(k => R.LOCKS[k].isle === id && sealed(s, k))) continue; if (s.foes.filter(f => f.isle === id && f.kind === kind).length >= I.foes[kind]) { T[kind] = Math.max(T[kind] || 0, 1); continue; } if (T[kind] && (T[kind] = Math.max(.001, T[kind] - dt / 9)) > .001) continue;
       for (let i = 0; i < 14; i++) { const a = rand(s) * 6.283, r = Math.sqrt(rand(s)) * .85, x = I.cx + .5 + Math.cos(a) * r * I.rx, y = I.cy + .5 + Math.sin(a) * r * I.ry; if (isleAt(Math.floor(x), Math.floor(y)) !== id || safeAt(s, x, y) || ps.some(([, p]) => Math.hypot(p.x - x, p.y - y) < 4)) continue;
         s.foes.push({ id: s.nextId++, isle: id, kind, x, y, hp: R.FOES[kind].hp, shield: R.FOES[kind].shield || 0, st: 'idle', t: 1, dx: 0, dy: 0, kx: 0, ky: 0, hurt: 0 }); ev.push({ e: 'spawn', x, y }); break; } }
-    if (I.boss) { let b = s.foes.find(f => f.isle === id); if (!b && !s.beaten[I.boss]) s.foes.push(b = { id: s.nextId++, isle: id, kind: I.boss, x: I.cx + .5, y: I.cy + .5, st: 'sleep', t: 0, hp: 0, kx: 0, ky: 0, hurt: 0, dx: 0, dy: 0, rocks: [0, 0, 0, 0] }); if (b) stepBoss(s, b, ps, dt, ev); continue; }
+    if (I.boss) { let b = s.foes.find(f => f.isle === id); if (!b && !s.beaten[I.boss]) s.foes.push(b = { id: s.nextId++, isle: id, kind: I.boss, x: I.cx + .5, y: I.cy + .5, st: 'sleep', t: 0, hp: 0, kx: 0, ky: 0, hurt: 0, dx: 0, dy: 0, rocks: (R.BOSSES[I.boss].rocks || []).map(() => 0) }); if (b) stepBoss(s, b, ps, dt, ev); continue; }
     for (const f of s.foes) if (f.isle === id) stepFoe(s, f, ps, dt, ev);
   }
 }
@@ -500,6 +502,7 @@ function stepBoss(s, f, ps, dt, ev) {
   if (!near) { if (f.st !== 'sleep' && (f.gone = (f.gone || 0) + dt) > 2.5) { f.st = 'sleep'; f.x = I.cx + .5; f.y = I.cy + .5; f.rocks.fill(0); f.gone = 0; f.t = 0; } if (f.st === 'sleep') return; } else f.gone = 0;
   const d = near ? near[0] : 99, p = near?.[1];
   if (f.st === 'sleep') { f.hp = f.max = bossHp(s, f.kind); if (d < 2.8 && !(f.t > 0)) { if (s.sword < F.blade) { f.t = 2.5; ev.push({ e: 'block', x: f.x, y: f.y - .6, need: F.blade, asleep: true, pid: near[2] }); } else { f.st = 'wake'; f.t = 1.6; f.slams = 0; ev.push({ e: 'boss', kind: f.kind, x: f.x, y: f.y }); } } return; }
+  if (f.kind === 'swallower') return stepWorm(s, f, here, near, dt, ev, ok);
   const aim = () => { const l = d || 1; f.dx = (p.x - f.x) / l; f.dy = (p.y - f.y) / l; f.st = 'aim'; f.t = B.warn; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); };
   if (f.st === 'wake') { if (f.t <= 0) { f.st = 'walk'; f.t = .8; f.twice = false; } }
   else if (f.st === 'walk') { if (!p) return; if (d > 1.7) { const x = f.x + (p.x - f.x) / d * F.speed * dt, y = f.y + (p.y - f.y) / d * F.speed * dt; if (ok(x, y)) { f.x = x; f.y = y; } }
@@ -512,6 +515,18 @@ function stepBoss(s, f, ps, dt, ev) {
     else { f.x = x; f.y = y; for (const [, q, id] of here.map(([id, q]) => [0, q, id])) if (Math.hypot(q.x - f.x, q.y - f.y) < B.lane) harm(s, q, id, F.dmg, ev); } }
   else if (f.st === 'slam') { if (f.t <= 0) { ev.push({ e: 'slam', x: f.x, y: f.y }); for (const [id, q] of here) if (Math.hypot(q.x - f.x, q.y - f.y) < B.ring) harm(s, q, id, F.dmg, ev); f.st = 'rest'; f.t = 1; } }
   else if (f.t <= 0) { f.st = 'walk'; f.t = 1; }
+}
+// The Dune Swallower: follows under the sand, bursts up where it stopped, and bumps its head on stone.
+function stepWorm(s, f, here, near, dt, ev, ok) {
+  const F = R.FOES[f.kind], B = R.BOSSES[f.kind], p = near?.[1], dive = () => { f.st = 'under'; f.t = 1.6 + rand(s); f.shots = null; f.fake = null; if (f.hp < f.max / 2 && p) { const a = rand(s) * 6.283, x = p.x + Math.cos(a) * 3, y = p.y + Math.sin(a) * 3; if (ok(x, y)) f.fake = { x, y }; } ev.push({ e: 'dive', x: f.x, y: f.y }); };
+  const follow = (o, v) => { if (!p) return; const l = Math.hypot(p.x - o.x, p.y - o.y); if (l > .1) { const m = Math.min(l, v * dt), x = o.x + (p.x - o.x) / l * m, y = o.y + (p.y - o.y) / l * m; if (ok(x, y)) { o.x = x; o.y = y; } } return l; };
+  if (f.st === 'wake') { if (f.t <= 0) { f.ups = 0; dive(); } }
+  else if (f.st === 'under') { const l = follow(f, F.speed); if (f.fake) follow(f.fake, F.speed * .8); if (p && f.t <= 0 && (l < .5 || f.t < -2.5)) { f.st = 'wait'; f.t = B.warn; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); } }
+  else if (f.st === 'wait') { if (f.t <= 0) { f.fake = null; const slab = B.slabs.some(([a, b]) => Math.hypot(a + .5 - f.x, b + .5 - f.y) < 1.15); ev.push({ e: slab ? 'crack' : 'slam', x: f.x, y: f.y, soft: !slab }); for (const [id, q] of here) if (Math.hypot(q.x - f.x, q.y - f.y) < B.ring) harm(s, q, id, F.dmg, ev); f.ups++; f.st = slab ? 'open' : 'up'; f.t = slab ? B.open : B.up; } }
+  // On sand, every second time it comes up it spits as well: one blot at you, two beside you.
+  else if (f.st === 'up') { if (f.t <= B.up - .3 && f.ups % 2 === 0 && p && !f.shots) { const a = rand(s) * 6.283; f.shots = [[0, 0], [2.3, a], [2.3, a + 2.6]].map(([r, a]) => [p.x + Math.cos(a) * r, p.y + Math.sin(a) * r]); f.st = 'spit'; f.t = B.spit; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); } else if (f.t <= 0) dive(); }
+  else if (f.st === 'spit') { if (f.t <= 0) { for (const [x, y] of f.shots) { ev.push({ e: 'spit', x, y }); for (const [id, q] of here) if (Math.hypot(q.x - x, q.y - y) < B.blot) harm(s, q, id, F.dmg, ev); } f.st = 'up'; f.t = .9; } }
+  else if (f.t <= 0) dive();
 }
 function stepFoe(s, f, ps, dt, ev) {
   const F = R.FOES[f.kind], ok = (x, y) => isleAt(Math.floor(x), Math.floor(y)) === f.isle, free = (x, y) => ok(x, y) && (!safeAt(s, x, y) || safeAt(s, f.x, f.y)), go = (x, y) => { if (free(f.x + x, f.y)) f.x += x; if (free(f.x, f.y + y)) f.y += y; };
@@ -575,7 +590,7 @@ export function goal(s) {
   if (!s.found.beacon) return { text: 'Build stone across to the beacon', at: BEACON, build: 'stone' };
   if (!s.found.quarry) return { text: 'Build land across to the Quarry', at: { x: isl.quarry.cx, y: isl.quarry.cy }, build: 'stone' };
   // What a missing item asks of you.
-  const pit = to('pit'), HOW = { copper: { text: 'Mine and smelt copper', at: to('quarry') }, iron: { text: 'Mine iron in the Dark End, then smelt it', at: pit }, dust: { text: 'Beat shades in the Dark End for dust', at: pit }, core: { text: 'Beat the brute in the Dark End for cores', at: pit }, tin: { text: 'Mine tin in the Dune Hollow, then smelt it', at: to('dpit') }, pin: s.sword < 2 ? { text: 'Make an iron blade, for the Foreman north of the Quarry', craft: 'sword', at: bench() } : { text: 'Win the beacon pin from the Foreman, north of the Quarry', at: to('yard') }, amber: { text: 'Beat spitters in the Dune Hollow for amber', at: to('dpit') }, spark: { text: 'Beat shades in the Hollow for sparks', at: to('hollow') }, stone: { text: 'Mine stone' }, thread: { text: 'Cut cacti for thread', at: to('dunes') }, glass: { text: 'Smelt sand into glass', at: to('dunes') }, pearl: { text: 'Fish for moon pearls at the Reef', at: to('reef'), build: 'rod' } };
+  const pit = to('pit'), HOW = { copper: { text: 'Mine and smelt copper', at: to('quarry') }, iron: { text: 'Mine iron in the Dark End, then smelt it', at: pit }, dust: { text: 'Beat shades in the Dark End for dust', at: pit }, core: { text: 'Beat the brute in the Dark End for cores', at: pit }, tin: { text: 'Mine tin in the Dune Hollow, then smelt it', at: to('dpit') }, eye: { text: 'Win the clear eye from the Dune Swallower, south of the Dunes', at: to('basin') }, pin: s.sword < 2 ? { text: 'Make an iron blade, for the Foreman north of the Quarry', craft: 'sword', at: bench() } : { text: 'Win the beacon pin from the Foreman, north of the Quarry', at: to('yard') }, amber: { text: 'Beat spitters in the Dune Hollow for amber', at: to('dpit') }, spark: { text: 'Beat shades in the Hollow for sparks', at: to('hollow') }, stone: { text: 'Mine stone' }, thread: { text: 'Cut cacti for thread', at: to('dunes') }, glass: { text: 'Smelt sand into glass', at: to('dunes') }, pearl: { text: 'Fish for moon pearls at the Reef', at: to('reef'), build: 'rod' } };
   const make = (cost, done) => { for (const c in cost) if (i[c] < cost[c] && HOW[c]) { const k = c === 'copper' && i.ore >= 2 || c === 'iron' && i.ironore >= 2 || c === 'tin' && i.tinore >= 2 ? { text: `Smelt ${c} in a furnace`, at: { ...Object.values(s.machines).find(m => m.kind === 'furnace') } } : sealed(s, R.METALS[c]?.ore) ? (L => ({ text: `Beat ${L.what} in ${ISLANDS[L.isle].name.replace('The', 'the')} to open the seam: ${s.locks[R.METALS[c].ore] || 0} of ${L.n}`, at: to(L.isle) }))(R.LOCKS[R.METALS[c].ore]) : HOW[c]; return { ...k, cost }; } return wood(cost, { ...done, cost, at: bench() }); };
   const parts = (cost, done, at) => { if (canPay(s, cost)) return { text: done, at }; const p = Object.keys(cost).find(c => R.CRAFT[c] && i[c] < cost[c] && canPay(s, R.CRAFT[c].in)); if (p) return { text: `Make ${R.ITEMS[p].name.toLowerCase()}s at a workbench`, cost, craft: p, at: bench() }; for (const c in cost) if (i[c] < cost[c]) { const o = make(R.CRAFT[c]?.in || { [c]: cost[c] }, {}); return { ...o, cost }; } };
   if (!has('furnace') && s.stage < 2) return i.furnace ? { text: 'Place your furnace', build: 'furnace' } : { text: 'Make a furnace at a workbench', cost: R.CRAFT.furnace.in, craft: 'furnace' };

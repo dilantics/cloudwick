@@ -1,0 +1,14 @@
+// Pictures of the Dune Swallower.
+import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); import fs from 'fs'; import assert from 'assert';
+const b = await chromium.launch(), errs = [], d = JSON.parse(fs.readFileSync('/tmp/end.json')); d.at = Date.now(); d.rev = 2; d.s.players = { p1: { ...d.s.players.a, hp: 5 } }; d.s.stage = 1; d.s.sword = 1; d.s.tool = 3; d.s.locks = { ironore: 1 }; d.s.wear = {}; Object.assign(d.s.inv, { coat: 0, lamp: 3, tin: 8, tinore: 4, iron: 9, ironore: 6, dust: 5, core: 3, amber: 6 });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text())); await p.addInitScript(s => { if (!localStorage.getItem('cloudwick.save')) localStorage.setItem('cloudwick.save', s); }, JSON.stringify(d));
+await p.goto('http://127.0.0.1:8123/'); await p.waitForTimeout(400); await p.tap('#play'); await p.waitForTimeout(500); const shot = n => p.screenshot({ path: `/tmp/n_${n}.png` }), W = ms => p.waitForTimeout(ms), G = (f, a) => p.evaluate(f, a), until = f => p.waitForFunction(f, null, { timeout: 20000 });
+const go = (x, y) => G(([x, y]) => { const q = game.state.players.p1; q.x = x; q.y = y; q.safe = 0; q.hp = 5; game.view.snap(q); }, [x, y]);
+const q = f => G(f), W2 = f => until(f);
+await q(() => { const s = game.state; s.sword = 2; s.tool = 4; s.locks = { ironore: 4, tinore: 5 }; }); await go(15.5, 28.5); await W(900); await shot('w_sleep');
+await q(() => { game.state.players.p1.safe = 99; }); await W2(() => game.state.foes.some(f => f.st === 'under')); await q(() => { const p = game.state.players.p1; p.x = 12.5; p.y = 25.2; }); await W(900); await shot('w_under');
+await W2(() => game.state.foes.some(f => f.st === 'wait' && f.t < .5)); await shot('w_wait'); await W2(() => game.state.foes.some(f => f.kind === 'swallower' && !game.S.hidden(f)));
+await q(() => { const f = game.state.foes.find(f => f.kind === 'swallower'), p = game.state.players.p1; f.x = 12.5; f.y = 24.5; f.st = 'open'; f.t = 2; p.x = 14; p.y = 24.9; }); await W(700); await shot('w_open');
+await q(() => { const f = game.state.foes.find(f => f.kind === 'swallower'), p = game.state.players.p1; f.hp = 80; f.st = 'up'; f.ups = 2; f.t = 1.3; f.shots = null; p.x = 16; p.y = 27; }); await W2(() => game.state.foes.some(f => f.st === 'spit' && f.t < .5)); await shot('w_spit');
+await q(() => { const f = game.state.foes.find(f => f.kind === 'swallower'), p = game.state.players.p1; f.st = 'open'; f.t = 9; f.hp = 3; f.shots = null; p.x = f.x + 1; p.y = f.y + .5; }); await W2(() => game.state.beaten.swallower); await W(400);
+assert.equal(await q(() => game.state.inv.eye), 1); assert.deepEqual(errs, []); console.log('swallower ok'); await b.close();

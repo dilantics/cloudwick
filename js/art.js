@@ -82,6 +82,15 @@ export function sprites() {
     const hx = open ? 4 : 0, hy = 14 + q; a.b(27 + hx, hy, 12, 7, BRASS, 1).r(13 + hx, hy + 4, 28, 3, BRASS[0]).r(14 + hx, hy + 4, 26, 1, BRASS[2]).r(24 + hx, hy - 5, 6, 6, INK).r(25 + hx, hy - 4, 4, 4, zz || open ? '#5a5470' : '#fff0a8');
     const e = pose === 2 || pose === 3 ? '#ff7f66' : '#e8f4ff', ey = hy + 9; if (zz) a.r(18, ey + 1, 6, 1, e).r(30, ey + 1, 6, 1, e); else if (open) for (const x of [19, 31]) a.l(x, ey, x + 4, ey + 4, e).l(x + 4, ey, x, ey + 4, e); else a.r(18, ey, 6, 4, e).r(30, ey, 6, 4, e).r(21, ey + 1, 2, 3, INK).r(31, ey + 1, 2, 3, INK);
     return a.o('#15101f').c(); });
+  // The Dune Swallower. Poses: 0/1 up, 2 spitting, 4 dazed. Its mound is drawn on its own.
+  S.swallower = [0, 1, 2, 3, 4].map(pose => { const a = P(48, 60), C = ['#6e2f3a', '#a34a42', '#cf7350', '#f0a870'], B2 = ['#b98450', '#e0b070', '#f5d79a', '#fff0c8'], sw = pose === 1 ? 2 : pose === 4 ? -3 : 0, hy = pose === 2 ? 17 : pose === 4 ? 22 : 15, hx = 24 + sw;
+    a.b(24, 50, 13, 8, C, 1).b(24 + sw * .3, 41, 12.5, 8, C, 3).b(24 + sw * .6, 32, 12, 8, C, 5); a.b(24, 51, 7, 5, B2, 1).b(24 + sw * .3, 42, 6.5, 5, B2, 3).b(24 + sw * .6, 33, 6, 5, B2, 5); for (const y of [46, 37, 28]) a.r(13 + sw * .5, y, 22, 1, C[0]);
+    a.b(hx, hy + 3, 15, 13, C, 7); for (const [x, y] of [[-15, -3], [13, -3], [-9, -10], [7, -10], [-1, -13]]) a.b(hx + x + 1, hy + y + 2, 2.4, 3.2, B2, 2);
+    if (pose === 4) { a.b(hx, hy + 8, 6, 4, ['#2a1420', '#3a1a28']); for (const x of [-11, 6]) a.l(hx + x, hy - 1, hx + x + 5, hy + 4, INK).l(hx + x + 5, hy - 1, hx + x, hy + 4, INK); }
+    else { const m = pose === 2 ? 7.5 : 6; a.b(hx, hy + 6, m + 1.5, m, ['#2a1420', '#3a1a28', '#4c2230']); for (let i = 0; i < 8; i++) { const q = i / 8 * 6.283; a.r(Math.round(hx + Math.cos(q) * m) - 1, Math.round(hy + 6 + Math.sin(q) * (m - 1.5)) - 1, 2, 2, '#fff0c8'); } if (pose === 2) a.b(hx, hy + 7, 3.4, 3, ['#d98a3a', '#ffb347', '#ffe08c']); a.r(hx - 12, hy - 4, 5, 5, '#d3f3ea').r(hx + 7, hy - 4, 5, 5, '#d3f3ea').r(hx - 10, hy - 3, 2, 3, INK).r(hx + 8, hy - 3, 2, 3, INK); }
+    return a.o('#2a1420').c(); });
+  S.mound = P(36, 20).b(18, 13, 15, 7, SAND, 3).b(18, 9, 9, 5.5, SAND, 6).l(12, 8, 18, 12, SAND[0]).l(18, 12, 25, 9, SAND[0]).o('#8a5a36').c();
+  S.slab = P(30, 26).b(15, 14, 14, 10.5, ROCK, 2).b(15, 12, 13, 9.5, ['#7b8096', '#9ba1b3', '#b4b9c7', '#d4d8e0'], 4).l(9, 8, 14, 13, ROCK[1]).l(14, 13, 12, 18, ROCK[1]).l(19, 7, 22, 12, ROCK[1]).o().c();
   S.boulder = (() => { const a = P(34, 32); a.b(12, 19, 11, 10, ROCK, 1).b(22, 20, 10, 9, ROCK, 4).b(17, 12, 11, 9, ROCK, 7).l(14, 9, 19, 17, ROCK[0]).l(19, 17, 16, 23, ROCK[0]).r(8, 8, 4, 1, '#7fae5c'); return a.o().c(); })();
   S.lamp = (() => { const a = P(16, 30); a.r(7, 12, 2, 15, ROCK[1]).r(4, 27, 8, 2, ROCK[2]).r(4, 3, 8, 10, '#2f5268').r(5, 5, 6, 7, FIRE[1]).r(6, 6, 4, 6, FIRE[2]).r(7, 8, 2, 4, FIRE[3]).r(3, 2, 10, 2, '#a9d6d0').r(3, 12, 10, 1, '#74a9ad').r(6, 0, 4, 2, '#e2f7ee'); return a.o().c(); })();
   S.post = (() => { const a = P(20, 36); a.r(8, 5, 4, 29, WOOD[1]).r(8, 5, 1, 29, WOOD[2]).r(5, 31, 10, 3, ROCK[1]).r(5, 31, 10, 1, ROCK[3]).r(4, 7, 12, 3, WOOD[2]).r(4, 7, 12, 1, WOOD[3]).b(10, 5, 4, 4, COPPER).r(9, 4, 2, 2, INK).l(15, 9, 17, 14, LEAF2[2]).l(5, 9, 3, 14, LEAF2[2]); return a.o().c(); })();
@@ -169,6 +178,7 @@ export function sprites() {
   I.amber = P(16, 16).b(8, 9, 4.6, 5.4, ['#b8621f', '#e8952f', '#ffc658', '#fff0b0']).r(7, 8, 2, 3, '#8a4418').o('#5f2f14').c();
   I.coat = P(16, 16).r(4, 3, 8, 11, '#35497c').r(4, 3, 2, 11, '#4b67a3').r(1, 4, 3, 7, '#35497c').r(12, 4, 3, 7, '#26345c').r(5, 2, 6, 2, '#e85b45').r(8, 5, 1, 9, '#26345c').p(7, 7, '#fbe08c').p(7, 10, '#fbe08c').r(4, 13, 8, 1, '#a9d6d0').o().c(); I.lamp = S.lamp;
   I.pin = P(16, 16).r(7, 2, 3, 11, BRASS[2]).r(7, 2, 1, 11, BRASS[3]).r(9, 3, 1, 10, BRASS[0]).r(4, 2, 9, 3, BRASS[1]).r(4, 2, 9, 1, BRASS[3]).r(7, 13, 2, 1, BRASS[0]).r(5, 7, 7, 2, '#e85b45').o().c();
+  I.eye = P(16, 16).b(8, 8, 6, 6, ['#3f7f94', '#7cc4cf', '#c3f0ea', '#ffffff']).r(7, 6, 3, 5, '#1c4a55').p(6, 5, '#fff').o().c();
   I.gear = P(16, 16).r(6, 1, 4, 14, COPPER[1]).r(1, 6, 14, 4, COPPER[1]).l(3, 3, 11, 11, COPPER[1], 2).l(11, 3, 3, 11, COPPER[1], 2).b(8, 8, 5, 5, COPPER).r(6, 6, 4, 4, null).o().c();
   I.bracket = P(16, 16).r(2, 2, 4, 12, WOOD[2]).r(2, 2, 1, 12, WOOD[3]).r(2, 10, 12, 4, WOOD[1]).r(2, 10, 12, 1, WOOD[3]).l(6, 5, 10, 9, COPPER[2], 2).p(3, 4, COPPER[3]).p(12, 12, COPPER[3]).p(4, 12, COPPER[3]).o().c();
   I.pane = P(16, 16).b(8, 8, 6.5, 6.5, ['#c08a3a', '#e8bb55']).b(8, 8, 5, 5, ['#5fb4c9', '#93d6da', '#d3f3ea', '#ffffff']).o().c();

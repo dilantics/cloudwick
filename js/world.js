@@ -38,7 +38,8 @@ export class View {
       else if (e.e === 'block') { this.burst(e.x, e.y - .6, e.broke ? ['#c9cdd6', '#e8bb55', '#777d97'] : ['#fff', '#c9cdd6'], e.broke ? 24 : 5); if (e.need) this.needs = { x: e.x, y: e.y - 1.5, l: .9, k: e.need }; }
       else if (e.e === 'spit') this.burst(e.x, e.y, ['#ffb347', '#b9713a', '#fff0b0'], 18);
       else if (e.e === 'crack') { this.shake = .5; this.burst(e.x, e.y - .5, ['#c3c8d2', '#9ba1b3', '#7b8096', '#ffe08c'], 44, 1.5); }
-      else if (e.e === 'thud' || e.e === 'slam') { this.shake = e.e === 'slam' ? .4 : .2; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, q = e.e === 'slam' ? 1.9 : .8; this.burst(e.x + Math.cos(a) * q, e.y + Math.sin(a) * q, ['#c3c8d2', '#9ba1b3'], 3); } }
+      else if (e.e === 'dive') this.burst(e.x, e.y, ['#efca82', '#d9a963', '#fbe3a8'], 26);
+      else if (e.e === 'thud' || e.e === 'slam') { this.shake = e.e === 'slam' ? .4 : .2; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, q = e.e === 'slam' ? 1.9 : .8; this.burst(e.x + Math.cos(a) * q * (e.soft ? .7 : 1), e.y + Math.sin(a) * q, e.soft ? ['#efca82', '#d9a963'] : ['#c3c8d2', '#9ba1b3'], 3); } }
       else if (e.e === 'boss') this.shake = .6;
       else if (e.e === 'won') { this.shake = .9; for (let i = 0; i < 5; i++) this.burst(e.x + (Math.random() - .5) * 2, e.y - Math.random() * 1.5, ['#ffe08c', '#fff', '#ff9468', '#c3c8d2'], 24, 1.6); }
       else if (e.e === 'poof') this.burst(e.x, e.y - .5, ['#434b78', '#6a75a6', '#ffb347'], 26);
@@ -61,12 +62,24 @@ export class View {
 
   // Warnings on the ground, the boulders and the boss itself.
   boss(g, s, f, list, X, Y, sh, t) {
+    if (f.kind === 'swallower') return this.worm(g, s, f, list, X, Y, sh, t);
     const B = R.BOSSES[f.kind], A_ = this.art, x = X(f.x), y = Y(f.y), warn = 'rgba(255,95,70,.3)', edge = '#ff7f66';
     B.rocks.forEach(([a, b], i) => { if (f.rocks[i] > 0) { if (f.rocks[i] < 1.2) { g.fillStyle = 'rgba(28,18,40,.35)'; g.beginPath(); g.ellipse(X(a + .5), Y(b + .7), 14 * (1.2 - f.rocks[i]), 7 * (1.2 - f.rocks[i]), 0, 0, 7); g.fill(); } return; } list.push([b + .9, () => { const c = A_.boulder; sh(X(a + .5), Y(b + .85), 14); g.drawImage(c, X(a + .5) - 17, Y(b + 1.1) - c.height); }]); });
     if (f.st === 'aim') { const u = 1 - f.t / B.warn, len = 12 * T, w = B.lane * T, a = Math.atan2(f.dy, f.dx); g.save(); g.translate(x, y); g.rotate(a); const L = this.laneLen(s, f) * T; g.fillStyle = warn; g.fillRect(0, -w, L, w * 2); g.fillStyle = 'rgba(255,95,70,.35)'; g.fillRect(0, -w, L * u, w * 2); g.fillStyle = edge; for (let i = Math.floor(t * 24) % 8; i < L; i += 8) { g.fillRect(i, -w, 4, 1); g.fillRect(i, w - 1, 4, 1); } g.restore(); }
     if (f.st === 'slam') { const u = 1 - f.t / B.warn, q = B.ring * T; g.fillStyle = warn; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); g.beginPath(); g.arc(x, y, q * u, 0, 7); g.fill(); g.fillStyle = edge; for (let i = 0; i < 56; i++) { const a = i / 56 * 6.283; g.fillRect(x + Math.round(Math.cos(a) * q), y + Math.round(Math.sin(a) * q), 2, 2); } }
     list.push([f.y + .5, () => { const walk = Math.floor(t * 4) % 2, pose = { sleep: 5, wake: 2, aim: 2, slam: 2, run: 3, open: 4 }[f.st] ?? walk, im = A_.foreman[pose], c = f.hurt > 0 && f.st === 'open' ? this.worn(im, 'foreman' + pose, 'w') : im, j = 'wake aim slam'.includes(f.st) ? Math.round(Math.sin(t * 50)) : 0; sh(x, Y(f.y + .75), 20); g.drawImage(c, x - (c.width >> 1) + j, Y(f.y + .95) - c.height + (f.st === 'sleep' ? Math.round(Math.sin(t * 1.6)) : 0));
       if (f.st === 'sleep' && Math.random() < this.dt * .9) this.zs.push({ x: f.x + .8, y: f.y - 1.6, l: 1.6 }); if (f.st === 'open') for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; g.fillStyle = '#ffe08c'; g.fillRect(x + 4 + Math.round(Math.cos(a) * 14), Y(f.y + .95) - 46 + Math.round(Math.sin(a) * 4), 3, 3); } }]);
+  }
+  ring2(g, x, y, r, u) { g.fillStyle = 'rgba(255,95,70,.3)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.beginPath(); g.arc(x, y, r * u, 0, 7); g.fill(); g.fillStyle = '#e8432f'; const n = Math.round(r * 1.5); for (let i = 0; i < n; i++) { const a = i / n * 6.283; g.fillRect(x + Math.round(Math.cos(a) * r), y + Math.round(Math.sin(a) * r), 2, 2); } }
+  worm(g, s, f, list, X, Y, sh, t) {
+    const B = R.BOSSES[f.kind], A_ = this.art, x = X(f.x), y = Y(f.y);
+    for (const [a, b] of B.slabs) g.drawImage(A_.slab, X(a + .5) - 15, Y(b + .5) - 13);
+    if (f.st === 'wait') this.ring2(g, x, y, B.ring * T, 1 - f.t / B.warn);
+    if (f.st === 'spit') for (const [a, b] of f.shots) this.ring2(g, X(a), Y(b), B.blot * T, 1 - f.t / B.spit);
+    const mound = (o, real) => list.push([o.y + .3, () => { const j = f.st === 'wait' && real ? Math.round(Math.sin(t * 50)) : 0; g.drawImage(A_.mound, X(o.x) - 18 + j, Y(o.y + .4) - 18); if (real && f.st === 'under' && Math.random() < this.dt * 22) this.parts.push({ x: (o.x + (Math.random() - .5)) * T, y: (o.y + .3) * T, vx: (Math.random() - .5) * 26, vy: -26 - Math.random() * 20, l: .5, c: ['#efca82', '#d9a963'][Math.random() * 2 | 0], g: 90, s: 2 }); }]);
+    if (S.hidden(f)) { mound(f, true); if (f.fake) mound(f.fake, false); if (f.st === 'sleep' && Math.random() < this.dt * .9) this.zs.push({ x: f.x + .7, y: f.y - .6, l: 1.6 }); return; }
+    list.push([f.y + .4, () => { const pose = f.st === 'open' ? 4 : f.st === 'spit' ? 2 : Math.floor(t * 4) % 2, im = A_.swallower[pose], c = f.hurt > 0 ? this.worn(im, 'swallower' + pose, 'w') : im; g.drawImage(A_.mound, x - 18, Y(f.y + .75) - 18); g.drawImage(c, x - (c.width >> 1), Y(f.y + .6) - c.height); g.drawImage(A_.mound, 0, 10, 36, 10, x - 18, Y(f.y + .75) - 8, 36, 10);
+      if (f.st === 'open') for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; g.fillStyle = '#ffe08c'; g.fillRect(x + Math.round(Math.cos(a) * 15), Y(f.y + .6) - 56 + Math.round(Math.sin(a) * 4), 3, 3); } }]);
   }
   laneLen(s, f) { let l = 0; while (l < 14 && S.isleAt(Math.floor(f.x + f.dx * (l + .6)), Math.floor(f.y + f.dy * (l + .6))) === f.isle && !R.BOSSES[f.kind].rocks.some(([a, b], i) => f.rocks[i] <= 0 && Math.hypot(a + .5 - f.x - f.dx * l, b + .5 - f.y - f.dy * l) < 1.15 && (a + .5 - f.x) * f.dx + (b + .5 - f.y) * f.dy > 0)) l += .25; return l; }
 
