@@ -86,17 +86,19 @@ function setBuild(b) {
 $('hand').onclick = () => { Snd.play('tap'); setBuild(null); }; $('bagb').onclick = () => { Snd.play('tap'); open === bagSheet ? close() : show(bagSheet); };
 
 // ---------- the bag, which is also the workbench
-let benchId = null;
+let benchId = null; const bossName = k => R.FOES[k].name.replace('The ', 'the ');
 function bagSheet() {
   const s = st(), by = S.atBench(s, me()), want = ui.goal?.craft, m = s.machines[benchId]; if (again('bag' + JSON.stringify(s.wear) + s.sword + s.tool + by + want + benchId + JSON.stringify(s.inv))) return;
-  const first = $('sheet').hidden, sc = $('sheet').scrollTop, mine = Object.keys(R.ITEMS).filter(i => s.inv[i] > 0), kids = [];
+  const first = $('sheet').hidden, sc = $('sheet').scrollTop, mine = Object.keys(R.ITEMS).filter(i => s.inv[i] > 0), kids = [], locked = [];
   kids.push(mine.length ? el('div', 'grid', ...mine.map(i => { const c = btn('cell', '', () => R.PLACE[i] ? pickItem(i) : ($('named').textContent = R.ITEMS[i].name)); c.append(img(i, ''), el('span', '', String(s.inv[i]))); c.title = c.ariaLabel = R.ITEMS[i].name; return c; })) : el('p', '', 'Nothing in here yet. Tap the tree to chop it.')); const named = el('small', '', mine.length ? 'Tap something to use it.' : ''); named.id = 'named'; kids.push(named);
   for (const k of ['tool', 'sword', 'hoe', 'rod']) { const g = S.gearOf(s, k), n = S.left(s, k); if (!g || n > g.uses * .75) continue; const im = img('hammer', ''); im.src = k === 'tool' ? view.art.pick[s.tool].toDataURL() : k === 'sword' ? view.art.sword[s.sword].toDataURL() : pic(k); kids.push(el('div', 'part', im, el('div', '', el('b', '', n ? g.name : g.name + ', worn out'), life(k), S.helped(s, 'tongs') ? el('small', '', 'Free, thanks to Tongs') : cost({ [g.fix]: 1 })), btn('act alt', 'Mend', () => send({ t: 'fix', kind: k }), !s.inv[g.fix] && !S.helped(s, 'tongs')))); }
   const T = R.TOOLS[s.tool + 1];
   if (by && T && S.unlocked(s, T)) { const im = img('hammer', ''); im.src = view.art.pick[s.tool + 1].toDataURL(); kids.push(el('div', 'part' + (want === 'tool' ? ' want' : ''), im, el('div', '', el('b', '', T.name), cost(T.cost)), btn('act', 'Make', () => send({ t: 'tool' }), !S.canPay(s, T.cost)))); }
   const D = R.SWORDS[s.sword + 1]; if (by && D && S.unlocked(s, D)) { const im = img('hammer', ''); im.src = view.art.sword[s.sword + 1].toDataURL(); kids.push(el('div', 'part' + (want === 'sword' ? ' want' : ''), im, el('div', '', el('b', '', D.name), cost(D.cost)), btn('act', 'Make', () => send({ t: 'sword' }), !S.canPay(s, D.cost)))); }
+  if (by) for (const k in R.CRAFT) { const C = R.CRAFT[k]; if (!C.plans || S.taught(s, C.plans) || !s.found[C.needs]) continue; locked.push(el('div', 'part', img(k, ''), el('div', '', el('b', '', R.ITEMS[k].name), el('small', '', `Beat ${bossName(C.plans)} to learn this.`), cost(C.in)))); }
   for (const k in R.CRAFT) { const C = R.CRAFT[k]; if ((!C.hand && !by) || !S.unlocked(s, C) || (C.show && !s.inv[C.show] && !s.inv[k]) || (C.once && s.inv[k])) continue; const n = Math.min(99, ...Object.keys(C.in).map(i => Math.floor(s.inv[i] / C.in[i])));
     kids.push(el('div', 'part' + (want === k ? ' want' : ''), img(k, ''), el('div', '', el('b', '', (C.n > 1 ? C.n + ' ' : '') + R.ITEMS[k].name), cost(C.in)), btn('act', 'Make', () => send({ t: 'craft', kind: k, n: 1 }), n < 1), R.MACHINES[k] || C.once ? null : btn('act alt', 'All', () => send({ t: 'craft', kind: k, n }), n < 2))); }
+  kids.push(...locked);
   if (!by && Object.values(s.machines).some(m => m.kind === 'bench')) kids.push(el('p', 'more', 'Stand by a workbench for tools and bigger recipes.'));
   if (m) kids.push(el('div', 'row', btn('act alt', 'Pick up the workbench', () => { send({ t: 'unmachine', id: m.id }); close(); })));
   sheet(m ? 'Workbench' : 'Bag', '', ...kids); if (first) $('sheet').querySelector('.want')?.scrollIntoView({ block: 'nearest' }); else $('sheet').scrollTop = sc;
@@ -127,7 +129,8 @@ function machine(id) { if (st().machines[id]?.kind === 'bench') { show(bagSheet)
   if (M.travel) {
     const by = Math.hypot(m.x + .5 - me().x, m.y + .5 - me().y) <= 3, l = S.stops(s, id); if (again('t' + by + l.length)) return; const names = {}; return sheet(M.name, l.length ? (by ? 'Where to?' : 'Walk up to it to travel.') : `Build another ${M.name.toLowerCase()} somewhere else, and you can travel between them. ${M.blurb}`, ...l.sort((a, b) => a.y - b.y).map(o => { let n = S.placeName(o.x, o.y); names[n] = (names[n] || 0) + 1; if (names[n] > 1) n += ' ' + names[n]; const b = btn('go', '', () => send({ t: 'travel', id, to: o.id }), !by); b.append(img(m.kind, ''), n); return b; }), el('div', 'row', away));
   }
-  if (again('m' + S.stored(m))) return; sheet(M.name, M.blurb + (m.kind === 'picker' ? ` It holds ${S.stored(m)} of ${M.cap}.` : ''), el('div', 'row', away));
+  const U = S.upgradeOf(m), V = S.statOf(m); if (again('m' + m.v + S.stored(m) + (U ? JSON.stringify(s.inv) : ''))) return; 
+  sheet(S.nameOf(m), (V.does || M.blurb) + (m.kind === 'picker' ? ` It holds ${S.stored(m)} of ${S.capOf(s, m)}.` : ''), U && S.unlocked(s, U) ? el('div', 'part', img(m.kind + ((m.v | 0) + 2), ''), el('div', '', el('b', '', U.name), el('small', '', M.v[(m.v | 0) + 1].does), cost(U.cost)), btn('act', 'Improve', () => send({ t: 'upgrade', id }), !S.canPay(s, U.cost))) : U ? el('p', 'more', S.taught(s, U.plans) ? `It can become a ${U.name}, with something found farther out.` : `Beat ${bossName(U.plans)} to learn how to make it better.`) : null, el('div', 'row', away));
 }); }
 // Someone on an island. They talk, Wick listens.
 function person(id) { if (!st().people[id]) send({ t: 'help', id }); show(() => {
@@ -245,7 +248,7 @@ function start(hot) {
   view = new View($('low'), hi); $('bagb').append(img('bag', '')); $('skills').append(img('star', '')); begin(st()); document.body.classList.add('titled'); ui.title = true; view.cam.x = 21.7 * 16; view.cam.y = 53.4 * 16; hud(); if (w) { $('play').textContent = 'Continue'; $('how').textContent = 'Your world is saved on this device.'; } else if (retired) $('how').textContent = 'A brand-new beginning! Your old world does not fit it, so this one starts fresh.';
   $('play').onclick = () => { if (started) return; started = true; ui.title = false; Snd.wake(); Snd.play('found'); $('title').classList.add('gone'); setTimeout(() => $('title').hidden = true, 350); document.body.classList.remove('titled'); hi.focus({ preventScroll: true }); measure(); prev = performance.now(); if (away) welcomeBack(...away); save(); };
   requestAnimationFrame(frame); if (hot?.started) $('play').click();
-  window.game = { get state() { return st(); }, view, ui, send, S, R };
+  window.game = { get state() { return st(); }, view, ui, send, open: machine, S, R };
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => host ? { save: pack(st()), started } : {}); let begun = false; const once = d => { if (!begun) { begun = true; start(d); } };
 if (hot?.ready) { hot.ready(once); setTimeout(once, 2500); } else once(hot?.data);

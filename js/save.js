@@ -15,12 +15,13 @@ export function unpack(text) {
   if (!(d.rev >= 4) && s.stage === (d.rev >= 3 ? 4 : 3)) { s.stage--; s.inv.spark += 8; s.inv.pearl += 2; s.inv.gear += 2; }
   if (s.stage < R.REPAIRS.length) o.stats = { ...o.stats, wonAt: 0 };
   s.part = num(o.part, 0, 2) | 0;
+  for (const k in R.UPGRADES) if (Array.isArray(o.spare?.[k])) s.spare[k] = o.spare[k].slice(0, s.inv[k] | 0).map(v => num(v, 1, R.UPGRADES[k].length) | 0);
   for (const id in R.PEOPLE) { const q = o.people?.[id]; if (q) s.people[id] = { step: num(q.step, 0, R.PEOPLE[id].asks.length) | 0, n: num(q.n, 0, 999) | 0 }; }
   for (const k in o.tiles || {}) if (R.TILES[o.tiles[k]] && +k >= 0 && +k < R.W * R.H && !S.MAP.land[k]) s.tiles[+k] = o.tiles[k];
   for (const k in o.nodes || {}) { const n = o.nodes[k] || {}, nat = S.MAP.nodes[k]; if (nat) s.nodes[k] = { k: nat, nat: 1, hp: num(n.hp, 0, R.NODES[nat].hp) || (n.t > 0 ? 0 : R.NODES[nat].hp), t: num(n.t, 0, 999) }; else if (n.planted && S.tileAt(s, k % R.W, k / R.W | 0) === 'turf') s.nodes[k] = { k: 'tree', planted: 1, hp: num(n.hp, 0, R.NODES.tree.hp) || (n.t > 0 ? 0 : R.NODES.tree.hp), t: num(n.t, 0, 999), ...(n.big ? { big: 1 } : {}) }; else if (!n.gen && R.TILES[S.tileAt(s, k % R.W, k / R.W | 0)]?.grows) { const kind = R.NODES[n.k] ? n.k : null; s.nodes[k] = { k: kind, hp: num(n.hp), t: kind ? num(n.t, 0, 999) : num(n.t, .1, 999) }; } }
   for (const m of Object.values(o.machines || {})) {
     if (!R.MACHINES[m?.kind] || !S.tileAt(s, m.x, m.y)) continue; const id = s.nextId++, store = {}; for (const i in m.store || {}) if (R.ITEMS[i]) store[i] = Math.floor(num(m.store[i], 0, 1e6));
-    s.machines[id] = { id, kind: m.kind, x: m.x | 0, y: m.y | 0, store, cd: num(m.cd, 0, 9), ...(S.cooks(m) ? { recipe: R.RECIPES[m.recipe] && (R.RECIPES[m.recipe].at || 'furnace') === m.kind ? m.recipe : m.kind === 'pot' ? 'bronze' : 'copper', queue: num(m.queue, 0, 50) | 0, left: num(m.left, 0, 9), auto: m.auto !== false } : m.kind === 'ice' ? { left: num(m.left, 0, R.MELT) } : {}) };
+    s.machines[id] = { id, kind: m.kind, x: m.x | 0, y: m.y | 0, store, cd: num(m.cd, 0, 9), ...(R.UPGRADES[m.kind] && m.v > 0 ? { v: num(m.v, 0, R.UPGRADES[m.kind].length) | 0 } : {}), ...(S.cooks(m) ? { recipe: R.RECIPES[m.recipe] && (R.RECIPES[m.recipe].at || 'furnace') === m.kind ? m.recipe : m.kind === 'pot' ? 'bronze' : 'copper', queue: num(m.queue, 0, 50) | 0, left: num(m.left, 0, 9), auto: m.auto !== false } : m.kind === 'ice' ? { left: num(m.left, 0, R.MELT) } : {}) };
     delete s.nodes[S.key(m.x, m.y)];
   }
   for (const k in o.beds || {}) { const b = o.beds[k] || {}; if (S.tileAt(s, k % R.W, k / R.W | 0) !== 'turf' || Object.values(s.machines).some(m => S.key(m.x, m.y) === +k)) continue; const c = R.CROPS[b.crop] ? b.crop : null; s.beds[+k] = { crop: c, t: c ? num(b.t, 0, R.CROPS[c].secs) : 0, wet: num(b.wet, 0, 99) }; delete s.nodes[k]; }

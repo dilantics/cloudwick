@@ -94,6 +94,7 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 @media (hover: hover) and (pointer: fine) { .big:hover, .act:not(:disabled):hover { filter: brightness(1.07); } .slot:hover, .cell:hover { filter: brightness(1.12); } }
 @media (prefers-reduced-motion: reduce) { #sheet, .slot, .slot img, #sheet .part { animation: none !important; } .slot.want, #sheet .part.want { box-shadow: inset 0 0 0 3px var(--fire); } }
 #sheet claude-share { display: inline-block; margin-top: 6px; }
+#sheet .part small { display: block; }
 #sheet .part { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 8px 6px; margin: 0 -6px; border-top: 2px solid var(--paper2); }
 #sheet .item + .row { margin-bottom: 14px; }
 #sheet .part > img { width: 36px; height: 36px; object-fit: contain; image-rendering: pixelated; }

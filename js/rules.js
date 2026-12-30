@@ -151,21 +151,31 @@ export const MACHINES = {
   bench:   { cost: { bench: 1 }, blurb: 'Opens the bigger recipes.' },
   furnace: { cost: { furnace: 1 }, blurb: 'Burns logs into coal, and smelts copper and glass.' },
   pot:     { cost: { pot: 1 }, blurb: 'Mixes metals into new ones.' },
-  picker:  { cost: { picker: 1 }, range: 2.6, cap: 30, dmg: 3, every: 1.1, blurb: 'Gathers everything within 2 tiles. Walk by to empty it.' },
-  jar:     { cost: { jar: 1 }, range: 3.2, blurb: 'Everything within 3 tiles regrows three times faster.' },
-  kite:    { cost: { kite: 1 }, range: 5.5, every: 2.5, blurb: 'Empties machines within 5 tiles and keeps furnaces loaded.' },
+  picker:  { cost: { picker: 1 }, every: 1.1, blurb: 'Gathers for you and keeps it. Walk by to empty it.', v: [
+    { range: 3.6, dmg: 6, cap: 90, tier: 2, does: 'Gathers everything within 3 tiles, even coal and copper.' }, { range: 4.6, dmg: 12, cap: 180, tier: 4, does: 'Gathers within 4 tiles, twice as fast, and takes iron and tin too.' }, { range: 5.6, dmg: 24, cap: 360, tier: 8, does: 'Gathers within 5 tiles, faster still, and takes every ore there is.' }] },
+  jar:     { cost: { jar: 1 }, blurb: 'Rains on what grows around it.', v: [
+    { range: 4.2, speed: 3, does: 'Everything within 4 tiles regrows three times faster.' }, { range: 6.2, speed: 5, does: 'Everything within 6 tiles regrows five times faster.' }] },
+  kite:    { cost: { kite: 1 }, blurb: 'Carries things to your bag.', v: [
+    { range: 8.5, every: 1.5, does: 'Empties machines within 8 tiles and keeps furnaces loaded.' }, { range: 14.5, every: .8, does: 'Empties machines within 14 tiles, almost at once, and keeps furnaces loaded.' }] },
   lamp:    { cost: { lamp: 1 }, safe: 3, blurb: 'Shades and their kin keep 3 tiles away from it.' },
   petallamp: { cost: { petallamp: 1 }, safe: 5, blurb: 'Nothing from the dark comes within 5 tiles of it.' },
-  stormjar: { cost: { stormjar: 1 }, range: 4.2, blurb: 'Furnaces, pots, pickers and kites within 4 tiles work twice as fast.' },
+  stormjar: { cost: { stormjar: 1 }, blurb: 'A storm that hurries other machines.', v: [{ range: 5.2, speed: 3, does: 'Furnaces, pots, pickers and kites within 5 tiles work three times as fast.' }] },
   // Fast travel. Each kind reaches others of its kind; you still bridge to an island once yourself.
   post:    { cost: { post: 1 }, travel: { range: 26, speed: 11 }, blurb: 'Ride the rope to another post within 26 tiles.' },
   dock:    { cost: { dock: 1 }, travel: { range: 999, speed: 22 }, blurb: 'A little ferry flies to any other dock.' },
   gate:    { cost: { gate: 1 }, travel: { range: 999, speed: 0 }, blurb: 'Step through to any other gate, at once.' },
 };
 for (const k in MACHINES) MACHINES[k].name = ITEMS[k].name;
+// Better versions, made from a machine that already stands: it stays where it is and keeps what it holds.
+export const UPGRADES = {
+  picker: [{ name: 'Bronze picker', cost: { bronze: 10, gear: 6, shell: 6 }, needs: 'flats', plans: 'tidecap' }, { name: 'Skysteel picker', cost: { skysteel: 12, coil: 3, feather: 8, frostcore: 6 }, needs: 'fpit', plans: 'snuffer' }],
+  jar:    [{ name: 'Silver rain jar', cost: { silver: 10, pane: 6, pearl: 4, shell: 6 }, needs: 'flats', plans: 'tidecap' }],
+  kite:   [{ name: 'Moonsilver kite', cost: { moonsilver: 5, sail: 4, feather: 8 }, needs: 'garden', plans: 'snuffer' }],
+};
 MACHINES.lava.name = 'Lava'; MACHINES.ice.name = 'Ice';
 
 // Everything you craft. hand = no workbench needed.
+// Machines that work for you cost a lot, because they are worth it. plans = the boss whose defeat teaches you to build one.
 // Materials become a part, a part goes into a machine or repair: never deeper than that.
 export const CRAFT = {
   plank:   { in: { wood: 1 }, n: 4, hand: true },
@@ -186,12 +196,12 @@ export const CRAFT = {
   homespark: { in: { emberite: 4, embercore: 2, petallamp: 1 }, n: 1, needs: 'epit', once: true, show: 'embercore' },
   petallamp: { in: { petal: 3, moonsilver: 1 }, n: 1, needs: 'garden', show: 'moonsilver' },
   mirror:  { in: { skysteel: 2, moonsilver: 1 }, n: 1, needs: 'garden', show: 'moonsilver' },
-  stormjar: { in: { stormite: 3, pane: 1 }, n: 1, needs: 'ppit', show: 'stormite' },
-  picker:  { in: { gear: 1, plank: 4, stone: 4 }, n: 1, needs: 'quarry' },
+  stormjar: { in: { stormite: 12, coil: 3, pane: 4, feather: 8 }, n: 1, needs: 'ppit', plans: 'snuffer' },
+  picker:  { in: { gear: 8, bracket: 6, core: 6, stone: 20 }, n: 1, needs: 'pit', plans: 'foreman' },
   pane:    { in: { glass: 3, coal: 1 }, n: 1, needs: 'dunes' },
   cord:    { in: { thread: 3 }, n: 1, needs: 'dunes' },
-  jar:     { in: { pane: 1, cord: 1, copper: 1 }, n: 1, needs: 'dunes' },
-  kite:    { in: { cord: 1, bracket: 1, stick: 4 }, n: 1, needs: 'dunes' },
+  jar:     { in: { pane: 5, cord: 5, tin: 8, amber: 10 }, n: 1, needs: 'dpit', plans: 'swallower' },
+  kite:    { in: { cord: 8, bracket: 8, bronze: 8, amber: 8 }, n: 1, needs: 'marsh', plans: 'swallower' },
   post:    { in: { cord: 2, bracket: 1 }, n: 1, needs: 'dunes' },
   dock:    { in: { pearl: 1, cord: 1, plank: 8 }, n: 1, needs: 'reef' },
   gate:    { in: { spark: 3, pane: 1, copper: 2 }, n: 1, needs: 'hollow' },
@@ -383,7 +393,7 @@ export const PEOPLE = {
     { say: 'I have never tasted a melon. Three, if you can spare them.', bring: { melon: 3 } }], thanks: 'Sweet as anything. I had a word with your garden.' },
   wren:  { name: 'Wren', job: 'kite maker', isle: 'peaks', off: [1, 1], gift: 'Gusts and wings can\u2019t push Wick, and Wick walks a little faster.', asks: [
     { say: 'My best kite is in pieces. Three cords and four sticks would mend it.', bring: { cord: 3, stick: 4 } },
-    { say: 'It wants company up there. Fly a kite of yours near me.', near: ['kite', 1, 6] },
+    { say: 'It wants a line to dance on. Put a rope post up near me.', near: ['post', 1, 6] },
     { say: 'Now a tail. Four gale feathers, the long ones.', bring: { feather: 4 } }], thanks: 'Look at it go. Lean into the wind like this, see?' },
   taper: { name: 'Taper', job: 'lamplighter', isle: 'garden', off: [0, -3], gift: 'Lamps keep the dark a tile and a half farther away.', asks: [
     { say: 'I lit these paths once. Three lamps near me would be a start.', near: ['lamp', 3, 7] },

@@ -52,7 +52,7 @@ export const MAP = (() => {
 export function newWorld(seed = Date.now() | 0) {
   const s = {
     v: R.VERSION, seed, time: 0, inv: {}, tiles: {}, nodes: {}, machines: {}, nextId: 1,
-    stage: 0, tool: 0, gifts: {}, people: {}, found: { home: true }, players: {}, drift: null, driftIn: 14, drops: [], beds: {}, foes: [], foeT: {}, locks: {}, beaten: {}, tries: {}, kills: 0, noPearl: 0, sword: 0, wear: {},
+    stage: 0, tool: 0, gifts: {}, people: {}, found: { home: true }, players: {}, drift: null, driftIn: 14, drops: [], beds: {}, foes: [], foeT: {}, locks: {}, beaten: {}, spare: {}, tries: {}, kills: 0, noPearl: 0, sword: 0, wear: {},
     stats: { placed: 0, gathered: 0, wonAt: 0 }, fresh: true, planted: 0, made: false,
   };
   for (const i in R.ITEMS) s.inv[i] = 0;
@@ -98,7 +98,12 @@ export const chestAt = (x, y) => R.CHESTS.some(c => c.cx === x && c.cy === y) ||
 // Where each of them stands: the free spot nearest to where they like to be. It never depends on what you built.
 export const SPOTS = Object.fromEntries(Object.entries(R.PEOPLE).map(([id, P]) => { const I = ISLANDS[P.isle], x0 = I.cx + P.off[0], y0 = I.cy + P.off[1]; let best = null; for (let y = y0 - 5; y <= y0 + 5; y++) for (let x = x0 - 5; x <= x0 + 5; x++) { const d = Math.hypot(x - x0, y - y0); if (isleAt(x, y) === P.isle && !MAP.nodes[key(x, y)] && !chestAt(x, y) && D4.every(([a, b]) => isleAt(x + a, y + b) === P.isle) && (!best || d < best[2])) best = [x, y, d]; } return [id, best.slice(0, 2)]; }));
 export const isBeacon = (x, y) => x === BEACON.x && y === BEACON.y;
-export const unlocked = (s, d) => (!d.needs || s.found[d.needs]) && (!d.needsTool || s.tool >= d.needsTool) && !(d.lock && sealed(s, d.lock));
+// A boss you beat teaches you its machine. Worlds from before that count the repair its piece went into.
+export const taught = (s, boss) => !boss || !!s.beaten[boss] || s.stage > Object.keys(R.BOSSES).indexOf(boss);
+export const statOf = m => { const V = MACHINES[m.kind].v; return V ? V[m.v | 0] || V[0] : MACHINES[m.kind]; };
+export const upgradeOf = m => R.UPGRADES[m.kind]?.[m.v | 0];
+export const nameOf = m => m.v ? R.UPGRADES[m.kind][m.v - 1].name : MACHINES[m.kind].name;
+export const unlocked = (s, d) => taught(s, d.plans) && (!d.needs || s.found[d.needs]) && (!d.needsTool || s.tool >= d.needsTool) && !(d.lock && sealed(s, d.lock));
 
 // Every tile you could walk to from the beacon.
 function reachable(s, without = -1) {
@@ -203,15 +208,20 @@ export function act(s, pid, a, ev = []) {
       if (!near(a.x, a.y)) { no('Walk closer to build there'); break; }
       const why = whyNotMachine(s, a.kind, a.x, a.y); if (why) { no(why); break; }
       pay(s, M.cost); const id = s.nextId++;
-      s.machines[id] = { id, kind: a.kind, x: a.x, y: a.y, store: {}, cd: 0, ...(a.kind === 'pot' ? { recipe: 'bronze', queue: 0, left: 0, auto: false } : a.kind === 'furnace' ? { recipe: 'copper', queue: 0, left: 0, auto: true } : a.kind === 'ice' ? { left: R.MELT } : {}) };
+      const v = s.spare[a.kind]?.pop(); s.machines[id] = { id, kind: a.kind, x: a.x, y: a.y, store: {}, cd: 0, ...(v ? { v } : {}), ...(a.kind === 'pot' ? { recipe: 'bronze', queue: 0, left: 0, auto: false } : a.kind === 'furnace' ? { recipe: 'copper', queue: 0, left: 0, auto: true } : a.kind === 'ice' ? { left: R.MELT } : {}) };
       const n = s.nodes[key(a.x, a.y)]; if (n) delete s.nodes[key(a.x, a.y)];
       ev.push({ e: 'machine', x: a.x, y: a.y, kind: a.kind, id }); generators(s, ev); break;
     }
     case 'unmachine': {
       const m = s.machines[a.id]; if (!m) break;
       collect(s, m, ev); refundQueue(s, m); pay(s, MACHINES[m.kind].cost, 1); delete s.machines[a.id];
+      if (m.v) (s.spare[m.kind] ||= []).push(m.v), s.spare[m.kind].sort(); // a better one is still better when you put it down again
       const T = TILES[tileAt(s, m.x, m.y)]; if (T?.grows) s.nodes[key(m.x, m.y)] = { k: null, hp: 0, t: R.SPROUT };
       generators(s, ev); ev.push({ e: 'unmachine', x: m.x, y: m.y, kind: m.kind }); break;
+    }
+    case 'upgrade': {
+      const m = s.machines[a.id], U = m && upgradeOf(m); if (!U || !unlocked(s, U)) break; if (!canPay(s, U.cost)) { no('Not enough ' + missing(s, U.cost)); break; }
+      pay(s, U.cost); m.v = (m.v | 0) + 1; ev.push({ e: 'machine', x: m.x, y: m.y, kind: m.kind, id: m.id, v: m.v }); break;
     }
     case 'plant': {
       if (!Number.isInteger(a.x) || !Number.isInteger(a.y)) break;
@@ -355,12 +365,12 @@ function collect(s, m, ev, by) {
 export function tick(s, dt, ev = [], away = false) {
   s.time += dt; s._reach = null;
   if (!away) { for (const id in s.players) stepPlayer(s, s.players[id], id, dt, ev); stepDrops(s, dt, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
-  const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt;
+  const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt, rain = (x, y) => { let v = 1; for (const j of jars) { const J = statOf(j); if (J.speed > v && Math.hypot(j.x - x, j.y - y) <= J.range) v = J.speed; } return v; };
   const base = dt * (s.gifts.seeds ? 2 : 1);
   for (const k in s.nodes) {
     const n = s.nodes[k]; if (n.t <= 0) continue;
     const x = k % W, y = k / W | 0;
-    n.t -= jars.some(j => Math.hypot(j.x - x, j.y - y) <= MACHINES.jar.range) ? base * 3 : base;
+    n.t -= base * rain(x, y);
     if (n.t > 0) continue;
     if (!n.nat && !n.gen && !n.planted) {
       let c = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const o = s.nodes[key(x + a, y + b)]; if (o && o !== n && o.k && o.t <= 0) c++; }
@@ -372,13 +382,13 @@ export function tick(s, dt, ev = [], away = false) {
     n.t = 0; n.hp = NODES[n.k].hp; ev.push({ e: 'grow', x, y, kind: n.k });
   }
   for (const k in s.beds) {
-    const b = s.beds[k]; if (!b.crop || b.t <= 0) continue; const x = k % W, y = k / W | 0; let v = base * (wet(s, x, y) ? 1 : R.DRY); if (b.wet > 0) { b.wet -= dt; v = base * 3; } if (jars.some(j => Math.hypot(j.x - x, j.y - y) <= MACHINES.jar.range)) v *= 3; if (helped(s, 'fen')) v *= 1.5;
+    const b = s.beds[k]; if (!b.crop || b.t <= 0) continue; const x = k % W, y = k / W | 0; let v = base * (wet(s, x, y) ? 1 : R.DRY); if (b.wet > 0) { b.wet -= dt; v = base * 3; } v *= rain(x, y); if (helped(s, 'fen')) v *= 1.5;
     if ((b.t -= v) > 0) continue; b.t = 0;
     if (b.crop !== 'ember' && best(s, 'farming') >= 3 && D4.some(([c, d]) => { const o = s.beds[key(x + c, y + d)]; return o?.crop && o.crop !== b.crop && o.crop !== 'ember'; }) && rand(s) < R.CROSS) b.crop = 'ember';
     ev.push({ e: 'ripe', x, y, kind: b.crop });
   }
   for (const m of ms) {
-    const dt = storms.some(j => Math.hypot(j.x - m.x, j.y - m.y) <= MACHINES.stormjar.range) ? DT * 2 : DT;
+    const M = statOf(m), dt = storms.some(j => Math.hypot(j.x - m.x, j.y - m.y) <= statOf(j).range) ? DT * statOf(storms[0]).speed : DT;
     if (m.kind === 'ice') { if (m.left > 0 && (m.left -= dt) <= 0) { m.left = 0; ev.push({ e: 'melt', x: m.x, y: m.y }); generators(s, ev); } }
     else if (cooks(m)) {
       if (m.queue > 0) {
@@ -388,12 +398,12 @@ export function tick(s, dt, ev = [], away = false) {
       }
     } else if (m.kind === 'picker') {
       if ((m.cd -= dt) > 0) continue; m.cd = MACHINES.picker.every;
-      if (stored(m) >= capOf(s) || (away && away.left <= 0)) continue; const held = stored(m);
-      const k = nearest(s, m.x + .5, m.y + .5, MACHINES.picker.range, 1); if (k != null) hit(s, +k, MACHINES.picker.dmg, ev, m); if (away) away.left -= stored(m) - held;
+      if (stored(m) >= capOf(s, m) || (away && away.left <= 0)) continue; const held = stored(m);
+      const k = nearest(s, m.x + .5, m.y + .5, M.range, M.tier); if (k != null) hit(s, +k, M.dmg, ev, m); if (away) away.left -= stored(m) - held;
     } else if (m.kind === 'kite') {
-      if ((m.cd -= dt) > 0) continue; m.cd = MACHINES.kite.every;
+      if ((m.cd -= dt) > 0) continue; m.cd = M.every;
       for (const o of ms) {
-        if (o === m || Math.hypot(o.x - m.x, o.y - m.y) > MACHINES.kite.range) continue;
+        if (o === m || Math.hypot(o.x - m.x, o.y - m.y) > M.range) continue;
         let moved = o.store && collect(s, o, ev, 'kite');
         const F = o.kind === 'furnace' && o.auto && !away && RECIPES[o.recipe]; // tops up a small stock, and never takes your last few materials
         if (F) while (o.queue < 3 && s.inv[F.out] < 20 && Object.keys(F.in).every(i => s.inv[i] >= F.in[i] + 8)) { pay(s, RECIPES[o.recipe].in); o.queue++; moved = true; }
@@ -485,7 +495,7 @@ function stepPlayer(s, p, pid, dt, ev) {
 export const hidden = f => ['sleep', 'wake', 'under', 'wait'].includes(f.st);
 // The Frost: away from a lamp or furnace for a while, Wick slows down. It never hurts.
 export const chilled = p => p.cold > ISLANDS.frost.cold.after;
-export const capOf = s => MACHINES.picker.cap * (helped(s, 'cobb') ? 2 : 1);
+export const capOf = (s, m) => statOf(m).cap * (helped(s, 'cobb') ? 2 : 1);
 const warmAt = (s, x, y) => Object.values(s.machines).some(m => (MACHINES[m.kind].safe || m.kind === 'furnace') && Math.hypot(m.x + .5 - x, m.y + .5 - y) < Math.max(4, MACHINES[m.kind].safe || 0));
 function chill(s, p, pid, dt, ev) { const id = isleAt(Math.floor(p.x), Math.floor(p.y)); if (!ISLANDS[id]?.cold && id !== 'fpit' || warmAt(s, p.x, p.y)) { p.cold = 0; return; } const was = chilled(p); p.cold = (p.cold || 0) + dt; if (!was && chilled(p)) ev.push({ e: 'cold', pid }); }
 function fight(s, p, pid, dt, ev) {
