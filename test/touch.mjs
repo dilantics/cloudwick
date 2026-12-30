@@ -9,12 +9,12 @@ const make = async (name, n = 1) => { while (n--) { await p.locator('.part', { h
 await tapTile(62, 71); await until(() => game.state.inv.wood === 6 && game.state.inv.sapling === 2); assert.equal(await inv('stone'), 0);
 await p.tap('#bagb'); await make('Planks', 3); await make('Sticks'); await make('Workbench'); assert.equal(await p.isHidden('#sheet'), true); assert.equal(await p.evaluate(() => game.ui.build.item), 'bench'); await p.waitForTimeout(200); await tapTile(61, 74); await until(() => Object.keys(game.state.machines).length === 1 && !game.ui.build);
 await tapTile(61, 74); await until(() => !document.querySelector('#sheet').hidden); await p.screenshot({ path: '/tmp/t_bench.png' }); await make('Wooden pickaxe'); assert.equal(await p.evaluate(() => game.state.tool), 1);
-await p.tap('.slot[data-item=sapling]'); await p.waitForTimeout(200); await tapTile(62, 72); await until(() => game.state.planted === 1); await p.tap('#hand');
+await p.tap('.slot[data-item=sapling]'); await p.waitForTimeout(200); await tapTile(62, 72); await until(() => game.state.planted === 1); await p.tap('.slot[data-item=tool1]');
 await tapTile(66, 75); await until(() => game.state.gifts.start); await p.waitForTimeout(300); await p.tap('.slot[data-item=lava]'); await p.waitForTimeout(200); await tapTile(64, 76); await until(() => game.ui.build?.item === 'ice'); await p.waitForTimeout(300); await p.screenshot({ path: '/tmp/t_ice.png' }); await tapTile(66, 76); await until(() => game.state.made);
 await tapTile(65, 76); await until(() => game.state.inv.stone >= 4); await p.screenshot({ path: '/tmp/t_mine.png' });
 // lay a line by holding, then break one tile by holding
 await p.tap('.slot[data-item=stone]'); await p.waitForTimeout(300); let q = await at(65, 73); await T('touchStart', ...q); await p.waitForTimeout(450); let q2 = await at(65, 72); await T('touchMove', ...q2); await p.waitForTimeout(100); await T('touchEnd'); assert.equal(await p.evaluate(() => Object.keys(game.state.tiles).length), 2);
-await p.tap('#hand'); await p.waitForTimeout(500); q = await at(65, 72); await T('touchStart', ...q); await p.waitForTimeout(500); await T('touchEnd'); await until(() => Object.keys(game.state.tiles).length === 1); await p.waitForTimeout(700); assert((await inv('stone')) >= 3);
+await p.tap('.slot[data-item=tool1]'); await p.waitForTimeout(500); q = await at(65, 72); await T('touchStart', ...q); await p.waitForTimeout(500); await T('touchEnd'); await until(() => Object.keys(game.state.tiles).length === 1); await p.waitForTimeout(700); assert((await inv('stone')) >= 3);
 // tap far land: Wick walks there; tap out of reach void: nothing breaks
 await tapTile(61, 76); await until(() => Math.floor(game.state.players.p1.x) === 61 && Math.floor(game.state.players.p1.y) === 76 && !game.ui.path);
 // export, start fresh, import

@@ -13,7 +13,7 @@ export function moved(o) {
   const put = k => where[k], pos = (x, y) => { const k = Math.floor(y) * OW + Math.floor(x), n = put(k); return n == null ? null : [n % R.W + x - Math.floor(x), Math.floor(n / R.W) + y - Math.floor(y)]; };
   const keys = l => Object.fromEntries(Object.entries(l || {}).flatMap(([k, v]) => put(k) == null ? [] : [[put(k), v]])), nodes = keys(o.nodes), beds = keys(o.beds), machines = {};
   for (const id in o.machines || {}) { const m = o.machines[id], at = m && pos(+m.x, +m.y); if (at) { machines[id] = { ...m, x: at[0], y: at[1] }; continue; }
-    if (!R.MACHINES[m?.kind]) continue; for (const i in m.store || {}) if (R.ITEMS[i]) o.inv[i] = (+o.inv[i] || 0) + (+m.store[i] || 0); if (R.ITEMS[m.kind]) { o.inv[m.kind] = (+o.inv[m.kind] || 0) + 1; if (m.v > 0) (o.spare[m.kind] = [...(o.spare[m.kind] || [])]).push(m.v); } }
+    if (!R.MACHINES[m?.kind]) continue; for (const l of [m.store, m.box]) for (const i in l || {}) if (R.ITEMS[i]) o.inv[i] = (+o.inv[i] || 0) + (+l[i] || 0); if (R.ITEMS[m.kind]) { o.inv[m.kind] = (+o.inv[m.kind] || 0) + 1; if (m.v > 0) (o.spare[m.kind] = [...(o.spare[m.kind] || [])]).push(m.v); } }
   // Where could you walk before? Lay those crossings again between the same islands, from home outward.
   const has = (x, y) => old[y * OW + x] || R.TILES[o.tiles?.[y * OW + x]], seen = new Set(), first = [Math.floor(R.SPAWN.x) - R.MOVE.home[0], Math.floor(R.SPAWN.y) - R.MOVE.home[1]], q = [first], isles = new Set(); seen.add(first[1] * OW + first[0]);
   while (q.length) { const [x, y] = q.pop(), t = old[y * OW + x]; if (t) isles.add(t.isle); for (const [a, b] of sides(x, y)) if (has(a, b) && !seen.has(b * OW + a)) { seen.add(b * OW + a); q.push([a, b]); } }

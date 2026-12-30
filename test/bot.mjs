@@ -18,7 +18,18 @@ function walk(tx, ty, r = 1) {
   act({ t: 'move', dx: 0, dy: 0 }); return true;
 }
 const idle = sec => { for (let t = 0; t < sec; t += dt) step(); };
+// The bag holds 28 kinds of things. When it fills up, put a chest down and store what isn't needed; fetch it again when it is.
+const crates = () => Object.values(s.machines).filter(m => m.box); let stows = 0;
+function fetch(item) { for (const m of crates()) if (m.box[item]) { if (!walk(m.x, m.y, 2)) continue; if (S.kinds(s) >= R.SLOTS - 1) store([item]); act({ t: 'stow', id: m.id, item, out: true }); return s.inv[item] > 0; } return false; }
+function store(keep = []) {
+  if (S.kinds(s) < R.SLOTS - 3) return; stows++; const hold = new Set([...keep, ...Object.keys(R.ITEMS).filter(i => R.KEEP(i) && !R.ITEMS[i].gear), 'plank', 'stick', 'stone', 'tool' + s.tool, 'sword' + s.sword, 'coal', 'bread', 'cooked', 'fibre', 'coat', 'crate', 'hoe', 'rod', 'sapling', 'seed', ...wants]);
+  let m = crates().filter(m => Object.keys(m.box).length < R.SLOTS - 6).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+  if (m) walk(m.x, m.y, 2); else { if (!s.inv.crate) { if (s.inv.plank < 8) { if (s.inv.wood < 2) gather('wood', 2); act({ t: 'craft', kind: 'plank', n: 2 }); } toBench(); if (!act({ t: 'craft', kind: 'crate', n: 1 })) throw Error('crate ' + JSON.stringify(s.inv)); } out: for (let r = 1; r < 7; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (!S.whyNotMachine(s, 'crate', Math.floor(p.x) + x, Math.floor(p.y) + y)) { act({ t: 'machine', kind: 'crate', x: Math.floor(p.x) + x, y: Math.floor(p.y) + y }); break out; } m = crates().at(-1); mark('built chest'); }
+  for (const i in s.inv) if (s.inv[i] > 0 && !hold.has(i) && S.kinds(s) > 14) act({ t: 'stow', id: m.id, item: i });
+}
+const wants = new Set();
 function gather(item, n) {
+  if (crates().some(m => m.box[item]) && fetch(item) && s.inv[item] >= n) return; wants.add(item); store(); wants.delete(item);
   if (s.tool && S.left(s, 'tool') < 8 && act({ t: 'fix', kind: 'tool' })) fixes++;
   while (s.inv[item] < n) {
     const pk = Object.values(s.machines).find(m => m.kind === 'picker' && m.store[item] >= 4); if (pk && walk(pk.x, pk.y, 1)) { idle(.1); if (s.inv[item] >= n) break; }
@@ -31,7 +42,8 @@ function gather(item, n) {
     if (!ok) idle(1);
   }
 }
-const need = cost => { for (let again = true; again;) { again = false; for (const i in cost) if (s.inv[i] < cost[i]) { again = true; if (R.CRAFT[i]) craft(i, cost[i]); else if (R.RECIPES[i]) smelt(i, cost[i]); else gather(i, cost[i]); } } };
+const need = cost => { const mine = Object.keys(cost).filter(i => !wants.has(i)); mine.forEach(i => wants.add(i)); store(); need2(cost); mine.forEach(i => wants.delete(i)); };
+const need2 = cost => { for (let again = true; again;) { again = false; for (const i in cost) if (s.inv[i] < cost[i]) { again = true; if (crates().some(m => m.box[i]) && fetch(i)) continue; if (R.CRAFT[i]) craft(i, cost[i]); else if (R.RECIPES[i]) smelt(i, cost[i]); else gather(i, cost[i]); } } };
 const find = k => Object.values(s.machines).find(m => m.kind === k);
 function smelt(what, n) { const r = R.RECIPES[what], f = find(r.at || 'furnace'), c = Math.ceil((n - s.inv[what]) / (r.n || 1)); act({ t: 'recipe', id: f.id, recipe: what }); const cost = {}; for (const i in r.in) cost[i] = r.in[i] * c; need(cost); walk(f.x, f.y, 1); act({ t: 'load', id: f.id, n: c }); while (s.inv[what] < n && (f.queue || S.stored(f))) step(); }
 const toBench = () => { const b = Object.values(s.machines).filter(m => m.kind === 'bench').sort((a, z) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(z.x - p.x, z.y - p.y))[0]; walk(b.x, b.y, 1); };
@@ -176,5 +188,5 @@ bridge(I.peaks.cx, I.peaks.cy); mark('peaks'); hunt('ppit', () => !S.sealed(s, '
 need(R.REPAIRS[3].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 4');
 bridge(I.frost.cx, I.frost.cy); hunt('fpit', () => !S.sealed(s, 'rimeore') && s.inv.frostcore >= 2); need(R.TOOLS[8].cost); tool(); mark('rime pickaxe'); if (all) delve('peaks');
 bridge(I.ember.cx, I.ember.cy); { const h = p.hp, o = outs; blade(); mark('hearts on the Ember ' + h + ' to ' + p.hp + ', out ' + (outs - o)); } if (all) delve('frost'); hunt('epit', () => !S.sealed(s, 'crucible')); if (all) delve('ember'); need({ dawnkey: 1 }); mark('dawn key'); farm(12); need({ reed: 6 }); if (s.inv.fish < 8) angle('reef', 8); need({ oil: 4 }); mark('ready for the last fight'); longdark(); need(R.REPAIRS[4].cost); walk(64, 67, 1); act({ t: 'repair' }); if (s.stage !== R.REPAIRS.length) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills));
-console.log(log.join('\n')); console.log('mended', fixes, 'placed', s.stats.placed, 'gathered', s.stats.gathered, 'save bytes', JSON.stringify(s).length);
+console.log(log.join('\n')); console.log('chests', crates().length, 'trips', stows, 'mended', fixes, 'placed', s.stats.placed, 'gathered', s.stats.gathered, 'save bytes', JSON.stringify(s).length);
 export { s };

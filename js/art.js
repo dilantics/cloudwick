@@ -59,6 +59,7 @@ export function sprites() {
   const jar = BRASS => { const a = P(18, 22); a.b(9, 13, 6.5, 7.5, ['#3f8fb0', '#5fb4c9', '#93d6da', '#d3f3ea']).r(6, 4, 6, 3, BRASS[2]).r(6, 4, 6, 1, BRASS[3]).r(5, 2, 8, 2, BRASS[1]); a.r(5, 9, 1, 6, '#f2fff5').p(6, 8, '#f2fff5'); a.b(9, 11, 3.5, 2, ['#cfe6ea', '#ffffff']).p(7, 15, '#fff').p(10, 16, '#fff').p(12, 14, '#fff'); a.r(5, 20, 8, 1, WOOD[1]); return a.o().c(); }; S.jar = jar(BRASS); S.jar2 = jar(SV);
   const kite = (BRASS, WOOD) => { const a = P(18, 34); a.r(8, 6, 2, 26, WOOD[2]).r(8, 6, 1, 26, WOOD[3]).r(5, 30, 8, 2, WOOD[1]).r(3, 8, 12, 1, WOOD[1]).b(9, 12, 3, 3, BRASS).r(8, 11, 2, 2, INK); return a.o().c(); }; S.kite = kite(BRASS, WOOD); S.kite2 = kite(MO, MO);
   S.flykite = (() => { const a = P(16, 16); for (let y = 0; y < 13; y++) { const w = y < 5 ? y + 1 : Math.max(0, Math.round((13 - y) * .62)); a.r(7 - w, y + 1, w, 1, '#f0774b').r(7, y + 1, w + 1, 1, '#ffd38a'); } return a.o().c(); })();
+  S.crate = P(18, 17).r(1, 4, 16, 11, WOOD[1]).r(1, 4, 16, 4, WOOD[2]).r(1, 4, 16, 1, WOOD[3]).r(1, 8, 16, 1, WOOD[0]).r(1, 11, 16, 1, WOOD[0]).r(3, 4, 2, 11, ROCK[1]).r(13, 4, 2, 11, ROCK[1]).r(3, 4, 1, 11, ROCK[3]).r(13, 4, 1, 11, ROCK[3]).r(7, 7, 4, 4, ROCK[2]).r(7, 7, 4, 1, ROCK[3]).r(8, 9, 2, 1, INK).o().c();
   const chest = open => { const a = P(18, 17); a.r(2, 8, 14, 7, TEAL[1]).r(2, 13, 14, 2, TEAL[0]).r(2, 8, 14, 1, BRASS[2]); if (open) a.r(2, 2, 14, 5, TEAL[0]).r(3, 3, 12, 4, '#ffe9a6').r(2, 1, 14, 1, BRASS[2]); else a.r(2, 4, 14, 4, TEAL[2]).r(3, 3, 12, 1, TEAL[3]); a.r(8, 8, 2, 3, BRASS[3]).r(2, 4, 1, 11, BRASS[1]).r(15, 4, 1, 11, BRASS[1]); return a.o().c(); };
   S.chest = [chest(false), chest(true)];
   S.drift = (() => { const a = P(22, 32); a.b(11, 9, 8, 7.8, ['#c04f4a', '#e87757', '#ffb27a', '#ffe0b0']).r(10, 2, 2, 14, '#fff0d0').l(6, 16, 8, 22, WOOD[2]).l(16, 16, 14, 22, WOOD[2]); a.r(7, 22, 8, 7, WOOD[2]).r(7, 22, 8, 1, WOOD[3]).r(7, 25, 8, 1, WOOD[0]).r(10, 22, 2, 7, WOOD[1]); return a.o().c(); })();
@@ -182,8 +183,8 @@ export function sprites() {
 
   // Wick, the hero: a storm lantern carrying the beacon's last ember.
   // The flame grows with every beacon repair (stage 0, 1, 2).
-  const wick = ({ dir = 'front', step = 0, face = 'open', stage = 0 }) => {
-    const a = P(28, 33), CO = ['#26345c', '#35497c', '#4b67a3', '#7d9bcb'], SC = ['#b83a3a', '#e85b45', '#ff8d63'], back = dir === 'back', side = dir === 'side';
+  const wick = ({ dir = 'front', step = 0, face = 'open', stage = 0, friend = false }) => {
+    const a = P(28, 33), CO = ['#26345c', '#35497c', '#4b67a3', '#7d9bcb'], SC = friend ? ['#1f6f7a', '#2fa3a8', '#7fd8cf'] : ['#b83a3a', '#e85b45', '#ff8d63'], back = dir === 'back', side = dir === 'side';
     const up = step === 1 || step === 3 ? 1 : 0, y0 = up;
     // boots
     const L = step === 1 ? 1 : 0, Rr = step === 3 ? 1 : 0, sx = side ? (step === 1 ? 2 : step === 3 ? -2 : 0) : 0;
@@ -218,7 +219,7 @@ export function sprites() {
     a.r(12, h, 4, 1, BRASS[2]).p(11, 1 + h, BRASS[2]).p(16, 1 + h, BRASS[1]).p(11, 2 + h, BRASS[2]).p(16, 2 + h, BRASS[1]);
     return a.o().c();
   };
-  S.wick = {}; S.hero = (dir, step, face, stage) => { const k = dir + step + face + stage; return S.wick[k] ||= wick({ dir, step, face, stage }); };
+  S.wick = {}; S.hero = (dir, step, face, stage, friend = false) => { const k = dir + step + face + stage + friend; return S.wick[k] ||= wick({ dir, step, face, stage, friend }); }; // a friend's scarf is teal
   const TM = [null, WOOD, ROCK, COPPER, METALS.iron.tone, ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], ['#343f58', '#54668a', '#8098bc', '#c3d6ee'], ['#2f5a86', '#4c8cc0', '#86c4e8', '#d8f3ff'], METALS.rime.tone];
   S.pick = TM.map(m => m && P(14, 14).l(3, 12, 9, 5, WOOD[2], 2).l(4, 1, 9, 2, m[2], 2).l(9, 2, 12, 8, m[1], 2).p(4, 1, m[3]).o().c());
   S.axe = TM.map(m => m && P(14, 14).l(3, 12, 9, 3, WOOD[2], 2).r(8, 1, 5, 6, m[2]).r(11, 1, 2, 7, m[3]).r(8, 6, 4, 1, m[1]).o().c());
@@ -296,7 +297,7 @@ export function sprites() {
   S.banner = (() => { const a = P(18, 34); a.r(8, 3, 2, 30, WOOD[1]).r(8, 3, 1, 30, WOOD[2]).r(2, 4, 14, 2, WOOD[2]).r(3, 6, 12, 14, '#c9524f').r(3, 6, 2, 14, '#ef7a68').r(3, 20, 3, 3, '#c9524f').r(12, 20, 3, 3, '#c9524f').r(8, 9, 2, 7, '#ffe08c').r(7, 11, 4, 4, '#ffe08c').p(8, 12, '#ffffff'); return a.o().c(); })();
   S.stonelamp = (() => { const a = P(18, 28); a.r(4, 3, 10, 3, ROCK[2]).r(6, 1, 6, 2, ROCK[3]).r(5, 6, 8, 7, ROCK[1]).r(6, 7, 6, 5, '#ffbf5c').r(8, 8, 2, 3, '#fff6da').r(4, 13, 10, 2, ROCK[3]).r(7, 15, 4, 8, ROCK[2]).r(7, 15, 1, 8, ROCK[3]).r(4, 23, 10, 4, ROCK[1]).r(4, 23, 10, 1, ROCK[3]); return a.o().c(); })();
   for (const k of ['fence', 'flowers', 'seat', 'banner', 'stonelamp']) I[k] = S[k];
-  I.bench = S.bench; I.furnace = S.furnace[0]; I.picker = S.picker[0]; I.jar = S.jar; I.kite = S.kite; I.post = S.post; I.dock = S.dock; I.gate = S.gate;
+  I.bench = S.bench; I.crate = S.crate; S.pick.forEach((c, n) => { if (c) I['tool' + n] = c; }); S.sword.forEach((c, n) => { if (c) I['sword' + n] = c; }); I.furnace = S.furnace[0]; I.picker = S.picker[0]; I.jar = S.jar; I.kite = S.kite; I.post = S.post; I.dock = S.dock; I.gate = S.gate;
   const kernel = c => P(16, 16).b(5, 6, 2.4, 2.8, c).b(10, 5, 2.4, 2.8, c, 1).b(7, 11, 2.4, 2.8, c, 2).b(12, 10, 2.2, 2.6, c, 3).o().c();
   I.seed = kernel(['#a8752f', '#d9a748', '#f7dd8a']); I.melonseed = kernel(['#2a2237', '#4a4260', '#8d86a0']);
   I.wheat = P(16, 16).l(8, 15, 8, 6, '#c98f3a', 1).l(5, 15, 7, 8, '#c98f3a').l(11, 15, 9, 8, '#c98f3a').r(7, 1, 3, 7, '#f0c257').r(3, 4, 3, 6, '#e8b34a').r(11, 4, 3, 6, '#e8b34a').r(7, 1, 1, 7, '#ffe79a').r(3, 4, 1, 6, '#ffe79a').r(4, 11, 9, 2, '#e85b45').o().c();

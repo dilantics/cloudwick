@@ -3,7 +3,7 @@ import * as C from './cloud.js'; import * as S from './sim.js'; import * as R fr
 let m, me = null, state = 'off', said = '', busy = '', pushAt = 0, clash = null, room = null, code = '', link = null, invited = '', bannerSig = '';
 export const available = () => C.online() && (!CLOUD.sites || CLOUD.sites.includes(location.hostname));
 // Things both players should hear about, whoever did them.
-export const SHARED = new Set(['repair', 'found', 'gift', 'unseal', 'won', 'gen', 'helped', 'room', 'tool', 'sword']);
+export const SHARED = new Set(['repair', 'found', 'gift', 'unseal', 'won', 'gen', 'helped', 'room']);
 export function setup(ctx) { m = ctx; const q = new URLSearchParams(location.search).get('join'); if (q && available()) { invited = q.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); history.replaceState(null, '', location.pathname); } }
 const text = () => m.pack(m.state()), info = () => { const s = m.state(); return { stage: s.stage, mins: Math.round(s.time / 60), at: Date.now() }; }, fresh = () => m.state().time < 120 && m.state().stage === 0;
 const again = () => m.redraw(), say = t => { said = t; again(); };

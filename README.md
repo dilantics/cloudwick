@@ -12,6 +12,7 @@ A vertical-first island building game for the browser. No build step: serve this
 
 Classic start: chop the tree, craft in the bag, workbench, wooden pickaxe, chest (lava and ice), stone generator.
 Blocks are mined by tapping (`mine`), drop items, and are placed from the hotbar (`PLACE` in rules.js). Everything craftable is in `CRAFT`.
+The bag has 28 slots (`SLOTS`): the first seven are the hotbar. Pickaxes and blades are items (`tool1`, `sword1`...); storage chests (`crate`) hold the overflow and workbenches close by can use them.
 
 Skills, crops, fish, foes, travel machines and tool wear are data in rules.js (`SKILLS`, `CROPS`, `FISH`, `FOES`, `MACHINES.*.travel`, `uses`/`fix`). New islands are marked `late` so older saves keep their map. Wick never speaks.
 

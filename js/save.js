@@ -1,16 +1,17 @@
 // Where worlds are kept. The game only ever calls load() and save(), so a cloud
 // store with the same two functions can sit beside this one later.
 import * as S from './sim.js'; import * as R from './rules.js'; import { moved } from './moved.js';
-const KEY = 'cloudwick.save', BACK = 'cloudwick.backup';
-export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: 6, s: { ...s, drift: null, _reach: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
+const REV = 7, KEY = 'cloudwick.save', BACK = 'cloudwick.backup';
+export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: REV, s: { ...s, drift: null, _reach: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
 
 // Rebuilds a clean world from saved data. Returns null if it isn't one of ours.
 export function unpack(text) {
   let d; try { d = JSON.parse(text); } catch { return null; }
-  let o = d?.s; if (d?.app !== 'cloudwick' || !o || typeof o !== 'object' || o.v !== R.VERSION) return null; if (!(d.rev >= 6)) o = moved(o);
+  let o = d?.s; if (d?.app !== 'cloudwick' || !o || typeof o !== 'object' || o.v !== R.VERSION || d.rev > REV) return null; /* a world from a newer game is left alone */ if (!(d.rev >= 6)) o = moved(o);
   const s = S.newWorld(o.seed | 0), num = (v, a = 0, b = 1e9) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a;
-  s.fresh = false; for (const k in s.nodes) if (!s.nodes[k].nat) delete s.nodes[k]; s.made = !!o.made; s.planted = num(o.planted) | 0; s.time = num(o.time); s.stage = num(o.stage, 0, R.REPAIRS.length) | 0; s.tool = num(o.tool, 0, R.TOOLS.length - 1) | 0; s.sword = d.rev >= 2 ? num(o.sword, 0, R.SWORDS.length - 1) | 0 : num(o.sword) ? 1 : 0; s.kills = num(o.kills); for (const k in R.BOSSES) { if (o.beaten?.[k]) s.beaten[k] = true; s.tries[k] = num(o.tries?.[k], 0, 5) | 0; } for (const k in R.LOCKS) s.locks[k] = k === 'ironore' && s.stage > 0 && !o.locks ? R.LOCKS[k].n : num(o.locks?.[k], 0, R.LOCKS[k].n) | 0; for (const k of ['tool', 'sword', 'hoe', 'rod']) if (o.wear?.[k] != null) s.wear[k] = Math.floor(num(o.wear[k], 0, 1e5)); s.noPearl = num(o.noPearl);
-  for (const i in R.ITEMS) s.inv[i] = Math.floor(num(o.inv?.[i]));
+  s.fresh = false; for (const k in s.nodes) if (!s.nodes[k].nat) delete s.nodes[k]; s.made = !!o.made; s.planted = num(o.planted) | 0; s.time = num(o.time); s.stage = num(o.stage, 0, R.REPAIRS.length) | 0; s.tool = num(o.tool, 0, R.TOOLS.length - 1) | 0; s.sword = d.rev >= 2 ? num(o.sword, 0, R.SWORDS.length - 1) | 0 : num(o.sword) ? 1 : 0; s.kills = num(o.kills); for (const k in R.BOSSES) { if (o.beaten?.[k]) s.beaten[k] = true; s.tries[k] = num(o.tries?.[k], 0, 5) | 0; } for (const k in R.LOCKS) s.locks[k] = k === 'ironore' && s.stage > 0 && !o.locks ? R.LOCKS[k].n : num(o.locks?.[k], 0, R.LOCKS[k].n) | 0; if (!(d.rev >= 7) && o.wear) o.wear = { ...o.wear, ['tool' + s.tool]: o.wear.tool, ['sword' + s.sword]: o.wear.sword };
+  for (const k of Object.keys(R.ITEMS).filter(i => R.ITEMS[i].gear || R.GEAR[i])) if (o.wear?.[k] != null) s.wear[k] = Math.floor(num(o.wear[k], 0, 1e5)); s.noPearl = num(o.noPearl);
+  for (const i in R.ITEMS) s.inv[i] = Math.floor(num(o.inv?.[i])); if (d.rev >= 7) { s.kit = { tool: Math.min(s.tool, num(o.kit?.tool) | 0), sword: Math.min(s.sword, num(o.kit?.sword) | 0) }; if (Array.isArray(o.bag)) s.bag = o.bag.slice(0, R.SLOTS).map(i => typeof i === 'string' && Object.hasOwn(R.ITEMS, i) ? i : null); }
   // The heart flame used to be the last repair, third and then fourth. Later ones took its place, so its cost comes back.
   if (!(d.rev >= 4) && s.stage === (d.rev >= 3 ? 4 : 3)) { s.stage--; s.inv.spark += 8; s.inv.pearl += 2; s.inv.gear += 2; }
   // A pickaxe that a finished repair now counts on: worlds from before it was needed get what creatures would have dropped.
@@ -26,16 +27,18 @@ export function unpack(text) {
   for (const k in o.nodes || {}) { const n = o.nodes[k] || {}, nat = S.MAP.nodes[k]; if (nat) s.nodes[k] = { k: nat, nat: 1, hp: num(n.hp, 0, R.NODES[nat].hp) || (n.t > 0 ? 0 : R.NODES[nat].hp), t: num(n.t, 0, 999) }; else if (n.planted && S.tileAt(s, k % R.W, k / R.W | 0) === 'turf') s.nodes[k] = { k: 'tree', planted: 1, hp: num(n.hp, 0, R.NODES.tree.hp) || (n.t > 0 ? 0 : R.NODES.tree.hp), t: num(n.t, 0, 999), ...(n.big ? { big: 1 } : {}) }; else if (!n.gen && R.TILES[S.tileAt(s, k % R.W, k / R.W | 0)]?.grows) { const kind = R.NODES[n.k] ? n.k : null; s.nodes[k] = { k: kind, hp: num(n.hp), t: kind ? num(n.t, 0, 999) : num(n.t, .1, 999) }; } }
   for (const m of Object.values(o.machines || {})) {
     if (!R.MACHINES[m?.kind] || !S.tileAt(s, m.x, m.y)) continue; const id = s.nextId++, store = {}; for (const i in m.store || {}) if (R.ITEMS[i]) store[i] = Math.floor(num(m.store[i], 0, 1e6));
-    s.machines[id] = { id, kind: m.kind, x: m.x | 0, y: m.y | 0, store, cd: num(m.cd, 0, 9), ...(R.UPGRADES[m.kind] && m.v > 0 ? { v: num(m.v, 0, R.UPGRADES[m.kind].length) | 0 } : {}), ...(S.cooks(m) ? { recipe: R.RECIPES[m.recipe] && (R.RECIPES[m.recipe].at || 'furnace') === m.kind ? m.recipe : m.kind === 'pot' ? 'bronze' : 'copper', queue: num(m.queue, 0, 50) | 0, left: num(m.left, 0, 9), auto: m.auto !== false } : m.kind === 'ice' ? { left: num(m.left, 0, R.MELT) } : {}) };
+    s.machines[id] = { id, kind: m.kind, x: m.x | 0, y: m.y | 0, store, cd: num(m.cd, 0, 9), ...(m.kind === 'crate' ? { box: Object.fromEntries(Object.keys(R.ITEMS).filter(i => m.box?.[i] >= 1).slice(0, R.SLOTS).map(i => [i, Math.floor(num(m.box[i]))])) } : {}), ...(R.UPGRADES[m.kind] && m.v > 0 ? { v: num(m.v, 0, R.UPGRADES[m.kind].length) | 0 } : {}), ...(S.cooks(m) ? { recipe: R.RECIPES[m.recipe] && (R.RECIPES[m.recipe].at || 'furnace') === m.kind ? m.recipe : m.kind === 'pot' ? 'bronze' : 'copper', queue: num(m.queue, 0, 50) | 0, left: num(m.left, 0, 9), auto: m.auto !== false } : m.kind === 'ice' ? { left: num(m.left, 0, R.MELT) } : {}) };
     delete s.nodes[S.key(m.x, m.y)];
   }
   for (const k in o.beds || {}) { const b = o.beds[k] || {}; if (S.tileAt(s, k % R.W, k / R.W | 0) !== 'turf' || Object.values(s.machines).some(m => S.key(m.x, m.y) === +k)) continue; const c = R.CROPS[b.crop] ? b.crop : null; s.beds[+k] = { crop: c, t: c ? num(b.t, 0, R.CROPS[c].secs) : 0, wet: num(b.wet, 0, 99) }; delete s.nodes[k]; }
   S.generators(s); for (const c of R.CHESTS) if (o.gifts?.[c.id]) s.gifts[c.id] = true;
-  for (const d of Array.isArray(o.drops) ? o.drops : []) if (R.ITEMS[d?.item]) s.inv[d.item] += Math.floor(num(d.n, 0, 999));
+  const lost = []; S.tidy(s); for (const d of Array.isArray(o.drops) ? o.drops : []) if (R.ITEMS[d?.item]) { const n = Math.floor(num(d.n, 0, 999)); if (S.canCarry(s, d.item)) s.inv[d.item] += n; else (d.x > 0 && S.tileAt(s, Math.floor(d.x), Math.floor(d.y)) ? s.drops : lost).push({ item: d.item, n, x: +d.x, y: +d.y, age: 0 }); }
   for (const i of R.ISLETS) if (o.gifts?.[i.id]) s.gifts[i.id] = true;
   for (const i of [...Object.keys(R.ISLANDS), ...R.ISLETS.map(i => i.id)]) if (o.found?.[i]) s.found[i] = true;
   for (const i in s.stats) s.stats[i] = num(o.stats?.[i]);
-  const all = { ...o.guests, ...o.players }; for (const id of Object.keys(all).filter(k => /^[a-z][a-z0-9_]{0,15}$/.test(k)).slice(-40)) { const q = all[id] || {}, p = S.join(s, id); if (S.tileAt(s, Math.floor(q.x), Math.floor(q.y))) { p.x = +q.x; p.y = +q.y; } for (const k in p.skills) p.skills[k] = num(q.skills?.[k], 0, 1e6); for (const i in q.known || {}) if (/^[a-z_]{1,12}$/.test(i)) p.known[i] = 1; p.hp = num(q.hp, 1, S.heartsOf(s)) || R.HEARTS; if (q.hp == null) p.hp = R.HEARTS; p.fed = num(q.fed, 0, 999); }
+  const all = { ...o.guests, ...o.players }; for (const id of Object.keys(all).filter(k => /^[a-z][a-z0-9_]{0,15}$/.test(k)).slice(-40)) { const q = all[id] || {}, p = S.join(s, id); if (S.tileAt(s, Math.floor(q.x), Math.floor(q.y))) { p.x = +q.x; p.y = +q.y; } for (const k in p.skills) p.skills[k] = num(q.skills?.[k], 0, 1e6); for (const i in q.known || {}) if (/^[a-z_]{1,12}$/.test(i)) p.known[i] = 1; p.hp = num(q.hp, 1, S.heartsOf(s)) || R.HEARTS; if (q.hp == null) p.hp = R.HEARTS; p.fed = num(q.fed, 0, 999); for (const k of ['pick', 'blade']) if (q[k] > 0) p[k] = num(q[k], 0, 9) | 0; }
+  if (lost.length) { const p = Object.values(s.players)[0] || R.SPAWN; for (const d of lost) s.drops.push({ ...d, x: p.x, y: p.y }); }
+  if (!(d.rev >= 7)) S.unload(s);
   for (const id in s.players) if (id.startsWith('g_')) { (s.guests ||= {})[id] = s.players[id]; delete s.players[id]; } // friends who have visited, kept for next time
   return { s, at: num(d.at, 0, 1e15) };
 }

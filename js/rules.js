@@ -42,6 +42,7 @@ export const ITEMS = {
   coil:   { name: 'Storm coil' },
   sail:   { name: 'Sail' },
   pot:    { name: 'Mixing pot' },
+  crate:  { name: 'Storage chest' },
   feather: { name: 'Gale feather' },
   petal:  { name: 'Night petal' },
   nheart: { name: 'Night heart' },
@@ -139,7 +140,7 @@ export const TILES = {
   gloom: { name: 'Gloom',        cost: {}, solid: true, wild: true },
 };
 // What each item in the hotbar becomes when you place it.
-export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], petallamp: ['machine', 'petallamp'], stormjar: ['machine', 'stormjar'], homespark: ['home', 'homespark'], fence: ['machine', 'fence'], flowers: ['machine', 'flowers'], seat: ['machine', 'seat'], banner: ['machine', 'banner'], stonelamp: ['machine', 'stonelamp'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
+export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], crate: ['machine', 'crate'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], petallamp: ['machine', 'petallamp'], stormjar: ['machine', 'stormjar'], homespark: ['home', 'homespark'], fence: ['machine', 'fence'], flowers: ['machine', 'flowers'], seat: ['machine', 'seat'], banner: ['machine', 'banner'], stonelamp: ['machine', 'stonelamp'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
 // Uses that are not simply setting something down.
 export const USES = {
   bed:   { cost: {}, blurb: 'Tap grass to turn it into a garden bed. Hold an empty bed to undo it.' },
@@ -163,6 +164,7 @@ export const MACHINES = {
   lava:    { cost: { lava: 1 }, blurb: 'Water beside it, with one empty tile between, makes stone.' },
   ice:     { cost: { ice: 1 }, blurb: 'Melts into a spring. Leave one empty tile between it and the lava.' },
   bench:   { cost: { bench: 1 }, blurb: 'Opens the bigger recipes.' },
+  crate:   { cost: { crate: 1 }, blurb: 'Holds 28 more kinds of things. Crafting close by can use what is inside.' },
   furnace: { cost: { furnace: 1 }, blurb: 'Burns logs into coal, and smelts copper and glass.' },
   pot:     { cost: { pot: 1 }, blurb: 'Mixes metals into new ones.' },
   picker:  { cost: { picker: 1 }, every: 1.1, blurb: 'Gathers for you and keeps it. Walk by to empty it.', v: [
@@ -201,6 +203,7 @@ export const CRAFT = {
   plank:   { in: { wood: 1 }, n: 4, hand: true },
   stick:   { in: { plank: 2 }, n: 4, hand: true },
   bench:   { in: { plank: 4 }, n: 1, hand: true },
+  crate:   { in: { plank: 8 }, n: 1, needsTool: 1 },
   turf:    { in: { fibre: 2, stone: 1 }, n: 1, hand: true, needsTool: 1, show: 'fibre' },
   furnace: { in: { stone: 8 }, n: 1, needsTool: 1 },
   hoe:     { in: { plank: 2, stick: 2 }, n: 1, needsTool: 1, once: true },
@@ -239,7 +242,7 @@ export const SHELVES = {
   armor:   { name: 'Armor',       icon: 'coat',    items: ['coat'], empty: 'The Dunes have what armor is made of.' },
   blocks:  { name: 'Blocks',      icon: 'plank',   items: ['plank', 'turf'] },
   decor:   { name: 'Decor', icon: 'flowers', items: ['fence', 'seat', 'flowers', 'banner', 'stonelamp'] },
-  benches: { name: 'Stations', icon: 'bench',   items: ['bench', 'furnace', 'pot'] },
+  benches: { name: 'Stations', icon: 'bench',   items: ['bench', 'crate', 'furnace', 'pot'] },
   machines: { name: 'Machines',   icon: 'gear',    items: ['picker', 'jar', 'kite', 'stormjar', 'lamp', 'petallamp'], empty: 'Beat bosses to learn how to make machines.' },
   travel:  { name: 'Travel',      icon: 'post',    items: ['post', 'dock', 'gate', 'homespark'], empty: 'Reach more islands to learn faster ways around.' },
   parts:   { name: 'Parts',       icon: 'stick',   items: ['stick', 'gear', 'bracket', 'pane', 'cord', 'coil', 'sail', 'mirror', 'dawnkey'] },
@@ -292,6 +295,10 @@ export const SWORDS = [
 ];
 // uses = blocks broken or hits landed before a tool is worn out. Better material, longer life.
 // Worn out never means gone: it works at a third of the speed without its special ability until you mend it with one 'fix'.
+// Every pickaxe and blade is an item of its own: tool3 is the third pickaxe, sword1 the first blade.
+for (const [k, L] of [['tool', TOOLS], ['sword', SWORDS]]) L.forEach((T, n) => { if (n) ITEMS[k + n] = { name: T.name, gear: k, n }; });
+// The bag: 7 slots in the hotbar and 3 rows of 7 behind it. Each kind of thing takes one slot, however many you have.
+export const HOT = 7, SLOTS = HOT * 4, CRATE_NEAR = 8;
 export const GEAR = { hoe: { name: 'Hoe', uses: 60, fix: 'plank' }, rod: { name: 'Fishing rod', uses: 60, fix: 'plank' } };
 
 // Skills grow by doing the thing by hand. Every level is a new ability, never a percentage.
@@ -496,6 +503,9 @@ export const TEMPERS = {
 };
 export const SLICK = { tiles: 6, secs: 10 }; // Ice step
 export const TEMPER_COST = m => ({ shard: 4, [TEMPERS[m].bar]: 2 });
+
+// Things that can't be thrown away, because there is only one or the story needs it.
+export const KEEP = i => !!ITEMS[i]?.gear || /^(coat|dawnkey|homespark|lava|ice|hoe|rod|crate)$/.test(i) || !!TEMPERS[i] || Object.values(BOSSES).some(B => B.piece === i);
 
 // Where each thing comes from, for the pop-up on a material. Things made from others describe themselves.
 export const WHERE = {
