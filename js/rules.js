@@ -55,6 +55,11 @@ export const ITEMS = {
   dawnkey: { name: 'Dawn key' },
   shard: { name: 'Geode shard' },
   mstone: { name: 'Stone mark' },
+  msand: { name: 'Glass mark' },
+  mtide: { name: 'Tide mark' },
+  mstorm: { name: 'Storm mark' },
+  mfrost: { name: 'Frost mark' },
+  mfire: { name: 'Fire mark' },
   homespark: { name: 'Homeward spark' },
   petallamp: { name: 'Petal lamp' },
   stormjar: { name: 'Storm jar' },
@@ -65,6 +70,11 @@ export const ITEMS = {
   bracket: { name: 'Bracket' },
   pane:    { name: 'Lens pane' },
   cord:    { name: 'Cord' },
+  fence: { name: 'Fence' },
+  flowers: { name: 'Flower pot' },
+  seat: { name: 'Garden seat' },
+  banner: { name: 'Banner' },
+  stonelamp: { name: 'Stone lantern' },
   // Things you set down whole.
   lava:    { name: 'Bucket of lava' },
   ice:     { name: 'Block of ice' },
@@ -129,7 +139,7 @@ export const TILES = {
   gloom: { name: 'Gloom',        cost: {}, solid: true, wild: true },
 };
 // What each item in the hotbar becomes when you place it.
-export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], petallamp: ['machine', 'petallamp'], stormjar: ['machine', 'stormjar'], homespark: ['home', 'homespark'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
+export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], petallamp: ['machine', 'petallamp'], stormjar: ['machine', 'stormjar'], homespark: ['home', 'homespark'], fence: ['machine', 'fence'], flowers: ['machine', 'flowers'], seat: ['machine', 'seat'], banner: ['machine', 'banner'], stonelamp: ['machine', 'stonelamp'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
 // Uses that are not simply setting something down.
 export const USES = {
   bed:   { cost: {}, blurb: 'Tap grass to turn it into a garden bed. Hold an empty bed to undo it.' },
@@ -164,6 +174,12 @@ export const MACHINES = {
   lamp:    { cost: { lamp: 1 }, safe: 3, blurb: 'Shades and their kin keep 3 tiles away from it.' },
   petallamp: { cost: { petallamp: 1 }, safe: 5, blurb: 'Nothing from the dark comes within 5 tiles of it.' },
   stormjar: { cost: { stormjar: 1 }, blurb: 'A storm that hurries other machines.', v: [{ range: 5.2, speed: 3, does: 'Furnaces, pots, pickers and kites within 5 tiles work three times as fast.' }] },
+  // Only for looks.
+  fence:   { cost: { fence: 1 }, deco: true, blurb: 'Just for looks.' },
+  flowers: { cost: { flowers: 1 }, deco: true, blurb: 'Just for looks.' },
+  seat:    { cost: { seat: 1 }, deco: true, blurb: 'Just for looks.' },
+  banner:  { cost: { banner: 1 }, deco: true, blurb: 'Just for looks.' },
+  stonelamp: { cost: { stonelamp: 1 }, deco: true, blurb: 'A soft glow, just for looks. It won\u2019t keep shades away.' },
   // Fast travel. Each kind reaches others of its kind; you still bridge to an island once yourself.
   post:    { cost: { post: 1 }, travel: { range: 26, speed: 11 }, blurb: 'Ride the rope to another post within 26 tiles.' },
   dock:    { cost: { dock: 1 }, travel: { range: 999, speed: 22 }, blurb: 'A little ferry flies to any other dock.' },
@@ -210,6 +226,24 @@ export const CRAFT = {
   post:    { in: { cord: 2, bracket: 1 }, n: 1, needs: 'dunes' },
   dock:    { in: { pearl: 1, cord: 1, plank: 8 }, n: 1, needs: 'reef' },
   gate:    { in: { spark: 3, pane: 1, copper: 2 }, n: 1, needs: 'hollow' },
+  fence:   { in: { stick: 3 }, n: 2 },
+  flowers: { in: { stone: 2, fibre: 3 }, n: 1, show: 'fibre' },
+  seat:    { in: { plank: 3, stick: 2 }, n: 1 },
+  banner:  { in: { stick: 2, fibre: 4 }, n: 1, show: 'fibre' },
+  stonelamp: { in: { stone: 6, coal: 1 }, n: 1, show: 'coal' },
+};
+// The workbench is sorted into these. Every recipe sits in exactly one.
+export const SHELVES = {
+  tools:   { name: 'Tools',       icon: 'hammer',  items: ['hoe', 'rod'], gear: ['tool', 'hoe', 'rod'], next: 'tool' },
+  weapons: { name: 'Weapons',     icon: 'sword',   items: [], gear: ['sword'], next: 'sword', empty: 'New blades come from bars and what creatures drop.' },
+  armor:   { name: 'Armor',       icon: 'coat',    items: ['coat'], empty: 'The Dunes have what armor is made of.' },
+  blocks:  { name: 'Blocks',      icon: 'plank',   items: ['plank', 'turf'] },
+  decor:   { name: 'Decor', icon: 'flowers', items: ['fence', 'seat', 'flowers', 'banner', 'stonelamp'] },
+  benches: { name: 'Stations', icon: 'bench',   items: ['bench', 'furnace', 'pot'] },
+  machines: { name: 'Machines',   icon: 'gear',    items: ['picker', 'jar', 'kite', 'stormjar', 'lamp', 'petallamp'], empty: 'Beat bosses to learn how to make machines.' },
+  travel:  { name: 'Travel',      icon: 'post',    items: ['post', 'dock', 'gate', 'homespark'], empty: 'Reach more islands to learn faster ways around.' },
+  parts:   { name: 'Parts',       icon: 'stick',   items: ['stick', 'gear', 'bracket', 'pane', 'cord', 'coil', 'sail', 'mirror', 'dawnkey'] },
+  food:    { name: 'Food',        icon: 'bread',   items: ['bread'], empty: 'Grow some wheat first.' },
 };
 // Everything machines can gather while the game is closed, for the whole world.
 export const AWAY_TOTAL = 30;
@@ -239,12 +273,12 @@ export const TOOLS = [
   { name: 'Bare hands',   dmg: 1, cost: {}, blurb: '' },
   { name: 'Wooden pickaxe', uses: 60, fix: 'plank', dmg: 1, cost: { plank: 3, stick: 2 }, blurb: 'Now you can break stone.' },
   { name: 'Stone pickaxe', uses: 130, fix: 'stone', dmg: 2, cost: { stone: 3, stick: 2 }, blurb: 'Twice as strong. Breaks coal, copper and cacti.' },
-  { name: 'Copper pickaxe', uses: 200, fix: 'copper', dmg: 3, cost: { copper: 3, stick: 2, dust: 2 }, sweep: true, needs: 'quarry', blurb: 'Breaks iron. Every swing also hits the blocks next to it.' },
-  { name: 'Iron pickaxe', uses: 300, fix: 'iron', dmg: 5, cost: { iron: 3, stick: 2, core: 2 }, sweep: true, needs: 'pit', blurb: 'Breaks tin, and most things in two or three swings.' },
-  { name: 'Bronze pickaxe', uses: 400, fix: 'bronze', dmg: 7, cost: { bronze: 3, stick: 2, amber: 2 }, sweep: true, needs: 'marsh', blurb: 'Salt water does it no harm. Breaks silver.' },
-  { name: 'Steel pickaxe', uses: 600, fix: 'steel', dmg: 10, cost: { steel: 3, stick: 2, shell: 2 }, sweep: true, needs: 'flats', blurb: 'Breaks stormite.' },
-  { name: 'Skysteel pickaxe', uses: 800, fix: 'skysteel', dmg: 13, reach: 2, cost: { skysteel: 3, stick: 2, feather: 2 }, sweep: true, needs: 'ppit', blurb: 'Breaks rime, and reaches 2 tiles farther.' },
-  { name: 'Rime pickaxe', uses: 1000, fix: 'rime', dmg: 18, reach: 2, cost: { rime: 3, stick: 2, frostcore: 2 }, sweep: true, needs: 'fpit', blurb: 'Cold enough to break emberite.' },
+  { name: 'Copper pickaxe', uses: 200, fix: 'copper', dmg: 3, cost: { copper: 3, stick: 2, dust: 2 }, needs: 'quarry', blurb: 'Breaks iron, and goes through stone half again as fast.' },
+  { name: 'Iron pickaxe', uses: 300, fix: 'iron', dmg: 5, cost: { iron: 3, stick: 2, core: 2 }, needs: 'pit', blurb: 'Breaks tin, and most things in two or three swings.' },
+  { name: 'Bronze pickaxe', uses: 400, fix: 'bronze', dmg: 7, cost: { bronze: 3, stick: 2, amber: 2 }, needs: 'marsh', blurb: 'Salt water does it no harm. Breaks silver.' },
+  { name: 'Steel pickaxe', uses: 600, fix: 'steel', dmg: 10, cost: { steel: 3, stick: 2, shell: 2 }, sweep: { near: 1, part: .5 }, needs: 'flats', blurb: 'Breaks stormite. Swings also chip the four blocks beside the one you hit.' },
+  { name: 'Skysteel pickaxe', uses: 800, fix: 'skysteel', dmg: 13, reach: 2, cost: { skysteel: 3, stick: 2, feather: 2 }, sweep: { near: 1, part: 1 }, needs: 'ppit', blurb: 'Hits the four blocks beside it just as hard. Breaks rime, and reaches 2 tiles farther.' },
+  { name: 'Rime pickaxe', uses: 1000, fix: 'rime', dmg: 18, reach: 2, cost: { rime: 3, stick: 2, frostcore: 2 }, sweep: { near: 2, part: 1 }, needs: 'fpit', blurb: 'Hits all eight blocks around. Cold enough to break emberite.' },
 ];
 
 // Blades have tiers of their own. A creature shrugs off anything below its own tier.
@@ -264,7 +298,7 @@ export const GEAR = { hoe: { name: 'Hoe', uses: 60, fix: 'plank' }, rod: { name:
 export const LEVELS = [25, 100, 300, 800, 1600];
 export const FIRST = 10; // bonus the first time you gather something new
 export const SKILLS = {
-  mining:  { name: 'Mining',  how: 'Break stone, coal and ore.', gets: [['Keep going', 'When a block breaks, Wick starts on the next one like it.'], ['Whole vein', 'Breaking an ore takes its neighbours too.'], ['Rich stone', 'Your generator sometimes makes coal or copper.'], ['Light hands', 'Your pickaxe wears out half as fast.'], ['Shatter', 'Breaking a rock or an ore breaks every stone around it.']] },
+  mining:  { name: 'Mining',  how: 'Break stone, coal and ore.', gets: [['Keep going', 'When a block breaks, Wick starts on the next one like it.'], ['Light hands', 'Your pickaxe wears out half as fast.'], ['Rich stone', 'Your generator sometimes makes coal or copper.'], ['Whole vein', 'Breaking an ore takes its neighbours too.'], ['Shatter', 'Breaking a rock or an ore breaks every stone around it.']] },
   farming: { name: 'Farming', how: 'Cut tall grass for seeds, make a hoe, then sow and harvest.', gets: [['Green mitten', 'Harvesting replants the bed by itself.'], ['Watering can', 'Tap a growing crop to water it and the beds around it.'], ['Cross-breeding', 'Two different crops side by side can become an emberbloom.'], ['Giant harvest', 'Four ripe beds of one crop in a square give double, all at once.'], ['Rainmaker', 'Every garden bed waters itself.']] },
   fishing: { name: 'Fishing', how: 'Make a rod and cast into the clouds from any edge.', gets: [['Second nibble', 'Miss a bite and the fish comes back.'], ['Crate hook', 'Cast at a drifting balloon to reel it in.'], ['Twin hooks', 'Every catch brings two.'], ['Deep line', 'Now and then a sunken chest comes up, with metal inside.'], ['Quick bite', 'Fish bite twice as fast.']] },
   combat:  { name: 'Combat',  how: 'Make a blade and step into the dark end of the Quarry.', gets: [['Wide swing', 'Each swing hits every creature around you.'], ['Dash', 'Flick the screen to dash. Nothing can touch you mid-dash.'], ['Flare', 'Every fifth hit bursts into light and stuns them.'], ['Second wind', 'Once a minute, a blow that would put Wick out leaves two hearts instead.'], ['Dawn', 'The burst comes every third hit, and beating a creature mends a heart.']] },
@@ -433,21 +467,32 @@ export const PEOPLE = {
 // opens: what the hatch asks for, always from an island after this one. blade: the one its creatures are measured against.
 // foes: two old enemies, grown tough. The second one can break the wall on floor 2.
 export const MINES = {
-  quarry: { name: 'The Quarry Mine', isle: 'quarry', off: [-4, 2], opens: { tool: 5 }, blade: 2, mark: 'mstone', foes: ['snuff', 'brute'], elite: 'Old Plate', tone: '#b48cff' },
+  quarry: { name: 'The Quarry Mine', isle: 'quarry', off: [-4, 2], opens: { tool: 5 }, blade: 2, mark: 'mstone', foes: ['snuff', 'brute'], elite: 'Old Plate', tone: '#b48cff', twist: { twice: .7 } },
+  dunes:  { name: 'The Glass Mine',   isle: 'dunes',  off: [2, -2], opens: { tool: 6 },  blade: 3, mark: 'msand',  foes: ['snuff', 'spitter'],     elite: 'The Kiln',         tone: '#efca82', twist: { lob: 5, wind: 1.2, rest: 2 } },
+  reef:   { name: 'The Salt Mine',    isle: 'bar',    off: [2, 0],  opens: { tool: 7 },  blade: 4, mark: 'mtide',  foes: ['spitter', 'shellback'], elite: 'Barnacle Jack',    tone: '#6fd6c8', twist: { dmg: 2, wind: 1.2, rest: 2.2 } },
+  peaks:  { name: 'The Thunder Mine', isle: 'peaks',  off: [2, -2], opens: { tool: 8 },  blade: 4, mark: 'mstorm', foes: ['brute', 'moth'],        elite: 'The Bellows',      tone: '#8fa0ee', twist: { push: 3, speed: 1.9 } },
+  frost:  { name: 'The Blue Mine',    isle: 'frost',  off: [-3, 2], opens: { blade: 5 }, blade: 5, mark: 'mfrost', foes: ['nshade', 'icebound'],   elite: 'The Long Winter',  tone: '#b4e8ee', twist: { ice: { r: 1.7, secs: 4 } } },
+  ember:  { name: 'The Furnace Mine', isle: 'ember',  off: [3, 2],  opens: { lock: 'crucible' }, blade: 5, mark: 'mfire', foes: ['icebound', 'cinder'], elite: 'The Stoker', tone: '#ff7f66', twist: { twice: .55, speed: 1.9 } },
 };
 // The same three jobs everywhere. 1: beat enough creatures. 2: get one to break the wall for you. 3: pickaxe to open the plate, then the blade.
 export const FLOORS = 3, FLOOR = { rects: [[2, 0, 7, 11], [0, 2, 11, 7]],
   1: { pack: [2, 1], beat: 6, nodes: { geode: 3, rock: 3 } },
-  2: { pack: [1, 2], wall: 3, near: 2, nodes: { geode: 3, rock: 3 } },
+  2: { pack: [1, 2], wall: 3, near: 3, nodes: { geode: 3, rock: 3 } },
   3: { pack: [1, 1], hits: 25, plate: 3, open: 6, nodes: { geode: 6 } } };
 export const DEEP_HITS = 4;
 export const floorId = (m, n) => m + n, ORDER = ['quarry', 'dunes', 'reef', 'peaks', 'frost', 'ember'];
 for (const m in MINES) { const M = MINES[m], dmg = SWORDS[M.blade].dmg;
   for (const k of M.foes) FOES[m + '_' + k] = { ...FOES[k], name: 'Deep ' + FOES[k].name.toLowerCase(), base: k, deep: m, hp: dmg * DEEP_HITS, drop: ['shard', 1], blade: 1, xp: FOES[k].xp + 6 };
-  FOES[m + '_elite'] = { name: M.elite, deep: m, blade: 1, hp: dmg * FLOOR[3].hits, speed: 1.5, dmg: 1, wind: 1, rest: 1.6, twice: .7, size: .45, drop: ['shard', 4], xp: 60, big: true, elite: true };
+  FOES[m + '_elite'] = { name: M.elite, deep: m, blade: 1, hp: dmg * FLOOR[3].hits, speed: 1.5, dmg: 1, wind: 1, rest: 1.6, size: .45, ...M.twist, drop: ['shard', 4], xp: 60, big: true, elite: true };
   for (let n = 1; n <= FLOORS; n++) { const x = 2 + (n - 1) * 14, y = 276 + ORDER.indexOf(m) * 13; ISLANDS[floorId(m, n)] = { name: M.name, floor: n, mine: m, cx: x + 5, cy: y + 5, rx: 5.5, ry: 5.5, rects: FLOOR.rects.map(([a, b, w, h]) => [x + a, y + b, w, h]), kind: 'gloom', nodes: FLOOR[n].nodes, late: 2, foes: { [m + '_' + M.foes[0]]: FLOOR[n].pack[0], [m + '_' + M.foes[1]]: FLOOR[n].pack[1] } }; } }
 // A mine's mark opens two tempers: a power for the pickaxe and one for the blade. Each holds one at a time. Swapping is free.
 export const TEMPERS = {
   mstone: { bar: 'copper', tool: { name: 'Tremor', does: 'Every fourth block you break shakes loose all the stone and ore within 2 tiles.' }, sword: { name: 'Breaker', does: 'Shields, shells and armour let twice as much through.' } },
+  msand:  { bar: 'tin',      tool: { name: 'Sifter', does: 'Sand, clay and stone sometimes hide a bar of a metal you can already smelt.' }, sword: { name: 'Mirage', does: 'After a dash, a false Wick draws creatures away for 2 seconds.' } },
+  mtide:  { bar: 'silver',   tool: { name: 'Undertow', does: 'Everything on the ground flies to you from 8 tiles away.' },                sword: { name: 'Riptide', does: 'Hits drag small creatures closer instead of knocking them back.' } },
+  mstorm: { bar: 'stormite', tool: { name: 'Chain', does: 'Breaking an ore also breaks three more of its kind within 5 tiles.' },            sword: { name: 'Thunder', does: 'Every sixth hit also strikes three others nearby.' } },
+  mfrost: { bar: 'rime',     tool: { name: 'Ice step', does: 'Walk off an edge and the clouds freeze under you: 6 tiles, for 10 seconds.' }, sword: { name: 'Chill', does: 'Hits slow creatures to half speed for 2 seconds.' } },
+  mfire:  { bar: 'emberite', tool: { name: 'Smelter', does: 'Ore breaks straight into bars. No furnace, no coal.' },                       sword: { name: 'Blaze', does: 'A beaten creature bursts and burns the ones around it.' } },
 };
+export const SLICK = { tiles: 6, secs: 10 }; // Ice step
 export const TEMPER_COST = m => ({ shard: 4, [TEMPERS[m].bar]: 2 });

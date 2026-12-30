@@ -12,7 +12,7 @@ export class View {
     this.dark = A.canvas(1, 1); this.sky = A.clouds(256, 3, 26, ['#3a6787', '#47789a', '#5b8dab'], '#33597a'); this.puff = A.clouds(320, 8, 9, ['#5784a3', '#86a9b9', '#c9b3b4', '#f0c5b0']);
     this.sky2 = A.clouds(256, 3, 26, ['#dd9185', '#eba98d', '#f7c79c'], '#c97d80'); this.puff2 = A.clouds(320, 8, 9, ['#eda088', '#f7c29b', '#ffdfb2', '#fff3d2']);
     this.mood = {}; this.zs = []; this.hits = []; this.flares = []; this.dt = 0;
-    this.parts = []; this.floats = []; this.shakes = {}; this.kites = []; this.pops = {}; this.cam = { x: BEACON.x * T, y: BEACON.y * T }; this.t = 0; this.radius = R.LIGHT[0]; this.dawn = 0; this.shake = 0; this.resize();
+    this.parts = []; this.floats = []; this.shakes = {}; this.kites = []; this.zaps = []; this.pops = {}; this.cam = { x: BEACON.x * T, y: BEACON.y * T }; this.t = 0; this.radius = R.LIGHT[0]; this.dawn = 0; this.shake = 0; this.resize();
   }
   resize() {
     const w = innerWidth, h = innerHeight, dpr = Math.min(3, devicePixelRatio || 1);
@@ -61,6 +61,7 @@ export class View {
       else if (e.e === 'gen' || e.e === 'melt') this.burst(e.x + .5, e.y + .5, ['#fff', '#d3f3ea', '#ffb347'], e.e === 'gen' ? 30 : 10);
       else if (e.e === 'catch' || e.e === 'gift') this.burst(e.x + .5, e.y, ['#ffe08c', '#ff9468', '#fff'], 22);
       else if (e.e === 'delve' && e.wall) this.wallHit = .4;
+      else if (e.e === 'zap') this.zaps.push({ ...e, l: .22 });
       else if (e.e === 'quake') { this.shake = Math.max(this.shake, .16); }
       else if (e.e === 'kite') this.kites.push({ ...e, t: 0 });
       else if (e.e === 'tool') this.burst(e.x, e.y - .8, ['#ffe08c', '#fff', '#93d6da'], 24);
@@ -124,9 +125,12 @@ export class View {
     const X = x => Math.round(x * T) - ix, Y = y => Math.round(y * T) - iy;
     let vx0 = ix / T - 2, vx1 = (ix + this.w) / T + 2, vy0 = iy / T - 2, vy1 = (iy + this.h) / T + 5; if (cave) { vx0 = cave.cx - 6; vx1 = cave.cx + 7; vy0 = cave.cy - 7; vy1 = cave.cy + 7; } const see = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
     const list = [], sh = (x, y, w) => { g.fillStyle = 'rgba(32,24,48,.28)'; g.fillRect(x - w + 1, y - 1, w * 2 - 2, 3); g.fillRect(x - w, y, w * 2, 1); };
-    if (cave) { const here = (a, b) => S.isleAt(a, b) === cave.mine + cave.floor; for (let b = Math.floor(iy / T); b <= (iy + this.h) / T; b++) for (let a = Math.floor(ix / T); a <= (ix + this.w) / T; a++) { if (here(a, b)) continue; const v = Math.abs(a * 7 + b * 13) % 3; g.drawImage(here(a, b + 1) ? A_.caveface[v] : A_.cave[v], X(a), Y(b)); if (here(a, b - 1)) { g.fillStyle = '#0f0c1a'; g.fillRect(X(a), Y(b), T, 3); } }
+    if (cave) { const here = (a, b) => S.isleAt(a, b) === cave.mine + cave.floor; for (let b = Math.floor(iy / T); b <= (iy + this.h) / T; b++) for (let a = Math.floor(ix / T); a <= (ix + this.w) / T; a++) { if (here(a, b)) continue; const v = Math.abs(a * 7 + b * 13) % 3; g.drawImage(here(a, b + 1) ? A_.caveface[cave.mine][v] : A_.cave[v], X(a), Y(b)); if (here(a, b - 1)) { g.fillStyle = '#0f0c1a'; g.fillRect(X(a), Y(b), T, 3); } }
       const id = cave.mine + cave.floor, M = S.mineOf(s, cave.mine), [ux, uy] = S.STAIRS[id].up, [dx, dy] = S.STAIRS[id].down; g.fillStyle = 'rgba(255,233,168,.16)'; g.beginPath(); g.ellipse(X(ux + .5), Y(uy + .7), 22, 14, 0, 0, 7); g.fill(); list.push([uy + .4, () => g.drawImage(A_.stairsup, X(ux + .5) - 11, Y(uy + .9) - 34)]);
       if (cave.floor < R.FLOORS) { if (M.done >= cave.floor) list.push([dy - .5, () => g.drawImage(A_.stairsdown, X(dx + .5) - 14, Y(dy + .5) - 12)]); else if (cave.floor === 2) list.push([dy + .8, () => { const c = A_.crackwall[Math.min(2, M.n)], j = this.wallHit > 0 ? Math.round(Math.sin(this.wallHit * 60)) : 0; this.wallHit -= dt; sh(X(dx + .5), Y(dy + 1), 17); g.drawImage(c, X(dx + .5) - 19 + j, Y(dy + 1.15) - 34); }]); else { g.fillStyle = '#2a3148'; g.fillRect(X(dx) - 3, Y(dy) - 1, 22, 18); g.fillStyle = '#4c5c7b'; g.fillRect(X(dx) - 2, Y(dy), 20, 7); g.fillRect(X(dx) - 2, Y(dy) + 9, 20, 7); } } }
+    for (const k in s.slick) { const x = k % W, y = k / W | 0; if (!see(x, y)) continue; const u = s.slick[k]; g.globalAlpha = u < 2 && Math.sin(t * 14) > 0 ? .45 : .9; g.fillStyle = '#74bcd0'; g.fillRect(X(x), Y(y) + 1, 16, 17); g.fillStyle = '#b4e8ee'; g.fillRect(X(x), Y(y), 16, 14); g.fillStyle = '#f4ffff'; g.fillRect(X(x) + 2, Y(y) + 3, 6, 1); g.fillRect(X(x) + 9, Y(y) + 8, 4, 1); g.globalAlpha = 1; }
+    for (const q of Object.values(s.players)) if (q.ghost) { const c = this.art.hero('front', 0, 'open', Math.min(2, s.stage)); list.push([q.ghost.y + .3, () => { g.globalAlpha = .4 + Math.sin(t * 20) * .12; g.drawImage(c, X(q.ghost.x) - 14, Y(q.ghost.y) - 30); g.globalAlpha = 1; }]); }
+    for (const z of this.zaps) { z.l -= dt; list.push([999, () => { g.strokeStyle = '#fff6b8'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(z.x), Y(z.y)); for (let i = 1; i < 5; i++) g.lineTo(X(z.x + (z.tx - z.x) * i / 5) + Math.sin(i * 9 + t * 60) * 5, Y(z.y + (z.ty - z.y) * i / 5) + Math.cos(i * 7 + t * 50) * 5); g.lineTo(X(z.tx), Y(z.ty)); g.stroke(); }]); } this.zaps = this.zaps.filter(z => z.l > 0);
     for (const m in S.HATCH) { const [a, b] = S.HATCH[m]; if (!cave && see(a, b)) { const c = A_.hatch[S.hatchOpen(s, m) ? 1 : 0]; list.push([b + .3, () => g.drawImage(c, X(a + .5) - 17, Y(b + .5) - 14)]); } }
     for (const k in s.nodes) {
       const n = s.nodes[k], x = k % W, y = k / W | 0; if (!see(x, y)) continue;
@@ -224,10 +228,10 @@ export class View {
     const fl = 1 + Math.sin(t * 9) * .05 + Math.sin(t * 23) * .04; glow(X(BEACON.x + .5), Y(BEACON.y) + (s.stage ? -44 : -10), (s.stage ? s.stage * 45 : 34) * fl, '#ff9a4a', s.stage > 1 ? .7 : .5);
     for (const m of Object.values(s.machines)) if (m.kind === 'lava') glow(X(m.x + .5), Y(m.y + .5), 26 * fl, '#ff7a32', .45); else if (S.cooks(m) && m.queue) glow(X(m.x + .5), Y(m.y + .6), 30 * fl, '#ff7a32', .5);
     for (const q of Object.values(s.players)) { const dim = S.tileAt(s, Math.floor(q.x), Math.floor(q.y)) === 'gloom'; glow(X(q.x), Y(q.y) - 8, dim ? 58 * fl : 26, '#ffc46b', dim ? .4 : .22); }
-    for (const f of s.foes) if (f.kind === 'cinder') glow(X(f.x), Y(f.y) - 6, 26 * fl, '#ff7a32', .5); else if (f.kind === 'longdark') glow(X(f.x), Y(f.y) - 14, (f.st === 'open' ? 70 : 26) * fl, '#ffc46b', f.st === 'open' ? .7 : .3);
+    for (const f of s.foes) if ((R.FOES[f.kind].base || f.kind) === 'cinder') glow(X(f.x), Y(f.y) - 6, 26 * fl, '#ff7a32', .5); else if (f.kind === 'longdark') glow(X(f.x), Y(f.y) - 14, (f.st === 'open' ? 70 : 26) * fl, '#ffc46b', f.st === 'open' ? .7 : .3);
     if (!S.sealed(s, 'crucible')) glow(X(R.ISLANDS.epit.cx + .5), Y(R.ISLANDS.epit.cy) - 8, 60 * fl, '#ff9a4a', .6);
     for (const id in S.SHRINE_AT) if (s.shrines[id]) { const [a, b] = S.SHRINE_AT[id]; glow(X(a + .5), Y(b) - 8, 14 + s.shrines[id] * 10 * fl, R.SHRINES[id].gem, .45); }
-    for (const o of s.drops) if (/spark|amber|core|petal/.test(o.item)) glow(X(o.x), Y(o.y) - 6, 18, '#ffb347', .6); for (const m of Object.values(s.machines)) if (m.kind === 'petallamp') glow(X(m.x + .5), Y(m.y) - 6, 86 * fl, '#c9b0ff', .5); else if (m.kind === 'stormjar') glow(X(m.x + .5), Y(m.y + .4), 26 * fl, '#8fa0ee', .4); else if (m.kind === 'lamp') glow(X(m.x + .5), Y(m.y) - 4, 54 * fl, '#ffc46b', .5); else if (m.kind === 'gate') glow(X(m.x + .5), Y(m.y) - 4, 34 * fl, '#ffb347', .5);
+    for (const o of s.drops) if (/spark|amber|core|petal/.test(o.item)) glow(X(o.x), Y(o.y) - 6, 18, '#ffb347', .6); for (const m of Object.values(s.machines)) if (m.kind === 'petallamp') glow(X(m.x + .5), Y(m.y) - 6, 86 * fl, '#c9b0ff', .5); else if (m.kind === 'stormjar') glow(X(m.x + .5), Y(m.y + .4), 26 * fl, '#8fa0ee', .4); else if (m.kind === 'stonelamp') glow(X(m.x + .5), Y(m.y) - 2, 40 * fl, '#ffc46b', .45); else if (m.kind === 'lamp') glow(X(m.x + .5), Y(m.y) - 4, 54 * fl, '#ffc46b', .5); else if (m.kind === 'gate') glow(X(m.x + .5), Y(m.y) - 4, 34 * fl, '#ffb347', .5);
     if (this.dawn > .02) { const cx = X(BEACON.x + .5), cy = Y(BEACON.y) - 44; for (const o of [0, Math.PI]) { const a = t * .35 + o, L = 700; const q = g.createRadialGradient(cx, cy, 4, cx, cy, L); q.addColorStop(0, 'rgba(255,220,140,.75)'); q.addColorStop(1, 'transparent'); g.globalAlpha = this.dawn * .45; g.fillStyle = q; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a - .13) * L, cy + Math.sin(a - .13) * L); g.lineTo(cx + Math.cos(a + .13) * L, cy + Math.sin(a + .13) * L); g.fill(); } g.globalAlpha = 1; }
     g.globalCompositeOperation = 'source-over';
   }

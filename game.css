@@ -132,3 +132,15 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #boss u { display: block; height: 100%; background: #ef6a4c; transition: width .15s; }
 #boss.open u { background: #ffb347; }
 .song { font-weight: 700; text-align: right; }
+
+#sheet .shelves { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 12px 0 10px; }
+#sheet .shelf { height: 62px; padding: 6px 0 4px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; background: var(--paper2); }
+#sheet .shelf img { width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated; }
+#sheet:has(.shelves) { height: min(82dvh, 680px); }
+#sheet .shelf span { font: 400 clamp(14px, 4.2vw, 17px)/1 "Jersey 15", sans-serif; }
+#sheet .shelf.bare { opacity: .5; }
+#sheet .shelf[aria-pressed=true] { background: var(--gold); }
+#sheet .shelf.want { animation: want 1.1s ease-in-out infinite alternate; }
+#sheet .bareline { margin: 18px 0; }
+#sheet .have { grid-column: 3 / -1; }
+#sheet .inbag { margin-top: 18px; }
