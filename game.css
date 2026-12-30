@@ -192,3 +192,8 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .dyes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 8px 0 4px; }
 #sheet .dye { height: 46px; box-shadow: inset 0 0 0 3px rgb(42 34 55 / .35); }
 #sheet .dye[aria-pressed=true] { box-shadow: inset 0 0 0 4px var(--ink), inset 0 0 0 7px var(--gold); }
+#sheet .pack .worn > img { width: 100%; height: 50px; object-fit: contain; image-rendering: pixelated; }
+#sheet .pack .worn .cell { background: #6b4a3f; }
+#sheet .pack .worn .cell.none { background: rgb(107 74 63 / .16); box-shadow: inset 0 0 0 3px rgb(107 74 63 / .28); }
+#sheet .pack .worn .cell.on { box-shadow: inset 0 0 0 4px var(--gold); }
+#sheet .pack .worn small { font: 400 clamp(13px, 3.9vw, 16px)/1 "Jersey 15", sans-serif; color: #6b4a3f; }

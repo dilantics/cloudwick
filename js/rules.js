@@ -210,27 +210,28 @@ MACHINES.lava.name = 'Lava'; MACHINES.ice.name = 'Ice';
 // Everything you craft. hand = no workbench needed.
 // Machines that work for you cost a lot, because they are worth it. plans = the boss whose defeat teaches you to build one.
 // Materials become a part, a part goes into a machine or repair: never deeper than that.
+// Recipes appear as you get further: needs = an island reached, plans = a boss beaten, needsTool = a pickaxe made. What is in the bag never hides one.
 export const CRAFT = {
   plank:   { in: { wood: 1 }, n: 4, hand: true },
   stick:   { in: { plank: 2 }, n: 4, hand: true },
   bench:   { in: { plank: 4 }, n: 1, hand: true },
   crate:   { in: { plank: 8 }, n: 1, needsTool: 1 },
-  turf:    { in: { fibre: 2, stone: 1 }, n: 1, hand: true, needsTool: 1, show: 'fibre' },
+  turf:    { in: { fibre: 2, stone: 1 }, n: 1, hand: true, needsTool: 1 },
   furnace: { in: { stone: 8 }, n: 1, needsTool: 1 },
   hoe:     { in: { plank: 2, stick: 2 }, n: 1, needsTool: 1, once: true },
   rod:     { in: { stick: 3, fibre: 2 }, n: 1, needsTool: 1, once: true },
-  bread:   { in: { wheat: 3 }, n: 1, show: 'wheat' },
+  bread:   { in: { wheat: 3 }, n: 1, needsTool: 1 },
   gear:    { in: { copper: 2 }, n: 1, needs: 'quarry' },
   bracket: { in: { iron: 1, plank: 4 }, n: 1, needs: 'pit' },
-  lamp:    { in: { tin: 1, coal: 1 }, n: 1, needs: 'dunes', show: 'tin' },
-  coat:    { in: { tin: 4, amber: 2 }, n: 1, needs: 'dunes', show: 'tin', once: true },
-  pot:     { in: { clay: 12, tin: 4, glass: 4, amber: 2 }, n: 1, needs: 'marsh', show: 'clay' },
-  coil:    { in: { steel: 1, silver: 1 }, n: 1, needs: 'bar', show: 'steel' },
-  sail:    { in: { cloth: 2, reed: 2 }, n: 1, needs: 'marsh', show: 'cloth' },
+  lamp:    { in: { tin: 1, coal: 1 }, n: 1, needs: 'dunes' },
+  coat:    { in: { tin: 4, amber: 2 }, n: 1, needs: 'dunes', once: true },
+  pot:     { in: { clay: 12, tin: 4, glass: 4, amber: 2 }, n: 1, needs: 'marsh' },
+  coil:    { in: { steel: 1, silver: 1 }, n: 1, needs: 'bar' },
+  sail:    { in: { cloth: 2, reed: 2 }, n: 1, needs: 'marsh' },
   dawnkey: { in: { dawnmetal: 4 }, n: 1, needs: 'epit', lock: 'crucible', once: true },
-  homespark: { in: { emberite: 4, embercore: 2, petallamp: 1 }, n: 1, needs: 'epit', once: true, show: 'embercore' },
-  petallamp: { in: { petal: 3, moonsilver: 1 }, n: 1, needs: 'garden', show: 'moonsilver' },
-  mirror:  { in: { skysteel: 2, moonsilver: 1 }, n: 1, needs: 'garden', show: 'moonsilver' },
+  homespark: { in: { emberite: 4, embercore: 2, petallamp: 1 }, n: 1, needs: 'epit', once: true },
+  petallamp: { in: { petal: 3, moonsilver: 1 }, n: 1, needs: 'garden' },
+  mirror:  { in: { skysteel: 2, moonsilver: 1 }, n: 1, needs: 'garden' },
   stormjar: { in: { stormite: 12, coil: 3, pane: 4, feather: 8 }, n: 1, needs: 'ppit', plans: 'snuffer' },
   picker:  { in: { gear: 8, bracket: 6, core: 6, stone: 20 }, n: 1, needs: 'pit', plans: 'foreman' },
   pane:    { in: { glass: 3, coal: 1 }, n: 1, needs: 'dunes' },
@@ -241,10 +242,10 @@ export const CRAFT = {
   dock:    { in: { pearl: 1, cord: 1, plank: 8 }, n: 1, needs: 'reef' },
   gate:    { in: { spark: 3, pane: 1, copper: 2 }, n: 1, needs: 'hollow' },
   fence:   { in: { stick: 3 }, n: 2 },
-  flowers: { in: { stone: 2, fibre: 3 }, n: 1, show: 'fibre' },
+  flowers: { in: { stone: 2, fibre: 3 }, n: 1, needsTool: 1 },
   seat:    { in: { plank: 3, stick: 2 }, n: 1 },
-  banner:  { in: { stick: 2, fibre: 4 }, n: 1, show: 'fibre' },
-  stonelamp: { in: { stone: 6, coal: 1 }, n: 1, show: 'coal' },
+  banner:  { in: { stick: 2, fibre: 4 }, n: 1, needsTool: 1 },
+  stonelamp: { in: { stone: 6, coal: 1 }, n: 1, needs: 'quarry' },
 };
 // The workbench is sorted into these. Every recipe sits in exactly one.
 export const SHELVES = {
@@ -269,12 +270,12 @@ export const AUTO_REPLANT = 3; // after planting this many by hand, Wick replant
 
 export const RECIPES = {
   coal:   { name: 'Coal', in: { wood: 2 }, out: 'coal', secs: 4 },
-  cooked: { name: 'Fish', in: { fish: 1, wood: 1 }, out: 'cooked', secs: 5, show: 'fish' },
+  cooked: { name: 'Fish', in: { fish: 1, wood: 1 }, out: 'cooked', secs: 5 },
   copper: { name: 'Copper bar', in: { ore: 2, coal: 1 }, out: 'copper', secs: 4 },
-  soup:   { name: 'Soup', in: { sunroot: 2, fish: 1 }, out: 'soup', secs: 5, show: 'sunroot' },
-  salad:  { name: 'Salad', in: { saltleaf: 2, melon: 1 }, out: 'salad', secs: 5, show: 'saltleaf' },
-  bake:   { name: 'Bake', in: { windbean: 2, bread: 1 }, out: 'bake', secs: 5, show: 'windbean' },
-  pie:    { name: 'Pie', in: { frostberry: 2, bread: 1 }, out: 'pie', secs: 5, show: 'frostberry' },
+  soup:   { name: 'Soup', in: { sunroot: 2, fish: 1 }, out: 'soup', secs: 5, mine: 'dunes' },
+  salad:  { name: 'Salad', in: { saltleaf: 2, melon: 1 }, out: 'salad', secs: 5, mine: 'reef' },
+  bake:   { name: 'Bake', in: { windbean: 2, bread: 1 }, out: 'bake', secs: 5, mine: 'peaks' },
+  pie:    { name: 'Pie', in: { frostberry: 2, bread: 1 }, out: 'pie', secs: 5, mine: 'frost' },
   oil:    { name: 'Fish oil', in: { fish: 2 }, out: 'oil', secs: 5, needs: 'marsh' },
   // at = the machine that makes it, n = how many come out.
   bronze: { name: 'Bronze', in: { copper: 1, tin: 1, coal: 1 }, out: 'bronze', n: 2, secs: 6, at: 'pot', needs: 'marsh' },
@@ -329,6 +330,15 @@ export const SKILLS = {
 export const CHEST = { odds: .12, n: 2, metals: ['iron', 'tin', 'silver', 'stormite'] };
 export const FISH = { xp: 5, wait: [2.5, 6], bite: 1.3, pity: 4,
   sky: [['fish', 1, .6], ['stick', 2, .14], ['fibre', 2, .13], ['seed', 2, .13]], reef: [['fish', 1, .55], ['pearl', 1, .3], ['sand', 3, .15]] };
+// What Wick wears has its own row above the bag and takes up none of its slots. gift: found for good on a small islet, always on.
+export const OUTFIT = {
+  coat:  { name: 'Armor',  item: 'coat', does: 'Two extra hearts.', none: 'Make a Thick coat at a workbench once you reach the Dunes. It adds two hearts.' },
+  scarf: { name: 'Scarf', does: 'Just for looks. Hidden places hold more colours.' },
+  boots: { name: 'Boots',  gift: 'boots', none: 'Something for your feet waits on a small islet north-west of Home.' },
+  reach: { name: 'Gloves', gift: 'reach', none: 'Something for your hands waits on a small islet.' },
+  charm: { name: 'Charm',  gift: 'charm', none: 'A small islet up north holds a lucky one.' },
+  seeds: { name: 'Pouch',  gift: 'seeds', none: 'A small islet up north holds something for growing things.' },
+};
 export const HEARTS = 5, COAT = 2; // the coat adds this many
 // blade = the lowest blade tier that hurts it. drop = [item, how many].
 export const WORN = 3; // a worn-out tool or blade takes this many times longer
@@ -345,6 +355,8 @@ export const LOCKS = {
 };
 // Bosses. Each sleeps in its own arena until you come near with the right blade, and holds one piece
 // that a beacon repair needs. set: how long before a charge its line is fixed; until then it keeps turning to face you, turn radians a second. crack = the only moments when hits count in full.
+// Every person helped, shrine finished and mine cleared lights a lamp by the beacon, 22 in all. A boss only wakes for so many. Any mix counts.
+export const LAMPS = { swallower: 2, tidecap: 5, snuffer: 8, longdark: 14 };
 export const BOSSES = {
   foreman: { isle: 'yard', piece: 'pin', tag: 'Make it run into a boulder', rocks: [[25, 21], [29, 21], [25, 26], [29, 26]], rockBack: 8, armour: .25, open: 4, lane: .9, run: 9, ring: 2.3, warn: 1.1, set: .45, turn: 5, full: ['open'] },
   swallower: { isle: 'basin', piece: 'eye', tag: 'Lead it under a stone slab', slabs: [[12, 24], [17, 23], [15, 29]], armour: 1, open: 4, up: 1.6, ring: 1.6, warn: 1, spit: 1.2, blot: .95, full: ['open', 'up', 'spit'] },

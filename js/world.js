@@ -245,6 +245,8 @@ export class View {
     for (const q of Object.values(s.players)) { const dim = S.tileAt(s, Math.floor(q.x), Math.floor(q.y)) === 'gloom'; glow(X(q.x), Y(q.y) - 8, dim ? 58 * fl : 26, '#ffc46b', dim ? .4 : .22); }
     for (const f of s.foes) if ((R.FOES[f.kind].base || f.kind) === 'cinder') glow(X(f.x), Y(f.y) - 6, 26 * fl, '#ff7a32', .5); else if (f.kind === 'longdark') glow(X(f.x), Y(f.y) - 14, (f.st === 'open' ? 70 : 26) * fl, '#ffc46b', f.st === 'open' ? .7 : .3);
     if (!S.sealed(s, 'crucible')) glow(X(R.ISLANDS.epit.cx + .5), Y(R.ISLANDS.epit.cy) - 8, 60 * fl, '#ff9a4a', .6);
+    // One small light by the beacon for every lamp lit.
+    if (!this.cave) for (let i = 0, n = S.lamps(s); i < n; i++) { const a = i / S.LAMPS_ALL * 6.283 - 1.57 + t * .05, x = bx + Math.cos(a) * 34, y = by - 16 + Math.sin(a) * 22; glow(x, y, 9 * fl, '#ffcf6b', .55); }
     if (!this.cave) for (const id in s.secrets) { const [a, b] = S.SECRET_AT[id]; glow(X(a + .5), Y(b + .6), 20 * fl, '#ffcf6b', .4); }
     for (const id in S.SHRINE_AT) if (s.shrines[id]) { const [a, b] = S.SHRINE_AT[id]; glow(X(a + .5), Y(b) - 8, 14 + s.shrines[id] * 10 * fl, R.SHRINES[id].gem, .45); }
     for (const o of s.drops) if (/spark|amber|core|petal/.test(o.item)) glow(X(o.x), Y(o.y) - 6, 18, '#ffb347', .6); for (const m of Object.values(s.machines)) if (m.kind === 'petallamp') glow(X(m.x + .5), Y(m.y) - 6, 86 * fl, '#c9b0ff', .5); else if (m.kind === 'stormjar') glow(X(m.x + .5), Y(m.y + .4), 26 * fl, '#8fa0ee', .4); else if (m.kind === 'stonelamp') glow(X(m.x + .5), Y(m.y) - 2, 40 * fl, '#ffc46b', .45); else if (m.kind === 'lamp') glow(X(m.x + .5), Y(m.y) - 4, 54 * fl, '#ffc46b', .5); else if (m.kind === 'gate') glow(X(m.x + .5), Y(m.y) - 4, 34 * fl, '#ffb347', .5);

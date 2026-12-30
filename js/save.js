@@ -12,6 +12,7 @@ export function unpack(text) {
   s.fresh = false; for (const k in s.nodes) if (!s.nodes[k].nat) delete s.nodes[k]; s.made = !!o.made; s.planted = num(o.planted) | 0; s.time = num(o.time); s.stage = num(o.stage, 0, R.REPAIRS.length) | 0; s.tool = num(o.tool, 0, R.TOOLS.length - 1) | 0; s.sword = d.rev >= 2 ? num(o.sword, 0, R.SWORDS.length - 1) | 0 : num(o.sword) ? 1 : 0; s.kills = num(o.kills); for (const k in R.BOSSES) { if (o.beaten?.[k]) s.beaten[k] = true; s.tries[k] = num(o.tries?.[k], 0, 5) | 0; } for (const k in R.LOCKS) s.locks[k] = k === 'ironore' && s.stage > 0 && !o.locks ? R.LOCKS[k].n : num(o.locks?.[k], 0, R.LOCKS[k].n) | 0; if (!(d.rev >= 7) && o.wear) o.wear = { ...o.wear, ['tool' + s.tool]: o.wear.tool, ['sword' + s.sword]: o.wear.sword };
   for (const k of Object.keys(R.ITEMS).filter(i => R.ITEMS[i].gear || R.GEAR[i])) if (o.wear?.[k] != null) s.wear[k] = Math.floor(num(o.wear[k], 0, 1e5)); s.noPearl = num(o.noPearl);
   for (const i in R.ITEMS) s.inv[i] = Math.floor(num(o.inv?.[i])); if (d.rev >= 7) { s.kit = { tool: Math.min(s.tool, num(o.kit?.tool) | 0), sword: Math.min(s.sword, num(o.kit?.sword) | 0) }; if (Array.isArray(o.bag)) s.bag = o.bag.slice(0, R.SLOTS).map(i => typeof i === 'string' && Object.hasOwn(R.ITEMS, i) ? i : null); }
+  s.coatOff = o.coatOff === true;
   // The heart flame used to be the last repair, third and then fourth. Later ones took its place, so its cost comes back.
   if (!(d.rev >= 4) && s.stage === (d.rev >= 3 ? 4 : 3)) { s.stage--; s.inv.spark += 8; s.inv.pearl += 2; s.inv.gear += 2; }
   // A pickaxe that a finished repair now counts on: worlds from before it was needed get what creatures would have dropped.
@@ -39,6 +40,7 @@ export function unpack(text) {
   for (const i in s.stats) s.stats[i] = num(o.stats?.[i]);
   const all = { ...o.guests, ...o.players }; for (const id of Object.keys(all).filter(k => /^[a-z][a-z0-9_]{0,15}$/.test(k)).slice(-40)) { const q = all[id] || {}, p = S.join(s, id); if (S.tileAt(s, Math.floor(q.x), Math.floor(q.y))) { p.x = +q.x; p.y = +q.y; } for (const k in p.skills) p.skills[k] = num(q.skills?.[k], 0, 1e6); for (const i in q.known || {}) if (/^[a-z_]{1,12}$/.test(i)) p.known[i] = 1; p.hp = num(q.hp, 1, S.heartsOf(s)) || R.HEARTS; if (q.hp == null) p.hp = R.HEARTS; p.fed = num(q.fed, 0, 999); if (typeof q.scarf === 'string' && s.secrets[q.scarf] === true) p.scarf = q.scarf; if (R.DISHES[q.meal] && q.until > s.time) { p.meal = q.meal; p.until = Math.min(+q.until, s.time + R.MEAL * 2); } for (const k of ['pick', 'blade']) if (q[k] > 0) p[k] = num(q[k], 0, 9) | 0; }
   if (lost.length) { const p = Object.values(s.players)[0] || R.SPAWN; for (const d of lost) s.drops.push({ ...d, x: p.x, y: p.y }); }
+  if (o.coatOff === undefined && !s.inv.coat) for (const m of Object.values(s.machines)) if (m.box?.coat) { s.inv.coat = 1; delete m.box.coat; S.tidy(s); break; } // from before there was a place to wear it
   if (!(d.rev >= 7)) S.unload(s);
   for (const id in s.players) if (id.startsWith('g_')) { (s.guests ||= {})[id] = s.players[id]; delete s.players[id]; } // friends who have visited, kept for next time
   return { s, at: num(d.at, 0, 1e15) };
