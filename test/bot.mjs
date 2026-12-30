@@ -33,7 +33,7 @@ function gather(item, n) {
 }
 const need = cost => { for (let again = true; again;) { again = false; for (const i in cost) if (s.inv[i] < cost[i]) { again = true; if (R.CRAFT[i]) craft(i, cost[i]); else if (R.RECIPES[i]) smelt(i, cost[i]); else gather(i, cost[i]); } } };
 const find = k => Object.values(s.machines).find(m => m.kind === k);
-function smelt(what, n) { const r = R.RECIPES[what], f = find('furnace'), c = n - s.inv[what]; act({ t: 'recipe', id: f.id, recipe: what }); const cost = {}; for (const i in r.in) cost[i] = r.in[i] * c; need(cost); walk(f.x, f.y, 1); act({ t: 'load', id: f.id, n: c }); while (s.inv[what] < n && (f.queue || S.stored(f))) step(); }
+function smelt(what, n) { const r = R.RECIPES[what], f = find(r.at || 'furnace'), c = Math.ceil((n - s.inv[what]) / (r.n || 1)); act({ t: 'recipe', id: f.id, recipe: what }); const cost = {}; for (const i in r.in) cost[i] = r.in[i] * c; need(cost); walk(f.x, f.y, 1); act({ t: 'load', id: f.id, n: c }); while (s.inv[what] < n && (f.queue || S.stored(f))) step(); }
 const toBench = () => { const b = Object.values(s.machines).filter(m => m.kind === 'bench').sort((a, z) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(z.x - p.x, z.y - p.y))[0]; walk(b.x, b.y, 1); };
 function craft(k, n) { const C = R.CRAFT[k], c = Math.ceil((n - s.inv[k]) / C.n), r = {}; for (const i in C.in) r[i] = C.in[i] * c; need(r); idle(.8 * SLOW); if (!C.hand) toBench(); if (!act({ t: 'craft', kind: k, n: c })) throw Error('craft ' + k); }
 const tool = () => { toBench(); if (!act({ t: 'tool' })) throw Error('tool'); };
@@ -100,6 +100,19 @@ function swallower() {
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Dune Swallower falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
+// Old Tidecap: cross to the half that is not glowing, then hit it while it lies open.
+function tidecap() {
+  const B = R.BOSSES.tidecap, i = I.shoal, m = i.cx + .5, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, 87);
+  while (!s.beaten.tidecap) {
+    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'shoal') { if (S.left(s, 'sword') < 80) { need({ silver: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, 89, 1); }
+    const f = s.foes.find(f => f.kind === 'tidecap'); let gx = p.x, gy = p.y;
+    if (!f || f.st === 'sleep') { gx = m; gy = i.cy + .5; } else if (f.st === 'claw') { if (f.t < B.warn - .35) gx = m - f.side * 1.1; } else if (f.st === 'open') { if (Math.hypot(p.x - f.x, p.y - f.y) > 2) { gx = f.x; gy = f.y; } } else { gx = m + .6; gy = f.y + 1.6; }
+    const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
+    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 900) throw Error('tidecap ' + JSON.stringify([s.foes, p]));
+  }
+  S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`Old Tidecap falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
+}
+const angle = (isle, n) => { need({ rod: 1 }); const at = (() => { for (const k of S.reachSet(s)) { const x = k % R.W, y = k / R.W | 0; if (S.isleAt(x, y) === isle && !S.tileAt(s, x - 1, y) && !S.tileAt(s, x - 2, y)) return [x, y]; } })(); walk(...at, .5); while (s.inv.fish < n) { act({ t: 'cast', x: at[0] - 1.5, y: at[1] + .5 }); let q = 0; while (!p.line?.bite && q++ < 400) step(); idle(Math.min(.9, .35 * SLOW)); act({ t: 'reel' }); } };
 const all = process.argv[4] === 'all';
 if (all) { // put it where it reaches the most copper, as a player would
   let best = [0]; for (let y = 28; y < 42; y++) for (let x = 20; x < 36; x++) if (S.isleAt(x, y) === 'quarry' && !s.nodes[S.key(x, y)]) { let c = 0; for (const k in S.MAP.nodes) if (Math.hypot(k % R.W - x, (k / R.W | 0) - y) <= 2.5) c += { ore: 2, coal: 1.5, rock: .5 }[S.MAP.nodes[k]] || 0; if (c > best[0]) best = [c, x, y]; } put('picker', best.slice(1)); }
@@ -114,7 +127,10 @@ if (process.argv[4] === 'all') { const wa = Object.values(s.machines).find(m => 
 need({ rod: 1 }); mark('rod'); bridge(I.reef.cx, I.reef.cy); walk(I.reef.cx, I.reef.cy, 1); let casts = 0;
 const shore = (() => { for (const k of S.reachSet(s)) { const x = k % R.W, y = k / R.W | 0; if (S.isleAt(x, y) === 'reef' && !S.tileAt(s, x - 1, y) && !S.tileAt(s, x - 2, y)) return [x, y]; } })(); walk(...shore, .5);
 while (s.inv.pearl < 2) { act({ t: 'cast', x: shore[0] - 1.5, y: shore[1] + .5 }); casts++; let n = 0; while (!p.line?.bite && n++ < 400) step(); idle(Math.min(.9, .35 * SLOW)); act({ t: 'reel' }); } mark(`pearls after ${casts} casts, fishing ${p.skills.fishing}`);
-bridge(I.hollow.cx, I.hollow.cy - 5); hunt('hollow', () => s.inv.spark >= R.REPAIRS[2].cost.spark);
-need(R.REPAIRS[2].cost); walk(22, 51, 1); act({ t: 'repair' }); if (s.stage !== 3) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills));
+bridge(I.marsh.cx, I.marsh.cy); walk(I.marsh.cx, I.marsh.cy, 1); mark('marsh'); hunt('dpit', () => s.inv.amber >= 4); put('pot', [I.marsh.cx, I.marsh.cy]); need(R.TOOLS[5].cost); tool(); mark('bronze pickaxe');
+bridge(I.bar.cx, I.bar.cy); walk(I.bar.cx, I.bar.cy, 1); blade();
+hunt('flats', () => !S.sealed(s, 'wreck') && s.inv.shell >= 3); tidecap(); angle('reef', 8); smelt('oil', 4); need({ coil: 4, sail: 2 }); need(R.REPAIRS[2].cost); walk(22, 51, 1); act({ t: 'repair' }); mark('repair 3');
+bridge(I.hollow.cx, I.hollow.cy - 5); hunt('hollow', () => s.inv.spark >= R.REPAIRS[3].cost.spark);
+need(R.REPAIRS[3].cost); walk(22, 51, 1); act({ t: 'repair' }); if (s.stage !== 4) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills));
 console.log(log.join('\n')); console.log('mended', fixes, 'placed', s.stats.placed, 'gathered', s.stats.gathered, 'save bytes', JSON.stringify(s).length);
 export { s };

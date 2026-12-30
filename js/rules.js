@@ -1,5 +1,5 @@
 // All game data and balance numbers live here. No logic, no drawing.
-export const W = 44, H = 116, VERSION = 2;
+export const W = 44, H = 124, VERSION = 2;
 
 export const ITEMS = {
   wood:   { name: 'Log' },
@@ -31,6 +31,17 @@ export const ITEMS = {
   coat:   { name: 'Thick coat' },
   pin:    { name: 'Beacon pin' },
   eye:    { name: 'Clear eye' },
+  bell:   { name: 'Tide bell' },
+  clay:   { name: 'Clay' },
+  reed:   { name: 'Reeds' },
+  bronze: { name: 'Bronze bar' },
+  steel:  { name: 'Steel bar' },
+  oil:    { name: 'Fish oil' },
+  shell:  { name: 'Shell plate' },
+  cloth:  { name: 'Sailcloth' },
+  coil:   { name: 'Storm coil' },
+  sail:   { name: 'Sail' },
+  pot:    { name: 'Mixing pot' },
   hoe:    { name: 'Hoe' },
   rod:    { name: 'Fishing rod' },
   // Parts: only ever made by hand, never by a machine.
@@ -58,6 +69,7 @@ export const METALS = {
   copper: { name: 'Copper', ore: 'ore', tool: 2, tone: ['#8c4035', '#c4633f', '#e68e55', '#f8bd84'], old: true },
   iron:   { name: 'Iron', ore: 'ironore', tool: 3, hp: 14, secs: 5, xp: 8, tone: ['#5a4448', '#8f6a60', '#c4957c', '#eccbb0'], needs: 'pit' },
   tin:    { name: 'Tin', ore: 'tinore', tool: 4, hp: 18, secs: 5, xp: 10, tone: ['#4c7c86', '#74a9ad', '#a9d6d0', '#e2f7ee'], needs: 'dunes' },
+  silver: { name: 'Silver', ore: 'silverore', tool: 5, hp: 24, secs: 6, xp: 12, tone: ['#6f7690', '#a3adc2', '#d5dde8', '#ffffff'], needs: 'bar' },
 };
 for (const k in METALS) if (!METALS[k].old) { ITEMS[METALS[k].ore] = { name: METALS[k].name + ' ore' }; ITEMS[k] = { name: METALS[k].name + ' bar' }; }
 
@@ -73,6 +85,9 @@ export const NODES = {
   ore:    { name: 'Copper vein', hp: 10, drop: 'ore',    n: 2, regrow: 30, tool: 2, fx: 'stone', xp: ['mining', 6, 3], vein: true },
   dune:   { name: 'Sand mound',  hp: 5,  drop: 'sand',   n: 3, regrow: 24, tool: 0, fx: 'sand',  xp: ['mining', 1, 2] },
   cactus: { name: 'Cactus',      hp: 8,  drop: 'thread', n: 2, regrow: 32, tool: 2, fx: 'leaf',  xp: ['farming', 2, 2] },
+  clay:   { name: 'Clay bank',   hp: 8,  drop: 'clay',   n: 3, regrow: 26, tool: 1, fx: 'sand',  xp: ['mining', 3, 3] },
+  reed:   { name: 'Reeds',       hp: 2,  drop: 'reed',   n: 2, regrow: 22, tool: 0, fx: 'leaf',  xp: ['farming', 2, 2] },
+  wreck:  { name: 'Sunken wreck', hp: 12, drop: 'cloth', n: 1, regrow: 40, tool: 1, fx: 'wood',  xp: ['mining', 6, 3] },
   coral:  { name: 'Coral',       hp: 6,  drop: 'sand',   n: 2, regrow: 30, tool: 1, fx: 'stone', xp: ['mining', 2, 2] },
 };
 
@@ -86,10 +101,11 @@ export const TILES = {
   rock:  { name: 'Stone',        cost: { stone: 1 }, solid: true, blurb: 'One stone, one tile.' },
   sand:  { name: 'Sand',         cost: { sand: 1 },  solid: true, grows: [['dune', .6], ['cactus', .4]], blurb: 'Sand mounds and cacti grow on it.' },
   reef:  { name: 'Reef',         cost: {}, solid: true, wild: true },
+  marsh: { name: 'Marsh',        cost: {}, solid: true, wild: true },
   gloom: { name: 'Gloom',        cost: {}, solid: true, wild: true },
 };
 // What each item in the hotbar becomes when you place it.
-export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], furnace: ['machine', 'furnace'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
+export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
 // Uses that are not simply setting something down.
 export const USES = {
   bed:   { cost: {}, blurb: 'Tap grass to turn it into a garden bed. Hold an empty bed to undo it.' },
@@ -113,6 +129,7 @@ export const MACHINES = {
   ice:     { cost: { ice: 1 }, blurb: 'Melts into a spring. Leave one empty tile between it and the lava.' },
   bench:   { cost: { bench: 1 }, blurb: 'Opens the bigger recipes.' },
   furnace: { cost: { furnace: 1 }, blurb: 'Burns logs into coal, and smelts copper and glass.' },
+  pot:     { cost: { pot: 1 }, blurb: 'Mixes metals into new ones.' },
   picker:  { cost: { picker: 1 }, range: 2.6, cap: 30, dmg: 3, every: 1.1, blurb: 'Gathers everything within 2 tiles. Walk by to empty it.' },
   jar:     { cost: { jar: 1 }, range: 3.2, blurb: 'Everything within 3 tiles regrows three times faster.' },
   kite:    { cost: { kite: 1 }, range: 5.5, every: 2.5, blurb: 'Empties machines within 5 tiles and keeps furnaces loaded.' },
@@ -140,6 +157,9 @@ export const CRAFT = {
   bracket: { in: { iron: 1, plank: 4 }, n: 1, needs: 'pit' },
   lamp:    { in: { tin: 1, coal: 1 }, n: 1, needs: 'dunes', show: 'tin' },
   coat:    { in: { tin: 4, amber: 2 }, n: 1, needs: 'dunes', show: 'tin', once: true },
+  pot:     { in: { clay: 12, tin: 4, glass: 4, amber: 2 }, n: 1, needs: 'marsh', show: 'clay' },
+  coil:    { in: { steel: 1, silver: 1 }, n: 1, needs: 'bar', show: 'steel' },
+  sail:    { in: { cloth: 2, reed: 2 }, n: 1, needs: 'marsh', show: 'cloth' },
   picker:  { in: { gear: 1, plank: 4, stone: 4 }, n: 1, needs: 'quarry' },
   pane:    { in: { glass: 3, coal: 1 }, n: 1, needs: 'dunes' },
   cord:    { in: { thread: 3 }, n: 1, needs: 'dunes' },
@@ -161,6 +181,10 @@ export const RECIPES = {
   coal:   { name: 'Coal', in: { wood: 2 }, out: 'coal', secs: 4 },
   cooked: { name: 'Fish', in: { fish: 1, wood: 1 }, out: 'cooked', secs: 5, show: 'fish' },
   copper: { name: 'Copper bar', in: { ore: 2, coal: 1 }, out: 'copper', secs: 4 },
+  oil:    { name: 'Fish oil', in: { fish: 2 }, out: 'oil', secs: 5, needs: 'marsh' },
+  // at = the machine that makes it, n = how many come out.
+  bronze: { name: 'Bronze', in: { copper: 1, tin: 1, coal: 1 }, out: 'bronze', n: 2, secs: 6, at: 'pot', needs: 'marsh' },
+  steel:  { name: 'Steel', in: { iron: 1, coal: 1, oil: 1 }, out: 'steel', secs: 6, at: 'pot', needs: 'bar' },
   glass:  { name: 'Glass',      in: { sand: 2, coal: 1 }, out: 'glass', secs: 4, needs: 'dunes' },
 };
 for (const k in METALS) if (!METALS[k].old) RECIPES[k] = { name: METALS[k].name + ' bar', in: { [METALS[k].ore]: 2, coal: 1 }, out: k, secs: METALS[k].secs, needs: METALS[k].needs };
@@ -171,6 +195,7 @@ export const TOOLS = [
   { name: 'Stone pickaxe', uses: 130, fix: 'stone', dmg: 2, cost: { stone: 3, stick: 2 }, blurb: 'Twice as strong. Breaks coal, copper and cacti.' },
   { name: 'Copper pickaxe', uses: 200, fix: 'copper', dmg: 3, cost: { copper: 3, stick: 2, dust: 2 }, sweep: true, needs: 'quarry', blurb: 'Breaks iron. Every swing also hits the blocks next to it.' },
   { name: 'Iron pickaxe', uses: 300, fix: 'iron', dmg: 5, cost: { iron: 3, stick: 2, core: 2 }, sweep: true, needs: 'pit', blurb: 'Breaks tin, and most things in two or three swings.' },
+  { name: 'Bronze pickaxe', uses: 400, fix: 'bronze', dmg: 7, cost: { bronze: 3, stick: 2, amber: 2 }, sweep: true, needs: 'marsh', blurb: 'Salt water does it no harm. Breaks silver.' },
 ];
 
 // Blades have tiers of their own. A creature shrugs off anything below its own tier.
@@ -178,6 +203,7 @@ export const SWORDS = [
   { name: 'Bare hands', dmg: 1, cost: {} },
   { name: 'Copper blade', uses: 100, fix: 'copper', dmg: 2, cost: { copper: 2, stick: 1 }, needs: 'quarry', blurb: 'Shades feel this one.' },
   { name: 'Iron blade', uses: 150, fix: 'iron', dmg: 4, cost: { iron: 2, stick: 1 }, needs: 'pit', blurb: 'Breaks a brute\u2019s shield.' },
+  { name: 'Silver blade', uses: 225, fix: 'silver', dmg: 6, reach: .6, cost: { silver: 2, stick: 1 }, needs: 'bar', blurb: 'Reaches further, and slips under a shell.' },
 ];
 // uses = blocks broken or hits landed before a tool is worn out. Better material, longer life.
 // Worn out never means gone: it works at a third of the speed without its special ability until you mend it with one 'fix'.
@@ -201,12 +227,14 @@ export const WORN = 3; // a worn-out tool or blade takes this many times longer
 export const LOCKS = {
   ironore: { isle: 'pit', foe: 'snuff', n: 4, name: 'The iron seam', what: 'shades' },
   tinore:  { isle: 'dpit', foe: 'spitter', n: 5, name: 'The tin pit', what: 'spitters' },
+  wreck:   { isle: 'flats', foe: 'shellback', n: 5, name: 'The wreck', what: 'shellbacks' },
 };
 // Bosses. Each sleeps in its own arena until you come near with the right blade, and holds one piece
 // that a beacon repair needs. crack = the only moments when hits count in full.
 export const BOSSES = {
   foreman: { isle: 'yard', piece: 'pin', tag: 'Make it run into a boulder', rocks: [[25, 21], [29, 21], [25, 26], [29, 26]], rockBack: 8, armour: .25, open: 4, lane: .9, run: 9, ring: 2.3, warn: 1.1, full: ['open'] },
   swallower: { isle: 'basin', piece: 'eye', tag: 'Lead it under a stone slab', slabs: [[12, 24], [17, 23], [15, 29]], armour: 1, open: 4, up: 1.6, ring: 1.6, warn: 1, spit: 1.2, blot: .95, full: ['open', 'up', 'spit'] },
+  tidecap: { isle: 'shoal', piece: 'bell', tag: 'Dodge the claw, then strike', armour: 0, open: 3, warn: 1.2, tide: 6, slow: .55, full: ['open'] },
 };
 export const FOES = {
   snuff:   { name: 'Shade', blade: 1, hp: 6, speed: 1.9, dmg: 1, wind: .75, rest: 1.1, drop: ['dust', 1], xp: 6 },
@@ -214,14 +242,18 @@ export const FOES = {
   spitter: { name: 'Spitter', blade: 2, hp: 10, speed: 1.3, dmg: 1, wind: 1.1, rest: 1.4, drop: ['amber', 1], xp: 12, lob: 6 },
   foreman: { name: 'The Foreman', blade: 2, hp: 140, speed: 1.6, dmg: 1, big: true, boss: true, size: .7, drop: ['pin', 1], xp: 80 },
   swallower: { name: 'The Dune Swallower', blade: 2, hp: 200, speed: 3.1, dmg: 1, big: true, boss: true, size: .6, drop: ['eye', 1], xp: 100 },
+  tidecap: { name: 'Old Tidecap', blade: 3, hp: 360, speed: 1.1, dmg: 1, big: true, boss: true, size: .8, drop: ['bell', 1], xp: 120 },
+  // Shut tight until it has lunged.
+  shellback: { name: 'Shellback', blade: 3, hp: 24, speed: 1.3, dmg: 1, wind: .9, rest: 2.2, drop: ['shell', 1], xp: 14, shell: true },
   elder:   { name: 'Elder shade', blade: 1, hp: 24, speed: 1.35, dmg: 2, wind: .95, rest: 1.5, drop: ['spark', 3], xp: 18, big: true },
 };
 
 // The beacon. Its light is the edge of the buildable world.
-export const LIGHT = [21, 47, 78, 200];
+export const LIGHT = [21, 47, 78, 110, 200];
 export const REPAIRS = [
   { name: 'The copper frame', cost: { gear: 4, bracket: 4, stone: 15, pin: 1 }, blurb: 'Sets the beacon upright, so its light reaches the Dunes.' },
   { name: 'The glass lens',   cost: { pane: 4, cord: 3, gear: 2, tin: 2, eye: 1 }, blurb: 'Lets the light through, all the way to the Hollow.' },
+  { name: 'The storm coil',  cost: { coil: 4, sail: 2, shell: 3, bell: 1 }, blurb: 'Turns with the wind and never tires.' },
   { name: 'The heart flame',  cost: { spark: 8, pearl: 2, gear: 2 }, blurb: 'Relights the beacon for good.' },
 ];
 
@@ -242,6 +274,10 @@ export const ISLANDS = {
   dpit:   { name: 'The Dune Hollow', cx: 25, cy: 13, rx: 4.6, ry: 4.2, kind: 'gloom', nodes: { tinore: 5 }, late: 2, foes: { spitter: 3, snuff: 1 } },
   yard:   { name: 'The Foreman\u2019s Yard', cx: 27, cy: 24, rx: 4.5, ry: 5.5, rects: [[24, 19, 7, 11], [23, 20, 9, 9]], kind: 'rock', nodes: {}, late: 2, foes: { foreman: 1 }, boss: 'foreman' },
   basin:  { name: 'The Sand Basin', cx: 15, cy: 26, rx: 4.5, ry: 5.5, rects: [[12, 21, 7, 11], [11, 22, 9, 9]], kind: 'sand', nodes: {}, late: 2, foes: { swallower: 1 }, boss: 'swallower' },
+  marsh:  { name: 'The Marsh', cx: 36, cy: 91, rx: 5.4, ry: 4.6, kind: 'marsh', nodes: { clay: 6, reed: 7 }, late: 2 },
+  bar:    { name: 'The Silver Bar', cx: 9, cy: 71, rx: 4.4, ry: 2.7, kind: 'reef', nodes: { silverore: 6 }, late: 2 },
+  flats:  { name: 'The Shell Flats', cx: 27, cy: 79, rx: 4.6, ry: 4.2, kind: 'gloom', nodes: { wreck: 4 }, late: 2, foes: { shellback: 3 } },
+  shoal:  { name: 'The Shoal', cx: 8, cy: 92, rx: 4.5, ry: 5.5, rects: [[5, 87, 7, 11], [4, 88, 9, 9]], kind: 'reef', nodes: {}, late: 2, foes: { tidecap: 1 }, boss: 'tidecap' },
 };
 // Chests that hold supplies rather than a lasting gift.
 export const CHESTS = [{ id: 'start', cx: 24, cy: 59, give: { lava: 1, ice: 1 }, name: 'The old chest', blurb: 'A bucket of lava and a block of ice.' }, { id: 'oasis', cx: 16, cy: 13, give: { melonseed: 3 }, name: 'The sand chest', blurb: 'Melon seeds, for your garden.' }];

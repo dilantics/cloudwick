@@ -91,6 +91,18 @@ export function sprites() {
     return a.o('#2a1420').c(); });
   S.mound = P(36, 20).b(18, 13, 15, 7, SAND, 3).b(18, 9, 9, 5.5, SAND, 6).l(12, 8, 18, 12, SAND[0]).l(18, 12, 25, 9, SAND[0]).o('#8a5a36').c();
   S.slab = P(30, 26).b(15, 14, 14, 10.5, ROCK, 2).b(15, 12, 13, 9.5, ['#7b8096', '#9ba1b3', '#b4b9c7', '#d4d8e0'], 4).l(9, 8, 14, 13, ROCK[1]).l(14, 13, 12, 18, ROCK[1]).l(19, 7, 22, 12, ROCK[1]).o().c();
+  S.clay = [0, 1].map(v => { const C = ['#7a4a44', '#a5695a', '#c98d74', '#e9b89a'], a = P(24, 18); a.b(9, 11, 8, 5.5, C, v).b(16, 12, 6.5, 4.5, C, v + 3).b(12, 7, 6, 4.5, C, v + 6).l(6, 10, 11, 12, C[0]).l(13, 7, 17, 9, C[0]); return a.o().c(); });
+  S.reed = [0, 1].map(v => { const a = P(20, 26); for (const [x, h, l] of v ? [[4, 9, -1], [8, 3, 0], [12, 7, 1], [15, 11, 2]] : [[3, 10, -1], [7, 6, 0], [11, 2, 0], [15, 8, 1]]) { a.l(9 + (x - 9) * .5, 25, x + l, h, '#5f9a52', 1).l(10 + (x - 9) * .5, 25, x + l + 1, h + 2, '#3f7a48', 1).r(x + l - 1, h - 1, 3, 6, '#8a5640').r(x + l - 1, h - 1, 1, 6, '#b57c4e'); } return a.o().c(); });
+  S.wreck = [0].map(() => { const a = P(30, 28); a.b(15, 21, 13, 6, WOOD, 2).l(3, 18, 27, 21, WOOD[0]).l(4, 22, 25, 24, WOOD[0]).l(14, 20, 16, 2, WOOD[1], 2).r(17, 4, 9, 9, '#e6dcc8').r(17, 4, 9, 2, '#fff6e0').l(18, 13, 25, 12, '#b9a98f').r(20, 7, 4, 3, '#d9735c'); return a.o().c(); });
+  S.pot = [0, 1].map(on => { const C = ['#5a3a48', '#86566a', '#b0788a', '#d9a8b0'], a = P(26, 28); a.r(4, 25, 4, 3, ROCK[0]).r(18, 25, 4, 3, ROCK[0]); if (on) a.r(9, 24, 8, 3, FIRE[1]).r(11, 23, 4, 3, FIRE[3]); a.b(13, 16, 11, 9, C, 1).r(3, 7, 20, 3, C[1]).r(3, 7, 20, 1, C[3]).b(13, 8, 8.5, 2.2, on ? ['#c98a3a', '#f0b04a', '#ffe08c'] : ['#2a2036', '#3a2e48']).r(7, 14, 12, 2, BRASS[1]).r(7, 14, 12, 1, BRASS[3]).l(18, 7, 23, 0, WOOD[2], 2); return a.o().c(); });
+  // Poses as for the shades: 0/1 idle, 2 warning, 3 lunging, 4 open and tired.
+  S.shellback = [0, 1, 2, 3, 4].map(pose => { const C = ['#7a3f4e', '#b05c5a', '#dc8a6a', '#f6c08e'], a = P(28, 24), y = pose === 2 ? 1 : pose === 1 ? 0 : 0; if (pose === 4 || pose === 3) { a.b(23, 16, 4, 4, ['#4a8a86', '#6bb9a8', '#a9e0c8'], 1).r(23, 14, 2, 2, INK); } a.r(5, 20, 4, 3, '#4a8a86').r(16, 20, 4, 3, '#4a8a86'); a.b(13, 13 - y, 11, 9 + y, C, 1); for (const [x, q] of [[8, 9], [15, 7], [12, 13], [19, 13]]) a.b(x, q - y, 2.4, 2, [C[2], C[3]]); if (pose === 4) a.b(13, 18, 7, 3, ['#6bb9a8', '#a9e0c8', '#d9f7e0']); else a.r(9, 18, 3, 2, pose === 2 ? '#ff7f66' : '#e8f4ff').r(15, 18, 3, 2, pose === 2 ? '#ff7f66' : '#e8f4ff'); return a.o('#1c1218').c(); });
+  // Old Tidecap. Poses: 0/1 walking, 2 claw up, 4 open, 5 asleep.
+  S.tidecap = [0, 1, 2, 3, 4, 5].map(pose => { const C = ['#1f5560', '#2f7f83', '#56b0a2', '#a5e0c4'], B2 = ['#8c3a44', '#c25650', '#e8835f', '#ffc08a'], a = P(66, 52), up = pose === 2 ? -14 : pose === 5 ? 6 : pose === 1 ? -1 : 0, op = pose === 4, low = pose === 5 ? 4 : op ? 5 : 0;
+    for (const s of [-1, 1]) for (const k of [0, 1, 2]) a.l(33 + s * 14, 40, 33 + s * (20 + k * 4), 49 - k * 2, B2[0], 3);
+    for (const s of [-1, 1]) { const cx = 33 + s * 25, cy = 32 + up + (op ? 9 : 0); a.l(33 + s * 15, 38, cx, cy, B2[1], 4).b(cx, cy, 7, 6.5, B2, 2).l(cx - 3, cy - 6, cx, cy - 1, INK, 2).l(cx + 3, cy - 6, cx, cy - 1, INK, 2); }
+    a.b(33, 39, 16, 9, B2, 1); a.b(33, 25 + low * (op ? -.6 : 1), 20, 17 - low * .5, C, 3); for (const [x, y] of [[22, 22], [32, 15], [43, 21], [30, 28], [39, 30]]) a.b(x, y + low * (op ? -.6 : 1), 3.6, 3, [C[2], C[3]], 2); a.b(20, 13 + low * (op ? -.6 : 1), 3, 3, ['#d9668a', '#f59aa8', '#ffd0c9']).b(45, 14 + low * (op ? -.6 : 1), 2.6, 2.6, ['#d98a3a', '#ffb347', '#ffe08c']);
+    if (op) a.b(33, 41, 11, 5, ['#e8a08a', '#ffd0b0', '#fff0dc']); const e = pose === 2 ? '#ff7f66' : '#fff0c0'; if (pose === 5) a.r(25, 42, 5, 1, e).r(36, 42, 5, 1, e); else if (op) a.l(24, 38, 28, 42, INK).l(28, 38, 24, 42, INK).l(38, 38, 42, 42, INK).l(42, 38, 38, 42, INK); else a.r(25, 40, 5, 4, e).r(36, 40, 5, 4, e).r(27, 41, 2, 3, INK).r(37, 41, 2, 3, INK); return a.o('#15202a').c(); });
   S.boulder = (() => { const a = P(34, 32); a.b(12, 19, 11, 10, ROCK, 1).b(22, 20, 10, 9, ROCK, 4).b(17, 12, 11, 9, ROCK, 7).l(14, 9, 19, 17, ROCK[0]).l(19, 17, 16, 23, ROCK[0]).r(8, 8, 4, 1, '#7fae5c'); return a.o().c(); })();
   S.lamp = (() => { const a = P(16, 30); a.r(7, 12, 2, 15, ROCK[1]).r(4, 27, 8, 2, ROCK[2]).r(4, 3, 8, 10, '#2f5268').r(5, 5, 6, 7, FIRE[1]).r(6, 6, 4, 6, FIRE[2]).r(7, 8, 2, 4, FIRE[3]).r(3, 2, 10, 2, '#a9d6d0').r(3, 12, 10, 1, '#74a9ad').r(6, 0, 4, 2, '#e2f7ee'); return a.o().c(); })();
   S.post = (() => { const a = P(20, 36); a.r(8, 5, 4, 29, WOOD[1]).r(8, 5, 1, 29, WOOD[2]).r(5, 31, 10, 3, ROCK[1]).r(5, 31, 10, 1, ROCK[3]).r(4, 7, 12, 3, WOOD[2]).r(4, 7, 12, 1, WOOD[3]).b(10, 5, 4, 4, COPPER).r(9, 4, 2, 2, INK).l(15, 9, 17, 14, LEAF2[2]).l(5, 9, 3, 14, LEAF2[2]); return a.o().c(); })();
@@ -153,11 +165,11 @@ export function sprites() {
     return a.o().c();
   };
   S.wick = {}; S.hero = (dir, step, face, stage) => { const k = dir + step + face + stage; return S.wick[k] ||= wick({ dir, step, face, stage }); };
-  const TM = [null, WOOD, ROCK, COPPER, METALS.iron.tone];
+  const TM = [null, WOOD, ROCK, COPPER, METALS.iron.tone, ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a']];
   S.pick = TM.map(m => m && P(14, 14).l(3, 12, 9, 5, WOOD[2], 2).l(4, 1, 9, 2, m[2], 2).l(9, 2, 12, 8, m[1], 2).p(4, 1, m[3]).o().c());
   S.axe = TM.map(m => m && P(14, 14).l(3, 12, 9, 3, WOOD[2], 2).r(8, 1, 5, 6, m[2]).r(11, 1, 2, 7, m[3]).r(8, 6, 4, 1, m[1]).o().c());
 
-  S.sword = [null, COPPER, METALS.iron.tone].map(m => m && P(16, 16).l(6, 10, 13, 3, m[2], 2).l(7, 10, 13, 4, m[3], 1).l(4, 8, 8, 12, BRASS[2], 2).l(2, 13, 5, 10, WOOD[1], 2).o().c());
+  S.sword = [null, COPPER, METALS.iron.tone, METALS.silver.tone].map(m => m && P(16, 16).l(6, 10, 13, 3, m[2], 2).l(7, 10, 13, 4, m[3], 1).l(4, 8, 8, 12, BRASS[2], 2).l(2, 13, 5, 10, WOOD[1], 2).o().c());
   // Small icons for the interface.
   const I = {};
   I.wood = P(16, 16).l(3, 11, 10, 4, WOOD[1], 4).l(3, 10, 10, 3, WOOD[2], 3).b(12, 5, 2.6, 2.6, ['#e9c48c', '#f7deac']).p(11, 5, WOOD[1]).o().c();
@@ -179,6 +191,16 @@ export function sprites() {
   I.coat = P(16, 16).r(4, 3, 8, 11, '#35497c').r(4, 3, 2, 11, '#4b67a3').r(1, 4, 3, 7, '#35497c').r(12, 4, 3, 7, '#26345c').r(5, 2, 6, 2, '#e85b45').r(8, 5, 1, 9, '#26345c').p(7, 7, '#fbe08c').p(7, 10, '#fbe08c').r(4, 13, 8, 1, '#a9d6d0').o().c(); I.lamp = S.lamp;
   I.pin = P(16, 16).r(7, 2, 3, 11, BRASS[2]).r(7, 2, 1, 11, BRASS[3]).r(9, 3, 1, 10, BRASS[0]).r(4, 2, 9, 3, BRASS[1]).r(4, 2, 9, 1, BRASS[3]).r(7, 13, 2, 1, BRASS[0]).r(5, 7, 7, 2, '#e85b45').o().c();
   I.eye = P(16, 16).b(8, 8, 6, 6, ['#3f7f94', '#7cc4cf', '#c3f0ea', '#ffffff']).r(7, 6, 3, 5, '#1c4a55').p(6, 5, '#fff').o().c();
+  const bar = c => P(16, 16).r(4, 6, 9, 3, c[3]).r(3, 9, 11, 4, c[1]).r(3, 9, 11, 1, c[2]).r(5, 7, 4, 1, '#ffffff').o().c(), BRONZE = ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], STEEL = ['#343f58', '#54668a', '#8098bc', '#c3d6ee'];
+  I.bronze = bar(BRONZE); I.steel = bar(STEEL); I.pot = S.pot[0]; S.tones = { bronze: BRONZE, steel: STEEL };
+  I.clay = P(16, 16).b(8, 9, 6, 5, ['#7a4a44', '#a5695a', '#c98d74', '#e9b89a'], 1).l(4, 8, 9, 10, '#7a4a44').o().c();
+  I.reed = P(16, 16).l(4, 15, 5, 5, '#5f9a52', 1).l(8, 15, 8, 3, '#5f9a52', 1).l(12, 15, 11, 6, '#5f9a52', 1).r(4, 2, 2, 5, '#8a5640').r(7, 1, 3, 5, '#8a5640').r(11, 3, 2, 5, '#8a5640').r(3, 10, 10, 2, '#e8bb55').o().c();
+  I.oil = P(16, 16).r(6, 1, 4, 3, WOOD[2]).r(6, 4, 4, 2, '#d3f3ea').b(8, 10, 5, 5, ['#a8752f', '#e8b34a', '#ffe08c']).r(5, 8, 2, 4, '#fff6d0').o().c();
+  I.shell = P(16, 16).b(8, 9, 6, 5.5, ['#7a3f4e', '#b05c5a', '#dc8a6a', '#f6c08e'], 1).l(8, 4, 8, 14, '#7a3f4e').l(4, 6, 7, 14, '#7a3f4e').l(12, 6, 9, 14, '#7a3f4e').o().c();
+  I.cloth = P(16, 16).r(2, 3, 12, 10, '#e6dcc8').r(2, 3, 12, 2, '#fff6e0').r(2, 11, 12, 2, '#b9a98f').r(5, 6, 5, 3, '#d9735c').l(11, 5, 12, 11, '#b9a98f').o().c();
+  I.sail = P(16, 16).l(4, 15, 4, 1, WOOD[1], 2).r(6, 2, 4, 11, '#fff6e0').r(10, 4, 2, 8, '#e6dcc8').r(12, 6, 2, 5, '#d8c8ac').r(6, 6, 7, 2, '#d9735c').o().c();
+  I.coil = P(16, 16).r(4, 2, 8, 2, STEEL[1]).r(4, 13, 8, 2, STEEL[1]).l(4, 6, 12, 4, '#d5dde8', 1).l(4, 9, 12, 7, '#ffffff', 1).l(4, 12, 12, 10, '#d5dde8', 1).r(7, 4, 2, 9, STEEL[2]).o().c();
+  I.bell = P(16, 16).r(7, 1, 2, 2, BRASS[1]).b(8, 7, 4.5, 5, ['#2f7f83', '#56b0a2', '#a5e0c4']).r(3, 11, 10, 2, '#56b0a2').r(3, 11, 10, 1, '#d9f7e0').r(7, 13, 2, 2, BRASS[2]).o().c();
   I.gear = P(16, 16).r(6, 1, 4, 14, COPPER[1]).r(1, 6, 14, 4, COPPER[1]).l(3, 3, 11, 11, COPPER[1], 2).l(11, 3, 3, 11, COPPER[1], 2).b(8, 8, 5, 5, COPPER).r(6, 6, 4, 4, null).o().c();
   I.bracket = P(16, 16).r(2, 2, 4, 12, WOOD[2]).r(2, 2, 1, 12, WOOD[3]).r(2, 10, 12, 4, WOOD[1]).r(2, 10, 12, 1, WOOD[3]).l(6, 5, 10, 9, COPPER[2], 2).p(3, 4, COPPER[3]).p(12, 12, COPPER[3]).p(4, 12, COPPER[3]).o().c();
   I.pane = P(16, 16).b(8, 8, 6.5, 6.5, ['#c08a3a', '#e8bb55']).b(8, 8, 5, 5, ['#5fb4c9', '#93d6da', '#d3f3ea', '#ffffff']).o().c();
@@ -222,6 +244,7 @@ const G = {
   turf: { base: '#69aa4f', lo: '#589a4c', hi: '#84c25a', rim: '#a5d96b', lip: '#3d7a45', cliff: ['#96634a', '#794a3d', '#583439', '#412a35'] },
   rock: { base: '#8f95a8', lo: '#7f859a', hi: '#a5abbb', rim: '#c5cad3', lip: '#666b82', cliff: ['#6c7189', '#555a73', '#41445c', '#323349'] },
   reef: { base: '#e2a58f', lo: '#cf8b7c', hi: '#f3c3a6', rim: '#ffe0c0', lip: '#a65f66', cliff: ['#a86470', '#874c62', '#643a55', '#462c46'] },
+  marsh: { base: '#5d8a6a', lo: '#4d7760', hi: '#76a477', rim: '#a3c98a', lip: '#345a4e', cliff: ['#5b5a4c', '#474a44', '#343b3d', '#252c33'] },
   gloom: { base: '#3d4a66', lo: '#344059', hi: '#4c5c7b', rim: '#6f83a6', lip: '#28314a', cliff: ['#333d5a', '#29314b', '#20263c', '#181c2e'] },
   sand: { base: '#eac583', lo: '#dcb171', hi: '#f6d99a', rim: '#fdeab9', lip: '#bd8a56', cliff: ['#c08a59', '#a06c4c', '#7a4f43', '#57393a'] },
 };

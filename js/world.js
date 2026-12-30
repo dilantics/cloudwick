@@ -62,7 +62,7 @@ export class View {
 
   // Warnings on the ground, the boulders and the boss itself.
   boss(g, s, f, list, X, Y, sh, t) {
-    if (f.kind === 'swallower') return this.worm(g, s, f, list, X, Y, sh, t);
+    if (f.kind === 'swallower') return this.worm(g, s, f, list, X, Y, sh, t); if (f.kind === 'tidecap') return this.crab(g, s, f, list, X, Y, sh, t);
     const B = R.BOSSES[f.kind], A_ = this.art, x = X(f.x), y = Y(f.y), warn = 'rgba(255,95,70,.3)', edge = '#ff7f66';
     B.rocks.forEach(([a, b], i) => { if (f.rocks[i] > 0) { if (f.rocks[i] < 1.2) { g.fillStyle = 'rgba(28,18,40,.35)'; g.beginPath(); g.ellipse(X(a + .5), Y(b + .7), 14 * (1.2 - f.rocks[i]), 7 * (1.2 - f.rocks[i]), 0, 0, 7); g.fill(); } return; } list.push([b + .9, () => { const c = A_.boulder; sh(X(a + .5), Y(b + .85), 14); g.drawImage(c, X(a + .5) - 17, Y(b + 1.1) - c.height); }]); });
     if (f.st === 'aim') { const u = 1 - f.t / B.warn, len = 12 * T, w = B.lane * T, a = Math.atan2(f.dy, f.dx); g.save(); g.translate(x, y); g.rotate(a); const L = this.laneLen(s, f) * T; g.fillStyle = warn; g.fillRect(0, -w, L, w * 2); g.fillStyle = 'rgba(255,95,70,.35)'; g.fillRect(0, -w, L * u, w * 2); g.fillStyle = edge; for (let i = Math.floor(t * 24) % 8; i < L; i += 8) { g.fillRect(i, -w, 4, 1); g.fillRect(i, w - 1, 4, 1); } g.restore(); }
@@ -80,6 +80,13 @@ export class View {
     if (S.hidden(f)) { mound(f, true); if (f.fake) mound(f.fake, false); if (f.st === 'sleep' && Math.random() < this.dt * .9) this.zs.push({ x: f.x + .7, y: f.y - .6, l: 1.6 }); return; }
     list.push([f.y + .4, () => { const pose = f.st === 'open' ? 4 : f.st === 'spit' ? 2 : Math.floor(t * 4) % 2, im = A_.swallower[pose], c = f.hurt > 0 ? this.worn(im, 'swallower' + pose, 'w') : im; g.drawImage(A_.mound, x - 18, Y(f.y + .75) - 18); g.drawImage(c, x - (c.width >> 1), Y(f.y + .6) - c.height); g.drawImage(A_.mound, 0, 10, 36, 10, x - 18, Y(f.y + .75) - 8, 36, 10);
       if (f.st === 'open') for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; g.fillStyle = '#ffe08c'; g.fillRect(x + Math.round(Math.cos(a) * 15), Y(f.y + .6) - 56 + Math.round(Math.sin(a) * 4), 3, 3); } }]);
+  }
+  crab(g, s, f, list, X, Y, sh, t) {
+    const B = R.BOSSES[f.kind], A_ = this.art, I = R.ISLANDS[f.isle], x = X(f.x), each = fn => { for (let b = I.cy - 5; b <= I.cy + 5; b++) for (let a = I.cx - 4; a <= I.cx + 4; a++) if (S.isleAt(a, b) === f.isle) fn(a, b); };
+    if (f.tide > 0) { const al = Math.min(.55, f.tide, (B.tide - f.tide) * 1.2); each((a, b) => { if (!S.wading(f, { x: a + .5, y: b + .5 })) return; g.fillStyle = `rgba(70,170,190,${al})`; g.fillRect(X(a), Y(b), T, T); g.fillStyle = `rgba(230,250,250,${al})`; const q = Math.floor(t * 5 + a * 3 + b * 5) % T; g.fillRect(X(a) + q, Y(b) + (a * 5 + b * 3) % T, 5, 1); }); }
+    if (f.st === 'claw') { const u = 1 - f.t / B.warn; each((a, b) => { if ((a + .5 < I.cx + .5 ? -1 : 1) !== f.side && a !== I.cx) return; const half = a === I.cx; g.fillStyle = `rgba(255,80,60,${.22 + u * .28})`; g.fillRect(X(a) + (half && f.side > 0 ? T / 2 : 0), Y(b), half ? T / 2 : T, T); }); g.fillStyle = '#e8432f'; for (let i = Math.floor(t * 24) % 8; i < 11 * T; i += 8) g.fillRect(X(I.cx + .5), Y(I.cy - 5) + i, 2, 4); }
+    list.push([f.y + .6, () => { const pose = { sleep: 5, wake: 2, claw: 2, open: 4 }[f.st] ?? Math.floor(t * 5) % 2, im = A_.tidecap[pose], c = f.hurt > 0 && f.st === 'open' ? this.worn(im, 'tidecap' + pose, 'w') : im, j = 'wake claw'.includes(f.st) ? Math.round(Math.sin(t * 50)) : 0; sh(x, Y(f.y + .85), 26); g.save(); g.translate(x + j, 0); if (f.st === 'claw' && f.side < 0) g.scale(-1, 1); g.drawImage(c, -(c.width >> 1), Y(f.y + 1) - c.height); g.restore();
+      if (f.st === 'sleep' && Math.random() < this.dt * .9) this.zs.push({ x: f.x + 1, y: f.y - 1.6, l: 1.6 }); if (f.st === 'open') for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; g.fillStyle = '#ffe08c'; g.fillRect(x + Math.round(Math.cos(a) * 16), Y(f.y + 1) - 50 + Math.round(Math.sin(a) * 4), 3, 3); } }]);
   }
   laneLen(s, f) { let l = 0; while (l < 14 && S.isleAt(Math.floor(f.x + f.dx * (l + .6)), Math.floor(f.y + f.dy * (l + .6))) === f.isle && !R.BOSSES[f.kind].rocks.some(([a, b], i) => f.rocks[i] <= 0 && Math.hypot(a + .5 - f.x - f.dx * l, b + .5 - f.y - f.dy * l) < 1.15 && (a + .5 - f.x) * f.dx + (b + .5 - f.y) * f.dy > 0)) l += .25; return l; }
 
@@ -114,9 +121,9 @@ export class View {
     for (const m of Object.values(s.machines)) {
       if (!see(m.x, m.y)) continue; const pk = 'm' + m.id; if (this.pops[pk] > 0) this.pops[pk] -= dt;
       let c = A_[m.kind]; if (m.kind === 'lava' || (m.kind === 'ice' && m.left <= 0)) { const f = (m.kind === 'lava' ? A_.lava : A_.water)[Math.floor(t * (m.kind === 'lava' ? 1.4 : 2.4) + m.x) % 2]; list.push([m.y - 1, () => g.drawImage(f, X(m.x) - 1, Y(m.y) - 1)]); if (Math.random() < dt * 2) this.parts.push({ x: (m.x + .2 + Math.random() * .6) * T, y: (m.y + .4) * T, vx: 0, vy: m.kind === 'lava' ? -22 : -8, l: .7, c: m.kind === 'lava' ? '#ffb347' : '#d3f3ea', g: 0, s: 1 }); continue; }
-      if (Array.isArray(c)) c = m.kind === 'ice' ? c[m.left < R.MELT / 2 ? 1 : 0] : m.kind === 'furnace' ? c[m.queue > 0 ? 1 : 0] : c[S.stored(m) < R.MACHINES.picker.cap && m.cd > 1.15 ? 1 : 0];
+      if (Array.isArray(c)) c = m.kind === 'ice' ? c[m.left < R.MELT / 2 ? 1 : 0] : S.cooks(m) ? c[m.queue > 0 ? 1 : 0] : c[S.stored(m) < R.MACHINES.picker.cap && m.cd > 1.15 ? 1 : 0];
       list.push([m.y + .85, () => { sh(X(m.x + .5), Y(m.y + .9), 9); const q = this.pops[pk] > 0 ? 1 + Math.sin(this.pops[pk] / .3 * Math.PI) * .18 : 1, h = Math.round(c.height * q); g.drawImage(c, X(m.x + .5) - (c.width >> 1), Y(m.y + 1) - h, c.width, h);
-        if (m.kind === 'furnace' && m.queue > 0 && Math.random() < dt * 6) this.parts.push({ x: (m.x + .5) * T, y: m.y * T - 10, vx: 4 + Math.random() * 5, vy: -14, l: 1.2, c: '#c8c3cc', g: -4, s: 2 });
+        if (S.cooks(m) && m.queue > 0 && Math.random() < dt * 6) this.parts.push({ x: (m.x + .5) * T, y: m.y * T - 10, vx: 4 + Math.random() * 5, vy: -14, l: 1.2, c: '#c8c3cc', g: -4, s: 2 });
         if (m.kind === 'jar' && Math.random() < dt * 8) { const a = Math.random() * 6.3, r = Math.random() * 3; this.parts.push({ x: (m.x + .5 + Math.cos(a) * r) * T, y: (m.y + .3 + Math.sin(a) * r) * T - 12, vx: 0, vy: 40, l: .4, c: '#bfeef2', g: 0, s: 1 }); }
         const full = S.stored(m); if (full) { const it = Object.keys(m.store).find(i => m.store[i]); g.drawImage(A_.icons[it], X(m.x + .5) - 8, Y(m.y + 1) - c.height - 15 + Math.round(Math.sin(t * 4) * 1.2)); } }]);
     }
@@ -167,7 +174,7 @@ export class View {
     const step = mv ? Math.floor(t * 9) % 4 : 0, doze = m.still > 14, face = m.happy ? 'happy' : doze ? 'doze' : t % 3.4 < .12 ? 'blink' : busy && !mv ? 'work' : 'open';
     const bob = mv ? 0 : Math.floor(t * (doze ? .8 : 1.6)) % 2, hop = m.happy ? Math.round(Math.abs(Math.sin(m.happy * 9)) * 4) : 0, c = this.art.hero(m.dir, step, face, Math.min(2, s.stage)); sh(x, y, 7);
     g.save(); g.translate(x, y - 30 + bob - hop); if (m.dir === 'side' && q.face < 0) g.scale(-1, 1);
-    const tool = (s.tool || (foe && s.sword)) && busy && (q.swing > 0 || !mv), draw = () => { if (!tool) return; const n = s.nodes[q.target], ic = foe ? this.art.sword[s.sword] : !n?.k || /rock|coal|ore|dune|cobble|coral/.test(n.k) ? this.art.pick[s.tool] : this.art.axe[s.tool]; if (!ic) return; g.save(); g.translate(m.dir === 'side' ? 3 : 8, 24); g.rotate(q.swing > 0 ? -1.1 + (1 - q.swing / .26) * 1.9 : -.5); g.drawImage(ic, -2, -13); g.restore(); };
+    const tool = (s.tool || (foe && s.sword)) && busy && (q.swing > 0 || !mv), draw = () => { if (!tool) return; const n = s.nodes[q.target], ic = foe ? this.art.sword[s.sword] : !n?.k || /rock|coal|ore|dune|cobble|coral|clay|wreck/.test(n.k) ? this.art.pick[s.tool] : this.art.axe[s.tool]; if (!ic) return; g.save(); g.translate(m.dir === 'side' ? 3 : 8, 24); g.rotate(q.swing > 0 ? -1.1 + (1 - q.swing / .26) * 1.9 : -.5); g.drawImage(ic, -2, -13); g.restore(); };
     if (m.dir === 'back') draw(); g.drawImage(c, -14, 0); if (m.dir !== 'back') draw(); g.restore();
     if (doze && Math.random() < dt * .8) this.zs.push({ x: q.x + .5, y: q.y - 1.6, l: 2 });
   }
@@ -182,7 +189,7 @@ export class View {
     g.globalCompositeOperation = 'lighter';
     const glow = (x, y, r, c, a) => { if (x < -r || y < -r || x > this.w + r || y > this.h + r) return; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, 'transparent'); g.globalAlpha = a; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
     const fl = 1 + Math.sin(t * 9) * .05 + Math.sin(t * 23) * .04; glow(X(BEACON.x + .5), Y(BEACON.y) + (s.stage ? -44 : -10), (s.stage ? s.stage * 45 : 34) * fl, '#ff9a4a', s.stage > 1 ? .7 : .5);
-    for (const m of Object.values(s.machines)) if (m.kind === 'lava') glow(X(m.x + .5), Y(m.y + .5), 26 * fl, '#ff7a32', .45); else if (m.kind === 'furnace' && m.queue) glow(X(m.x + .5), Y(m.y + .6), 30 * fl, '#ff7a32', .5);
+    for (const m of Object.values(s.machines)) if (m.kind === 'lava') glow(X(m.x + .5), Y(m.y + .5), 26 * fl, '#ff7a32', .45); else if (S.cooks(m) && m.queue) glow(X(m.x + .5), Y(m.y + .6), 30 * fl, '#ff7a32', .5);
     for (const q of Object.values(s.players)) { const dim = S.tileAt(s, Math.floor(q.x), Math.floor(q.y)) === 'gloom'; glow(X(q.x), Y(q.y) - 8, dim ? 58 * fl : 26, '#ffc46b', dim ? .4 : .22); }
     for (const o of s.drops) if (/spark|amber|core/.test(o.item)) glow(X(o.x), Y(o.y) - 6, 18, '#ffb347', .6); for (const m of Object.values(s.machines)) if (m.kind === 'lamp') glow(X(m.x + .5), Y(m.y) - 4, 54 * fl, '#ffc46b', .5); else if (m.kind === 'gate') glow(X(m.x + .5), Y(m.y) - 4, 34 * fl, '#ffb347', .5);
     if (this.dawn > .02) { const cx = X(BEACON.x + .5), cy = Y(BEACON.y) - 44; for (const o of [0, Math.PI]) { const a = t * .35 + o, L = 700; const q = g.createRadialGradient(cx, cy, 4, cx, cy, L); q.addColorStop(0, 'rgba(255,220,140,.75)'); q.addColorStop(1, 'transparent'); g.globalAlpha = this.dawn * .45; g.fillStyle = q; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a - .13) * L, cy + Math.sin(a - .13) * L); g.lineTo(cx + Math.cos(a + .13) * L, cy + Math.sin(a + .13) * L); g.fill(); } g.globalAlpha = 1; }

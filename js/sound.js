@@ -7,6 +7,9 @@ export const SONGS = [
   { id: 'lantern-light', name: 'Lantern Light', secs: 102.4, key: 0 },
   { id: 'above-the-clouds', name: 'Above the Clouds', secs: 110, key: -3 },
   { id: 'ember-hours', name: 'Ember Hours', secs: 92, key: -2 },
+  { id: 'glass-dunes', name: 'Glass Dunes', secs: 98, key: 2 },
+  { id: 'tide-pools', name: 'Tide Pools', secs: 96, key: 3 },
+  { id: 'moonmoss', name: 'Moonmoss', secs: 90, key: -1 },
 ];
 const LEAD = .15, TIMES = 2, REST = 5, MUSIC = .55, SOUND = .8;
 const file = n => fetch(new URL(`../audio/${n}.mp3`, import.meta.url)).then(r => { if (!r.ok) throw new Error(n + ' ' + r.status); return r.arrayBuffer(); });
@@ -46,7 +49,10 @@ const BIG = { repair: 2.4, level: 1.2, found: 1.5 };
 
 /** Jump to a song by number. Without a call, each plays twice through, rests a moment, and hands over to the next. */
 export function song(i) { idx = (i + SONGS.length) % SONGS.length; restUntil = 0; if (cur) stop(.6); }
+/** The song you can hear now, as { id, name, secs }, or null while loading, resting between songs, or off. */
 export function nowPlaying() { return cur?.song ?? null; }
+/** The song that is playing, or the one coming up if none is. */
+export function upNext() { return cur ? SONGS[(idx + 1) % SONGS.length] : SONGS[idx]; }
 /** Seconds into the current song, and a way to jump there. The game does not need these; the listening page does. */
 export function position() { return cur ? (ac.currentTime - cur.zero) % cur.song.secs : 0; }
 export function seek(at) { if (!cur) return; const { song, src } = cur, b = src.buffer; stop(.08); begin(song, b, at, .06); }

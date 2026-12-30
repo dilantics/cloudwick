@@ -125,3 +125,4 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #boss i { display: block; height: 12px; background: #2a2036; border: 2px solid #2a2036; }
 #boss u { display: block; height: 100%; background: #ef6a4c; transition: width .15s; }
 #boss.open u { background: #ffb347; }
+.song { font-weight: 700; text-align: right; }
