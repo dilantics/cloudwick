@@ -685,7 +685,7 @@ export const GLOWS = [...REPAIRS.map(r => r.el), 'dark'];
 
 // The opening follows classic skyblock: an L of grass, one tree, one chest.
 export const SPAWN = { x: 20.5, y: 59.6 };
-export const HOME = { tree: [20, 56], chest: [24, 59], lava: [22, 60], spring: [24, 60], big: 6, saplings: 2, wild: [[19, 60], [22, 58], [19, 55], [24, 58]] };
+export const HOME = { tree: [20, 56], chest: [24, 59], lava: [21, 59], spring: [23, 59], big: 6, saplings: 2, wild: [[19, 60], [22, 58], [19, 55], [24, 58]] };
 export const BEACON = { x: 22, y: 50 };
 export const ISLANDS = {
   home:   { name: 'Home',       cx: 21, cy: 58, rects: [[19, 55, 3, 6], [22, 58, 3, 3]], kind: 'turf', nodes: {} },

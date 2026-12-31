@@ -552,7 +552,9 @@ const hi = $('high'), keys = {}; let dir = [0, 0];
 const solid = (s, x, y) => { const n = s.nodes[S.key(x, y)]; return S.isBeacon(x, y) || (n?.k && n.t <= 0 && n.k !== 'bush') || Object.values(s.machines).some(m => m.x === x && m.y === y && !R.MACHINES[m.kind].flat); };
 // The shortest walk to the first tile where done(x, y) is true, going around blocks when it can.
 function route(done) {
-  const s = st(), p = me(), a = [Math.floor(p.x), Math.floor(p.y)];
+  const s = st(), p = me(); let a = [Math.floor(p.x), Math.floor(p.y)];
+  // Something was put down right against Wick, so his feet are in its tile: set out from the nearest open tile, not from the middle of the block.
+  if (solid(s, ...a)) a = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([i, j]) => [a[0] + i, a[1] + j]).filter(([x, y]) => S.tileAt(s, x, y) && !solid(s, x, y)).sort(([x, y], [u, v]) => Math.hypot(x + .5 - p.x, y + .5 - p.y) - Math.hypot(u + .5 - p.x, v + .5 - p.y))[0] || a;
   for (const round of [1, 0]) { const from = new Map([[S.key(...a), null]]), q = [a]; while (q.length) { const c = q.shift(); if (done(c[0] + .5, c[1] + .5)) { const o = []; for (let k = c; k; k = from.get(S.key(...k))) o.unshift([k[0] + .5, k[1] + .5]); return o; } for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = c[0] + i, y = c[1] + j, k = S.key(x, y); if (from.has(k) || !S.tileAt(s, x, y) || S.isBeacon(x, y) || (round && solid(s, x, y))) continue; from.set(k, c); q.push([x, y]); } } }
 }
 function walkTo(done, then, aim) { const p = me(); if (done(p.x, p.y)) { ui.path = null; return then?.(); } const pts = route(done); if (!pts) return toast('Build a way there first'); ui.path = { pts, done, then, aim, far: 1e9, slow: 0 }; }

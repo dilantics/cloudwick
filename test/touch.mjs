@@ -1,7 +1,7 @@
 import { play } from './play.mjs'; import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); import assert from 'assert';
 const b = await chromium.launch(); const errs = [], c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto('http://127.0.0.1:8123/'); await play(p); await p.waitForTimeout(500);
 const cdp = await c.newCDPSession(p), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-const x0 = await p.evaluate(() => game.state.players.p1.x); await T('touchStart', 200, 600); await T('touchMove', 260, 600); await p.waitForTimeout(700); await p.screenshot({ path: '/tmp/s_stick.png' }); await T('touchEnd'); const x1 = await p.evaluate(() => game.state.players.p1.x); assert(x1 > x0 + 1, 'moved ' + (x1 - x0));
+const x0 = await p.evaluate(() => game.state.players.p1.x); await T('touchStart', 200, 600); await T('touchMove', 140, 600); await p.waitForTimeout(700); await p.screenshot({ path: '/tmp/s_stick.png' }); await T('touchEnd'); const x1 = await p.evaluate(() => game.state.players.p1.x); assert(x1 < x0 - 1, 'moved ' + (x1 - x0));
 await p.waitForTimeout(200); const x2 = await p.evaluate(() => game.state.players.p1.x); await p.waitForTimeout(200); assert.equal(x2, await p.evaluate(() => game.state.players.p1.x), 'stops on release');
 // The whole classic opening, with real taps only.
 const at = (x, y) => p.evaluate(([x, y]) => game.view.toScreen(x + .5, y + .5), [x, y]), tapTile = async (x, y) => { await p.waitForTimeout(350); await p.touchscreen.tap(...await at(x, y)); }, inv = k => p.evaluate(k => game.state.inv[k], k), until = (f, a) => p.waitForFunction(f, a, { timeout: 12000 });
@@ -11,7 +11,7 @@ await p.tap('#bagb'); await make('Planks', 3); await make('Sticks'); await make(
 await tapTile(61, 74); await until(() => !document.querySelector('#sheet').hidden); await p.screenshot({ path: '/tmp/t_bench.png' }); await make('Wooden pickaxe'); assert.equal(await p.evaluate(() => game.state.tool), 1); if (!await p.isHidden('#sheet')) await p.tap('#sheet .x');
 await p.tap('.slot[data-item=sapling]'); await p.waitForTimeout(200); await tapTile(62, 72); await until(() => game.state.planted === 1); await p.tap('.slot[data-item=tool1]');
 assert.equal(await inv('bread'), 10); assert.equal(await p.evaluate(() => game.state.made), true);
-await tapTile(65, 76); await until(() => game.state.inv.stone >= 4); await p.screenshot({ path: '/tmp/t_mine.png' });
+await tapTile(64, 75); await until(() => game.state.inv.stone >= 4); await p.screenshot({ path: '/tmp/t_mine.png' });
 // lay a line by holding, then break one tile by holding
 await p.tap('.slot[data-item=stone]'); await p.waitForTimeout(300); let q = await at(65, 73); await T('touchStart', ...q); await p.waitForTimeout(450); let q2 = await at(65, 72); await T('touchMove', ...q2); await p.waitForTimeout(100); await T('touchEnd'); assert.equal(await p.evaluate(() => Object.keys(game.state.tiles).length), 2);
 await p.tap('.slot[data-item=tool1]'); await p.waitForTimeout(500); q = await at(65, 72); await T('touchStart', ...q); await p.waitForTimeout(500); await T('touchEnd'); await until(() => Object.keys(game.state.tiles).length === 1); await p.waitForTimeout(700); assert((await inv('stone')) >= 3);
