@@ -3,12 +3,12 @@ import assert from 'assert'; import * as S from '../js/sim.js'; import * as R fr
 const DAY = R.DAY.secs, at = (z, day, h) => { z.time = DAY * (day + h); }, world = (seed = 3) => { const z = S.newWorld(seed), q = S.join(z, 'a'); z.driftIn = 1e9; z.skyNext = 1e9; z.pack = 3; return [z, q]; };
 const to = (q, f) => { q.x = f.x; q.y = f.y; }, act = (z, a, id = 'a') => { const ev = []; S.act(z, id, a, ev); return ev; }, lv = (q, n) => { q.skills.exploring = n ? R.LEVELS[n - 1] : 0; }, sum = z => ['berries', 'shroom', 'herb', 'rarefind'].reduce((n, i) => n + z.inv[i], 0) + z.drops.reduce((n, d) => n + d.n, 0);
 // Forty finds, each with its own name, and every one of them turns up on its own ground.
-{ const names = Object.values(R.FINDS).map(f => f.name); assert.equal(names.length, 40); assert.equal(new Set(names).size, 40);
+{ const names = Object.values(R.FINDS).map(f => f.name); assert.equal(names.length, 4 * R.WILD_REGIONS.length); assert.equal(new Set(names).size, names.length);
   const [z] = world(), met = new Set(); for (let d = 0; d < 40; d++) for (const h of [.2, .55, .8]) { at(z, d, h); const l = S.wilds(z), spots = new Set(l.map(f => f.k)); assert.equal(spots.size, l.length, 'one to a tile');
     for (const f of l) { if (f.find) met.add(f.find); assert.equal(S.isleAt(Math.floor(f.x), Math.floor(f.y)), f.isle || f.region); assert(!z.nodes[f.k]?.k && !S.chestAt(Math.floor(f.x), Math.floor(f.y)) && !S.personAt(Math.floor(f.x), Math.floor(f.y))); assert(!f.night || h === .8, 'night finds only in the dark'); } }
-  assert.equal(met.size, 40); }
+  assert.equal(met.size, 4 * R.WILD_REGIONS.length); }
 // A rare one comes to every region in turn, never later than five half-days.
-{ const [z] = world(), last = {}; for (let e = 0; e < 60; e++) { z.time = DAY / 2 * (e + .1); for (const f of S.wilds(z)) if (f.rare) { if (last[f.region] != null) assert.equal(e - last[f.region], R.WILD.rare); last[f.region] = e; } } assert.equal(Object.keys(last).length, 10); }
+{ const [z] = world(), last = {}; for (let e = 0; e < 60; e++) { z.time = DAY / 2 * (e + .1); for (const f of S.wilds(z)) if (f.rare) { if (last[f.region] != null) assert.equal(e - last[f.region], R.WILD.rare); last[f.region] = e; } } assert.equal(Object.keys(last).length, R.WILD_REGIONS.length); }
 // Picking: near only, once only, into the bag, the book and the skill. The next half-day brings new ones.
 { const [z, q] = world(); at(z, 5, .1); const l = S.wilds(z), f = l.find(f => f.find && !f.rare); q.x = f.x + 6; q.y = f.y; assert(act(z, { t: 'forage', id: f.id }).some(e => e.e === 'no')); to(q, f); const ev = act(z, { t: 'forage', id: f.id }), item = R.FINDS[f.find].item;
   assert.equal(z.inv[item], 1); assert(ev.some(e => e.e === 'foraged' && e.first)); assert(S.inBook(z, 'wild', f.find)); assert(q.skills.exploring > 0); act(z, { t: 'forage', id: f.id }); assert.equal(z.inv[item], 1); const n = S.wilds(z); assert.equal(n.length, l.length - 1); for (const g of n) assert.equal(l.find(o => o.id === g.id).k, g.k, 'the others stay put');

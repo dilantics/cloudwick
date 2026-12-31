@@ -1,6 +1,6 @@
 import { HUES } from './hues.js';
 import { kinSprites } from './kinart.js'; import { skyArt } from './skyart.js';
-import { canArt } from './canart.js'; import { CANS } from './cans.js'; import { greenArt, MOSS, MOSS_ICON } from './greenart.js'; import { wildArt } from './wildart.js'; import { POND_TINTS } from './ponds.js'; import { questArt } from './questart.js'; import { reachArt } from './reachart.js'; import { larderArt } from './larderart.js'; import { hungerArt } from './hungerart.js'; import { railArt } from './railart.js'; import { makerArt } from './makerart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
+import { gulpArt } from './gulpart.js'; import { canArt } from './canart.js'; import { CANS } from './cans.js'; import { greenArt, MOSS, MOSS_ICON } from './greenart.js'; import { wildArt } from './wildart.js'; import { POND_TINTS } from './ponds.js'; import { questArt } from './questart.js'; import { reachArt } from './reachart.js'; import { larderArt } from './larderart.js'; import { feastArt } from './feastart.js'; import { hungerArt } from './hungerart.js'; import { railArt } from './railart.js'; import { makerArt } from './makerart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -179,7 +179,7 @@ export function sprites() { const FIRE = FIRE0;
     for (let i = 0; i < 3; i++) a.r(11 + i * 5, 6, 4, 4, INK).r(12 + i * 5, 7, 2, 2, i < n ? c : ROCK[0]); return a.o().c(); });
   S.shrines = {};
   // The sky creatures who want a hand: skyart.js.
-  S.people = skyArt(P, INK);
+  S.people = skyArt(P, INK); S.gulp = gulpArt(P, INK);
   S.boulder = (() => { const a = P(34, 32); a.b(12, 19, 11, 10, ROCK, 1).b(22, 20, 10, 9, ROCK, 4).b(17, 12, 11, 9, ROCK, 7).l(14, 9, 19, 17, ROCK[0]).l(19, 17, 16, 23, ROCK[0]).r(8, 8, 4, 1, '#7fae5c'); return a.o().c(); })();
   S.lamp = (() => { const a = P(16, 30); a.r(7, 12, 2, 15, ROCK[1]).r(4, 27, 8, 2, ROCK[2]).r(4, 3, 8, 10, '#2f5268').r(5, 5, 6, 7, FIRE[1]).r(6, 6, 4, 6, FIRE[2]).r(7, 8, 2, 4, FIRE[3]).r(3, 2, 10, 2, '#a9d6d0').r(3, 12, 10, 1, '#74a9ad').r(6, 0, 4, 2, '#e2f7ee'); return a.o().c(); })();
   S.post = (() => { const a = P(20, 36); a.r(8, 5, 4, 29, WOOD[1]).r(8, 5, 1, 29, WOOD[2]).r(5, 31, 10, 3, ROCK[1]).r(5, 31, 10, 1, ROCK[3]).r(4, 7, 12, 3, WOOD[2]).r(4, 7, 12, 1, WOOD[3]).b(10, 5, 4, 4, COPPER).r(9, 4, 2, 2, INK).l(15, 9, 17, 14, LEAF2[2]).l(5, 9, 3, 14, LEAF2[2]); return a.o().c(); })();
@@ -447,6 +447,7 @@ export function sprites() { const FIRE = FIRE0;
   canArt(P, I, { WOOD, INK, LOOKS }, CANS);
   hungerArt(P, I, INK);
   larderArt(P, S, I, { INK, WOOD });
+  feastArt(P, S, I, INK);
   reachArt(P, S, I);
   greenArt(P, S, I, { WOOD, BRASS });
   makerArt(P, S, I, { WOOD, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });

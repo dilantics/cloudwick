@@ -1,5 +1,6 @@
 // Foraging: what grows wild, where, and the Exploring skill. Data only. Rules are in forage.js, pictures in wildart.js.
 // Everything goes in the bag as four things, like fish do, so forty finds never fill it. Which ones you have met is in the book (s.finds).
+import { FAR_GROWS, FAR_EARTH } from './farlife.js';
 const SPOTS4 = ['a', 'b', 'c', 'd']; // two by day, one after dark, one rare
 // A line: name, what it counts as in the bag, picture (0 berries, 1 mushroom, 2 herb, 3 flower), colours from dark to light.
 const B = 'berries', M = 'shroom', H = 'herb', Z = 'rarefind';
@@ -15,14 +16,14 @@ const GROWS = {
   frost:  [['Rimehip', B, 0, '#8a2f4a #d8607a #ffe4ec'], ['Snow sorrel', H, 2, '#4f8a8f #9cd0d0 #ffffff'], ['Icicle bonnet', M, 1, '#3f8fb0 #7cc8e0 #f0feff'], ['Blue hearthbell', Z, 3, '#2f4fa0 #5a8af0 #d4f0ff']],
   ember:  [['Cinderberry', B, 0, '#5a2020 #c43a2a #ffb06a'], ['Ashcap', M, 1, '#4a4048 #8a7f86 #e4d8d8'], ['Smoulder basil', H, 2, '#6a3a2a #b06a3a #ffd08a'], ['Phoenix lily', Z, 3, '#b02f1f #ff7a2a #fff0a8']],
 };
-export const FINDS = {}; for (const r in GROWS) GROWS[r].forEach(([name, item, shape, tone], n) => { FINDS[r + SPOTS4[n]] = { name, item, shape, tone: tone.split(' '), region: r, kind: n }; });
+Object.assign(GROWS, FAR_GROWS); export const FINDS = {}; for (const r in GROWS) GROWS[r].forEach(([name, item, shape, tone], n) => { FINDS[r + SPOTS4[n]] = { name, item, shape, tone: tone.split(' '), region: r, kind: n }; });
 export const WILD_REGIONS = Object.keys(GROWS);
 // New finds come up twice a day, in the morning and the afternoon, and the old ones go. day: how many by day in each region.
 // rare: a rare one grows in each region every fifth time, by turns, so patience finds it and luck is not needed. earth: loose earth, every third.
 export const WILD = { sets: 2, day: { home: 2 }, usual: 3, rare: 5, earth: 3, near: 2.2, dark: .5,
   xp: 5, night: 8, rarexp: 20, digxp: 10, isle: 10, islet: 10, secret: 25 };
 // What loose earth can hold: things that lie about on that island anyway. Nothing is given that the world has never had, so it opens nothing early.
-export const EARTH = { n: 3, treasure: 4, home: ['fibre', 'wood', 'seed'], quarry: ['stone', 'coal', 'ore'], dunes: ['sand', 'thread', 'stone'], reef: ['sand', 'pearl', 'stone'], marsh: ['clay', 'reed'], hollow: ['coal', 'stone'], peaks: ['coal', 'stone'], garden: ['petal', 'coal'], frost: ['coal', 'stone'], ember: ['coal', 'stone'] };
+export const EARTH = { ...FAR_EARTH, n: 3, treasure: 4, home: ['fibre', 'wood', 'seed'], quarry: ['stone', 'coal', 'ore'], dunes: ['sand', 'thread', 'stone'], reef: ['sand', 'pearl', 'stone'], marsh: ['clay', 'reed'], hollow: ['coal', 'stone'], peaks: ['coal', 'stone'], garden: ['petal', 'coal'], frost: ['coal', 'stone'], ember: ['coal', 'stone'] };
 // The Exploring skill. Walking faster is kept tiny on purpose: rails, ferries and magic are how you travel. It never makes a rail or a ride faster.
 export const STRIDE = .002, SIGHT = 14, THIRD = 3, STROLL = 1.5;
 export const EXPLORING = { name: 'Exploring', pace: 2, how: 'Pick wild berries, mushrooms and herbs. New ones come up every morning and afternoon.', each: 'You walk a tiny bit faster, 5% by level 25.', big: [

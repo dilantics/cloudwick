@@ -1,6 +1,7 @@
 // Fishing: which waters there are, and what lives in each. Every region has its own fish in its clouds, and most have a lake
 // with others in it. Four to each: two you meet any time, one that only bites after dark, and a prize.
 // A line: name, length in cm, body (0 plain, 1 long, 2 round, 3 flat, 4 ribbon, 5 finned), colours from dark to light.
+import { FAR_WATERS, FAR_GOODS } from './farlife.js';
 export const ODDS = [.62, .38, .3], KEYS = ['a', 'b', 'c', 'd'];
 export const REGIONS = {
   home:   { lake: { name: 'The Meadow pond', isle: 'meadow', at: [7, 0], r: [3.3, 2.7], tint: ['#2a7a9a', '#3f9fb8', '#74cbd2', '#e6faf0'], bank: '#6f8a4a' },
@@ -32,6 +33,7 @@ export const REGIONS = {
     sky: ['Ash sardine', 13, 0, '#4a4048 #7f727c #cfc2c4'], sky2: ['Cinder bass', 28, 2, '#5a2020 #a83a2a #ff9a5c'], sky3: ['Spark tail', 21, 5, '#7a2f33 #f47b34 #fff0a8'], sky4: ['Phoenix fish', 88, 5, '#b02f1f #ff7a2a #fff0a8'],
     water: ['Spring dace', 15, 0, '#2f7f70 #5fbfa0 #f6ffe0'], water2: ['Boiled lobsterfish', 30, 1, '#8f2320 #dc4a34 #ffb08a'], water3: ['Obsidian tetra', 10, 3, '#15121c #3a3448 #ff8d63'], water4: ['Magma grouper', 115, 2, '#3a1a1e #7f2f28 #ffb347'], crab: ['Cinder crab', '#6a2420 #c8472c #ffb05c'] },
 };
+Object.assign(REGIONS, FAR_WATERS);
 // Which region every other place counts as.
 export const NEAR = { meadow: 'home', dusk: 'home', beacon: 'home', boots: 'home', reach: 'home', pit: 'quarry', yard: 'quarry', charm: 'quarry', dpit: 'dunes', basin: 'dunes', seeds: 'dunes', bar: 'reef', flats: 'reef', shoal: 'reef', ppit: 'peaks', court: 'garden', fpit: 'frost', epit: 'ember', last: 'hollow' };
 // What comes up instead of a fish: item, how many, how often. The reef keeps its pearls.
@@ -39,6 +41,7 @@ export const GOODS = {
   home: [['stick', 2, .14], ['fibre', 2, .13], ['seed', 2, .13]], quarry: [['stone', 3, .16], ['coal', 1, .12], ['stick', 2, .08]], dunes: [['sand', 3, .16], ['thread', 1, .1], ['seed', 2, .1]], reef: [['pearl', 1, .3], ['sand', 3, .15]],
   marsh: [['reed', 2, .16], ['clay', 2, .16]], hollow: [['coal', 2, .14], ['stick', 2, .14]], peaks: [['stone', 3, .16], ['coal', 2, .14]], garden: [['fibre', 3, .16], ['petal', 1, .1]], frost: [['coal', 2, .18], ['stone', 3, .12]], ember: [['coal', 2, .18], ['sand', 3, .12]],
 };
+Object.assign(GOODS, FAR_GOODS);
 // All of it as one flat list. An id is the region, then c for clouds or l for lake, then a letter; crabs end in k.
 export const FISHES = {}; export const CRABS = {}; export const LAKES = {};
 for (const [r, late] of [...Object.keys(REGIONS).map(r => [r, false]), ['home', true]]) { const Q = REGIONS[r], wet = late || r !== 'home'; if (Q.lake && wet) LAKES[r] = Q.lake;

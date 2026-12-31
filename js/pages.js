@@ -1,5 +1,6 @@
 // Two more tabs in the collection book: the lamps by the beacon, and the pictures from hidden places.
 // They are not in R.PAGES, so they add nothing to the book's count and need no scarf of their own.
+import { scarf as gulpScarf } from './gulp.js';
 import { taskOf, thanked } from './skyhelp.js';
 import * as R from './rules.js'; import * as S from './sim.js';
 export const TABS = { lamps: { name: 'Lamps', icon: 'lamp' }, pictures: { name: 'Pictures', icon: 'photo' } };
@@ -35,6 +36,6 @@ function pictures(U) {
     el('p', '', 'Ten islands each hide one small place, such as a flooded shaft or a sealed door. Open it to find a picture and a scarf in a new color.'),
     !C ? note(U, n < 10 ? 'Where are the rest?' : 'All ten found', n < 10 ? 'Tap a question mark for a hint.' : 'Every hidden place is open.') : !s.found[id] ? note(U, 'Not found yet', 'On an island you have not been to yet.') : note(U, C.name, got ? `${on(id)}. It held the ${C.scarf.toLowerCase()} scarf.` : `${on(id)}. ${S.secretOpen(s, id) ? 'Walk up to it and it will open.' : U.wants(C.need)}`),
     el('div', 'photos', ...PICS.map(k => { const b = U.btn('photo' + (id === k ? ' on' : ''), '', () => U.pick(k)); b.append(s.secrets[k] ? U.shown(R.SECRETS[k].pic) : el('div', 'blank', '?')); b.dataset.leaf = k; b.ariaLabel = s.secrets[k] ? R.SECRETS[k].name : 'Not found yet'; return b; })),
-    el('h3', '', 'Scarf'), el('p', 'each', 'Pictures and finished pages of this book each bring one.'), el('div', 'dyes', dot('', 'Coral', ['#b83a3a', '#e85b45', '#ff8d63']), ...PICS.filter(k => s.secrets[k]).map(k => dot(k, R.SECRETS[k].scarf, R.SECRETS[k].tone)), ...Object.keys(R.PAGES).filter(k => s.pages?.[k]).map(k => dot(k, R.PAGES[k].scarf, R.PAGES[k].tone)))];
+    el('h3', '', 'Scarf'), el('p', 'each', 'Pictures and finished pages of this book each bring one.'), el('div', 'dyes', dot('', 'Coral', ['#b83a3a', '#e85b45', '#ff8d63']), ...PICS.filter(k => s.secrets[k]).map(k => dot(k, R.SECRETS[k].scarf, R.SECRETS[k].tone)), ...Object.keys(R.PAGES).filter(k => s.pages?.[k]).map(k => dot(k, R.PAGES[k].scarf, R.PAGES[k].tone)), ...(gulpScarf(s) ? [dot('gulp', R.scarfOf('gulp').scarf, R.scarfOf('gulp').tone)] : []))];
 }
 export const body = (tab, U) => (tab === 'lamps' ? lamps : pictures)(U);

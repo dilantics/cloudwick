@@ -9,9 +9,12 @@ A vertical-first island building game for the browser. No build step: serve this
 - `js/lines.js` draws them, `js/toolkit.js` their panels, `js/wattart.js` the pictures
 - `js/rails.js` rails, carts and rail motors, `js/railart.js` their pictures. Riding is a way of walking (`walk` calls `ride`), so nothing about it is saved or sent
 - `js/spells.js` the elements, their trees, spells and lantern glasses, `js/magic.js` how they work, `js/spellbook.js` the Cast button and the tree screen, `js/magicart.js` pictures
+- `js/requests.js` what Gulp the pelican pays, `js/gulp.js` its rules, `js/gulpart.js` its picture
 - `js/waters.js` fishing: lakes, the fish of every region, crabs and rods
 - `js/cans.js` watering can numbers, `js/watering.js` what they do, `js/canart.js` their pictures
 - `js/ponds.js` numbers and fish of pools you pour, `js/pools.js` what buckets and pools do
+- `js/farlife.js` fish, wild finds, crops and feasts of the Far Sky; `js/farlifeart.js` the pictures of those crops
+- `js/feasts.js` the rare crop of each region and the feast it makes with a prize fish; `js/feastart.js` its pictures
 - `js/larder.js` useful things from crops and fish: flax, scales, glow, fertilizer and bait; `js/larderart.js` its pictures
 - `js/reach.js` clingvine and how far a chest lends what it holds (`m.reach`); `js/reachart.js` its pictures
 - `js/hunger.js` hunger: ten bars, the reserve behind them, and what each food gives; `js/hungerart.js` its pictures

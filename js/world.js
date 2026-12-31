@@ -1,3 +1,4 @@
+import { drawHome, evening } from './homeward.js';
 import { tendrils } from './reachart.js';
 import { tintOf } from './pools.js';
 // Draws the world. Reads the state, never changes it.
@@ -7,6 +8,7 @@ import * as R from './rules.js';
 import * as Rail from './rails.js'; import * as Mk from './makers.js'; import * as Mg from './magic.js'; import { drawGreen, glowGreen } from './greenart.js'; import { drawMagic, magicEvent, magicGlow } from './magicart.js'; import { drawEchoes, echoEvent, echoGlow } from './echoart.js'; import * as Lines from './lines.js'; import * as S from './sim.js';
 import * as A from './art.js'; import { Sky } from './sky.js';
 import { duskR } from './moves.js';
+import { drawGulp } from './gulpart.js';
 import { drawPacks, packGlow } from './packart.js';
 import { kinUnder, kinOver } from './kinart.js';
 const isFight = (s, q) => s.foes.some(f => Math.hypot(f.x - q.x, f.y - q.y) < 2.2);
@@ -87,6 +89,7 @@ export class View {
       else if (e.e === 'hurt') { this.shake = .25; this.burst(e.x, e.y - 1, ['#f47b34', '#ffb347'], 12); }
       else if (e.e === 'dash' || e.e === 'arrive' || e.e === 'ride' || e.e === 'spawn' || e.e === 'eat') this.burst(e.x, e.y - .3, e.e === 'spawn' ? ['#2c3154', '#434b78'] : ['#fff', '#ffe08c'], 10);
       else if (e.e === 'cast' || e.e === 'bite' || e.e === 'caught') this.burst(e.x, e.y, ['#fff', '#d3f3ea'], e.e === 'cast' ? 6 : 14, .8);
+      else if (e.e === 'gulp' && e.what === 'fed') this.burst(e.x, e.y, ['#8fd4ec', '#d3f3ea', '#ffe08c'], 22);
       else if (e.e === 'grow') this.pops[S.key(e.x, e.y)] = .35;
       else if (e.e === 'gain') { const f = this.floats.find(o => o.item === e.item && o.l > .75 && Math.hypot(o.x - e.x, o.y - e.y) < 2); if (f) { f.n += e.n; f.l = 1.15; } else this.floats.push({ ...e, y: e.y - .3 - this.floats.filter(o => o.l > .6).length * .35 % 1.4, l: 1.15 }); }
       else if (e.e === 'tile') { this.pops['t' + S.key(e.x, e.y)] = .22; this.burst(e.x + .5, e.y + .8, ['#dfe9ea', '#a9c3cf'], 6, .4); }
@@ -171,6 +174,7 @@ export class View {
     const cave = !ui.title && !ui.focus && S.floorOf(p); this.cave = cave;
     if (cave) { g.fillStyle = '#1b172b'; g.fillRect(0, 0, this.w, this.h); } else g.clearRect(0, 0, this.w, this.h); this.warm = 0; // the clouds are layers behind this one
     const n = this.night = cave || ui.title ? 0 : S.night(s); if (n > 0) { for (let i = 0; i < 46; i++) { const x = ((i * 97 + 31 - ix * .12) % this.w + this.w) % this.w | 0, y = ((i * 61 + i * i * 7 - iy * .12) % this.h + this.h) % this.h | 0, v = Math.sin(t * 1.3 + i * 2.1); if (v < -.5) continue; g.fillStyle = `rgba(255,250,225,${n * (.55 + v * .4)})`; g.fillRect(x, y, 1, 1); if (i % 7 === 0) { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } } }
+    if (!cave) drawHome(g, s, this.w, this.h, ix, iy, dt, t, S.hour(s), n, this.back);
     if (!cave) { this.land(g, s, ix, iy, g.canvas.width, g.canvas.height, ix, iy); this.ahead(s, ix, iy, g.canvas.width, g.canvas.height); } else this.land(g, s, (cave.cx - 5) * T, (cave.cy - 5) * T, 11 * T, 11 * T, ix, iy);
 
     const X = x => Math.round(x * T) - ix, Y = y => Math.round(y * T) - iy;
@@ -252,6 +256,7 @@ export class View {
     { const id = S.isleAt(Math.floor(p.x), Math.floor(p.y)), w = S.gustOf(s, id); if (w && (w.warn || w.blow)) { const [dx, dy] = w.dir, I = R.ISLANDS[id], f = w.warn ? 1.6 : 6; list.push([999, () => { g.fillStyle = w.warn ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.9)'; for (let i = 0; i < 34; i++) { const u = (i * .618 + t * f * .16) % 1, v = (i * .377) % 1, a = X(I.cx - 7 + (dx ? (dx > 0 ? u : 1 - u) : v) * 15), b = Y(I.cy - 6 + (dy ? (dy > 0 ? u : 1 - u) : v) * 13), L = w.warn ? 9 : 20; g.fillRect(a, b, dx ? L : 1, dy ? L : 1); } }]); } }
     for (const id in S.SECRET_AT) { const [a, b] = S.SECRET_AT[id]; if (cave || !see(a, b)) continue; const c = A_.secret[id][s.secrets[id] ? 1 : 0]; list.push([R.SECRETS[id].under ? b - .6 : b + .7, () => g.drawImage(c, X(a + .5) - 10, Y(b + 1) - c.height + (R.SECRETS[id].under ? 2 : 0))]); }
     for (const id in S.SHRINE_AT) { const [a, b] = S.SHRINE_AT[id]; if (!see(a, b)) continue; const c = A_.shrine(id)[s.shrines[id] || 0]; list.push([b + .75, () => { sh(X(a + .5), Y(b + .95), 16); g.drawImage(c, X(a + .5) - 18, Y(b + 1.1) - c.height); }]); if (S.blessed(s, id) && Math.random() < dt * 3) this.parts.push({ x: (a + .3 + Math.random() * .4) * T, y: (b + .6) * T, vx: 0, vy: -16, l: 1.3, c: R.SHRINES[id].gem, g: 0, s: 1 }); }
+    if (!cave) drawGulp(A_, g, s, list, X, Y, t, see, A.INK);
     for (const id in S.SPOTS) { const [a, b] = S.SPOTS[id]; if (see(a, b)) list.push([b + .8, () => { const q = S.askOf(s, id), c = A_.people[id][(t + a) % 3.7 < .14 ? 1 : 0], hop = q?.ready && s.people[id] ? Math.round(Math.abs(Math.sin(t * 5)) * 3) : 0, x = X(a + .5), y = Y(b + .9) - hop; sh(x, Y(b + .85), 8); g.drawImage(c, x - (c.width >> 1), y - c.height + (hop ? 0 : Math.floor(t * 1.4 + a) % 2)); if (!q) return;
       const m = s.people[id]; if (m && !q.ready) { const u = wishPic(A_, R.wishOf(q.A, Math.floor(t / 1.6))), v = y - c.height - 25 + Math.round(Math.sin(t * 3)); g.fillStyle = A.INK; g.fillRect(x - 11, v, 22, 22); g.fillRect(x - 2, v + 22, 4, 3); g.fillStyle = '#fff6da'; g.fillRect(x - 10, v + 1, 20, 20); g.fillRect(x - 1, v + 21, 2, 3); g.drawImage(u, x - 8, v + 3); return; }
       const w = y - c.height - 11 + Math.round(Math.sin(t * 3) * 1); g.fillStyle = A.INK; g.fillRect(x - 6, w - 1, 12, 11); g.fillRect(x - 2, w + 10, 4, 2); g.fillStyle = q.ready && m ? '#ffe08c' : '#fff6da'; g.fillRect(x - 5, w, 10, 9); g.fillRect(x - 1, w + 9, 2, 2); g.fillStyle = A.INK; if (m && !q.ready) for (const d of [-3, 0, 3]) g.fillRect(x + d - 1, w + 4, 2, 2); else { g.fillRect(x - 1, w + 1, 2, 4); g.fillRect(x - 1, w + 6, 2, 2); } }]); }
@@ -395,7 +400,7 @@ export class View {
     packGlow(s, glow, X, Y, fl);
     for (const o of s.drops) if (/spark|amber|core|petal|fallen/.test(o.item)) glow(X(o.x), Y(o.y) - 6, 18, '#ffb347', .6); for (const m of Object.values(s.machines)) if (m.kind === 'petallamp') glow(X(m.x + .5), Y(m.y) - 6, 86 * fl, '#c9b0ff', .5); else if (m.kind === 'glowlamp') glow(X(m.x + .5), Y(m.y) - 8, 64 * fl, '#8ff0d0', .5); else if (m.kind === 'stormjar') glow(X(m.x + .5), Y(m.y + .4), 26 * fl, '#8fa0ee', .4); else if (m.kind === 'lighttower') glow(X(m.x + .5), Y(m.y) - 26, 90 * fl, '#ffb45a', .6); else if (m.kind === 'stonelamp') glow(X(m.x + .5), Y(m.y) - 2, 40 * fl, '#ffc46b', .45); else if (m.kind === 'campfire') glow(X(m.x + .5), Y(m.y + .4), 44 * fl, '#ff8a3c', .42); else if (m.kind === 'starlamp') glow(X(m.x + .5), Y(m.y) - 6, 40 * fl, '#8fb4ff', .32); else if (m.kind === 'lamp') glow(X(m.x + .5), Y(m.y) - 4, 54 * fl, '#ffc46b', .5); else if (m.kind === 'bulb') { if (m.lit) glow(X(m.x + .5), Y(m.y) - 12, 58, '#ffe2a0', .5); } else if (m.kind === 'dawnheart') glow(X(m.x + .5), Y(m.y) - 6, 70 * fl, '#ffc46b', .55); else if (m.kind === 'moon') { if (!S.sunUp(s)) glow(X(m.x + .5), Y(m.y) - 8, 40, '#c3bff0', .45); } else if (m.kind === 'gate') glow(X(m.x + .5), Y(m.y) - 4, 34 * fl, '#ffb347', .5);
     if (this.dawn > .02) { const cx = X(BEACON.x + .5), cy = Y(BEACON.y) - 44; for (const o of [0, Math.PI]) { this.back.beam(cx, cy, t * .35 + o, .13, 700, '#ffdc8c', this.dawn * .45 * .75); } }
-    this.back.draw(this.cx, this.cy, this.dawn, this.cave, this.warm, this.cave ? 0 : this.night);
+    this.back.draw(this.cx, this.cy, this.dawn, this.cave, Math.max(this.warm, evening(s) * .42), this.cave ? 0 : Math.max(this.night, evening(s) * .45));
   }
   // Where the chosen piece can go. Recomputed a few times a second.
   spots(s, p, b) {

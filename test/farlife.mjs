@@ -1,0 +1,8 @@
+// The Far Sky's own fish, finds, crops and feasts, for whichever of its places are in the game.
+import assert from 'node:assert/strict'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import * as Fo from '../js/forage.js'; import { HERE, LIFE } from '../js/farlife.js'; import { pack, unpack } from '../js/save.js';
+assert.deepEqual(HERE, ['greenwild', 'fleet', 'storm', 'mirror'].filter(k => R.ISLANDS[k]), 'run the install script again after a new place goes in'); assert.deepEqual(Object.keys(LIFE), HERE);
+for (const r of HERE) { const L = LIFE[r], I = R.ISLANDS[r], s = S.newWorld(3), p = S.join(s, 'a'); s.driftIn = s.skyNext = 1e9; s.found[r] = true;
+  for (const q of [r, ...L.by]) assert.deepEqual(S.watersAt(s, R.ISLANDS[q].cx, R.ISLANDS[q].cy - R.ISLANDS[q].ry - 3), { region: r, lake: false }, q); assert(Fo.SIDES.includes(L.by[0]) || !L.by.length); assert(R.GOODS[r].every(g => R.ITEMS[g[0]])); assert(R.EARTH[r].every(i => R.ITEMS[i]));
+  const met = new Set(); for (let t = 0; t < 40; t++) { s.time = t * R.DAY.secs / 2 + R.DAY.secs * (t % 2 ? .3 : .2); for (const f of S.wilds(s)) if (f.region === r) { met.add(f.find); assert.equal(S.isleAt(Math.floor(f.x), Math.floor(f.y)), f.isle || r); } } assert(met.has(r + 'a') && met.has(r + 'b') && met.has(r + 'd'), r + [...met]);
+  s.tucks = { [r]: 2 }; const f = S.wilds(s).find(f => f.region === r && !f.dig); p.x = f.x; p.y = f.y; S.act(s, 'a', { t: 'forage', id: f.id }, []); assert.equal(s.inv[L.crop[0]], 1); const n = unpack(pack(s)).s; assert.equal(n.tucks[r], 3); assert.equal(n.inv[L.crop[0]], 1); const k = L.feast[0]; assert(R.FEASTS[k] && R.RECIPES[k].in[L.crop[0]] === 2, k); assert(R.ITEMS[L.crop[0]].name.length < 20); }
+console.log('far life ok', HERE.join(' '));

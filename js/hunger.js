@@ -1,12 +1,13 @@
 // Hunger. Ten bars, and behind them a reserve that good food fills. The reserve goes first, then the bars, one bar a minute of play.
 // Nothing here touches the world: sim.js calls it, main.js reads it.
+import { T_FILLS } from './feasts.js';
 export const BARS = 10, SECS = 60, LOAVES = 10; // LOAVES wait in the first chest, and older worlds and new friends get them once
 export const MEND = 5, SLUGGISH = 2;     // at this many bars or fewer: hearts stop coming back, and Wick gets slow
 export const SLOW = { walk: .7, act: .7 };
 export const STARVE = 10, WAKE = 6;      // at no bars, a heart goes every STARVE seconds. Whoever faints wakes with WAKE bars or more
 export const REST = 30;                  // after this long standing about with nothing to do, hunger waits too
 // What a food gives: [bars, reserve]. Better food has more of both, so it lasts longer. A loaf is two minutes in all.
-export const FILLS = { berries: [.5, 0], shroom: [1.5, 0], herb: [.5, 0], rarefind: [2, 1], melon: [.5, 0], bread: [1.5, .5], cooked: [2.5, 1.5], ember: [3, 2], soup: [3, 3], salad: [3, 3], bake: [3, 3], pie: [3, 3], lunch: [4, 4], cake: [5, 5] };
+export const FILLS = { berries: [.5, 0], shroom: [1.5, 0], herb: [.5, 0], rarefind: [2, 1], melon: [.5, 0], bread: [1.5, .5], cooked: [2.5, 1.5], ember: [3, 2], soup: [3, 3], salad: [3, 3], bake: [3, 3], pie: [3, 3], lunch: [4, 4], cake: [5, 5], ...T_FILLS };
 
 export const start = p => { p.food ??= BARS; p.sated ??= 0; };
 export const mends = p => !(p.food <= MEND), slow = p => p.food <= SLUGGISH;

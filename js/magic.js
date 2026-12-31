@@ -170,7 +170,7 @@ export function step(s, dt, ev) {
   if (!glassOf(s)) { for (const el of ['fire', 'wind']) { const f = flameAt(s, el); if (f) for (const [pid, p] of Object.entries(s.players)) if (!p.ride && Math.hypot(p.x - f[0], p.y - f[1]) < M.catch + .4 && !(s.time < p._slip)) { p._slip = s.time + 8; ev.push({ e: 'slip', el, pid }); } } return; }
   const max = manaMax(s);
   for (const [pid, p] of Object.entries(s.players)) {
-    if (p.mana == null || p.mana > max) p.mana = max; if (p.mana < max) { if ((p._sip = (p._sip || 0) + dt) >= M.every) { p._sip = 0; p.mana++; } } else p._sip = 0;
+    if (p.mana == null || p.mana > max) p.mana = max; if (p.mana < max) { if ((p._sip = (p._sip || 0) + dt * (S.dining(s, p, 'sip') ? R.SIPS : 1)) >= M.every) { p._sip = 0; p.mana++; } } else p._sip = 0;
     if (under(s, p)) p.cd = Math.max(p.cd || 0, .1); else if (p.burrow) { p.burrow = 0; p.safe = Math.max(p.safe || 0, .5); ev.push({ e: 'unburrow', x: p.x, y: p.y, pid }); } // nothing to strike with down there
     for (const k of TIMED) if (p[k] && p[k] <= s.time) p[k] = 0;
     if (p.sprite && !p.ride && !(s.time < p._sting)) { const l = near(s, p, M.sprite.r).slice(0, M.sprite.n[plus(s, 'sprite')]); p._sting = s.time + (l.length ? M.sprite.every : .2); for (const f of l) ev.push({ e: 'sting', x: p.x, y: p.y - .9, tx: f.x, ty: f.y - .3, pid }); if (l.length) S.as(s, pid, () => hurt(s, p, pid, l, M.sprite.times, ev, 'fire')); }

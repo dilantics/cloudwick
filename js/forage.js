@@ -1,6 +1,6 @@
 // Wild finds: where they are and what happens when you pick one. Worked out from the clock, like the crabs, so nothing is
 // stored but which ones were picked (s.wild), which kinds were ever found (s.finds) and how much earth was dug (s.digs).
-import * as R from './rules.js'; import * as S from './sim.js'; import { NEAR } from './waters.js';
+import * as R from './rules.js'; import * as S from './sim.js'; import { tucked } from './feasts.js'; import { NEAR } from './waters.js';
 const { W, FINDS, WILD, WILD_REGIONS } = R, key = (x, y) => y * W + x;
 const hash = (a, b, c) => { let h = Math.imul(a + 11, 374761393) + Math.imul(b + 7, 668265263) + Math.imul(c + 3, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 // The islands around each region's own, and whose finds grow there. Starter islands and later ones join by themselves.
@@ -45,7 +45,7 @@ export function pick(s, p, pid, id, ev, K) {
   } else {
     const F = FINDS[f.find], first = !s.finds?.[f.find]; (s.finds ||= {})[f.find] = 1; p.picks = (p.picks || 0) + 1;
     let n = l >= 5 && p.picks % R.THIRD === 0 ? 2 : 1; if (l >= 25) n++; if (!f.rare && S.dining(s, p, 'wild')) n++;
-    out.push([F.item, n]); K.learn(s, pid, 'exploring', f.rare ? WILD.rarexp : f.night ? WILD.night : WILD.xp, 5, ev, 'w_' + f.find); ev.push({ e: 'foraged', find: f.find, n, first, x: f.x, y: f.y, pid });
+    out.push([F.item, n]); const crop = tucked(s, f.region); if (crop) { out.push([crop, 1]); if (!s.had?.[crop]) ev.push({ e: 'newcrop', item: crop, pid }); } K.learn(s, pid, 'exploring', f.rare ? WILD.rarexp : f.night ? WILD.night : WILD.xp, 5, ev, 'w_' + f.find); ev.push({ e: 'foraged', find: f.find, n, first, x: f.x, y: f.y, pid });
   }
   for (const [item, n] of out) if (K.give(s, item, n, p.x, p.y, ev, pid)) ev.push({ e: 'gain', item, n, x: p.x, y: p.y - .6, pid });
 }

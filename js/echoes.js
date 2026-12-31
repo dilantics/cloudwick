@@ -36,6 +36,8 @@ export const ECHOES = {
     who: [{ scarf: 'frost', steps: [[0, 0, 0, 'right'], [.6, 0, 0, 'stir'], [3.6, 0, 0, 'left'], [5.4, 0, 0, 'stir'], [7, 0, 0, 'left']] }] },
   ember: { name: 'A small one', off: [0, 2], land: [[0, 0], [0, 1], [1, 1]], want: [[1, 0, 'light']], props: [['table', 0, 0]], loop: 10, end: [0, 1], gift: { coal: 8 },
     who: [{ scarf: 'ember', steps: [[0, 0, 1, 'work'], [4, 0, 1, 'hold'], [6, .6, 1, 'hold'], [7.6, .6, 1, 'you']] }] },
+  greenwild: { name: 'Room to grow', off: [0, 2], land: [[0, 0], [1, 0]], want: [[2, 0, 'flowers']], loop: 11, end: [1, 0], gift: { vineseed: 2 },
+    who: [{ scarf: 'garden', steps: [[0, 0, 0, 'kneel'], [2, 0, 0, 'front'], [3.4, 1, 0, 'kneel'], [5.4, 1, 0, 'right'], [7, 1, 0, 'reach'], [8.6, 1, 0, 'right']] }] },
   // The only one with more than one wick, and the only one that waits: it comes once the Long Dark has fallen.
   beacon: { name: 'The gap', off: [0, 3], land: [[0, 0], [2, 0], [1, -1]], want: [[1, 0, 'wick']], loop: 6, end: [1, -1], gift: { fallen: 3 }, after: 'longdark', far: 14, sky: 'pass',
     who: [{ scarf: 'garden', steps: [[0, 1, -1, 'front']] }, { scarf: 'reef', steps: [[0, 0, 0, 'right']] }, { scarf: 'marsh', steps: [[0, 2, 0, 'left']] }] },
