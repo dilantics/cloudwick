@@ -1,6 +1,6 @@
 // The shrine puzzles. Every one is a small board, a list of whole-number moves, and a check for done.
 // Nothing here knows about the island world, so the same code draws a board, plays it, and proves it was solved.
-import { LEVELS } from './levels.js'; import { PLANT } from './plant.js';
+import { LEVELS } from './levels.js'; import { PLANT } from './plant.js'; import { BORROWS } from './far.js';
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const grid = L => ({ w: L.rows[0].length, h: L.rows.length, c: [...L.rows.join('')] });
 const go = (G, i, d) => { const x = i % G.w + DIR[d][0], y = (i / G.w | 0) + DIR[d][1]; return x < 0 || y < 0 || x >= G.w || y >= G.h || G.c[y * G.w + x] === '#' ? -1 : y * G.w + x; };
@@ -73,6 +73,9 @@ export function beams(s) { const G = s.G; return G.c.map((c, i) => [ARROW.indexO
 export function flight(s) { const G = s.G; let i = G.c.findIndex(c => ARROW.includes(c)), d = ARROW.indexOf(G.c[i]); const o = [i], seen = new Set(); for (let n = 0; n < 200; n++) { i = go(G, i, d); if (i < 0 || seen.has(i * 4 + d)) break; seen.add(i * 4 + d); o.push(i); if (G.c[i] === 'G') break; const v = VANE.indexOf(G.c[i]); if (v >= 0) d = v; } return o; }
 export function flow(s) { const q = [s.src[0]], seen = new Set(q); while (q.length) { const i = q.pop(); for (let d = 0; d < 4; d++) if (s.m[i] >> d & 1) { const n = go(s.G, i, d); if (n >= 0 && !seen.has(n) && s.m[n] >> ((d + 2) % 4) & 1) { seen.add(n); q.push(n); } } } return seen; }
 
+for (const k in BORROWS) KINDS[k] = { ...KINDS[BORROWS[k][0]], say: BORROWS[k][1], ...(BORROWS[k][0] === 'stroke' ? { solve: rope } : {}) };
+// The answer to a big rope board, by always trying the tightest corner first.
+function rope(L) { const K = KINDS.stroke, s = K.start(L), way = [], free = q => DIR.filter((_, d) => { const n = go(s.G, q, d); return n >= 0 && !s.path.includes(n); }).length; let left = 3e5; const run = () => { if (s.path.length === s.n) return true; if (left-- < 0) return false; for (const i of DIR.map((_, d) => go(s.G, s.path.at(-1), d)).filter(i => i >= 0 && !s.path.includes(i)).sort((a, b) => free(a) - free(b))) { s.path.push(i); way.push(i); if (run()) return true; s.path.pop(); way.pop(); } return false; }; return run() ? way : null; }
 export const begin = (kind, room) => KINDS[kind].start(LEVELS[kind][room]);
 // Plays a list of moves from the start. Returns the board, or null if a move was not allowed.
 export function play(kind, room, moves) { let s = begin(kind, room); for (const m of moves) { s = Number.isInteger(m) && KINDS[kind].moves(s).includes(m) ? KINDS[kind].move(s, m) : null; if (!s) return null; } return s; }

@@ -1,7 +1,7 @@
 // What a sky creature wants and gives, in plain words. skyfolk.js keeps the wordless side and the numbers.
 import * as R from './rules.js'; import * as S from './sim.js';
 // One line per ask, in the order of asks in skyfolk.js: [the task, where or how]. A creature that is not listed still gets a line, worked out below.
-export const TASKS = {
+export const TASKS = { ...R.X_TASKS,
   cobb: [['Break coal seams', 'The rocks with black lumps, on this island. You need a stone pickaxe.'], ['Put a furnace close to Mumble', 'Within 5 tiles. A furnace takes 8 stone at a workbench.'], ['Beat shades', 'They live in the Dark End, just east of here. You need a copper blade.']],
   sill: [['Bring lens panes', 'Make them from glass and coal at a workbench. Sand melts into glass in a furnace.'], ['Put standing lamps close to Glint', 'Within 5 tiles. A lamp takes tin and coal at a workbench.'], ['Bring amber', 'Spitters in the Dune Hollow drop it, west of here.']],
   tully: [['Catch fish', 'With a rod, from any edge or lake.'], ['Lay planks close to Bobbin', 'Within 8 tiles, out over the clouds from the edge.'], ['Beat shellbacks', 'They live on the Shell Flats, east of here. Hit them right after they lunge.']],

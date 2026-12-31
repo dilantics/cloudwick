@@ -5,7 +5,7 @@ const world = (stage = 6) => { const s = S.newWorld(7), p = S.join(s, 'p1'); s.s
 const go = (s, secs, ev = [], dt = .05, tough) => { for (let t = 0; t < secs; t += dt) { S.tick(s, dt, ev); if (tough) s.players.p1.hp = 8; } return ev; }, at = (p, x, y) => { p.x = x; p.y = y; p.dx = p.dy = 0; };
 
 { // the upgrade
-  const { s, p } = world(5); ok(R.WON === 5 && R.REPAIRS.length >= 6 && R.LIGHT.length === R.REPAIRS.length + 1, 'every upgrade has a light of its own'); s.stats.wonAt = 100; at(p, R.BEACON.x + .5, R.BEACON.y + 2); for (const i in R.REPAIRS[5].cost) s.inv[i] = R.REPAIRS[5].cost[i];
+  const { s, p } = world(5); ok(R.WON === 5 && R.REPAIRS.length >= 7 && R.LIGHT.length === R.REPAIRS.length + 1, 'every upgrade has a light of its own'); s.stats.wonAt = 100; at(p, R.BEACON.x + .5, R.BEACON.y + 2); for (const i in R.REPAIRS[5].cost) s.inv[i] = R.REPAIRS[5].cost[i];
   ok(!S.lit(s, I.greenwild.cx, I.greenwild.cy) && !S.lit(s, I.greenwild.cx - 9, I.greenwild.cy), 'the Greenwild starts in the dark'); S.act(s, 'p1', { t: 'repair' }); ok(s.stage === 6 && s.stats.wonAt === 100, 'the sixth upgrade is not a second ending'); for (const k of ['greenwild', 'gpit', 'grove']) ok(S.lit(s, I[k].cx, I[k].cy), k + ' is in the light');
   ok(!Object.keys(R.REPAIRS[5].cost).some(i => /fish|prize|bread|wheat|pie|petal/.test(i)), 'an upgrade asks for metals only'); ok(S.recalls(s).includes('longdark') && S.secretOpen(s, 'ember'), 'what the relit beacon opened stays open'); }
 { // vines

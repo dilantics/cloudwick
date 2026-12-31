@@ -1,0 +1,19 @@
+// The places past the Greenwild. First what every place must have, then what each does its own way. Each is tested in a file of its own (test/far/).
+import fs from 'fs'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import { pack, unpack } from '../js/save.js'; import { LEVELS } from '../js/levels.js'; import { KINDS, play, solve } from '../js/puzzles.js'; import { TASKS } from '../js/skyhelp.js'; import * as T from './far/tools.mjs';
+const { ok, I, key, world, go, at } = T;
+ok(R.WON === 5, 'the ending of the story stays at the fifth repair'); ok(R.LIGHT.length === R.REPAIRS.length + 1 && R.REPAIRS.length === 6 + R.STEPS.length, 'every upgrade has a light');
+const reach = (n, id) => S.MAP.land.every((l, k) => l?.isle !== id || Math.hypot(k % R.W + .5 - R.BEACON.x, (k / R.W | 0) + .5 - R.BEACON.y) < R.LIGHT[n] - 1);
+for (const Q of R.STEPS) {
+  const w = Q.name + ': ', mine = Object.keys(I).filter(k => I[k].late === 4 && [Q.isle, Q.den, Q.lair, Q.veins].includes(k));
+  for (const k of mine) { ok(reach(Q.stage, k), w + k + ' is in the light once raised'); ok(S.MAP.land.every((l, q) => l?.isle !== k || Math.hypot(q % R.W - R.BEACON.x, (q / R.W | 0) - R.BEACON.y) > R.LIGHT[Q.stage - 1] - 4), w + k + ' is dark before that'); }
+  ok(!Object.keys(R.REPAIRS[Q.stage - 1].cost).some(i => /fish|prize|bread|wheat|pie|petal/.test(i)) && R.REPAIRS[Q.stage - 1].cost[R.BOSSES[Q.stage === 7 ? 'greenkeeper' : R.STEPS[Q.stage - 8].boss].piece] === 1, w + 'metals and the last boss\u2019s piece');
+  ok(TASKS[Q.who]?.length === 3 && R.PEOPLE[Q.who].asks.length === 3, w + 'three plain tasks'); ok(!/heart/i.test(R.SHRINES[Q.isle].gift), w + 'hearts come from bosses only'); ok(R.REMATCH[Q.boss] && R.KEEPSAKES[R.REMATCH[Q.boss].keep], w + 'a rematch with a keepsake'); ok(R.BORROWS[R.SHRINES[Q.isle].kind], w + 'a puzzle');
+  const { kind } = R.SHRINES[Q.isle]; ok(LEVELS[kind].length === 3, 'three rooms'); LEVELS[kind].forEach((L, i) => { const a = solve(kind, L); ok(a && KINDS[kind].done(play(kind, i, a)), w + 'room ' + i + ' has an answer'); ok(!KINDS[kind].done(play(kind, i, [])), w + 'room ' + i + ' starts unsolved'); });
+  for (const i of [Q.metal, R.METALS[Q.metal].ore, Q.part, Q.drop, 'tool' + Q.tool, 'sword' + Q.sword, Q.metal + 'cap', Q.metal + 'coat', R.REMATCH[Q.boss].keep, R.BOSSES[Q.boss].piece]) { ok(R.ITEMS[i], w + i + ' is a thing'); ok(Object.values(R.PAGES).filter(P => P.list.includes(i)).length === 1, w + i + ' is in the book once'); }
+  { // the way through, by what the screen says
+    const { s } = unpack(fs.readFileSync(new URL(`../js/try/${Q.isle}.json`, import.meta.url), 'utf8')), p = Object.values(s.players)[0] || S.join(s, 'p1'); s.players = { p1: p }; at(p, R.BEACON.x + .5, R.BEACON.y + 2); ok(S.goal(s).text === Q.raise, w + 'the world to try starts at the upgrade'); S.act(s, 'p1', { t: 'repair' }); ok(s.stage === Q.stage && s.stats.wonAt >= 0, w + 'raised'); ok(S.goal(s).text === Q.cross, w + 'cross: ' + S.goal(s).text); s.found[Q.isle] = true; ok(S.goal(s).text === Q.hold, w + 'then the den'); s.found[Q.den] = true; ok(/Beat/.test(S.goal(s).text), w + 'then the lock: ' + S.goal(s).text); s.locks[Q.lock] = 99; const g = S.goal(s); ok(g.text, w + g.text);
+    s.tool = Q.tool; s.sword = Q.sword; ok(S.goal(s).text === (S.lamps(s) >= R.LAMPS[Q.boss] ? Q.face : S.goal(s).text), w + 'lamps'); T.lampAll(s); ok(S.goal(s).text === Q.face, w + 'then the boss'); s.beaten[Q.boss] = true; ok(S.goal(s).text && S.goal(s).text !== Q.face, w + S.goal(s).text); const v = unpack(pack(s)).s; ok(v.stage === Q.stage && v.beaten[Q.boss], w + 'saved'); }
+  { // friends see the same ground
+    const f = new URL(`./far/${Q.isle}.mjs`, import.meta.url); ok(fs.existsSync(f), 'a test of its own'); await (await import(f)).default(T, Q); }
+}
+console.log(`the places past the Greenwild hold up (${T.count()} checks, ${R.STEPS.length} places)`);

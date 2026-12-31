@@ -1,12 +1,13 @@
 // Draws the shrine boards and turns taps into moves. The rules of each puzzle are in puzzles.js.
 import { KINDS, DIR, beams, flight, flow } from './puzzles.js';
-import { crowded, counts } from './plant.js'; import { hash, INK } from './art.js';
+import { crowded, counts } from './plant.js'; import { BORROWS } from './far.js'; import { hash, INK } from './art.js';
 const C = 16, M = 4;
 const FLOOR = { plant: ['#6f9a4a', '#7aa652'], push: ['#8d92a8', '#979cb1'], slide: ['#a9dbe8', '#b9e4ee'], stroke: ['#8a6a4c', '#94734f'], lights: ['#4a4570', '#524c7a'], mirrors: ['#e3bd7a', '#eac888'], vanes: ['#8fb9d6', '#9ac3dd'], pipes: ['#6a4048', '#73474e'] };
 const WALL = { plant: ['#2f5f30', '#4a8436', '#83bb4a'], push: ['#4a4e66', '#6b7089', '#878da5'], slide: ['#4c93ad', '#74bcd0', '#e6fbff'], stroke: ['#2f6b4f', '#3f8a52', '#8bcf62'], lights: ['#1f1b38', '#2e2850', '#3f376a'], mirrors: ['#8f6238', '#b98450', '#efca82'], vanes: ['#eef8fb', '#ffffff', '#ffffff'], pipes: ['#2c1a22', '#46282f', '#5d363c'] };
+const real = k => BORROWS[k]?.[0] || k, TINT = { moor: [['#8a6a4c', '#94734f'], ['#24405a', '#3a6484', '#7fb4cc']], sparks: [['#39415f', '#414a6b'], ['#2a2f48', '#5a6690', '#a9b8e0']], prisms: [['#d9d2f0', '#e4def6'], ['#8d84c0', '#b7aee0', '#ffffff']], embers: [['#3a2c30', '#423338'], ['#1a1216', '#2c2026', '#6a3a34']] };
 const BEAM = '#fff6b8', HOT = ['#c4423a', '#ff9a4c', '#ffe08c'];
 const room = kind => kind === 'plant' ? 10 : 0; // for the numbers along the top and the left
-export const sizeOf = (kind, s) => kind === 'pour' ? [s.a.length * 34 + 8, 98] : [s.G.w * C + M * 2 + room(kind), s.G.h * C + M * 2 + room(kind)];
+export const sizeOf = (kind, s) => real(kind) === 'pour' ? [s.a.length * 34 + 8, 98] : [s.G.w * C + M * 2 + room(kind), s.G.h * C + M * 2 + room(kind)];
 
 // Little pieces, each drawn from its top left corner.
 const px = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
@@ -21,8 +22,8 @@ const ROWS = [[7, 5, 5, 5, 7], [2, 6, 2, 2, 7], [7, 1, 7, 4, 7], [7, 1, 3, 1, 7]
 function digit(g, n, x, y, c) { (ROWS[n] || ROWS[0]).forEach((r, j) => { for (let i = 0; i < 3; i++) if (r >> (2 - i) & 1) px(g, x + i, y + j, 1, 1, c); }); }
 // v is the picture's own memory: where the moving things are drawn right now, and which pool is picked.
 export function draw(g, kind, s, t, dt, v, done) {
-  const [w, h] = sizeOf(kind, s); g.imageSmoothingEnabled = false; px(g, 0, 0, w, h, INK); if (kind === 'pour') return pools(g, s, t, dt, v, w, h);
-  const G = s.G, X = i => M + room(kind) + i % G.w * C, Y = i => M + room(kind) + (i / G.w | 0) * C, mid = i => [X(i) + 8, Y(i) + 8], cells = G.c.map((_, i) => i), F = FLOOR[kind], W = WALL[kind];
+  const own = TINT[kind]; kind = real(kind); const [w, h] = sizeOf(kind, s); g.imageSmoothingEnabled = false; px(g, 0, 0, w, h, INK); if (kind === 'pour') return pools(g, s, t, dt, v, w, h);
+  const G = s.G, X = i => M + room(kind) + i % G.w * C, Y = i => M + room(kind) + (i / G.w | 0) * C, mid = i => [X(i) + 8, Y(i) + 8], cells = G.c.map((_, i) => i), F = own?.[0] || FLOOR[kind], W = own?.[1] || WALL[kind];
   // things slide to where they are, quickly
   const ease = (k, i) => { const p = v[k] ||= [X(i), Y(i)], q = Math.min(1, dt * 22); p[0] += (X(i) - p[0]) * q; p[1] += (Y(i) - p[1]) * q; if (Math.abs(p[0] - X(i)) + Math.abs(p[1] - Y(i)) < .6) { p[0] = X(i); p[1] = Y(i); } return p; };
   for (const i of cells) { const x = X(i), y = Y(i), wall = G.c[i] === '#';
@@ -53,6 +54,6 @@ function pools(g, s, t, dt, v, w, h) {
 }
 // Where a tap lands on the board. Gives a move, or null. x and y run from 0 to 1.
 export function tapped(kind, s, x, y, v) {
-  const [w, h] = sizeOf(kind, s); if (kind !== 'pour') { const a = Math.floor((x * w - M - room(kind)) / C), b = Math.floor((y * h - M - room(kind)) / C); if (a < 0 || b < 0 || a >= s.G.w || b >= s.G.h) return null; const m = KINDS[kind].tap(s, b * s.G.w + a); return m < 0 ? null : m; }
+  kind = real(kind); const [w, h] = sizeOf(kind, s); if (kind !== 'pour') { const a = Math.floor((x * w - M - room(kind)) / C), b = Math.floor((y * h - M - room(kind)) / C); if (a < 0 || b < 0 || a >= s.G.w || b >= s.G.h) return null; const m = KINDS[kind].tap(s, b * s.G.w + a); return m < 0 ? null : m; }
   const i = Math.max(0, Math.min(s.a.length - 1, Math.floor((x * w - 4) / 34))); if (v.pick == null) { if (s.a[i] > 0) v.pick = i; return null; } const f = v.pick; v.pick = null; return f === i ? null : f * 8 + i;
 }

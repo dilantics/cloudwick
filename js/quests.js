@@ -17,6 +17,12 @@ const repair = (n, text) => ({ icon: 'flame', name: R.REPAIRS[n].name, text: `${
 
 // ---------- the main line. Only what finishing the game asks for: test/quests.mjs keeps machines that work for you out of it.
 const SOURCES = ['dynamo', ...Object.keys(R.MACHINES).filter(k => R.MACHINES[k].source), 'stormjar'];
+// Each place past the Greenwild: the part for the light, the light, the crossing, the metal, the gear and the boss.
+function farPart(Q, n) { const B = Q.book, up = 'repair' + Q.stage, L = 'lamps' + R.LAMPS[Q.boss], prev = n ? R.STEPS[n - 1].boss : 'greenkeeper', K = R.LOCKS[Q.lock];
+  return { name: Q.name, rows: [`${Q.part} . ${up} . .`, `${L} . ${Q.node || Q.isle} . sword${Q.sword}`, `. ${Q.boss} . ${Q.metal} .`, `. . . . tool${Q.tool}`], nodes: {
+    [Q.part]: { icon: Q.part, name: R.ITEMS[Q.part].name, text: B.part, after: [prev], done: s => had(Q.part)(s) || s.stage >= Q.stage, cost: R.CRAFT[Q.part].in }, [up]: { ...repair(Q.stage - 1, B.raise), after: [Q.part] }, [Q.node || Q.isle]: { ...isle(Q.isle, B.isle), after: [up] },
+    [Q.metal]: { icon: Q.metal, name: R.METALS[Q.metal].name, text: s => `Beat ${K.n} ${K.what} ${B.metal} ${Math.min(s.locks[Q.lock] || 0, K.n)} of ${K.n} so far.`, after: [Q.node || Q.isle], done: had(Q.metal) },
+    ['tool' + Q.tool]: { ...pick(Q.tool, B.drop), after: [Q.metal] }, ['sword' + Q.sword]: { ...sword(Q.sword), after: [Q.metal] }, [L]: { ...lamps(Q.boss), after: [Q.node || Q.isle] }, [Q.boss]: { ...boss(Q.boss, B.boss), after: [Q.node || Q.isle, L] } } }; }
 const MAIN = [
   { name: 'Home', rows: ['wood plank bench tool1 chest', 'sapling . beacon tool2 gen'], nodes: {
     wood: { icon: 'wood', name: 'Chop the tree', text: 'Tap the tree until it falls. Logs become planks, and saplings become new trees.', done: s => had('wood')(s) || s.tool > 0 },
@@ -111,7 +117,8 @@ const MAIN = [
     leafgold: { icon: 'leafgold', name: 'Leafgold', text: s => `Beat ${R.LOCKS.leafore.n} briarlings in the Gold Roots, then mine there. ${Math.min(s.locks.leafore || 0, R.LOCKS.leafore.n)} so far. Five roots stand up at a time, and the next one wakes somewhere else.`, after: ['greenwild'], done: had('leafgold') },
     tool9: { ...pick(9, 'The thorns come from briarlings.'), after: ['leafgold'] }, sword6: { ...sword(6), after: ['leafgold'] },
     lamps16: { ...lamps('greenkeeper'), after: ['greenwild'] },
-    greenkeeper: { ...boss('greenkeeper', 'In the grove south of the Greenwild. Cut its four roots, then strike while it is open.'), after: ['greenwild', 'lamps16'] } } }];
+    greenkeeper: { ...boss('greenkeeper', 'In the grove south of the Greenwild. Cut its four roots, then strike while it is open.'), after: ['greenwild', 'lamps16'] } } },
+  ...R.STEPS.map(farPart)];
 
 // A world from before some of this was in the game can be past a repair without having done it. What a finished repair leaves behind counts as done.
 // Pickaxes, blades, metals and locks do not: those are still needed, so they stay honest.

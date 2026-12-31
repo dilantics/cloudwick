@@ -1,10 +1,11 @@
 // Plays the real rules from start to finish using only the actions a player has.
 import * as S from '../js/sim.js'; import * as Z from '../js/puzzles.js'; import { LEVELS } from '../js/levels.js'; import * as R from '../js/rules.js'; import * as Pk from '../js/packs.js'; import * as H from '../js/hunger.js';
+const all = process.argv[4] === 'all';
 const s = S.newWorld(+process.argv[2] || 5), p = S.join(s, 'a'), dt = 1 / 20, SLOW = +process.argv[3] || 1, log = [];
 let fixes = 0; const mark = m => log.push(`${(s.time / 60).toFixed(1)}m  ${m}`);
 const go = (evs) => { for (const e of evs) if (e.e === 'found' || e.e === 'gift') mark(e.e + ' ' + (e.isle || e.id)); };
 let look = 0; const meals = () => Object.keys(H.FILLS).filter(i => s.inv[i] > 0 && i !== 'ember').sort((a, b) => H.FILLS[a][0] - H.FILLS[b][0]); let ate = 0, starved = 0;
-const step = () => { if (p.food <= 7 && !p.ride) { const f = meals()[0]; if (f) { act({ t: 'eat', kind: f }); ate++; } } if (p.food <= 0) starved += dt; { const evs = S.tick(s, dt); go(evs); if (evs.some(e => e.e === 'out')) { falls++; packUp(); } } if (!(look++ % 40)) { const c = S.goal(s).craft; if (R.CRAFT[c] && !S.unlocked(s, R.CRAFT[c])) throw Error('the goal asks for a hidden recipe: ' + c); } if (s.time > 30000) { console.log(log.join('\n')); throw Error('stuck ' + JSON.stringify({ inv: s.inv, p, goal: S.goal(s) })); } };
+const step = () => { if (p.food <= 7 && !p.ride) { const f = meals()[0]; if (f) { act({ t: 'eat', kind: f }); ate++; } } if (p.food <= 0) starved += dt; { const evs = S.tick(s, dt); go(evs); if (evs.some(e => e.e === 'out')) { falls++; packUp(); } } if (!(look++ % 40)) { const c = S.goal(s).craft; if (R.CRAFT[c] && !S.unlocked(s, R.CRAFT[c])) throw Error('the goal asks for a hidden recipe: ' + c); } if (s.time > 99999) { console.log(log.join('\n')); throw Error('stuck ' + JSON.stringify({ inv: s.inv, p, goal: S.goal(s) })); } };
 const act = a => { const ev = S.act(s, 'a', a); go(ev); return !ev.some(e => e.e === 'no') };
 function path(tx, ty, r = 1) {
   const st = S.key(Math.floor(p.x), Math.floor(p.y)), prev = new Map([[st, -1]]), q = [st];
@@ -39,8 +40,9 @@ const answer = (kind, i) => { const L = LEVELS[kind][i]; return kind === 'pipes'
 function shrine(id) { walk(...S.SHRINE_AT[id], 1.8); for (let i = s.shrines[id] || 0; i < R.ROOMS; i++) { idle(30 * SLOW); act({ t: 'shrine', id, moves: answer(R.SHRINES[id].kind, i) }); } if (!S.blessed(s, id)) throw Error('shrine ' + id); mark(R.SHRINES[id].name + ', lamps ' + S.lamps(s)); }
 function cobb() { const at = S.SPOTS.cobb, ask = give => { walk(at[0], at[1] + 1, 1); act({ t: 'help', id: 'cobb', ...(give ? { give: true } : {}) }); }, ready = () => S.askOf(s, 'cobb')?.ready; ask(); while (!ready()) gather('coal', s.inv.coal + 3); ask(1); if (!ready()) put('furnace', at); ask(1); hunt('pit', ready); ask(1); if (!S.helped(s, 'cobb')) throw Error('cobb ' + JSON.stringify(s.people)); mark('Cobb helped, lamps ' + S.lamps(s)); }
 function gather(item, n) {
-  const lair = { core: 'pit', amber: 'dpit', shell: 'flats', feather: 'ppit', frostcore: 'fpit', thorn: 'gpit' }[item]; if (lair && s.inv[item] < n) return hunt(lair, () => s.inv[item] >= n);
+  const lair = { core: 'pit', amber: 'dpit', shell: 'flats', feather: 'ppit', frostcore: 'fpit', thorn: 'gpit', ...Object.fromEntries(R.STEPS.map(Q => [Q.drop, Q.den])) }[item]; if (lair && s.inv[item] < n) return hunt(lair, () => s.inv[item] >= n);
   if (item === 'fish') return angle(['reef', 'peaks'].find(k => s.found[k] && [...S.reachSet(s)].some(q => S.isleAt(q % R.W, q / R.W | 0) === k)), n);
+  if (process.argv[4] === 'all' && ways?.[item] && s.inv[item] < n) return ways[item](n);
   if (crates().some(m => m.box[item]) && fetch(item) && s.inv[item] >= n) return; wants.add(item); store(); wants.delete(item);
   if (s.tool && S.left(s, 'tool') < 8 && act({ t: 'fix', kind: 'tool' })) fixes++;
   while (s.inv[item] < n) {
@@ -72,7 +74,7 @@ function bridge(tx, ty) { // greedy: straight line from the closest reachable ti
   let guard = 0;
   while (guard++ < 200) {
     const reach = S.reachSet(s); if (reach.has(S.key(tx, ty))) return;
-    let best = null; for (const k of reach) { const x = k % R.W, y = k / R.W | 0, d = Math.abs(x - tx) + Math.abs(y - ty); if (!best || d < best[0]) best = [d, x, y]; }
+    let best = null; for (const k of reach) { if (S.isleAt(k % R.W, k / R.W | 0) === 'wrecks') continue; const x = k % R.W, y = k / R.W | 0, d = Math.abs(x - tx) + Math.abs(y - ty); if (!best || d < best[0]) best = [d, x, y]; }
     const [, x, y] = best, dx = tx - x, dy = ty - y; const c = Math.abs(dy) >= Math.abs(dx) ? [x, y + Math.sign(dy)] : [x + Math.sign(dx), y];
     const kind = 'rock';
     need(R.TILES[kind].cost); walk(x, y, 3); idle(.4 * SLOW); let put = act({ t: 'tile', kind, x: c[0], y: c[1] }); for (let i = 0; i < 5 && !put; i++) { walk(x, y, 3); put = act({ t: 'tile', kind, x: c[0], y: c[1] }); } if (!put) throw Error('cannot place ' + kind + c + S.whyNotTile(s, kind, ...c));
@@ -100,7 +102,7 @@ function hunt(id, done) {
     const f = s.foes.filter(f => f.isle === id && R.FOES[f.kind].blade <= s.sword && !['under', 'wait', 'sleep'].includes(f.st)).map(f => [Math.hypot(f.x - p.x, f.y - p.y), f]).sort((a, b) => a[0] - b[0])[0], warn = (b => b && { tx: b.x, ty: b.y })((s.blasts || []).find(b => b.t < .8 && Math.hypot(b.x - p.x, b.y - p.y) < b.r + .2)) || (o => o && { tx: o.x, ty: o.y })(s.foes.find(o => o.st === 'wait' && o.t < .6 && Math.hypot(o.x - p.x, o.y - p.y) < 1.4)) || s.foes.find(f => f.st === 'roll' && (p.x - f.x) * f.dx + (p.y - f.y) * f.dy > 0 && Math.abs((p.x - f.x) * f.dy - (p.y - f.y) * f.dx) < 1) || s.foes.find(f => f.st === 'wind' && f.t < .5 * (R.FOES[f.kind].lob ? 1.4 : 1) && (f.tx != null ? Math.hypot(f.tx - p.x, f.ty - p.y) < 1.3 : Math.hypot(f.x - p.x, f.y - p.y) < 3)), d = s.drops.find(d => d.age > 1);
     let dx = 0, dy = 0; if (warn) { dx = warn.tx != null ? (p.x - warn.tx || .3) : -warn.dy; dy = warn.tx != null ? p.y - warn.ty : warn.dx; const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n; if (!S.tileAt(s, Math.floor(p.x + dx), Math.floor(p.y + dy))) { dx = -dx; dy = -dy; } } else if (f && f[0] > 1.2) { dx = (f[1].x - p.x) / f[0]; dy = (f[1].y - p.y) / f[0]; } else if (!f && d) { dx = d.x - p.x; dy = d.y - p.y; }
     if (i.floor === 2 && !warn) { const gx = i.cx + .5, gy = i.cy - 2.3; dx = gx - p.x; dy = gy - p.y; if (Math.hypot(dx, dy) < .3) dx = dy = 0; }
-    S.act(s, 'a', { t: 'move', dx, dy }); for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } if (e.e === 'unseal') mark(R.LOCKS[e.kind].name + ' opens'); } if (s.time > 30000) throw Error('stuck in ' + id + JSON.stringify({ inv: s.inv, foes: s.foes, p }));
+    S.act(s, 'a', { t: 'move', dx, dy }); for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } if (e.e === 'unseal') mark(R.LOCKS[e.kind].name + ' opens'); } if (s.time > 99999) throw Error('stuck in ' + id + JSON.stringify({ inv: s.inv, foes: s.foes, p }));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); idle(1); mark(`${id}: ${s.kills - k0} kills in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
@@ -198,7 +200,7 @@ function longdark() {
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Long Dark falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
 function farm(n) { need({ hoe: 1 }); walk(62, 74, 1); for (let y = 71; y < 77; y++) for (let x = 60; x < 65; x++) if (Object.keys(s.beds).length < 8 && !S.whyNotTill(s, x, y) && Math.hypot(x - p.x, y - p.y) < 3) act({ t: 'till', x, y });
-  while (s.inv.wheat < n) { for (const k in s.beds) { const b = s.beds[k], x = k % R.W, y = k / R.W | 0; if (b.crop && b.t > 0) continue; if (!b.crop) need({ seed: 1 }); walk(x, y, 1); act(b.crop ? { t: 'harvest', x, y } : { t: 'sow', kind: 'wheat', x, y }); } idle(2); if (s.time > 30000) throw Error('farm'); } mark('wheat ' + n); }
+  while (s.inv.wheat < n) { for (const k in s.beds) { const b = s.beds[k], x = k % R.W, y = k / R.W | 0; if (b.crop && b.t > 0) continue; if (!b.crop) need({ seed: 1 }); walk(x, y, 1); act(b.crop ? { t: 'harvest', x, y } : { t: 'sow', kind: 'wheat', x, y }); } idle(2); if (s.time > 99999) throw Error('farm'); } mark('wheat ' + n); }
 // ---- the second half. The sixth upgrade, then the Greenwild and its keeper.
 brains.greenkeeper = (f, B, isle, gx, gy) => { const C = I[isle]; if (!f || f.st === 'sleep') return [C.cx + .5, C.cy + 1]; if (f.st === 'open') return Math.hypot(p.x - f.x, p.y - f.y) > 1.6 ? [f.x, f.y] : [gx, gy]; const r = s.foes.filter(o => o.isle === isle && o.kind === 'kroot').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; return r && Math.hypot(r.x - p.x, r.y - p.y) > 1.2 ? [r.x, r.y] : [gx, gy]; };
 function greenkeeper() {
@@ -219,7 +221,43 @@ function greenwild() {
   bridge(I.greenwild.cx - 4, I.greenwild.cy); walk(I.greenwild.cx, I.greenwild.cy, 3); shrine('greenwild'); hunt('gpit', () => !S.sealed(s, 'leafore'));
   need(R.TOOLS[9].cost); tool(); mark('leafgold pickaxe'); need(R.SWORDS[6].cost); blade(); clover(); if (S.dim(s, 'greenkeeper')) throw Error('lamps ' + S.lamps(s)); greenkeeper(); mark('GREENWILD DONE');
 }
-const all = process.argv[4] === 'all';const mill = () => { // put it where it reaches the most copper, as a player would
+// ---- past the Greenwild
+import fs0 from 'fs'; import { pack as pack0 } from '../js/save.js';
+// Each place: raise the light, cross, solve the shrine, open the ore, make the gear, help the creature, win the fight.
+const far = (f, x, y) => [x, y, Math.hypot(f.x - x, f.y - y)], openTo = f => Math.hypot(p.x - f.x, p.y - f.y) > 1.6 ? [f.x, f.y] : null;
+brains.keelback = (f, B, isle, gx, gy) => { const C = I[isle]; if (!f || f.st === 'sleep' || f.st === 'wake') return [C.cx + .5, C.cy + 1.5]; if (f.st === 'open') return openTo(f) || [gx, gy]; const o = s.foes.find(o => o.kind === 'dud' && o.t < R.FOES.dud.hatch - .5); if (o) return Math.hypot(o.x - p.x, o.y - p.y) > 1.2 ? [o.x, o.y] : [gx, gy]; const l = Math.hypot(p.x - f.x, p.y - f.y) || 1; return l < 3.4 && f.st !== 'fire' ? [p.x + (C.cx + .5 - p.x) * .3 + (p.x - f.x) / l * 2, p.y + (C.cy + .5 - p.y) * .3 + (p.y - f.y) / l * 2] : [gx, gy]; };
+brains.stormcrown = (f, B, isle, gx, gy) => { const C = I[isle]; if (!f || f.st === 'sleep' || f.st === 'wake') return [C.cx + .5, C.cy + 1.5]; if (f.st === 'open') return openTo(f) || [gx, gy]; const l = Math.hypot(p.x - f.x, p.y - f.y) || 1; return f.st === 'cast' ? [gx, gy] : l > 1.8 ? [f.x + (p.x - f.x) / l * 1.6, f.y + (p.y - f.y) / l * 1.6] : [gx, gy]; };
+// Ores that have to be coaxed first.
+const ringed = () => (s.blasts || []).find(b => Math.hypot(b.x - p.x, b.y - p.y) < b.r + .4), dodgeTo = (x, y) => { for (let r = 2; r < 5; r++) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, u = Math.floor(x + Math.cos(a) * r), v = Math.floor(y + Math.sin(a) * r); if (S.tileAt(s, u, v) && !s.nodes[S.key(u, v)]?.k && walk(u, v, .6)) return; } };
+var ways = {
+  thunderore(n) { const C = I.storm; let from = s.time; while (s.inv.thunderore < n) { if (s.time - from > 900) throw Error('storm ' + JSON.stringify(s.storm)); if (S.left(s, 'tool') < 8) act({ t: 'fix', kind: 'tool' }); if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'storm') walk(C.cx, C.cy + 2, 2);
+    const b = ringed(); if (b) { dodgeTo(b.x, b.y); idle(.1); continue; } const hot = Object.keys(s.storm?.hot || {}).filter(k => !(s.nodes[k]?.t > 0)).map(Number).sort((a, b) => Math.hypot(a % R.W - p.x, (a / R.W | 0) - p.y) - Math.hypot(b % R.W - p.x, (b / R.W | 0) - p.y));
+    if (hot.length && walk(hot[0] % R.W, hot[0] / R.W | 0, 1)) { act({ t: 'mine', x: hot[0] % R.W, y: hot[0] / R.W | 0 }); let t = 0; while (!(s.nodes[hot[0]]?.t > 0) && s.storm.hot[hot[0]] > 0 && t++ < 200 && !ringed()) step(); idle(.5); continue; }
+    const o = [[-8, -2], [-4, 1], [3, -4], [5, 1]].map(([x, y]) => [C.cx + x + 1, C.cy + y + 1]).filter(([x, y]) => !(s.nodes[S.key(x - 1, y - 1)]?.t > 0) || !(s.nodes[S.key(x + 1, y - 1)]?.t > 0)).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0]; if (o) walk(o[0], o[1], .7); idle(.3); if (p.hp < 4) { dodgeTo(p.x, p.y); rest(); } } },
+};
+// Ways that don't rest on a wreck, since those sink.
+const round = { fleet: ['fleet', [-18, 0]], fhold: ['fleet', [17, 0]], flagship: ['fleet', [-2, 5], [-2, 13]] }, way = (id, x, y) => { const Z = round[id]; if (Z) for (const [a, b] of Z.slice(1)) bridge(I[Z[0]].cx + a, I[Z[0]].cy + b); bridge(x, y); };
+const before = { // what a place needs built before its ore can be mined
+  fleet() { const C = I.wrecks; for (const [a, b] of R.FAR.wrecks.at) { bridge(C.cx + a, C.cy + b + (b > 0 ? -3 : 2)); } mark('ways to the wrecks'); },
+};
+function faceIt(Q) {
+  const i = I[Q.lair], B = R.BOSSES[Q.boss], from = s.time, h0 = hits, o0 = outs; let n = 0; if (S.dim(s, Q.boss)) throw Error('lamps ' + S.lamps(s)); way(Q.lair, i.cx, i.cy - 3);
+  while (!s.beaten[Q.boss]) {
+    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== Q.lair) { if (S.left(s, 'sword') < 250) { need({ [Q.metal]: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 2, 1); }
+    const f = s.foes.find(f => f.kind === Q.boss); let g = brains[Q.boss](f, B, Q.lair, p.x, p.y); const q = deeper(g, f, B, Q.lair), hot = (s.blasts || []).length; if (hot) g = q; if (f?.st === 'slam' && f.t < f.w - REACT && f.t < .7) { const l = Math.hypot(p.x - f.x, p.y - f.y) || 1, w = [f.x + (p.x - f.x) / l * 3.2, f.y + (p.y - f.y) / l * 3.2]; g = S.isleAt(Math.floor(w[0]), Math.floor(w[1])) === Q.lair ? w : [i.cx + .5, i.cy + .5]; }
+    const l = Math.hypot(g[0] - p.x, g[1] - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (g[0] - p.x) / l : 0, dy: l > .15 ? (g[1] - p.y) / l : 0 });
+    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (p.food < 6 && !(n++ % 40)) { const m = meals()[0]; if (m) act({ t: 'eat', kind: m }); } if (s.time - from > 1500) throw Error(Q.boss + ' ' + JSON.stringify([s.foes, p]));
+  }
+  S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`${R.FOES[Q.boss].name} falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
+}
+function befriend(Q) { const id = Q.who, at = S.SPOTS[id], ask = give => { walk(at[0], at[1] + 1, 1.5); act({ t: 'help', id, ...(give ? { give: true } : {}) }); }, ready = () => S.askOf(s, id)?.ready; ask(); for (let n = 0; n < 3 && !S.helped(s, id); n++) { const w = R.PEOPLE[id].asks[n]; if (!ready()) { if (w.bring) need(w.bring); else if (w.do[0].startsWith('broke:')) { const d = R.NODES[w.do[0].slice(6)].drop; while (!ready()) gather(d, s.inv[d] + 1); } else hunt(Q.den, ready); } ask(1); } if (!S.helped(s, id)) throw Error(id + JSON.stringify([s.people, S.askOf(s, id)])); mark(R.PEOPLE[id].name + ' helped, lamps ' + S.lamps(s)); }
+function visit(Q) { const t0 = s.time, sec = m => mark(`  ${m} at ${((s.time - t0) / 60).toFixed(1)} min`);
+  need(R.REPAIRS[Q.stage - 1].cost); walk(64, 67, 1); if (!act({ t: 'repair' }) || s.stage !== Q.stage) throw Error('stage ' + Q.stage); mark('upgrade ' + Q.stage); sec('raised');
+  way(Q.isle, I[Q.isle].cx, I[Q.isle].cy); sec('across'); shrine(Q.isle); way(Q.den, I[Q.den].cx, I[Q.den].cy); hunt(Q.den, () => !S.sealed(s, Q.lock)); before[Q.isle]?.(); need(R.TOOLS[Q.tool].cost); tool(); mark(R.TOOLS[Q.tool].name); need(R.SWORDS[Q.sword].cost); blade(); befriend(Q); faceIt(Q); after[Q.isle]?.(Q); sec(Q.name + ' DONE'); }
+const after = {};
+function beyond(to = 99) { careful = true; for (const Q of R.STEPS) if (s.stage < Q.stage && Q.stage <= to) { visit(Q); if (process.env.KEEPALL) fs0.writeFileSync(`${process.env.KEEPALL}${Q.stage}.json`, pack0(s)); } }
+// ---- the start
+const mill = () => { // put it where it reaches the most copper, as a player would
   let best = [0]; for (let y = I.quarry.cy - 7; y < I.quarry.cy + 7; y++) for (let x = I.quarry.cx - 8; x < I.quarry.cx + 8; x++) if (S.isleAt(x, y) === 'quarry' && !s.nodes[S.key(x, y)]) { let c = 0; for (const k in S.MAP.nodes) if (Math.hypot(k % R.W - x, (k / R.W | 0) - y) <= 2.5) c += { ore: 2, coal: 1.5, rock: .5 }[S.MAP.nodes[k]] || 0; if (c > best[0]) best = [c, x, y]; } put('picker', best.slice(1)); };
 blade(); hunt('pit', () => !S.sealed(s, 'ironore') && s.inv.dust >= 2);
 need(R.TOOLS[3].cost); tool(); mark('copper pickaxe'); satchel();
@@ -241,6 +279,6 @@ bridge(I.garden.cx, I.garden.cy); hunt('garden', () => !S.sealed(s, 'court')); n
 bridge(I.peaks.cx, I.peaks.cy); mark('peaks'); hunt('ppit', () => !S.sealed(s, 'stormore') && s.inv.feather >= 2); need(R.TOOLS[7].cost); tool(); mark('skysteel pickaxe'); if (all) delve('reef');
 need(R.REPAIRS[3].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 4');
 bridge(I.frost.cx, I.frost.cy); hunt('fpit', () => !S.sealed(s, 'rimeore') && s.inv.frostcore >= 2); need(R.TOOLS[8].cost); tool(); mark('rime pickaxe'); if (all) delve('peaks');
-bridge(I.ember.cx, I.ember.cy); { const h = p.hp, o = outs; blade(); mark('hearts on the Ember ' + h + ' to ' + p.hp + ', out ' + (outs - o)); } if (all) delve('frost'); hunt('epit', () => !S.sealed(s, 'crucible')); if (all) delve('ember'); need({ dawnkey: 1 }); mark('dawn key'); farm(12); need({ reed: 6 }); if (s.inv.fish < 8) angle('reef', 8); need({ oil: 4 }); if (!S.blessed(s, 'peaks')) shrine('peaks'); shrine('frost'); shrine('ember'); mark('ready for the last fight, lamps ' + S.lamps(s)); longdark(); need(R.REPAIRS[4].cost); walk(64, 67, 1); act({ t: 'repair' }); if (s.stage !== R.WON) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills)); if (process.env.KEEP) (await import('fs')).writeFileSync(process.env.KEEP, (await import('../js/save.js')).pack(s)); if (all) greenwild();
+bridge(I.ember.cx, I.ember.cy); { const h = p.hp, o = outs; blade(); mark('hearts on the Ember ' + h + ' to ' + p.hp + ', out ' + (outs - o)); } if (all) delve('frost'); hunt('epit', () => !S.sealed(s, 'crucible')); if (all) delve('ember'); need({ dawnkey: 1 }); mark('dawn key'); farm(12); need({ reed: 6 }); if (s.inv.fish < 8) angle('reef', 8); need({ oil: 4 }); if (!S.blessed(s, 'peaks')) shrine('peaks'); shrine('frost'); shrine('ember'); mark('ready for the last fight, lamps ' + S.lamps(s)); longdark(); need(R.REPAIRS[4].cost); walk(64, 67, 1); act({ t: 'repair' }); if (s.stage !== R.WON) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills)); if (process.env.KEEP) (await import('fs')).writeFileSync(process.env.KEEP, (await import('../js/save.js')).pack(s)); if (all) { greenwild(); beyond(); }
 console.log(log.join('\n')); console.log('meals', ate, 'starved', Math.round(starved), 's'); console.log('chests', crates().length, 'trips', stows, 'mended', fixes, 'placed', s.stats.placed, 'gathered', s.stats.gathered, 'save bytes', JSON.stringify(s).length);
 export { s };

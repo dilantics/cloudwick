@@ -38,6 +38,10 @@ export const ECHOES = {
     who: [{ scarf: 'ember', steps: [[0, 0, 1, 'work'], [4, 0, 1, 'hold'], [6, .6, 1, 'hold'], [7.6, .6, 1, 'you']] }] },
   greenwild: { name: 'Room to grow', off: [0, 2], land: [[0, 0], [1, 0]], want: [[2, 0, 'flowers']], loop: 11, end: [1, 0], gift: { vineseed: 2 },
     who: [{ scarf: 'garden', steps: [[0, 0, 0, 'kneel'], [2, 0, 0, 'front'], [3.4, 1, 0, 'kneel'], [5.4, 1, 0, 'right'], [7, 1, 0, 'reach'], [8.6, 1, 0, 'right']] }] },
+  fleet: { name: 'Room for one more', off: [0, 1], land: [[0, 0], [1, 0]], want: [[2, 0, 'chair']], props: [['chair', 0, 0]], loop: 10, end: [1, 0], gift: { pearl: 2 },
+    who: [{ scarf: 'reef', steps: [[0, 0, 0, 'sit'], [2.4, 0, 0, 'right'], [3.4, 1, 0, 'right'], [4.4, 1, 0, 'reach'], [6.2, 1, 0, 'right'], [8, 1, 0, 'front']] }] },
+  storm: { name: 'Still calling', off: [0, 1], land: [[0, 0], [1, 0]], want: [[2, 0, 'light']], loop: 10, end: [1, 0], gift: { feather: 4 },
+    who: [{ scarf: 'peaks', steps: [[0, 0, 0, 'back'], [1.4, 0, 0, 'reach'], [3, 0, 0, 'back'], [4.4, 0, 0, 'reach'], [6, 1, 0, 'right'], [8.4, 1, 0, 'back']] }] },
   // The only one with more than one wick, and the only one that waits: it comes once the Long Dark has fallen.
   beacon: { name: 'The gap', off: [0, 3], land: [[0, 0], [2, 0], [1, -1]], want: [[1, 0, 'wick']], loop: 6, end: [1, -1], gift: { fallen: 3 }, after: 'longdark', far: 14, sky: 'pass',
     who: [{ scarf: 'garden', steps: [[0, 1, -1, 'front']] }, { scarf: 'reef', steps: [[0, 0, 0, 'right']] }, { scarf: 'marsh', steps: [[0, 2, 0, 'left']] }] },

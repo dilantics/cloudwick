@@ -25,7 +25,7 @@ function wick(big, hue, f) {
   r(4, 9, 9, 2, S[1]); r(4, 9, 9, 1, S[2]); r(12, 10, 2, 2, S[0]); r(5, 11, 7, 2, H.coat[1]);
   r(0, 12, 2, 1, '#fff8e6'); r(15, 12, 2, 1, '#fff8e6'); r(0, 13, 17, 2, '#f4ead2'); r(1, 15, 15, 1, '#e4d5b4'); r(2, 16, 13, 1, '#cdb993'); r(4, 17, 9, 1, '#a99271'); r(8, 13, 1, 4, '#d9c8a6'); return c;
 }
-const GLOWS = {}, glow = (r, k) => { const id = r + k; if (GLOWS[id]) return GLOWS[id]; const c = GLOWS[id] = canvas(r * 2, r * 2), g = c.getContext('2d'), q = g.createRadialGradient(r, r, 0, r, r, r); q.addColorStop(0, k); q.addColorStop(1, 'transparent'); g.fillStyle = q; g.fillRect(0, 0, r * 2, r * 2); return c; };
+const GLOWS = {}, glow = (r, k) => { const id = r + k; if (GLOWS[id]) return GLOWS[id]; const c = GLOWS[id] = canvas(r * 2, r * 2), g = c.getContext('2d'), q = g.createRadialGradient(r, r, 0, r, r, r); q.addColorStop(0, k); q.addColorStop(1, k + '00'); g.fillStyle = q; g.fillRect(0, 0, r * 2, r * 2); return c; };
 // The sun, in flat steps like everything else.
 const disc = (g, x, y, a, k) => { g.fillStyle = k; for (let v = -a; v <= a; v++) { const w = Math.round(Math.sqrt(a * a - v * v)); g.fillRect(x - w, y + v, w * 2 + 1, 1); } };
 const SUNS = [['#ffe9a6', '#fff4cf', '#fffdf2'], ['#f58a5a', '#ffb070', '#ffd59a']];

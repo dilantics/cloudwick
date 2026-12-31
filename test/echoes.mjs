@@ -7,7 +7,7 @@ const world = () => { const s = S.newWorld(5), p = S.join(s, 'a'); s.fresh = fal
 const go = (p, x, y) => { p.x = x + .5; p.y = y + .5; p.dx = p.dy = 0; }, steps = (s, n = 12, ev = []) => { for (let i = 0; i < n; i++) { s.foes = []; S.tick(s, .05, ev); } return ev; };
 const visit = (s, p, id) => { const I = R.ISLANDS[id]; go(p, I.cx, I.cy); if (id === 'beacon') go(p, I.cx, I.cy + 2); steps(s, 80); return s.echoes?.[id]; };
 const put = (s, w, x, y, ev) => { const c = R.PIECES[w].show; if (w === 'wick') return go(s.players.a, x, y); S.act(s, 'a', w === 'plank' ? { t: 'tile', kind: 'plank', x, y } : w === 'sapling' ? { t: 'plant', x, y } : { t: 'machine', kind: c, x, y }, ev); };
-const main = Object.keys(R.ISLANDS).filter(k => !R.ISLANDS[k].floor && !R.ISLANDS[k].boss && !['pit', 'dpit', 'bar', 'flats', 'ppit', 'fpit', 'epit', 'gpit', 'greenwild'].includes(k));
+const main = Object.keys(R.ISLANDS).filter(k => !R.ISLANDS[k].floor && !R.ISLANDS[k].boss && R.ISLANDS[k].late !== 4 && !['pit', 'dpit', 'bar', 'flats', 'ppit', 'fpit', 'epit', 'gpit', 'greenwild'].includes(k));
 for (const k of main) if (R.ISLANDS[k].late !== 3) assert(R.ECHOES[k], k + ' has none'); for (const k in R.ECHOES) assert(R.ISLANDS[k], k); for (const k of ['greenwild', 'fleet', 'storm', 'mirror', 'dark']) assert(!R.ISLANDS[k] || R.ECHOES[k], k + ' has none: run apply-echoes'); // one on every main island
 
 for (const id in R.ECHOES) { const E = R.ECHOES[id], [s, p] = world(); noon(s); visit(s, p, id); assert(!s.echoes?.[id], id + ' by day'); midnight(s); const e = visit(s, p, id); assert(e?.f, id + ' has a place'); const [ex, ey] = H.at(e, E.end); if (id !== 'beacon') assert.equal(S.isleAt(ex, Math.floor(ey)), id, id + ' stands on its own island'); assert(H.about(s).includes(id));

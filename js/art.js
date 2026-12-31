@@ -1,6 +1,6 @@
 import { HUES } from './hues.js';
 import { kinSprites } from './kinart.js'; import { skyArt } from './skyart.js';
-import { gulpArt } from './gulpart.js'; import { canArt } from './canart.js'; import { CANS } from './cans.js'; import { greenArt, MOSS, MOSS_ICON } from './greenart.js'; import { wildArt } from './wildart.js'; import { POND_TINTS } from './ponds.js'; import { questArt } from './questart.js'; import { reachArt } from './reachart.js'; import { larderArt } from './larderart.js'; import { feastArt } from './feastart.js'; import { hungerArt } from './hungerart.js'; import { railArt } from './railart.js'; import { makerArt } from './makerart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
+import { gulpArt } from './gulpart.js'; import { canArt } from './canart.js'; import { CANS } from './cans.js'; import { greenArt, MOSS, MOSS_ICON } from './greenart.js'; import { farArt, FAR_GROUND, FAR_ICONS } from './farart.js'; import { wildArt } from './wildart.js'; import { POND_TINTS } from './ponds.js'; import { questArt } from './questart.js'; import { reachArt } from './reachart.js'; import { larderArt } from './larderart.js'; import { feastArt } from './feastart.js'; import { hungerArt } from './hungerart.js'; import { railArt } from './railart.js'; import { makerArt } from './makerart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -245,11 +245,12 @@ export function sprites() { const FIRE = FIRE0;
     return a.o().c();
   };
   S.wick = {}; S.hero = (dir, step, face, stage, scarf = '', cap = '', coat = '', tint = '', hue = 0) => { const k = [dir, step, face, stage, scarf, cap, coat, tint, hue].join(); return S.wick[k] ||= wick({ dir, step, face, stage, scarf, cap, coat, tint, hue }); };
-  const TM = [null, WOOD, ROCK, COPPER, METALS.iron.tone, ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], ['#343f58', '#54668a', '#8098bc', '#c3d6ee'], ['#2f5a86', '#4c8cc0', '#86c4e8', '#d8f3ff'], METALS.rime.tone, METALS.leafgold.tone];
+  const far = Object.values(METALS).filter(M => M.needs && M.tool >= 8 && M !== METALS.emberite).map(M => M.tone);
+  const TM = [null, WOOD, ROCK, COPPER, METALS.iron.tone, ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], ['#343f58', '#54668a', '#8098bc', '#c3d6ee'], ['#2f5a86', '#4c8cc0', '#86c4e8', '#d8f3ff'], METALS.rime.tone, ...far];
   S.pick = TM.map(m => m && P(14, 14).l(3, 12, 9, 5, WOOD[2], 2).l(4, 1, 9, 2, m[2], 2).l(9, 2, 12, 8, m[1], 2).p(4, 1, m[3]).o().c());
   S.axe = TM.map(m => m && P(14, 14).l(3, 12, 9, 3, WOOD[2], 2).r(8, 1, 5, 6, m[2]).r(11, 1, 2, 7, m[3]).r(8, 6, 4, 1, m[1]).o().c());
 
-  S.sword = [null, COPPER, METALS.iron.tone, METALS.silver.tone, ['#5a5590', '#8d88c8', '#c3bff0', '#f4f1ff'], METALS.emberite.tone, METALS.leafgold.tone].map(m => m && P(16, 16).l(6, 10, 13, 3, m[2], 2).l(7, 10, 13, 4, m[3], 1).l(4, 8, 8, 12, BRASS[2], 2).l(2, 13, 5, 10, WOOD[1], 2).o().c());
+  S.sword = [null, COPPER, METALS.iron.tone, METALS.silver.tone, ['#5a5590', '#8d88c8', '#c3bff0', '#f4f1ff'], METALS.emberite.tone, ...far].map(m => m && P(16, 16).l(6, 10, 13, 3, m[2], 2).l(7, 10, 13, 4, m[3], 1).l(4, 8, 8, 12, BRASS[2], 2).l(2, 13, 5, 10, WOOD[1], 2).o().c());
   // Small icons for the interface.
   const I = {};
   I.wood = P(16, 16).l(3, 11, 10, 4, WOOD[1], 4).l(3, 10, 10, 3, WOOD[2], 3).b(12, 5, 2.6, 2.6, ['#e9c48c', '#f7deac']).p(11, 5, WOOD[1]).o().c();
@@ -321,7 +322,7 @@ export function sprites() { const FIRE = FIRE0;
   I.turf = P(16, 16).r(2, 2, 12, 12, '#8a5846').r(2, 2, 12, 5, LEAF2[1]).r(2, 2, 12, 1, LEAF2[3]).r(3, 7, 2, 1, LEAF2[1]).r(7, 7, 3, 1, LEAF2[1]).r(12, 7, 1, 1, LEAF2[1]).r(5, 10, 2, 1, '#6a4038').r(10, 11, 2, 1, '#6a4038').o().c();
   I.hand = P(16, 16).r(4, 6, 8, 8, '#e85b45').r(4, 6, 8, 2, '#ff8d63').r(4, 3, 2, 4, '#ff8d63').r(7, 2, 2, 5, '#ff8d63').r(10, 3, 2, 4, '#ff8d63').r(2, 8, 2, 3, '#e85b45').r(4, 13, 8, 2, '#4b67a3').o().c();
   I.book = P(16, 16).r(2, 2, 12, 12, '#a8452f').r(2, 2, 2, 12, '#7a2f24').r(5, 3, 8, 10, '#c95a3e').r(4, 13, 10, 1, '#fff1c4').r(7, 5, 4, 4, '#ffd166').r(8, 6, 2, 2, '#a8452f').r(11, 1, 2, 5, '#7ac0bb').o().c();
-  const GROUND = { turf: ['#3f7a4a', '#69aa4f', '#a3d468'], rock: ['#4d4a5e', '#77748c', '#a9a6bb'], sand: ['#b98a48', '#e2b86c', '#ffe3a4'], reef: ['#2d7f82', '#56b8ae', '#aeeedd'], gloom: ['#221c36', '#3b3258', '#6a5c94'], marsh: ['#4a5a30', '#76894a', '#b0c070'], peak: ['#59608a', '#8a92bc', '#d6dcf4'], frost: ['#7fb0c4', '#bfe3ee', '#ffffff'], ash: ['#4a2a30', '#7d4038', '#ff8a4c'], moss: MOSS_ICON };
+  const GROUND = { turf: ['#3f7a4a', '#69aa4f', '#a3d468'], rock: ['#4d4a5e', '#77748c', '#a9a6bb'], sand: ['#b98a48', '#e2b86c', '#ffe3a4'], reef: ['#2d7f82', '#56b8ae', '#aeeedd'], gloom: ['#221c36', '#3b3258', '#6a5c94'], marsh: ['#4a5a30', '#76894a', '#b0c070'], peak: ['#59608a', '#8a92bc', '#d6dcf4'], frost: ['#7fb0c4', '#bfe3ee', '#ffffff'], ash: ['#4a2a30', '#7d4038', '#ff8a4c'], moss: MOSS_ICON, ...FAR_ICONS };
   for (const k in ISLANDS) if (!ISLANDS[k].floor) { const C = GROUND[ISLANDS[k].kind] || GROUND.turf, a = P(18, 16); a.b(9, 9, 5.5, 5, ['#4a3340', '#6b4a4a', '#8a5f52']).r(1, 5, 16, 4, C[1]).r(2, 4, 14, 1, C[2]).r(1, 8, 16, 1, C[0]).r(5, 6, 3, 1, C[2]).r(11, 7, 3, 1, C[0]); if (ISLANDS[k].boss) a.r(8, 1, 2, 4, '#e85b45').r(6, 1, 6, 1, '#ffd166'); else if (k === 'home') a.r(8, 2, 1, 3, WOOD[1]).b(8.5, 2, 3, 2, ['#2f6b4f', '#5cab54', '#a9e07a']); else if (k === 'beacon') a.r(8, 0, 2, 5, '#c5cad2').r(7, 0, 4, 1, '#ffd166'); I['isle_' + k] = a.o().c(); }
   I.map = P(16, 16).r(2, 3, 12, 10, '#f3dcae').r(2, 3, 12, 1, '#fff1c4').r(6, 3, 1, 10, '#d3ac74').r(10, 3, 1, 10, '#d3ac74').r(3, 6, 3, 2, '#69aa4f').r(4, 8, 1, 1, '#69aa4f').r(8, 9, 2, 1, '#589a4c').r(11, 5, 2, 2, '#e85b45').r(7, 6, 1, 1, '#8a5846').r(8, 5, 1, 1, '#8a5846').o().c();
   [[1, WOOD, BRASS[2]], [2, ['#4d5a3a', '#74834e', '#9aab68', '#c6d393'], '#d9f0ea'], [3, ['#5d6480', '#8d95b3', '#bcc4d8', '#e9edf5'], '#ff9468']].forEach(([n, c, k]) => { const a = P(16, 16).r(3, 5, 10, 9, c[1]).r(3, 5, 3, 9, c[2]).r(6, 1, 4, 1, c[0]).r(5, 2, 1, 3, c[0]).r(10, 2, 1, 3, c[0]).r(3, 4, 10, 4, c[2]).r(3, 4, 10, 1, c[3]).r(7, 7, 2, 2, k).r(5, 10, 6, 3, c[0]).r(5, 10, 6, 1, c[2]); if (n > 1) a.r(1, 8, 2, 5, c[0]).r(13, 8, 2, 5, c[0]); if (n > 2) a.r(4, 1, 8, 2, '#e85b45').r(4, 1, 8, 1, '#ff9468'); I['pack' + n] = a.o().c(); });
@@ -449,7 +450,7 @@ export function sprites() { const FIRE = FIRE0;
   larderArt(P, S, I, { INK, WOOD });
   feastArt(P, S, I, INK);
   reachArt(P, S, I);
-  greenArt(P, S, I, { WOOD, BRASS });
+  greenArt(P, S, I, { WOOD, BRASS }); farArt(P, S, I, { WOOD, BRASS });
   makerArt(P, S, I, { WOOD, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
   for (const k in KITS) { const { kind, v } = KITS[k], b = [S[kind + (v + 2)] ?? S[kind]].flat()[0], c = canvas(28, 28), g = c.getContext('2d'), z = Math.min(1, 26 / Math.max(b.width, b.height)); g.imageSmoothingEnabled = false; g.drawImage(b, 0, 28 - b.height * z, b.width * z, b.height * z); g.drawImage(P(13, 14).r(6, 2, 1, 1, '#d8ffc4').r(5, 3, 3, 1, '#a9ec86').r(4, 4, 5, 1, '#a9ec86').r(3, 5, 7, 1, '#6fc65a').r(2, 6, 9, 1, '#6fc65a').r(5, 7, 3, 5, '#6fc65a').r(5, 7, 1, 5, '#a9ec86').o().c(), 15, 0); I[k] = c; }
   S.icons = I;
@@ -464,6 +465,7 @@ const G = {
   frost: { base: '#d3e6ee', lo: '#bcd6e2', hi: '#eef8fb', rim: '#ffffff', lip: '#86abc4', cliff: ['#8fb4cc', '#6f94b2', '#527296', '#3a5276'] },
   ash: { base: '#5a4a50', lo: '#4c3e46', hi: '#6e5a5e', rim: '#947670', lip: '#2e242c', cliff: ['#4a3a42', '#3a2c34', '#6a3230', '#2a1e26'] },
   moss: MOSS,
+  ...FAR_GROUND,
   peak: { base: '#9fb3c4', lo: '#8a9fb4', hi: '#bccdd8', rim: '#eef6f8', lip: '#5f728c', cliff: ['#6d7b95', '#56627e', '#414a66', '#2e344c'] },
   marsh: { base: '#5d8a6a', lo: '#4d7760', hi: '#76a477', rim: '#a3c98a', lip: '#345a4e', cliff: ['#5b5a4c', '#474a44', '#343b3d', '#252c33'] },
   gloom: { base: '#3d4a66', lo: '#344059', hi: '#4c5c7b', rim: '#6f83a6', lip: '#28314a', cliff: ['#333d5a', '#29314b', '#20263c', '#181c2e'] },

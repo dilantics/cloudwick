@@ -1,0 +1,1 @@
+export default async ({ p, at, shot, W }) => { await at('wreck', () => { const C = game.R.ISLANDS.wrecks; go(C.cx + 12, C.cy - 8); game.state.locks.pearlore = 99; }); await p.evaluate(() => { const C = game.R.ISLANDS.wrecks; for (let i = 0; i < 3; i++) game.act?.({ t: 'mine', x: C.cx + 11, y: C.cy - 9 }); }); await W(1500); await shot('wreck2'); };

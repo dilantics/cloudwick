@@ -7,6 +7,7 @@ const WHY = {
   turf: 'New ground for your island. Tall grass, bushes and saplings grow on it, and a hoe turns it into garden beds.', hoe: 'Turns grass into garden beds, so you can grow your own food.',
   rod: 'Catches fish in the clouds and in lakes. Fish are food, and some leave useful things.', bucket: 'Carries water. Pour out your own fishing pool, or move your stone generator.', toolkit: 'Shows the pipes and wires under everything, and lets you change where each side goes.',
   bait: 'Used up as you fish. Bites come sooner, and prizes a little more often.', compost: 'Use it on a growing crop. It grows twice as fast and gives one more.', wildseed: 'Sow them in a garden bed to grow a wild berry, a mushroom and a herb at home.',
+  ...R.X_SAY,
   gear: 'The moving part in almost every machine.', bracket: 'Holds machines together.', pane: 'Clear glass for lamps, panels and machines that need light.', cord: 'Strong enough to sail, sling and swing from.', coil: 'Holds a charge. The strongest machines run on it.', sail: 'Catches the wind.', mirror: 'Bends light around the dark.', mast: 'Holds a bigger light.',
   scale: 'Light, tough and good for armor.', cloth: 'Tough cloth that holds the wind.', thread: 'Twist it into cord.', glow: 'Shines on its own, with no fuel.', dawnkey: 'Wakes what sleeps behind the last dark. Nothing else will.', homespark: 'Takes Wick Home at once, as often as you like.',
   coat: 'Two extra hearts, so you can take more hits.', bread: 'A simple meal to take along.', cake: 'A big cake for a long trip.',

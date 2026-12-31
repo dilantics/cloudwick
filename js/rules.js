@@ -6,7 +6,7 @@ import { settle as settleLife } from './farlife.js';
 import * as T from './feasts.js'; export { FEASTS, TUCKS, HARDER, HEARTY, SIPS, feastHint } from './feasts.js';
 import * as L from './larder.js'; export { OIL_BURNS, BAIT, RICH } from './larder.js';
 import * as F from './wilds.js'; export { FINDS, WILD, WILD_REGIONS, EARTH, STRIDE, SIGHT, THIRD, STROLL } from './wilds.js';
-import * as X from './far.js'; import { NEAR as WATERS } from './waters.js'; export { WON, GREEN, CREEP } from './far.js';
+import * as X from './far.js'; import { NEAR as WATERS } from './waters.js'; export { WON, GREEN, CREEP, STEPS, FAR, FOUND_SAY, RAISED, X_SAY, X_TASKS, BORROWS } from './far.js';
 import { SKILLS as ALL_SKILLS } from './skills.js'; ALL_SKILLS.exploring = F.EXPLORING;
 import * as C from './cans.js'; export { CANS, CAN_IDS, CAN_GIFT } from './cans.js';
 import { GULP_SCARF } from './requests.js';
@@ -827,12 +827,12 @@ export const FROM_BEACON = {
 { Object.assign(ITEMS, X.X_ITEMS); Object.assign(METALS, X.X_METALS); Object.assign(NODES, X.X_NODES); Object.assign(TILES, X.X_TILES); Object.assign(CRAFT, X.X_CRAFT); Object.assign(SETS, X.X_SETS); Object.assign(LOCKS, X.X_LOCKS); Object.assign(LAMPS, X.X_LAMPS); Object.assign(BOSSES, X.X_BOSSES); Object.assign(FOES, X.X_FOES);
   LIGHT.push(...X.X_LIGHT); REPAIRS.push(...X.X_REPAIRS); Object.assign(ISLANDS, X.X_ISLANDS); Object.assign(FROM_BEACON, X.X_FROM_BEACON); Object.assign(WATERS, X.X_NEAR); settleLife(WATERS); Object.assign(SHRINES, X.X_SHRINES); Object.assign(PEOPLE, X.X_PEOPLE); Object.assign(REMATCH, X.X_REMATCH); Object.assign(WHERE, X.X_WHERE);
   const first = (l, ...i) => l.unshift(...i.reverse()), beside = (l, a, b) => l.splice(l.indexOf(a), 0, b);
-  for (const k in X.X_METALS) { const M = METALS[k]; ITEMS[M.ore] = { name: M.name + ' ore' }; ITEMS[k] = { name: M.name + ' bar' }; NODES[M.ore] = { name: M.name + ' root', hp: M.hp, drop: M.ore, n: 2, regrow: 34, tool: M.tool, fx: 'stone', xp: ['mining', M.xp, 5], vein: true, metal: k }; RECIPES[k] = { name: M.name + ' bar', in: { [M.ore]: 2, coal: 1 }, out: k, secs: M.secs, needs: M.needs };
+  for (const k in X.X_METALS) { const M = METALS[k]; ITEMS[M.ore] = { name: M.name + ' ore' }; ITEMS[k] = { name: M.name + ' bar' }; NODES[M.ore] = { name: M.node || M.name + ' root', own: M.own || M.ore === 'leafore', hp: M.hp, drop: M.ore, n: 2, regrow: 34, tool: M.tool, fx: 'stone', xp: ['mining', M.xp, 5], vein: true, metal: k }; RECIPES[k] = { name: M.name + ' bar', in: { [M.ore]: 2, coal: 1 }, out: k, secs: M.secs, needs: M.needs };
     LOOKS[k] = M.tone; CRATES.push(k); const c = k + 'crate'; ITEMS[c] = { name: M.name + ' chest' }; PLACE[c] = ['machine', 'crate', k]; CRAFT[c] = { in: { plank: 8, [k]: CHEST_BARS }, n: 1, needs: M.needs, needsTool: 1 }; CHOICES.crate.push(c); beside(KINDS.machines, CRATES.at(-2) + 'crate', c); first(KINDS.ores, M.ore); first(KINDS.bars, k); }
   for (const [k, L, l, shelf] of [['tool', TOOLS, X.X_TOOLS, KINDS.tools], ['sword', SWORDS, X.X_SWORDS, KINDS.weapons]]) for (const T of l) { const n = L.push(T) - 1; ITEMS[k + n] = { name: T.name, gear: k, n }; first(shelf, k + n); }
   for (const k in X.X_SETS) for (const slot of ['cap', 'coat']) { const S = SETS[k], n = slot === 'cap' ? 1 : 2; ARMOR[k + slot] = { slot, set: k }; ITEMS[k + slot] = { name: `${S.name} ${slot}` }; CRAFT[k + slot] = { in: { [k]: n * 2, [S.drop]: n }, n: 1, needs: S.needs, once: true }; SHELVES.armor.items.push(k + slot); first(KINDS.keepsakes, k + slot); }
   for (const k in X.X_KEEPSAKES) { KEEPSAKES[k] = X.X_KEEPSAKES[k]; ITEMS[k] = { name: KEEPSAKES[k].name }; ARMOR[k] = { slot: 'keep' }; first(KINDS.keepsakes, k); } for (const B of Object.values(X.X_BOSSES)) first(KINDS.keepsakes, B.piece);
-  for (const k in X.X_TILES) { const c = Object.keys(X.X_TILES[k].cost)[0]; if (c) { PLACE[c] = ['tile', k]; first(KINDS.seeds, c); SHELVES.travel.items.push(c); } } first(KINDS.parts, 'mast'); SHELVES.parts.items.push('mast'); first(KINDS.materials, 'thorn', 'vine');
+  for (const k in X.X_TILES) { const c = Object.keys(X.X_TILES[k].cost)[0]; if (c) { PLACE[c] = ['tile', k]; first(KINDS.seeds, c); SHELVES.travel.items.push(c); } } first(KINDS.parts, 'mast'); SHELVES.parts.items.push('mast'); first(KINDS.materials, 'thorn', 'vine'); for (const k of X.X_PARTS) { first(KINDS.parts, k); SHELVES.parts.items.push(k); } first(KINDS.materials, ...X.X_MATS);
   Object.values(KINDS).flat().forEach((i, n) => { RANK[i] = n; }); }
 export const DRAWN = { W: 44, isles: Object.fromEntries(Object.entries(ISLANDS).map(([id, I]) => [id, { ...I, rects: I.rects?.map(q => [...q]) }])), islets: ISLETS.map(I => ({ ...I })) };
 export const MOVE = {};

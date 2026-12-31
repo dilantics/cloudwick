@@ -3,8 +3,9 @@ import { okHue } from './hues.js';
 import { settle as settleTaps } from './taps.js';
 import { clean as cleanFeasts } from './feasts.js'; import * as Gulp from './gulp.js'; import * as S from './sim.js'; import * as R from './rules.js'; import * as Mg from './magic.js'; import * as Echo from './haunt.js'; import { moved } from './moved.js'; import * as W from './worlds.js'; import { gift as giveCan } from './watering.js'; import * as Pk from './packs.js'; import * as Hu from './hunger.js'; import { clean as cleanWild } from './forage.js'; import { clean as cleanReach, settle as settleReach, REACHES } from './reach.js'; import { clean as cleanLarder } from './larder.js'; import * as Mk from './makers.js';
 import { keep as keepWild } from './green.js';
+import { keep as keepFar } from './places.js';
 import { cleanTube } from './pipes.js'; import { settle, given } from './starters.js'; import { clean as cleanPools } from './pools.js';
-const REV = 10, BACK = 'cloudwick.backup';
+const REV = 11, BACK = 'cloudwick.backup';
 export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: REV, s: { ...s, seen: Object.keys(s.seen).map(Number).sort((a, b) => a - b).map((n, i, l) => (n - (l[i - 1] ?? 0)).toString(36)).join('.'), drift: null, _reach: undefined, _loaves: undefined, _net: undefined, spells: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
 
 // Worlds and friends from before hunger: everyone starts full, with bread for the road. The loaves used to wait in the first chest, so a world where nobody opened it gets them too.
@@ -55,6 +56,7 @@ export function unpack(text) {
   for (const id in R.PEOPLE) if (S.helped(s, id) && (!o.boons || o.boons[id])) s.boons[id] = 1; // a world from before creatures gave items keeps the lasting help it earned
   for (const k in o.tiles || {}) if (R.TILES[o.tiles[k]] && +k >= 0 && +k < R.W * R.H && !S.MAP.land[k]) s.tiles[+k] = o.tiles[k];
   cleanPools(s, o);
+  keepFar(s, o, num); // before anything that asks what stands on solid ground
   for (const k in o.floors || {}) if (Object.hasOwn(R.COVERS, o.floors[k]) && S.tileAt(s, k % R.W, k / R.W | 0)) s.floors[+k] = o.floors[k];
   s.tubes = {}; for (const k in o.tubes || {}) if (+k >= 0 && S.tileAt(s, k % R.W, k / R.W | 0)) s.tubes[+k] = cleanTube(o.tubes[k]); for (const m of Object.values(o.machines || {})) if (m?.kind === 'pipe' && S.tileAt(s, m.x | 0, m.y | 0)) { s.tubes[S.key(m.x | 0, m.y | 0)] = {}; (s.had ||= {}).pipe = 1; }
   s.wires = {}; for (const k in o.wires || {}) if (Object.hasOwn(R.POWER.wires, o.wires[k]) && S.tileAt(s, k % R.W, k / R.W | 0)) s.wires[+k] = o.wires[k];
@@ -77,7 +79,7 @@ export function unpack(text) {
   // The map's memory, written as gaps between squares. Worlds from before the map know the islands they reached and the ground they built.
   if (typeof o.seen === 'string') { let n = 0; for (const g of o.seen.split('.').slice(0, 4000)) { n += parseInt(g, 36); if (n >= 0 && n < R.W * R.H / 16) s.seen[n] = 1; } }
   else { for (const i in s.found) { const I = R.ISLANDS[i] || R.ISLETS.find(q => q.id === i); if (I && !I.floor) S.look(s, I.cx, I.cy, 11); } for (const k in s.tiles) S.look(s, k % R.W, k / R.W | 0, 6); }
-  if (o.greened) s.greened = 1;
+  if (o.greened) s.greened = 1; keepFar(s, o, num);
   for (const i in s.stats) s.stats[i] = num(o.stats?.[i]);
   Gulp.restore(s, o, num);
   Mg.restore(s, o); const all = { ...o.guests, ...o.players }; for (const id of Object.keys(all).filter(k => /^[a-z][a-z0-9_]{0,15}$/.test(k)).slice(-40)) { const q = all[id] || {}, p = S.join(s, id); if (W.nameOf(q.name)) p.name = W.nameOf(q.name); if (id.startsWith('g_') && okHue(q.hue)) p.hue = q.hue; if (S.tileAt(s, Math.floor(q.x), Math.floor(q.y))) { p.x = +q.x; p.y = +q.y; } for (const k in p.skills) { const n = num(q.skills?.[k], 0, 1e6); p.skills[k] = q.lv === R.MOST || k === 'exploring' ? n * (q.curve === R.SLOW ? 1 : R.SLOW) : R.fromFive(n); } if (typeof q.main === 'string' && Object.hasOwn(R.CLASSES, q.main)) p.main = q.main; for (const i in q.known || {}) if (/^[a-z_]{1,12}$/.test(i)) p.known[i] = 1; for (const k of R.WORN_IN) { const i = q['w' + k]; if (i === '' || (typeof i === 'string' && Object.hasOwn(R.ARMOR, i) && R.ARMOR[i].slot === k)) p['w' + k] = i; } if (id.startsWith('g_') && q.own && typeof q.own === 'object') p.own = bagFrom(s, q.own, num, eats); p.food = num(q.food ?? Hu.BARS, 0, Hu.BARS); p.sated = Math.min(p.food, num(q.sated)); if (q.food == null || (!p.own && !o.gifts?.start && !(o.hunger >= 2))) loaves(s, id, p); p.hp = num(q.hp, 1, S.heartsOf(s, p)) || R.HEARTS; if (q.hp == null) p.hp = R.HEARTS; p.fed = num(q.fed, 0, 999); if (typeof q.pet === 'string' && Object.hasOwn(s.pets || {}, q.pet)) p.pet = q.pet; if (typeof q.scarf === 'string' && (s.secrets[q.scarf] === true || (Object.hasOwn(R.PAGES, q.scarf) && s.pages?.[q.scarf]) || (q.scarf === 'gulp' && Gulp.scarf(s)))) p.scarf = q.scarf; if ((R.DISHES[q.meal] || (q.meal === 'lunch' && [q.ma, q.mb].every(i => typeof i === 'string' && Object.hasOwn(R.TASTES, i)))) && q.until > s.time) { p.meal = q.meal; if (q.meal === 'lunch') { p.ma = q.ma; p.mb = q.mb; } p.until = Math.min(+q.until, s.time + R.mealSecs(q.meal) * 4); } Mg.restorePlayer(s, p, q); for (const k of ['pick', 'blade']) if (q[k] > 0) p[k] = num(q[k], 0, 9) | 0; }

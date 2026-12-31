@@ -4,7 +4,7 @@ import * as R from './rules.js'; import * as S from './sim.js'; import { tucked 
 const { W, FINDS, WILD, WILD_REGIONS } = R, key = (x, y) => y * W + x;
 const hash = (a, b, c) => { let h = Math.imul(a + 11, 374761393) + Math.imul(b + 7, 668265263) + Math.imul(c + 3, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 // The islands around each region's own, and whose finds grow there. Starter islands and later ones join by themselves.
-export const SIDES = Object.keys(R.ISLANDS).filter(k => { const I = R.ISLANDS[k]; return k !== 'beacon' && !I.floor && !I.boss && !WILD_REGIONS.includes(k) && WILD_REGIONS.includes(NEAR[k]); });
+export const SIDES = Object.keys(R.ISLANDS).filter(k => { const I = R.ISLANDS[k]; return k !== 'beacon' && !I.floor && !I.boss && !I.quiet && !WILD_REGIONS.includes(k) && WILD_REGIONS.includes(NEAR[k]); });
 // Open natural ground of each region, worked out once.
 let ground = null; const lands = () => ground ||= Object.fromEntries([...WILD_REGIONS, ...SIDES].map(r => {
   const no = new Set([...Object.values(S.SPOTS), ...Object.values(S.SHRINE_AT), ...Object.values(S.HATCH), ...Object.values(S.SECRET_AT), ...R.CHESTS.map(c => [c.cx, c.cy]), R.HOME.chest, R.HOME.tree].map(([x, y]) => key(x, y))), all = [];
