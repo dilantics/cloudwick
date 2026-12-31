@@ -1,6 +1,6 @@
 // What the machines in autos.js do. sim.js calls step() once a tick for each of them and passes in what it keeps to itself.
 import * as R from './rules.js'; import * as S from './sim.js';
-import * as Lu from './lures.js'; import * as Fb from './fishbook.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, NET_GAP, POUCH, HOLDS, hooked } from './autos.js';
+import * as Lu from './lures.js'; import * as Fb from './fishbook.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, POUCH, HOLDS, hooked } from './autos.js';
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], { W } = R, UNIT = 24; // recyclers count in 1/288ths, so thirds and quarters of a third all come out even
 export const is = m => Object.hasOwn(AUTOS, m?.kind ?? '');
 const at = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y), has = o => Object.hasOwn(JUNK, o);
@@ -8,13 +8,13 @@ const at = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y ===
 // ---------- where they may stand. null, or why not
 export function whyNot(s, kind, x, y) {
   { const w = Lu.whyNot(s, kind, x, y); if (w) return w; }
-  if (kind === 'driftnet') { if (!water({ x, y }, s)) return D4.some(([a, b]) => Pl.poured(s, x + a, y + b)) ? `This pool is too small for fish. It needs ${R.POOL.size} tiles` : 'Put it at an edge, right beside clouds, a lake or a pool'; if (Object.values(s.machines).some(m => m.kind === kind && Math.hypot(m.x - x, m.y - y) < NET_GAP)) return 'Too close to another net. They need 4 tiles'; }
+  if (kind === 'driftnet') { if (!water({ x, y }, s)) return D4.some(([a, b]) => Pl.poured(s, x + a, y + b)) ? `This pool is too small for fish. It needs ${R.POOL.size} tiles` : 'Put it at an edge, right beside clouds, a lake or a pool'; }
   if (kind === 'hammer' && !D4.some(([a, b]) => s.nodes[S.key(x + a, y + b)]?.gen)) return 'Put it right beside the fresh stone of your generator';
   if (kind === 'drill' && !spots(s, { x, y }, AUTOS.drill.v[0].range).some(o => isVein(o.n))) return 'Put it right beside an ore vein';
   return null;
 }
 // ---------- finding work
-const water = (m, s) => { const l = D4.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => !S.tileAt(s, x, y)); return l.find(([x, y]) => S.lakeAt(s, x, y)) || l.find(([x, y]) => !Pl.poured(s, x, y)) || l.find(([x, y]) => Pl.fishy(s, x, y)) || null; };
+const water = (m, s) => { const l = D4.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => !S.tileAt(s, x, y) || S.bridgeAt(s, x, y)); return l.find(([x, y]) => S.lakeAt(s, x, y)) || l.find(([x, y]) => !Pl.poured(s, x, y)) || l.find(([x, y]) => Pl.fishy(s, x, y)) || null; };
 // Every tile with a node within reach, nearest first.
 const spots = (s, m, range) => { const l = [], r = Math.ceil(range); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y), k = S.key(m.x + x, m.y + y), n = d <= range && s.nodes[k]; if (n) l.push({ n, k, d }); } return l.sort((a, b) => a.d - b.d); };
 const isVein = n => R.ORES.has(n.k) && !n.gen, up = n => !(n.t > 0);

@@ -17,7 +17,7 @@ const RICH = new Proxy({}, { get: () => 1e9 });
 // Whether the piece could still be put there, going by the same rules as the player's own hands.
 function room(s, what, x, y) {
   const rich = { ...s, inv: RICH, players: {} };
-  if (what === 'plank') return !S.tileAt(s, x, y) && S.lit(s, x, y) && x > 1 && y > 3 && x < R.W - 2 && y < R.H - 3; if (what === 'sapling') return !S.whyNotPlant(rich, x, y);
+  if (what === 'plank') return !S.tileAt(s, x, y) && !S.lakeAt(s, x, y) && !S.poured(s, x, y) && S.lit(s, x, y) && x > 1 && y > 3 && x < R.W - 2 && y < R.H - 3; if (what === 'sapling') return !S.whyNotPlant(rich, x, y);
   return what === 'wick' ? open(s, x, y) : !S.whyNotMachine(rich, PIECES[what].show, x, y);
 }
 const open = (s, x, y) => { const n = s.nodes[S.key(x, y)]; return !!S.tileAt(s, x, y) && !(n?.k && (n.nat || n.planted || n.t <= 0)) && !s.beds[S.key(x, y)] && !thing(s, x, y) && !S.isBeacon(x, y) && !S.chestHere(s, x, y) && !S.personAt(x, y) && ![S.SHRINE_AT, S.HATCH, S.SECRET_AT].some(o => Object.values(o).some(q => q[0] === x && q[1] === y)); };

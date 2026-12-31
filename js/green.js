@@ -6,7 +6,7 @@ const { W, H, GREEN, CREEP } = R, key = (x, y) => y * W + x, D4 = [[1, 0], [-1, 
 export function vine(s, x, y, p, ev) {
   const T = R.TILES.vine, long = T.grow, vx = x + .5 - p.x, vy = y + .5 - p.y;
   const way = D4.filter(([a, b]) => S.tileAt(s, x - a, y - b)).sort((a, b) => b[0] * vx + b[1] * vy - a[0] * vx - a[1] * vy)[0]; if (!way) return 1;
-  let n = 1; for (; n < long; n++) { const a = x + way[0] * n, b = y + way[1] * n; if (a < 1 || b < 3 || a >= W - 1 || b >= H - 2 || S.tileAt(s, a, b) || !S.lit(s, a, b)) break; s.tiles[key(a, b)] = 'vine'; ev.push({ e: 'tile', x: a, y: b, kind: 'vine', run: n }); } return n;
+  let n = 1; for (; n < long; n++) { const a = x + way[0] * n, b = y + way[1] * n; if (a < 1 || b < 3 || a >= W - 1 || b >= H - 2 || S.tileAt(s, a, b) || S.lakeAt(s, a, b) || !S.lit(s, a, b)) break; s.tiles[key(a, b)] = 'vine'; ev.push({ e: 'tile', x: a, y: b, kind: 'vine', run: n }); } return n;
 }
 
 // ---------- thickets. They come up on bare ground of the Greenwild and on stone laid close to it. Floors and machines keep them away.

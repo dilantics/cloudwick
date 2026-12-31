@@ -78,7 +78,7 @@ function bridge(tx, ty) { // greedy: straight line from the closest reachable ti
     const reach = S.reachSet(s); if (reach.has(S.key(tx, ty))) return;
     let best = null; for (const k of reach) { if (S.isleAt(k % R.W, k / R.W | 0) === 'wrecks' || S.isleAt(k % R.W, k / R.W | 0) === 'dark' || R.ISLANDS[S.isleAt(k % R.W, k / R.W | 0)]?.late === 4 && R.ISLANDS[S.isleAt(k % R.W, k / R.W | 0)].foes) continue; const x = k % R.W, y = k / R.W | 0, d = Math.abs(x - tx) + Math.abs(y - ty); if (!best || d < best[0]) best = [d, x, y]; }
     const [, x, y] = best, dx = tx - x, dy = ty - y; const c = Math.abs(dy) >= Math.abs(dx) ? [x, y + Math.sign(dy)] : [x + Math.sign(dx), y];
-    const kind = 'rock';
+    const kind = S.lakeAt(s, ...c) ? 'bridge' : 'rock';
     need(R.TILES[kind].cost); walk(x, y, 3); idle(.4 * SLOW); let put = act({ t: 'tile', kind, x: c[0], y: c[1] }); for (let i = 0; i < 5 && !put; i++) { walk(x, y, 3); put = act({ t: 'tile', kind, x: c[0], y: c[1] }); } if (!put) throw Error('cannot place ' + kind + c + S.whyNotTile(s, kind, ...c));
   }
 }

@@ -1,4 +1,4 @@
-import { carries } from './grid.js';
+import { carries, supply } from './grid.js';
 // The panels for pipes, wires and electricity. main.js hands over its helpers once, and asks here for whatever has to do with a line.
 import * as R from './rules.js'; import * as S from './sim.js';
 const WAYS = { auto: 'Joined', in: 'Into the pipe', out: 'Out of the pipe', off: 'Closed' }, GLOW = { dusk: 'On at dusk', on: 'Always on', off: 'Off' }, V = v => `${R.VOLTS[v]} volts`, many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -7,13 +7,13 @@ export function toolkit({ el, btn, img, sheet, again, send, show, close, st, me 
   // One tile: every side of its pipe, and every end of its wire.
   const tile = k => () => {
     const s = st(), x = k % R.W, y = k / R.W | 0, P = s.tubes?.[k], W = s.wires?.[k]; if (!P && !W) return close(); const on = Object.values(s.machines).find(m => m.x === x && m.y === y), a = P ? S.sidesOf(s, k) : [], b = W ? S.endsOf(s, x, y) : [], L = P && S.lineOf(s, k), N = W && S.nets(s).all.find(L => L.tiles.has(k));
-    if (again('tk' + JSON.stringify([!!s.inv.toolkit, k, P, a, b, L?.ends.length, N?.ms.map(m => m.id), N?.cap, N && carries(s, N)]))) return; const mid = (name, icon) => cell(4, img(icon, ''), el('small', '', on ? S.nameOf(on) : name));
+    if (again('tk' + JSON.stringify([!!s.inv.toolkit, k, P, a, b, L?.ends.length, N?.ms.map(m => m.id), N?.cap, N && carries(s, N), N && supply(s, N)]))) return; const mid = (name, icon) => cell(4, img(icon, ''), el('small', '', on ? S.nameOf(on) : name));
     const pipe = P && el('div', '', el('h3', '', 'Pipe'), el('div', 'cross', ...a.filter(q => q.pipe || q.id != null).map(q => q.dir === 4 ? null : cell(q.dir, side(q.name, WAYS[q.mode], q.mode, () => send({ t: 'side', x, y, dir: q.dir, mode: q.modes[(q.modes.indexOf(q.mode) + 1) % q.modes.length] })))),
       (q => q?.id != null ? cell(4, side(q.name, WAYS[q.mode], q.mode, () => send({ t: 'side', x, y, dir: 4, mode: q.modes[(q.modes.indexOf(q.mode) + 1) % q.modes.length] }))) : mid('Pipe', 'pipe'))(a[4])),
       el('small', '', !L?.ends.length ? 'Nothing is joined to this line yet. Lay it up to a chest or a machine.' : L.ends.some(m => m.box) ? `On this line: ${tally(L.ends)}.` : `On this line: ${tally(L.ends)}. It needs a storage chest before anything can move.`), el('div', 'row', btn('act alt', 'Take up the pipe', () => send({ t: 'pipe', x, y }))));
     const flip = q => () => send({ t: 'plug', x, y, dir: q.dir, wire: q.wire, on: !q.on }), end = q => side(q.name, q.wire ? (q.on ? 'Joined' : 'Cut') : q.on ? 'Plugged in' : 'Not plugged in', q.on ? 'auto' : 'off', flip(q)), here = b.filter(q => q.dir === 4);
     const wire = W && el('div', '', el('h3', '', R.ITEMS[W].name), el('div', 'cross', ...[0, 1, 2, 3].map(d => { const l = b.filter(q => q.dir === d); return l.length ? cell(d, ...l.map(end)) : null; }), here.length ? cell(4, ...here.map(end)) : mid(R.ITEMS[W].name, W)),
-      N && (c => el('p', '', c.volts ? `This line carries ${V(c.volts)} now.` : 'This line carries no power now.'))(carries(s, N)), el('small', '', N?.ms.length ? `Plugged into this line: ${tally(N.ms)}. ${N.cap < 4 ? `A bare wire holds it to ${V(N.cap)}.` : ''}` : 'Nothing is plugged into this line yet.'), el('div', 'row', btn('act alt', 'Take up the wire', () => send({ t: 'wire', kind: W, x, y }))));
+      N && (c => el('p', '', c.volts ? `This line carries ${V(c.volts)} now. ${adds(N)}` : 'This line carries no power now.'))(carries(s, N)), el('small', '', N?.ms.length ? `Plugged into this line: ${tally(N.ms)}. ${N.cap < 4 ? `A bare wire holds it to ${V(N.cap)}.` : ''}` : 'Nothing is plugged into this line yet.'), el('div', 'row', btn('act alt', 'Take up the wire', () => send({ t: 'wire', kind: W, x, y }))));
     sheet(P && W ? 'Pipe and wire' : 'What runs here', s.inv.toolkit ? 'Tap a side to change it.' : 'A toolkit from the workbench can change the sides.', pipe, wire);
   };
   const tally = l => { const n = {}; for (const m of l) n[S.nameOf(m)] = (n[S.nameOf(m)] || 0) + 1; return Object.keys(n).map(k => n[k] > 1 ? `${n[k]} × ${k.toLowerCase()}` : k.toLowerCase()).join(', '); };
@@ -26,7 +26,9 @@ export function toolkit({ el, btn, img, sheet, again, send, show, close, st, me 
   const key = m => { const s = st(), L = S.lineAt(s, m); return [S.plugged(s, m), S.wiresBy(s, m).length, L?.ms.map(o => o.id), L?.cap]; };
   // Why a machine runs as it does. from can be a dynamo, a storm jar, any free source or a battery.
   function better(P) { const n = P.from?.kind; return P.volts < P.can ? ` It could take ${V(P.can)} from something stronger.` : P.gives > P.can ? ` ${V(P.gives)} reach it. A better one of these could use them.` : n === 'battery' ? ' A battery is feeding it.' : ''; }
-  const short = m => (m.share > 0 && m.share < 1 ? ' There is not enough power for everything here.' : '');
+  const short = (m, P) => (m.share > 0 && m.share < 1 ? ` It gets about ${Math.round(m.share * 100)}% of the power it wants. More sources on the line add up.` : m.share === 0 && P?.volts && m.queue > 0 ? ' Other machines use up all the power first. More sources on the line add up.' : '');
+  // How many machines a line can run, and how many it has.
+  const count = n => n >= 1e5 ? 'everything' : many(Math.round(n * 10) / 10, 'machine'), adds = L => { const { makes, wants } = supply(st(), L); return `Its sources can run ${count(makes)} at full speed right now, and ${wants ? many(wants, 'machine') + (wants === 1 ? ' is' : ' are') : 'none is'} plugged in.`; };
   // The sheet for anything that is only about electricity. Returns true if it was one.
   function machine(m, more, away) {
     const s = st(), M = R.MACHINES[m.kind], v = S.statOf(m);
@@ -40,8 +42,8 @@ export function toolkit({ el, btn, img, sheet, again, send, show, close, st, me 
       sheet(S.nameOf(m), v.does, bar, el('p', '', el('b', '', `${pc}% full. `), c < 1 ? (S.stoker(s, L || { ms: [] }) || L?.ms.some(o => R.MACHINES[o.kind].source) ? 'It fills from whatever is on its line.' : 'Put a dynamo with coal, wind, sun or any other source on its line.') : `Enough to run one machine for about ${many(Math.max(1, Math.round(mins)), 'minute')}.`), plug(m) || el('p', '', 'Lay a wire to it and plug it in.'), more.better(), el('small', '', `It is only used when the sources and the coal have run out.${c > 1 ? ' Picking it up empties it.' : ''}`), away()); return true;
     }
     if (M.source && m.kind !== 'dynamo') {
-      const n = S.sourceGives(s, m), L = S.lineAt(s, m), W = m.kind === 'mill' && S.windAt(m.x, m.y), all = n >= 1e6; if (again('src' + JSON.stringify([m.id, m.v, n, key(m)]) + more.sig())) return true;
-      sheet(S.nameOf(m), v.does || M.blurb, item(m.kind, W ? W.name + '. ' : n ? 'Working. ' : m.kind === 'rod480' ? 'Waiting for lightning. ' : 'Resting. ', all ? 'It runs everything on its line.' : n ? `It gives ${V(v.volts)}, enough for ${n < 1 ? 'half a machine' : many(n, 'machine')} right now.` : m.kind === 'sun' ? 'It starts again when the sun comes up.' : m.kind === 'moon' ? 'It starts when night falls.' : ''), L && L.cap < v.volts ? el('p', '', `A bare wire on this line holds it to ${V(L.cap)}.`) : null, plug(m) || el('p', '', 'Lay a wire to it and plug it in.'), more.better(), away()); return true;
+      const n = S.sourceGives(s, m), L = S.lineAt(s, m), W = m.kind === 'mill' && S.windAt(m.x, m.y), all = n >= 1e6; if (again('src' + JSON.stringify([m.id, m.v, n, key(m), L && supply(s, L)]) + more.sig())) return true;
+      sheet(S.nameOf(m), v.does || M.blurb, item(m.kind, W ? W.name + '. ' : n ? 'Working. ' : m.kind === 'rod480' ? 'Waiting for lightning. ' : 'Resting. ', all ? 'It runs everything on its line.' : n ? `It gives ${V(v.volts)}. ${n >= 1 ? `It runs ${many(n, 'machine')} at full speed.` : `${Math.ceil(1 / n - .01)} like it run one machine at full speed.`}` : m.kind === 'sun' ? 'It starts again when the sun comes up.' : m.kind === 'moon' ? 'It starts when night falls.' : ''), L ? el('p', '', adds(L)) : null, L && L.cap < v.volts ? el('p', '', `A bare wire on this line holds it to ${V(L.cap)}.`) : null, plug(m) || el('p', '', 'Lay a wire to it and plug it in.'), more.better(), away()); return true;
     }
     return false;
   }

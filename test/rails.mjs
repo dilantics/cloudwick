@@ -1,5 +1,6 @@
 // Rails: riding, bends, turnings, stepping off, speeds by voltage, coal, laying as you go, saves and a friend on the same line.
 import assert from 'node:assert/strict'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import * as Rail from '../js/rails.js'; import { pack, unpack } from '../js/save.js'; import { CoopHost, GuestHost, guestId } from '../js/coop.js';
+Object.assign(R.POWER, { coal: 2, sun: 2, tide: 2, moon: 4 }); R.POWER.wind.forEach((b, i) => b.n = [.5, 1, 2, 3][i]); R.POWER.lamp.draw = .1; R.POWER.strike.work = 900; // big sources, to check the rules; farms.mjs checks the amounts
 const DT = 1 / 60, X = 60, Y = 88; // open sky south of home
 const world = () => { const s = S.newWorld(5), p = S.join(s, 'a'); s.driftIn = s.skyNext = 1e9; return [s, p]; };
 const lay = (s, kind, l) => { for (const [x, y] of l) { s.tiles[S.key(x, y)] ||= 'rock'; if (kind) s.floors[S.key(x, y)] = kind; } }, row = (x, y, n, dx = 1, dy = 0) => Array.from({ length: n }, (_, i) => [x + dx * i, y + dy * i]);

@@ -14,7 +14,7 @@ export function step(s, dt, ev) { for (const k in s.half || {}) if ((s.half[k] -
 export function keep(s, o, num) { const l = o.half; if (!l || typeof l !== 'object') return; s.half = {}; for (const k in l) if (S.MAP.nodes[k] === 'twinore' && l[k] > 0) s.half[k] = num(l[k], 0, Q.secs); }
 // ---------- what is built on one half is there on the other
 const inside = (x, y) => Math.abs(x - C.cx) <= Q.zone[0] && Math.abs(y - C.cy) <= Q.zone[1] && x !== C.cx, plain = kind => { const T = R.TILES[kind]; return T && !T.grow && !T.grows && !T.wild; };
-export function laid(s, x, y, kind, ev) { if (!inside(x, y) || !plain(kind)) return; const m = 2 * C.cx - x; if (S.tileAt(s, m, y) || s.nodes[key(m, y)]?.k) return; s.tiles[key(m, y)] = kind; ev.push({ e: 'tile', x: m, y, kind, run: true }); }
+export function laid(s, x, y, kind, ev) { if (!inside(x, y) || !plain(kind)) return; const m = 2 * C.cx - x; if (S.tileAt(s, m, y) || S.lakeAt(s, m, y) || S.poured(s, m, y) || s.nodes[key(m, y)]?.k) return; s.tiles[key(m, y)] = kind; ev.push({ e: 'tile', x: m, y, kind, run: true }); }
 export function lifted(s, x, y, kind, ev) { if (!inside(x, y) || !plain(kind)) return; const m = 2 * C.cx - x, k = key(m, y); if (s.tiles[k] !== kind || s.nodes[k]?.k || s.floors?.[k] || Object.values(s.machines).some(o => o.x === m && o.y === y) || Object.values(s.players).some(p => Math.abs(p.x - m - .5) < .9 && Math.abs(p.y - y - .5) < .9)) return; delete s.tiles[k]; ev.push({ e: 'untile', x: m, y, kind, run: true }); }
 
 // ---------- creatures

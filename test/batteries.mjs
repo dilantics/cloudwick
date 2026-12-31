@@ -1,5 +1,6 @@
 // node test/batteries.mjs: every source fills batteries, and they are used last
 import assert from 'assert'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import * as G from '../js/grid.js'; import { pack, unpack } from '../js/save.js';
+Object.assign(R.POWER, { coal: 2, sun: 2, tide: 2, moon: 4 }); R.POWER.wind.forEach((b, i) => b.n = [.5, 1, 2, 3][i]); R.POWER.lamp.draw = .1; R.POWER.strike.work = 900; // big sources, to check the rules; farms.mjs checks the amounts
 const near = (a, b, e = .06) => assert(Math.abs(a - b) <= Math.max(.02, b * e), `${a} is not about ${b}`), P = R.POWER;
 const world = (list, night) => { const z = S.newWorld(3), q = S.join(z, 'a'), ms = {}; z.driftIn = z.skyNext = 1e9; z.machines = {}; z.wires = {}; z.shift = 0; z.shift = ((night ? .71 : .3) * R.DAY.secs - z.time % R.DAY.secs + R.DAY.secs) % R.DAY.secs; q.x = 64.5; q.y = 82.5; for (let y = 78; y < 84; y++) for (let x = 56; x < 80; x++) z.tiles[S.key(x, y)] = 'rock'; let id = 1;
   for (const [n, kind, x, o] of list) ms[n] = z.machines[id] = { id: id++, kind, x, y: 80, store: {}, cd: 0, ...(kind === 'furnace' ? { recipe: 'copper', queue: 0, left: 0, auto: false } : kind === 'dynamo' ? { fuel: 0, burn: 0, air: false } : {}), ...o }; for (let x = 56; x < 80; x++) z.wires[S.key(x, 80)] = 'cable'; for (const m of Object.values(ms)) G.plug(z, m, true);

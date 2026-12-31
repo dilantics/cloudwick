@@ -1,3 +1,4 @@
+import * as Ke from './kettle.js';
 import * as Mk from './makers.js'; import * as Fu from './fuels.js';
 // Pipes. They lie on a layer of their own, s.tubes (tile -> { sides }), so anything can stand on top of them and a cable can share the tile.
 // A line is every pipe joined to another, and whatever its open sides touch. Each side has a setting, by direction (0 right, 1 left, 2 down, 3 up, 4 the machine standing on it):
@@ -28,6 +29,7 @@ export function flow(s, ev, { loaded, given }) {
       if (!gives.has(m)) continue;
       if (S.cooks(m) && m.auto && !m.next?.length && loaded(m) < 3) { const r = R.RECIPES[m.recipe]; if (r && S.unlocked(s, r) && S.mixes(m, r) && (!r.hot || S.powerOf(s, m).volts) && count(chests, r.out) < R.PIPE_KEEP) { const c = S.costIn(s, m, r); if (Object.keys(c).every(k => count(from, k) >= c[k])) { for (const k in c) take(k, c[k]); m.queue++; if (c !== r.in) S.addDry(m, 1); moved = true; } } }
       if (m.kind === 'dynamo' && Fu.count(m) < 10) { const i = Fu.PIPED.find(i => held(i) > 0); if (i) { take(i, 1); Fu.add(m, i, 1); moved = true; } }
+      if (m.kind === 'kettle' && Ke.keeps(m) && count(chests, R.mealKey(m.dish.a, m.dish.b)) < R.PIPE_KEEP && Ke.refill(m, held, take)) moved = true;
       if (Mk.is(m) && Mk.fromPipes(m, held, take)) moved = true;
     }
     // A chest set to "into the pipe" sends what it holds to the other chests.

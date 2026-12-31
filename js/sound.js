@@ -12,7 +12,7 @@ export const SONGS = [
   { id: 'moonmoss', name: 'Moonmoss', secs: 90, key: -1 },
 ];
 const LEAD = .15, TIMES = 2, REST = 5, MUSIC = .55, SOUND = .8;
-const STAMP = 'cb13c3d2', SHEETS = ['sfx', 'spells'], sheets = []; // effects, then spells once the effects are in
+const STAMP = '07a83957', SHEETS = ['sfx', 'spells'], sheets = []; // effects, then spells once the effects are in
 // STAMP changes whenever the sheets do, so a browser never pairs an old sheet with new positions.
 // A slow download is left alone for as long as bytes keep coming. If none come for HEDGE seconds a second try starts beside it,
 // and whichever finishes first is used. One that has been silent for IDLE seconds is dropped, so nothing waits for ever.
@@ -160,6 +160,7 @@ export const MAP = {
   dock: {at: [[70.6813, 0.3709]]},
   tap: {at: [[71.1122, 0.0423], [71.2145, 0.0432]]},
   no: {at: [[71.3177, 0.6575]]},
+  burnout: {at: [[72.0352, 1.1501], [73.2453, 1.1359]]},
   sp_trail: {at: [[0.15, 0.5675]], f: 1},
   sp_ball: {at: [[0.7775, 0.3936], [1.2311, 0.3944]], f: 1},
   sp_blast: {at: [[1.6855, 0.4047], [2.1502, 0.4042]], f: 1},

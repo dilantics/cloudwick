@@ -1,3 +1,5 @@
+import { wellArt } from './wellspring.js';
+import { kettleArt } from './kettleart.js';
 import * as Ml from './meals.js'; import * as R from './rules.js';
 import { HUES } from './hues.js';
 import { kinSprites } from './kinart.js'; import { skyArt } from './skyart.js';
@@ -321,6 +323,7 @@ export function sprites() { const FIRE = FIRE0;
   I.hammer = P(16, 16).l(3, 13, 9, 6, WOOD[2], 2).r(6, 2, 8, 5, ROCK[2]).r(6, 2, 8, 1, ROCK[3]).r(12, 2, 2, 6, ROCK[1]).o().c();
   I.stone = P(16, 16).r(2, 2, 12, 12, ROCK[1]).r(2, 2, 12, 4, ROCK[3]).r(3, 3, 4, 2, ROCK[2]).r(9, 3, 4, 2, ROCK[2]).r(2, 6, 12, 1, ROCK[0]).r(3, 7, 4, 3, ROCK[2]).r(8, 7, 5, 3, ROCK[2]).r(3, 11, 6, 2, ROCK[2]).r(10, 11, 3, 2, ROCK[2]).o().c();
   I.plank = P(16, 16).r(2, 3, 12, 11, WOOD[2]).r(2, 3, 12, 1, WOOD[3]).r(2, 6, 12, 1, WOOD[0]).r(2, 7, 12, 1, WOOD[3]).r(2, 10, 12, 1, WOOD[0]).r(2, 11, 12, 1, WOOD[3]).r(9, 4, 1, 2, WOOD[1]).r(5, 8, 1, 2, WOOD[1]).r(10, 12, 1, 2, WOOD[1]).o().c();
+  I.bridge = P(16, 16).r(1, 12, 14, 2, '#3f97c4').r(3, 13, 4, 1, '#b5ecf2').r(10, 12, 3, 1, '#b5ecf2').r(1, 7, 14, 3, WOOD[2]).r(1, 7, 14, 1, WOOD[3]).r(4, 8, 1, 2, WOOD[0]).r(8, 8, 1, 2, WOOD[0]).r(12, 8, 1, 2, WOOD[0]).r(2, 3, 2, 10, WOOD[1]).r(12, 3, 2, 10, WOOD[1]).r(2, 3, 2, 1, WOOD[3]).r(12, 3, 2, 1, WOOD[3]).r(4, 4, 8, 1, WOOD[3]).o().c();
   I.stick = P(16, 16).l(3, 12, 9, 3, WOOD[2], 2).l(7, 13, 12, 6, WOOD[1], 2).p(4, 11, WOOD[3]).p(7, 6, WOOD[3]).p(11, 8, WOOD[3]).o().c();
   I.turf = P(16, 16).r(2, 2, 12, 12, '#8a5846').r(2, 2, 12, 5, LEAF2[1]).r(2, 2, 12, 1, LEAF2[3]).r(3, 7, 2, 1, LEAF2[1]).r(7, 7, 3, 1, LEAF2[1]).r(12, 7, 1, 1, LEAF2[1]).r(5, 10, 2, 1, '#6a4038').r(10, 11, 2, 1, '#6a4038').o().c();
   I.hand = P(16, 16).r(4, 6, 8, 8, '#e85b45').r(4, 6, 8, 2, '#ff8d63').r(4, 3, 2, 4, '#ff8d63').r(7, 2, 2, 5, '#ff8d63').r(10, 3, 2, 4, '#ff8d63').r(2, 8, 2, 3, '#e85b45').r(4, 13, 8, 2, '#4b67a3').o().c();
@@ -455,6 +458,8 @@ export function sprites() { const FIRE = FIRE0;
   reachArt(P, S, I); dollyArt(P, I);
   greenArt(P, S, I, { WOOD, BRASS }); farArt(P, S, I, { WOOD, BRASS });
   makerArt(P, S, I, { WOOD, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
+  kettleArt(P, S, { ROCK, BRASS, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
+  wellArt(P, S, I);
   fuelArt(P, S, I, { INK, WOOD, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
   for (const k in KITS) { const { kind, v } = KITS[k], b = [S[kind + (v + 2)] ?? S[kind]].flat()[0], c = canvas(28, 28), g = c.getContext('2d'), z = Math.min(1, 26 / Math.max(b.width, b.height)); g.imageSmoothingEnabled = false; g.drawImage(b, 0, 28 - b.height * z, b.width * z, b.height * z); g.drawImage(P(13, 14).r(6, 2, 1, 1, '#d8ffc4').r(5, 3, 3, 1, '#a9ec86').r(4, 4, 5, 1, '#a9ec86').r(3, 5, 7, 1, '#6fc65a').r(2, 6, 9, 1, '#6fc65a').r(5, 7, 3, 5, '#6fc65a').r(5, 7, 1, 5, '#a9ec86').o().c(), 15, 0); I[k] = c; }
   S.icons = I; Ml.paint(I, S, R.MEAL_KEYS, R, canvas);
@@ -479,7 +484,7 @@ const rgb = Object.create(null);
 for (const id in LAKES) { const [lo, base, hi, rim] = LAKES[id].tint; G['~' + id] = { base, lo, hi, rim, lip: LAKES[id].bank, water: true }; }
 for (const id in POND_TINTS) { const [lo, base, hi, rim] = POND_TINTS[id].tint; G['~' + id] = { base, lo, hi, rim, lip: POND_TINTS[id].bank, water: true }; }
 export const lakeColor = id => col(G['~' + id].base);
-export const landColor = k => col(k === 'plank' ? '#b98350' : k === 'vine' ? '#5f8f38' : (G[k] || G.rock).base);
+export const landColor = k => col(k === 'plank' || k === 'bridge' ? '#b98350' : k === 'vine' ? '#5f8f38' : (G[k] || G.rock).base);
 const col = c => rgb[c] ||= [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 
 // Repaints ground tiles x0..x1, y0..y1 into the big world picture.

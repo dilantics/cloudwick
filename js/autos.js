@@ -87,7 +87,7 @@ const LADDER = {
     up: [['Skysteel gardener', { skysteel: 20, coil: 6, petal: 12 }, { needs: 'garden', plans: 'tidecap' }]] },
 };
 export const JOIN = { steel: 10, coil: 4, gear: 6 }, JOIN_FROM = 3; // what combining costs, and the lowest tier it takes
-export const NET_GAP = 4, POUCH = 24, HOLDS = 50;        // tiles between nets, seeds a farmhand or saplings a forester carries, things a recycler takes at once
+export const POUCH = 24, HOLDS = 50;        // seeds a farmhand or saplings a forester carries, things a recycler takes at once
 // Share of casts by hand that bring junk, from a fishing level up. Set by the owner. rules.js wins if it has junkAt(level) of its own.
 export const HOOKED = [[0, 1 / 6], [1, 1 / 10], [5, 1 / 15], [10, 1 / 20], [15, 0]];
 export const hooked = level => HOOKED.findLast(([from]) => level >= from)[1];

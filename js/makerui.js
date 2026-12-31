@@ -6,8 +6,8 @@ const FR = [[1 / 4, '¼'], [1 / 3, '⅓'], [1 / 2, '½'], [2 / 3, '⅔'], [3 / 4
 let sel = null, last = null;
 export function panel(h) {
   const { s, m, id, me, send, el, btn, img, sheet, again, redo, carried, better, away, cost } = h, V = S.statOf(m); if (last !== id) { sel = null; last = id; }
-  const Pw = S.powerOf(s, m), held = S.stored(m), sig = (...l) => again([m.kind, m.v, Pw.volts, Pw.gives, held, ...l].join() + carried());
-  const power = () => !Pw.can ? null : el('p', '', el('b', '', Pw.volts ? `Running at ${R.VOLTS[Pw.volts]} volts, ${R.HASTE[Pw.volts]} times as fast. ` : 'No power, so it works slowly. '), Pw.volts ? (Pw.volts < Pw.can ? `It could take ${R.VOLTS[Pw.can]}.` : '') : 'Power speeds it up.');
+  const Pw = S.powerOf(s, m), held = S.stored(m), sig = (...l) => again([m.kind, m.v, Pw.volts, Pw.gives, m.share, held, ...l].join() + carried());
+  const power = () => !Pw.can ? null : el('p', '', el('b', '', Pw.volts ? `Running at ${R.VOLTS[Pw.volts]} volts, ${R.HASTE[Pw.volts]} times as fast. ` : 'No power, so it works slowly. '), Pw.volts ? (m.share > 0 && m.share < 1 ? `It gets about ${Math.round(m.share * 100)}% of the power it wants. More sources on the line add up. ` : '') + (Pw.volts < Pw.can ? `It could take ${R.VOLTS[Pw.can]}.` : '') : 'Power speeds it up.');
   const every = (secs = V.secs) => { const t = secs / R.HASTE[Pw.volts]; return t < 10 ? t.toFixed(1).replace('.0', '') : Math.round(t); }, holds = V.cap ? `It holds ${held} of ${V.cap}.` : '', item = (i, big, text) => el('div', 'item', img(i, ''), el('p', '', el('b', '', big + ' '), text)), row = (...l) => el('div', 'row', ...l);
   const take = () => held ? btn('act', 'Take everything', () => { send({ t: 'empty', id }); redo(); }) : null;
   if (m.kind === 'lurelamp' || m.kind === 'sparkcoil') return Lu.panel(h, { item, row, every, holds, held, sig, V, Pw });

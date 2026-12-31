@@ -1,5 +1,6 @@
 // node test/power.mjs, after apply.mjs. Uses whatever pieces POWER_ON has switched on.
 import assert from 'assert'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import { pack, unpack } from '../js/save.js'; import * as G from '../js/grid.js'; import { diff, wire } from '../js/coop.js';
+Object.assign(R.POWER, { coal: 2, sun: 2, tide: 2, moon: 4 }); R.POWER.wind.forEach((b, i) => b.n = [.5, 1, 2, 3][i]); R.POWER.lamp.draw = .1; R.POWER.strike.work = 900; // big sources, to check the rules; farms.mjs checks the amounts
 const ON = R.POWER_ON, NOON = 0, near = (a, b, e = .06) => assert(Math.abs(a - b) <= Math.max(.02, b * e), `${a} is not about ${b}`);
 const world = () => { const z = S.newWorld(3), q = S.join(z, 'a'), ev = []; z.driftIn = 1e9; z.skyNext = 1e9; q.x = 64.5; q.y = 76.5; let id = 1; for (let y = 78; y < 84; y++) for (let x = 56; x < 80; x++) z.tiles[S.key(x, y)] = 'rock'; z.nextId = 100;
   const add = (kind, x, y, o) => z.machines[id] = { id: id++, kind, x, y, store: {}, cd: 0, ...(kind === 'furnace' ? { recipe: 'copper', queue: 0, left: 0, auto: false } : kind === 'dynamo' ? { fuel: 0, burn: 0 } : {}), ...o }, act = x => S.act(z, 'a', x, ev), line = (kind, x0, x1, y) => { for (let x = x0; x <= x1; x++) (z.wires ||= {})[S.key(x, y)] = kind; };

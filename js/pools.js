@@ -1,6 +1,6 @@
 // Buckets and pools. s.pools holds the poured tiles, key -> 1. A poured tile stays the land it was underneath, but tileAt() calls it
 // open air, like a lake, so nothing stands, grows or walks on it. sim.js passes in what it keeps to itself.
-import * as R from './rules.js'; import * as S from './sim.js';
+import * as We from './wellspring.js'; import * as R from './rules.js'; import * as S from './sim.js';
 const { W } = R, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], key = (x, y) => y * W + x;
 export const ACTS = new Set(['pour', 'scoop']);
 export const poured = (s, x, y) => !!s.pools?.[key(x, y)];
@@ -19,11 +19,11 @@ export const tintOf = r => (R.LAKES[r] || R.POND_TINTS[r]).tint;
 // Is there poured water within n tiles? Garden beds ask.
 export function near(s, x, y, n) { if (!s.pools) return false; for (const _ in s.pools) { for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) if (s.pools[key(x + a, y + b)] && Math.hypot(a, b) <= n) return true; return false; } return false; }
 // Water a bucket can be filled from: 'pool' is taken away tile by tile, a lake or the spring never runs dry.
-export const waterAt = (s, x, y) => poured(s, x, y) ? 'pool' : S.lakeAt(s, x, y) ? 'lake' : Object.values(s.machines).some(m => m.kind === 'ice' && m.left <= 0 && m.x === x && m.y === y) ? 'spring' : null;
+export const waterAt = (s, x, y) => poured(s, x, y) ? 'pool' : S.lakeAt(s, x, y) ? 'lake' : Object.values(s.machines).some(m => We.flows(m) && m.x === x && m.y === y) ? 'spring' : null;
 // Lava makes stone with a spring, or with poured water. Poured water never gives it more than one block at a time.
 export function gapsBy(s, lava) {
-  const l = []; for (const m of Object.values(s.machines)) if (m.kind === 'ice' && m.left <= 0) { const k = S.gapOf(s, lava, m); if (k != null) l.push(k); } if (l.length || !s.pools) return l;
-  for (const [a, b] of D4) { const w = { x: lava.x + a * 2, y: lava.y + b * 2 }, k = poured(s, w.x, w.y) ? S.gapOf(s, lava, w) : null; if (k != null) l.push(k); } return l.length ? [l.find(k => s.nodes[k]?.gen) ?? l[0]] : l;
+  const l = []; for (const m of Object.values(s.machines)) if (m.kind === 'ice' && m.left <= 0) { const k = S.gapOf(s, lava, m); if (k != null) l.push(k); } if (l.length) return l;
+  for (const [a, b] of D4) { const w = { x: lava.x + a * 2, y: lava.y + b * 2 }, k = poured(s, w.x, w.y) || We.between(s, w.x, w.y) ? S.gapOf(s, lava, w) : null; if (k != null) l.push(k); } return l.length ? [l.find(k => s.nodes[k]?.gen) ?? l[0]] : l;
 }
 // ---------- what may happen where. null, or why not. The slow check, for land it would cut off, waits until the water is poured.
 export function whyNotPour(s, x, y) {
@@ -43,7 +43,7 @@ export function act(s, p, pid, a, ev, io) {
     give('bucket', 1); generators(s, ev); ev.push({ e: 'pour', x, y, n: sizeOf(s, x, y), region: regionAt(x, y), pid }); return;
   }
   const from = waterAt(s, x, y); if (!from) return no('No water here'); if (!(s.inv.bucket > 0)) return no(s.inv.waterbucket > 0 ? 'Your buckets are full' : 'You need an iron bucket. A workbench can make one'); const n = from === 'pool' ? 1 : s.inv.bucket;
-  if (from === 'pool') { delete s.pools[k]; s._reach = null; if (R.TILES[S.tileAt(s, x, y)]?.grows) s.nodes[k] = { k: null, hp: 0, t: R.SPROUT }; generators(s, ev); // a float in water that is gone, or now too small, comes back
+  if (from === 'pool' && s.bridges?.[k]) return no('Take up the bridge first'); if (from === 'pool') { delete s.pools[k]; s._reach = null; if (R.TILES[S.tileAt(s, x, y)]?.grows) s.nodes[k] = { k: null, hp: 0, t: R.SPROUT }; generators(s, ev); // a float in water that is gone, or now too small, comes back
     for (const id in s.players) { const q = s.players[id], l = q.line; if (l && (S.tileAt(s, Math.floor(l.x), Math.floor(l.y)) || tooSmall(s, l.x, l.y))) { q.line = null; ev.push({ e: 'reel', pid: id }); } } }
   s.inv.bucket -= n; give('waterbucket', n); ev.push({ e: 'scoop', x, y, n, from, pid });
 }
