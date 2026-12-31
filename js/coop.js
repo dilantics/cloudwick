@@ -30,6 +30,7 @@ export function diff(a, b, group, depth = 0) {
     else if (Array.isArray(x) && Array.isArray(y)) { if (bare(x) !== bare(y)) set(k, y); }
     else if (group === 'drift' && depth === 1 && (k === 'left' || (k === 'x' && Math.abs(x - y) < .4))) continue;
     else if (depth === 2 && COUNT[group] && TIMERS.has(k) && typeof x === 'number' && near(x, y)) continue;
+    else if (depth === 2 && group === 'machines' && k === 'charge' && (x > 0) === (y > 0) && Math.abs(x - y) < 25) continue;
     else set(k, y);
   }
   for (const k in a) if (!(k in b)) { ((d ||= {})['-'] ||= []).push(k); delete a[k]; }

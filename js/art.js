@@ -1,5 +1,5 @@
 import { kinSprites } from './kinart.js';
-import { railArt } from './railart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
+import { railArt } from './railart.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -444,6 +444,7 @@ export function sprites() {
   for (const k of ['foreman', 'swallower', 'tidecap', 'snuffer', 'longdark']) { const c = canvas(24, 40), g = c.getContext('2d'), b = S[k][0], z = Math.min(24 / b.width, 28 / b.height); g.imageSmoothingEnabled = false; g.drawImage(P(22, 12).r(2, 3, 18, 8, ROCK[1]).r(2, 3, 18, 1, ROCK[3]).r(0, 1, 22, 3, ROCK[2]).r(0, 1, 22, 1, ROCK[3]).r(7, 6, 8, 3, BRASS[2]).r(7, 6, 8, 1, BRASS[3]).o().c(), 0, 27); const w = Math.round(b.width * z), h = Math.round(b.height * z); g.drawImage(b, 12 - (w >> 1), 30 - h, w, h); S['bust' + k] = c; I['bust' + k] = c; }
   for (const k of ['table', 'chair', 'bookcase', 'potplant', 'clock', 'tank', 'hedge', 'campfire', 'pinwheel', 'scarecrow', 'birdbath']) I[k] = [S[k]].flat()[0];
   // Upgrade kits: the machine as it will be, with an arrow up.
+  wattArt(P, S, I, { WOOD, ROCK, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
   railArt(P, S, I, { WOOD, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
   for (const k in KITS) { const { kind, v } = KITS[k], b = [S[kind + (v + 2)] ?? S[kind]].flat()[0], c = canvas(28, 28), g = c.getContext('2d'), z = Math.min(1, 26 / Math.max(b.width, b.height)); g.imageSmoothingEnabled = false; g.drawImage(b, 0, 28 - b.height * z, b.width * z, b.height * z); g.drawImage(P(13, 14).r(6, 2, 1, 1, '#d8ffc4').r(5, 3, 3, 1, '#a9ec86').r(4, 4, 5, 1, '#a9ec86').r(3, 5, 7, 1, '#6fc65a').r(2, 6, 9, 1, '#6fc65a').r(5, 7, 3, 5, '#6fc65a').r(5, 7, 1, 5, '#a9ec86').o().c(), 15, 0); I[k] = c; }
   S.icons = I;

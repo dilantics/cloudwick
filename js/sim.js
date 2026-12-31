@@ -1,7 +1,7 @@
 // The whole game world as plain data plus rules. Nothing here touches the screen,
 // sound or storage. Every change comes in through act(), so a second player's
 // actions can arrive over a network later and go through exactly the same door.
-import * as R from './rules.js'; import * as V from './moves.js'; import * as K from './kinds.js'; import * as Rail from './rails.js';
+import * as R from './rules.js'; import * as V from './moves.js'; import * as G from './grid.js'; export { nets, windAt, sunUp, gives as sourceGives, holds, treesBy, whyNotWire, lineAt, endsOf, plugged, wiresBy, lampsBy } from './grid.js'; import * as T from './pipes.js'; export { lines, lineOf, sidesOf, whyNotPipe } from './pipes.js'; import * as K from './kinds.js'; import * as Rail from './rails.js';
 import { solved } from './puzzles.js';
 const { W, H, TILES, NODES, MACHINES, RECIPES, TOOLS, ISLANDS, ISLETS, BEACON, SPAWN, HOME } = R;
 
@@ -220,7 +220,7 @@ export const isBeacon = (x, y) => x === BEACON.x && y === BEACON.y;
 export const taught = (s, boss) => !boss || !!s.beaten[boss] || s.stage > Object.keys(R.BOSSES).indexOf(boss);
 export const statOf = m => { const V = MACHINES[m.kind].v; return V ? V[m.v | 0] || V[0] : MACHINES[m.kind]; };
 // The strongest power that reaches an electric machine, and where it comes from. volts is a step in R.VOLTS.
-export const powerOf = (s, m) => { const can = statOf(m).volts | 0; let from = null, best = 0; if (can) for (const o of Object.values(s.machines)) { const G = (o.kind === 'dynamo' && (o.fuel > 0 || o.burn > 0)) || o.kind === 'stormjar' ? statOf(o) : null; if (G && Math.hypot(o.x - m.x, o.y - m.y) <= G.range && (G.volts > best || (G.volts === best && o.kind === 'stormjar'))) { best = G.volts; from = o; } } return { volts: Math.min(can, best), from, can, gives: best }; };
+export const powerOf = (s, m) => G.powerOf(s, m);
 export const mixes = (m, r) => m.kind !== 'pot' || (m.v | 0) >= (r.pot | 0); // is this pot good enough
 export const upgradeOf = m => R.UPGRADES[m.kind]?.[m.v | 0];
 export const nameOf = m => m.v ? R.UPGRADES[m.kind][m.v - 1].name : MACHINES[m.kind].name;
@@ -258,7 +258,7 @@ export function whyNotMachine(s, kind, x, y, cost = MACHINES[kind].cost) {
   if (ISLANDS[isleAt(x, y)]?.floor) return 'There is no room down here';
   const t = tileAt(s, x, y), M = MACHINES[kind];
   if (!t) return 'Needs land to stand on';
-  if (!TILES[t].solid) return 'Planks are too weak for this';
+  if (!TILES[t].solid) return 'Planks are too weak for this'; { const w = G.whyNot(s, kind, x, y); if (w) return w; }
   if (ISLANDS[isleAt(x, y)]?.boss) return 'Nothing will stay standing here';
   if (M.travel && !(s._reach ||= reachable(s)).has(key(x, y))) return 'Build a way there on foot first';
   if (isBeacon(x, y) || machineAt(s, x, y) || personAt(x, y) || shrineAt(x, y)) return 'Something is already here'; if (!M.flat && Rail.railAt(s, x, y)) return 'That would block the rails';
@@ -360,6 +360,16 @@ function doAct(s, pid, a, ev) {
       if (T.grows) s.nodes[k] = { k: null, hp: 0, t: SPROUT_T(s) };
       ev.push({ e: 'tile', x: a.x, y: a.y, kind: a.kind }); break;
     }
+    case 'wire': { // the same kind again takes it back up; the other kind swaps places with it
+      if (!R.POWER.wires[a.kind] || !Number.isInteger(a.x) || !Number.isInteger(a.y)) break; if (!near(a.x, a.y)) { no('Walk closer to build there'); break; }
+      const why = (s.wires ||= {})[key(a.x, a.y)] === a.kind ? null : G.whyNotWire(s, a.kind, a.x, a.y); if (why) { no(why); break; } G.lay(s, a.kind, a.x, a.y, i => give(s, i, 1, p.x, p.y, ev, pid), ev); break;
+    }
+    case 'plug': { // { id } plugs a machine in or out; { x, y, dir, wire, on } sets one end of one wire
+      const m = s.machines[a.id]; if (m) { if (!near(m.x, m.y)) { no('Walk closer to the machine'); break; } const on = G.plug(s, m, typeof a.on === 'boolean' ? a.on : undefined); if (on === null) no('Lay a wire to it first'); else ev.push({ e: 'plug', x: m.x, y: m.y, id: m.id, on }); break; }
+      if (!Number.isInteger(a.x) || !Number.isInteger(a.y) || !near(a.x, a.y)) break; if (G.setEnd(s, a.x, a.y, a.dir, a.wire, a.on)) ev.push({ e: 'plug', x: a.x, y: a.y, dir: a.dir, on: !!a.on }); break;
+    }
+    case 'glow': { const m = s.machines[a.id]; if (m?.kind !== 'bulb' && m?.kind !== 'lightswitch') break; if (!near(m.x, m.y)) { no('Walk closer to the light'); break; } if (G.flick(s, m, a.glow)) ev.push({ e: 'glow', x: m.x, y: m.y, id: m.id, glow: a.glow }); break; }
+    case 'air': { const m = s.machines[a.id]; if (m?.kind !== 'dynamo') break; if (a.on === false) m.air = false; else delete m.air; break; }
     case 'floor': {
       if (!Object.hasOwn(R.COVERS, a.kind) || !Number.isInteger(a.x) || !Number.isInteger(a.y)) break; if (!near(a.x, a.y)) { no('Walk closer to build there'); break; }
       const k = key(a.x, a.y), was = s.floors[k], why = was === a.kind ? null : whyNotFloor(s, a.kind, a.x, a.y); if (why) { no(why); break; }
@@ -368,7 +378,7 @@ function doAct(s, pid, a, ev) {
       ev.push({ e: 'tile', x: a.x, y: a.y, kind: a.kind }); break;
     }
     case 'machine': {
-      const M = MACHINES[a.kind]; if (!M || !Number.isInteger(a.x) || !Number.isInteger(a.y)) break;
+      const M = MACHINES[a.kind]; if (!M || a.kind === 'pipe' || !Number.isInteger(a.x) || !Number.isInteger(a.y)) break;
       if (!near(a.x, a.y)) { no('Walk closer to build there'); break; }
       const tier = a.kind === 'crate' && R.CRATES.includes(a.metal) ? a.metal : null, price = tier ? { [tier + 'crate']: 1 } : M.cost, why = whyNotMachine(s, a.kind, a.x, a.y, price); if (why) { no(why); break; }
       pay(s, price); const id = s.nextId++;
@@ -378,11 +388,17 @@ function doAct(s, pid, a, ev) {
     }
     case 'unmachine': {
       const m = s.machines[a.id]; if (!m) break;
-      if (m.box && Object.keys(m.box).length) { no('Empty it first'); break; } const back = { ...m.store }; if (m.queue) { const c = unmade(m); for (const i in c) back[i] = (back[i] || 0) + c[i]; } if (m.fuel) back.coal = (back.coal || 0) + m.fuel; if (m.pet) back['nap' + m.pet] = 1; if (m.hay) back.wheat = (back.wheat || 0) + m.hay; for (const i in m.box ? { [R.chestItem(m)]: 1 } : MACHINES[m.kind].cost) back[i] = 1; delete s.machines[a.id]; for (const i in back) if (give(s, i, back[i], p.x, p.y, ev, pid) && back[i] && i !== m.kind && !m.box) ev.push({ e: 'gain', item: i, n: back[i], x: p.x, y: p.y - .6, pid });
+      if (m.box && Object.keys(m.box).length) { no('Empty it first'); break; } G.plug(s, m, false); const back = { ...m.store }; if (m.queue) { const c = unmade(m); for (const i in c) back[i] = (back[i] || 0) + c[i]; } if (m.fuel) back.coal = (back.coal || 0) + m.fuel; if (m.pet) back['nap' + m.pet] = 1; if (m.hay) back.wheat = (back.wheat || 0) + m.hay; for (const i in m.box ? { [R.chestItem(m)]: 1 } : MACHINES[m.kind].cost) back[i] = 1; delete s.machines[a.id]; for (const i in back) if (give(s, i, back[i], p.x, p.y, ev, pid) && back[i] && i !== m.kind && !m.box) ev.push({ e: 'gain', item: i, n: back[i], x: p.x, y: p.y - .6, pid });
       if (m.v) (s.spare[m.kind] ||= []).push(m.v), s.spare[m.kind].sort(); // a better one is still better when you put it down again
       const T = TILES[tileAt(s, m.x, m.y)]; if (T?.grows && !s.floors[key(m.x, m.y)]) s.nodes[key(m.x, m.y)] = { k: null, hp: 0, t: R.SPROUT };
       generators(s, ev); ev.push({ e: 'unmachine', x: m.x, y: m.y, kind: m.kind }); break;
     }
+    case 'pipe': { // lays one, or takes it up if there is one
+      if (!Number.isInteger(a.x) || !Number.isInteger(a.y)) break; if (!near(a.x, a.y)) { no('Walk closer to build there'); break; } if (s.tubes?.[key(a.x, a.y)]) { T.liftPipe(s, key(a.x, a.y), i => give(s, i, 1, p.x, p.y, ev, pid), ev); break; }
+      const why = T.whyNotPipe(s, a.x, a.y); if (why) { no(why); break; } T.layPipe(s, a.x, a.y, ev); break;
+    }
+    case 'lay': { p.lay = a.kind === 'pipe' || Object.hasOwn(R.POWER.wires, a.kind ?? '') ? a.kind : null; break; }
+    case 'side': { if (!Number.isInteger(a.x) || !Number.isInteger(a.y) || !s.tubes?.[key(a.x, a.y)]) break; if (!near(a.x, a.y)) { no('Walk closer to the pipe'); break; } if (T.setSide(s, key(a.x, a.y), a.dir, a.mode)) ev.push({ e: 'side', x: a.x, y: a.y, dir: a.dir, mode: a.mode }); break; }
     case 'trim': {
       const m = s.machines[a.id], look = a.look; if (!m || !R.TRIMS.includes(m.kind) || (m.look || '') === look) break; if (look !== '' && !(Object.hasOwn(R.LOOKS, look) && unlocked(s, RECIPES[look]))) break;
       if (look) { if (!canPay(s, { [look]: 1 }, p)) { no(`That takes 1 ${R.ITEMS[look].name.toLowerCase()}`); break; } pay(s, { [look]: 1 }, p); }
@@ -606,7 +622,7 @@ function breakTile(s, x, y, p, ev, no) {
       const before = reachable(s), after = reachable(s, k);
       if (after.size < before.size - 1) { no('That would cut off land behind it'); break; }
       for (const o in s.tiles) if (!TILES[s.tiles[o]].solid && +o !== k && !solidNear(s, o % W, o / W | 0, k)) { no('Planks are leaning on this'); return; }
-      if (s.nodes[k]?.planted) { no('A tree has its roots here'); break; } if (s.beds[k]) { no('There is a garden bed here'); break; } if (s.floors[k]) { drop(s, s.floors[k], 1, p.x, p.y); delete s.floors[k]; }
+      if (s.nodes[k]?.planted) { no('A tree has its roots here'); break; } if (s.beds[k]) { no('There is a garden bed here'); break; } if (s.floors[k]) { drop(s, s.floors[k], 1, p.x, p.y); delete s.floors[k]; } if (s.wires?.[k]) { drop(s, s.wires[k], 1, p.x, p.y); delete s.wires[k]; G.pull(s, k); } T.liftPipe(s, k, i => drop(s, i, 1, p.x, p.y), ev);
       for (const i in TILES[kind].cost) drop(s, i, 1, p.x, p.y); delete s.tiles[k]; delete s.nodes[k]; generators(s, ev);
       ev.push({ e: 'untile', x: a.x, y: a.y, kind }); 
   } while (false);
@@ -636,7 +652,7 @@ function stepSky(s, ev) {
   }
   if (on) return; if (s.sky) { s.sky = null; const [a, b] = R.SKY_EVERY; s.skyNext = s.time + a + rand(s) * (b - a); ev.push({ e: 'skydone' }); return; }
   if (!s.found.quarry) return; if (!s.skyNext) { s.skyNext = s.time + 120; return; } if (s.time < s.skyNext || ps.some(p => p.ride || floorOf(p) || bossAt(s, p))) return;
-  const dark = night(s) > .5, l = Object.keys(R.SKIES).filter(k => (!R.SKIES[k].when || (R.SKIES[k].when === 'night') === dark) && k !== s.lastSky && (k !== 'shoal' || s.inv.rod || total(s, 'rod')) && (k !== 'rain' || Object.values(s.beds).some(b => b.crop))); if (!l.length) return;
+  const dark = night(s) > .5, l = Object.keys(R.SKIES).filter(k => (!R.SKIES[k].when || (R.SKIES[k].when === 'night') === dark) && k !== s.lastSky && (k !== 'shoal' || s.inv.rod || total(s, 'rod')) && (k !== 'rain' || Object.values(s.beds).some(b => b.crop)) && (k !== 'storm' || Object.values(s.machines).some(m => m.kind === 'rod480'))); if (!l.length) return;
   const k = l.find(k => !s.skies?.[k]) || l[Math.floor(rand(s) * l.length)]; s.lastSky = k; startSky(s, k, ev);
 }
 // ---------- pets
@@ -686,35 +702,16 @@ function collect(s, m, ev, by, pid) {
 }
 
 // ---------- pipes. A line is every pipe that touches another, and whatever stands beside any of them.
-export const joins = m => m.kind === 'pipe' || m.box || cooks(m) || m.kind === 'picker' || m.kind === 'dynamo';
-export function lines(s) {
-  const at = new Map(), done = new Set(), out = []; for (const m of Object.values(s.machines)) if (joins(m)) at.set(key(m.x, m.y), m);
-  for (const m of at.values()) { if (m.kind !== 'pipe' || done.has(m)) continue; const L = { pipes: [], ends: [] }, q = [m], seen = new Set(q); while (q.length) { const c = q.pop(); if (c.kind !== 'pipe') { L.ends.push(c); continue; } done.add(c); L.pipes.push(c); for (const [a, b] of D4) { const o = at.get(key(c.x + a, c.y + b)); if (o && !seen.has(o)) { seen.add(o); q.push(o); } } } out.push(L); }
-  return out;
-}
-export const lineOf = (s, m) => lines(s).find(L => L.pipes.includes(m) || L.ends.includes(m));
-function flow(s, ev) {
-  if (!Object.values(s.machines).some(m => m.kind === 'pipe')) return;
-  for (const { pipes, ends } of lines(s)) {
-    const chests = ends.filter(m => m.box).sort((a, b) => a.id - b.id), held = i => chests.reduce((n, c) => n + (c.box[i] || 0), 0); if (!chests.length) continue; let moved = false;
-    const take = (i, n) => { for (const c of chests) { const k = Math.min(n, c.box[i] || 0); if (k) { c.box[i] -= k; n -= k; if (!c.box[i]) delete c.box[i]; } } };
-    for (const m of ends) {
-      if (m.box) continue;
-      const i = Object.keys(m.store).find(i => m.store[i] > 0), c = i && (chests.find(c => c.box[i]) || chests.find(c => Object.keys(c.box).length < R.chestRoom(c))); if (c) { const n = Math.min(R.PIPE_MOVES, m.store[i]); m.store[i] -= n; if (m.kind === 'trough') given(s, i, n, m.x, m.y, ev); c.box[i] = (c.box[i] || 0) + n; moved = true; }
-      if (cooks(m) && m.auto && !m.next?.length && loaded(m) < 3) { const r = RECIPES[m.recipe]; if (r && unlocked(s, r) && mixes(m, r) && (!r.hot || powerOf(s, m).volts) && held(r.out) < R.PIPE_KEEP && Object.keys(r.in).every(k => held(k) >= r.in[k])) { for (const k in r.in) take(k, r.in[k]); m.queue++; moved = true; } }
-      if (m.kind === 'dynamo' && (m.fuel || 0) < 10 && held('coal')) { take('coal', 1); m.fuel = (m.fuel || 0) + 1; moved = true; }
-    }
-    if (moved) ev.push({ e: 'flow', id: pipes[0].id });
-  }
-}
+export const joins = m => m.kind === 'pipe' || m.box || cooks(m) || m.kind === 'picker' || m.kind === 'tap' || m.kind === 'dynamo';
+// The rest of the pipes is in pipes.js.
 
 // ---------- time
 export function tick(s, dt, ev = [], away = false) {
   s.time += dt; s._reach = null; tidyAll(s);
   for (const k in s.slick) if ((s.slick[k] -= dt) <= 0) delete s.slick[k];
   noteDown(s, ev); if (!away) { const h = hour(s), was = h - dt / R.DAY.secs; if (h >= R.DAY.dusk && was < R.DAY.dusk) { s.nights = (s.nights || 0) + 1; ev.push({ e: 'dusk', n: s.nights }); } stepSky(s, ev); }
-  if (!away) { for (const id in s.players) as(s, id, () => { stepPlayer(s, s.players[id], id, dt, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); }); stepDrops(s, dt, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
-  if (!away) Rail.watch(s, dt); if (!away && Math.floor(s.time) !== Math.floor(s.time - dt)) flow(s, ev);
+  if (!away) { for (const id in s.players) as(s, id, () => { stepPlayer(s, s.players[id], id, dt, ev); G.unroll(s, s.players[id], id, i => give(s, i, 1, s.players[id].x, s.players[id].y, ev, id), ev); T.unroll(s, s.players[id], id, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); }); stepDrops(s, dt, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
+  if (!away) Rail.watch(s, dt); if (!away && Math.floor(s.time) !== Math.floor(s.time - dt)) T.flow(s, ev, { loaded, given });
   const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt, rain = (x, y) => { let v = 1; for (const j of jars) { const J = statOf(j); if (J.speed > v && Math.hypot(j.x - x, j.y - y) <= J.range) v = J.speed; } return v; };
   const base = dt * (s.gifts.seeds ? 2 : 1);
   for (const k in s.nodes) {
@@ -737,16 +734,18 @@ export function tick(s, dt, ev = [], away = false) {
     if (b.crop !== 'ember' && best(s, 'farming') >= 3 && D4.some(([c, d]) => { const o = s.beds[key(x + c, y + d)]; return o?.crop && o.crop !== b.crop && o.crop !== 'ember'; }) && rand(s) < R.CROSS) b.crop = 'ember';
     ev.push({ e: 'ripe', x, y, kind: b.crop });
   }
+  G.begin(s, DT);
   for (const m of ms) {
+    if (m.kind === 'tap') { G.drip(s, m, DT, away); continue; } if (m.kind === 'bulb') { G.shine(s, m, DT, away); continue; }
     const M = statOf(m), dt = storms.some(j => Math.hypot(j.x - m.x, j.y - m.y) <= statOf(j).range) ? DT * statOf(storms[0]).speed : DT;
     if (m.kind === 'ice') { if (m.left > 0 && (m.left -= dt) <= 0) { m.left = 0; ev.push({ e: 'melt', x: m.x, y: m.y }); generators(s, ev); } }
     else if (cooks(m)) {
       if (m.queue > 0) {
         if (m.left <= 0) m.left = RECIPES[m.recipe].secs;
-        const P = powerOf(s, m); if (RECIPES[m.recipe].hot && P.can && !P.volts) { m.left = Math.max(m.left, .01); continue; } m.left -= DT * R.HASTE[P.volts]; if (P.volts && P.from.kind === 'dynamo') { const d = P.from; if (!(d.burn > 0)) { d.fuel--; d.burn = (d.burn || 0) + R.COAL_LASTS; } d.burn -= DT; }
+        const go = G.feed(s, m, DT, RECIPES[m.recipe].hot); if (!go) { m.left = Math.max(m.left, .01); continue; } m.left -= DT * go;
         while (m.left <= 0 && m.queue > 0) { m.queue--; const o = RECIPES[m.recipe].out; m.store[o] = (m.store[o] || 0) + (o === 'glass' && helped(s, 'sill') ? 2 : RECIPES[m.recipe].n || 1); ev.push({ e: 'smelt', x: m.x, y: m.y, item: o }); if (!m.queue && m.next?.length) { const o = m.next.shift(); m.recipe = o.r; m.queue = o.n; } m.left = m.queue ? m.left + RECIPES[m.recipe].secs : 0; if (!m.queue) { m.batch = 0; break; } }
       }
-    } else if (m.kind === 'motor') { if (!away && Rail.running(s, m)) Rail.draw(s, m, DT);
+    } else if (m.kind === 'motor') { if (!away && Rail.running(s, m)) G.feed(s, m, DT);
     } else if (m.kind === 'nest') {
       if (!m.pet || away || !cozy(s, m) || (m.left -= DT) > 0) continue; const k = m.pet; m.pet = null; m.left = 0; (s.pets ||= {})[k] = { xp: 0 }; const l = Object.keys(s.players).sort((a, b) => Math.hypot(s.players[a].x - m.x, s.players[a].y - m.y) - Math.hypot(s.players[b].x - m.x, s.players[b].y - m.y))[0]; if (l && !s.players[l].pet) s.players[l].pet = k; ev.push({ e: 'hatch', kind: k, x: m.x, y: m.y, pid: l });
     } else if (m.kind === 'trough') {
@@ -770,6 +769,7 @@ export function tick(s, dt, ev = [], away = false) {
       }
     }
   }
+  G.end(s, DT, ev, away);
   return ev;
 }
 export const grassBy = (s, m) => { let n = 0; for (let y = -2; y < 3; y++) for (let x = -2; x < 3; x++) if (tileAt(s, m.x + x, m.y + y) === 'turf' && !s.floors[key(m.x + x, m.y + y)] && !machineAt(s, m.x + x, m.y + y) && !s.beds[key(m.x + x, m.y + y)]) n++; return n; };

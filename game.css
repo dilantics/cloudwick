@@ -200,8 +200,9 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .picks .pick { position: relative; }
 #sheet .busy { position: absolute; right: 5px; top: 5px; width: 8px; height: 8px; background: var(--fire); }
 #bookb { bottom: calc(max(var(--sb), 8px) + 130px) !important; }
-#mapb, #bookb { position: absolute; left: 10px; bottom: calc(max(var(--sb), 8px) + 72px); width: 48px; height: 50px; padding: 0 0 4px; display: grid; place-content: center; }
-#mapb img, #bookb img { width: 32px; height: 32px; image-rendering: pixelated; }
+#linesb { bottom: calc(max(var(--sb), 8px) + 188px) !important; } #linesb.on { background: var(--gold); }
+#mapb, #bookb, #linesb { position: absolute; left: 10px; bottom: calc(max(var(--sb), 8px) + 72px); width: 48px; height: 50px; padding: 0 0 4px; display: grid; place-content: center; }
+#mapb img, #bookb img, #linesb img { width: 32px; height: 32px; image-rendering: pixelated; }
 #use { max-width: calc(100% - 116px); }
 #sheet .chart { overflow: auto; overscroll-behavior: contain; background: #efc7b0; box-shadow: 0 0 0 4px var(--ink); margin: 14px 4px 14px; }
 #sheet .chart canvas { display: block; margin: 0 auto; image-rendering: pixelated; cursor: pointer; }
@@ -209,7 +210,7 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .key i { width: 12px; height: 12px; box-shadow: 0 0 0 2px var(--ink); margin-left: 12px; }
 #sheet .key i:first-child { margin-left: 2px; }
 #sheet .key .me { background: var(--gold); } #sheet .key .aim { background: var(--fire); } #sheet .key .fire { background: #fff1c4; }
-#bottom:has(#hint:not([hidden])) :is(#mapb, #bookb) { display: none; }
+#bottom:has(#hint:not([hidden])) :is(#mapb, #bookb, #linesb) { display: none; }
 
 #sheet .trim { margin: 14px 0 6px; } #sheet .trim small { display: block; margin: 2px 0 8px; }
 #sheet .swatches img { width: 32px; height: 32px; image-rendering: pixelated; } #sheet .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -257,3 +258,9 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .world .row, #sheet .world form { grid-column: 1 / -1; } #sheet .world .row { margin-top: 8px; } #sheet .world .pick { background: var(--paper); min-height: 44px; } #sheet .world .now { font-weight: 600; color: var(--ink); }
 #title #worlds { margin-top: 12px; color: var(--ink); }
 #sheet .line .myname { width: min(220px, 60%); margin: 6px 0; }
+
+/* pipes and wires */
+#sheet .cross { display: grid; grid-template: "a u b" auto "l m r" auto "c d e" auto / 1fr 1fr 1fr; gap: 6px; margin: 8px 0; align-items: stretch; }
+#sheet .side { display: grid; gap: 6px; min-width: 0; } #sheet .s0 { grid-area: r; } #sheet .s1 { grid-area: l; } #sheet .s2 { grid-area: d; } #sheet .s3 { grid-area: u; } #sheet .s4 { grid-area: m; place-items: center; align-content: center; text-align: center; }
+#sheet .side .pick { flex-direction: column; gap: 2px; width: 100%; min-height: 60px; padding: 6px 4px; line-height: 1.1; font-size: 14px; } #sheet .side .pick small { font-weight: 600; margin: 0; }
+#sheet .side .in { box-shadow: inset 0 0 0 4px #2f9fb8; } #sheet .side .out { box-shadow: inset 0 0 0 4px #e8963a; } #sheet .side .off { box-shadow: inset 0 0 0 4px #ef6a4c; }
