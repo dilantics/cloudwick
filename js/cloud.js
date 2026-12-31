@@ -1,4 +1,4 @@
-// Accounts and online saves. Nothing here loads until someone signs in or opens the Online panel.
+// Accounts and online saves. Nothing here loads until someone signs in. Playing together does not use any of it: see relay.js.
 // The save on this device always comes first; the online copy follows it.
 import { CLOUD } from './config.js';
 const META = 'cloudwick.cloud', KEPT = 'cloudwick.kept', AUTH = 'cloudwick.auth';
@@ -11,7 +11,6 @@ export function client() {
     const s = document.createElement('script'); s.src = new URL('./vendor/supabase.js', import.meta.url); s.onerror = () => { lib = null; s.remove(); no(new Error('offline')); };
     s.onload = () => ok(window.supabase.createClient(CLOUD.url, CLOUD.key, {
       auth: { storageKey: AUTH, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
-      realtime: { vsn: '1.0.0' },
       // Small requests may finish after the page closes, so leaving the game still saves.
       global: { fetch: (u, o = {}) => fetch(u, { ...o, keepalive: typeof o.body === 'string' && o.body.length < 60000 }) },
     })); document.head.append(s);
@@ -76,19 +75,4 @@ export async function push(owner, text, info, force, time) {
     if (ok) { if (now.sent === by) setMeta({ ...now, rev: r.data[0].rev, sent: null, dirty: !!now.later, was: [by, ...was], time }); return true; }
     setMeta({ ...now, rev, dirty: true }); if (!r.error || r.error.code === '23505') return false; throw r.error;
   } catch (e) { const now = meta(); if (now.owner === owner) setMeta({ ...now, dirty: true }); throw e; } finally { busy = false; }
-}
-
-// ---------- rooms
-export async function openRoom(fresh = false) { const c = await client(), { data, error } = await c.rpc('open_room', { fresh }); if (error) throw error; return data; }
-export async function joinRoom(room) { const c = await client(), { data, error } = await c.rpc('join_room', { room }); if (error) throw error; return data; }
-// One room as a plain pipe: send(message), onmessage, onstate(up). Another kind of connection only needs these.
-export async function pipe(code) {
-  const c = await client(); await c.realtime.setAuth();
-  const ch = c.channel('room:' + code, { config: { private: true, broadcast: { self: false, ack: false } } });
-  const p = { onmessage: null, onstate: null, up: false, sent: 0, got: 0,
-    send(m) { if (!p.up) return false; p.sent++; ch.send({ type: 'broadcast', event: 'm', payload: m }); return true; },
-    close() { p.onmessage = p.onstate = null; p.up = false; setTimeout(() => c.removeChannel(ch), 150); } };
-  ch.on('broadcast', { event: 'm' }, e => { p.got++; p.onmessage?.(e.payload); });
-  return new Promise((ok, no) => { let first = true; const t = setTimeout(() => { if (first) { first = false; c.removeChannel(ch); no(new Error('timeout')); } }, 12000);
-    ch.subscribe(s => { p.up = s === 'SUBSCRIBED'; if (first && p.up) { first = false; clearTimeout(t); ok(p); } else if (first && s === 'CHANNEL_ERROR') { first = false; clearTimeout(t); c.removeChannel(ch); no(new Error('refused')); } else p.onstate?.(p.up); }); });
 }
