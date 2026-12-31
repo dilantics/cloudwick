@@ -23,7 +23,7 @@ export function choose(id) { open = id; change(b => { b.open = id; }); }
 export function fresh() { const l = all(); if (!l.length) return 'My world'; for (let n = l.length + 1; ; n++) if (!l.some(w => w.name === 'World ' + n)) return 'World ' + n; }
 export function add(t, more = {}, id = newId()) { change(b => { b.list[id] = { at: Date.now(), dirty: true, ...more, name: clean(more.name) || fresh() }; }); if (t != null) put(TEXT + id, t); return id; }
 // Writes a world down. s is the world itself, for the line in the list.
-export function write(id, t, s) { const ok = put(keyOf(id, world(id)), t); mark(id, { at: Date.now(), t: Math.round(s.time), stage: s.stage, mins: Math.round(s.time / 60), dirty: true, later: true }); return ok; }
+export function write(id, t, s) { const ok = put(keyOf(id, world(id)), t); mark(id, { at: Date.now(), t: Math.round(s.time), stage: s.stage, mins: Math.round(s.time / 60), class: s.players?.p1?.main, dirty: true, later: true }); return ok; }
 // Puts the online copy in the place of the one here.
 export function replace(id, t, i = {}) { put(keyOf(id, world(id)), t); mark(id, { at: i.at || 0, stage: i.stage, mins: i.mins }); }
 export function drop(id) { put(keyOf(id, world(id)), null); change(b => { delete b.list[id]; if (b.open === id) b.open = null; }); if (open === id) open = null; }

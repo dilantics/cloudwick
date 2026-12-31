@@ -1,6 +1,6 @@
 // Electricity beyond the dynamo: every number. rules.js spreads these into its own tables. POWER_ON is how many pieces are switched on, 1 to 7.
 // 1 sap, rubber and cables  2 windmill  3 battery and sun panel  4 electric lamps  5 tide wheel and moon mirror  6 lightning rod and the storm  7 dawn heart
-export const POWER_ON = 4;
+export const POWER_ON = 7;
 const upTo = l => Object.assign({}, ...l.slice(0, POWER_ON)), lists = l => l.slice(0, POWER_ON).flat();
 // n = how many machines a source keeps running at once. Energy is counted in work: one machine at 12 volts uses 1.5 a second, at 480 volts 4 (HASTE).
 export const POWER = {
