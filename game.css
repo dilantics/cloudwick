@@ -249,3 +249,4 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .grid.leafs { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; } #sheet .leafs .cell { width: auto; height: 54px; } #sheet .leafs .cell img { max-width: 40px; max-height: 40px; object-fit: contain; } #sheet .leafs img.half { width: 22px; height: 22px; }
 #sheet .leafs .shade img { filter: brightness(0); opacity: .35; } #sheet .leafs .cell.on { box-shadow: inset 0 0 0 4px var(--gold); } #sheet .leafs .q { position: static; opacity: .6; }
 #sheet .shelf.full span::after { content: " \2713"; }
+#fade { position: fixed; inset: 0; background: #14122a; opacity: 0; pointer-events: none; transition: opacity .8s ease; } #fade.on { opacity: 1; transition-duration: .25s; }

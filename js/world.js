@@ -144,6 +144,7 @@ export class View {
     const tileBg = (c, par, vx) => { const z = c.width, x = ((ix * par + t * vx) % z + z) % z | 0, y = ((iy * par) % z + z) % z | 0; for (let a = -x; a < this.w; a += z) for (let b = -y; b < this.h; b += z) g.drawImage(c, a, b); };
     const cave = !ui.title && !ui.focus && S.floorOf(p); this.cave = cave;
     const d = this.dawn; if (cave) { g.fillStyle = '#1b172b'; g.fillRect(0, 0, this.w, this.h); } else if (d < .99) { tileBg(this.sky, .35, 2); tileBg(this.puff, .6, 5); } if (!cave && d > .01) { g.globalAlpha = Math.min(1, d); tileBg(this.sky2, .35, 2); tileBg(this.puff2, .6, 5); g.globalAlpha = 1; }
+    const n = this.night = cave || ui.title ? 0 : S.night(s); if (n > 0) { g.fillStyle = `rgba(16,18,48,${n * .5})`; g.fillRect(0, 0, this.w, this.h); for (let i = 0; i < 46; i++) { const x = ((i * 97 + 31 - ix * .12) % this.w + this.w) % this.w | 0, y = ((i * 61 + i * i * 7 - iy * .12) % this.h + this.h) % this.h | 0, v = Math.sin(t * 1.3 + i * 2.1); if (v < -.5) continue; g.fillStyle = `rgba(255,250,225,${n * (.55 + v * .4)})`; g.fillRect(x, y, 1, 1); if (i % 7 === 0) { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } } }
     if (!cave) { this.land(g, s, ix, iy, g.canvas.width, g.canvas.height, ix, iy); this.ahead(s, ix, iy, g.canvas.width, g.canvas.height); } else this.land(g, s, (cave.cx - 5) * T, (cave.cy - 5) * T, 11 * T, 11 * T, ix, iy);
 
     const X = x => Math.round(x * T) - ix, Y = y => Math.round(y * T) - iy;
@@ -271,8 +272,19 @@ export class View {
     if (doze && Math.random() < dt * .8) this.zs.push({ x: q.x + .5, y: q.y - 1.6, l: 2 });
   }
   cheer(id, secs = 1.6) { (this.mood[id] ||= { dir: 'front', still: 0, happy: 0 }).happy = secs; }
+  // Evening colour, then a soft dark with a hole around everything that gives light. Fireflies come out over grass.
+  dusk(s, g, d, X, Y, t) {
+    const n = this.night * (1 - (this.lit || 0) * .8), h = S.hour(s), D = R.DAY, warm = h < D.night ? Math.sin(Math.min(1, (h - D.dusk) / (D.night - D.dusk)) * Math.PI) : h > D.dawn ? Math.sin((h - D.dawn) / (1 - D.dawn) * Math.PI) : 0;
+    if (warm > 0) { g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgba(255,150,110,${warm * .42})`; g.fillRect(0, 0, this.w, this.h); g.globalCompositeOperation = 'source-over'; }
+    d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, this.w, this.h); d.fillStyle = `rgba(14,16,50,${n * (.56 - this.dawn * .2)})`; d.fillRect(0, 0, this.w, this.h); d.globalCompositeOperation = 'destination-out';
+    const hole = (x, y, r, a = .9) => { if (x < -r || y < -r || x > this.w + r || y > this.h + r) return; const q = d.createRadialGradient(x, y, r * .2, x, y, r); q.addColorStop(0, `rgba(0,0,0,${a})`); q.addColorStop(1, 'transparent'); d.fillStyle = q; d.fillRect(x - r, y - r, r * 2, r * 2); }, SIZE = { lamp: 74, petallamp: 104, stonelamp: 62, gate: 44, lava: 36, furnace: 34, pot: 30, kettle: 26, window: 26, dynamo: 24 };
+    hole(X(BEACON.x + .5), Y(BEACON.y) - 20, 70 + s.stage * 45); for (const q of Object.values(s.players)) hole(X(q.x), Y(q.y) - 8, 74, .8); for (const m of Object.values(s.machines)) if (SIZE[m.kind]) hole(X(m.x + .5), Y(m.y + .4), SIZE[m.kind]); for (const f of s.foes) if (f.st === 'wind') hole(X(f.x), Y(f.y) - 6, 26);
+    g.drawImage(this.dark, 0, 0); g.globalCompositeOperation = 'lighter'; for (const m of Object.values(s.machines)) if (m.kind === 'window') { const x = X(m.x + .5), y = Y(m.y + .4); if (x < -20 || y < -20 || x > this.w + 20 || y > this.h + 20) continue; const q = g.createRadialGradient(x, y, 0, x, y, 16); q.addColorStop(0, `rgba(255,190,100,${n * .5})`); q.addColorStop(1, 'transparent'); g.fillStyle = q; g.fillRect(x - 16, y - 16, 32, 32); } g.globalCompositeOperation = 'source-over';
+    if (n > .4) for (let y = Math.floor(this.cy / T); y < (this.cy + this.h) / T; y++) for (let x = Math.floor(this.cx / T); x < (this.cx + this.w) / T; x++) { const v = (x * 73 + y * 151) % 9; if (v > 1 || S.tileAt(s, x, y) !== 'turf') continue; const b = Math.sin(t * 1.7 + x * 2.3 + y); if (b < .1) continue; const a = X(x + .5) + Math.round(Math.sin(t * .8 + y) * 7), c = Y(y + .2) + Math.round(Math.cos(t * .6 + x) * 6); g.fillStyle = `rgba(225,255,140,${b * n * .3})`; g.fillRect(a - 1, c - 1, 3, 3); g.fillStyle = `rgba(250,255,190,${b * n})`; g.fillRect(a, c, 1, 1); }
+  }
   light(s, g, X, Y, t) {
     const d = this.dark.getContext('2d'), bx = X(BEACON.x + .5), by = Y(BEACON.y + .5), r = this.radius * T;
+    if (!this.cave && this.night > 0) this.dusk(s, g, d, X, Y, t);
     if (this.cave) {
       d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, this.w, this.h); d.fillStyle = 'rgba(9,7,20,.74)'; d.fillRect(0, 0, this.w, this.h); d.globalCompositeOperation = 'destination-out'; const id = this.cave.mine + this.cave.floor, [ux, uy] = S.STAIRS[id].up;
       const hole = (x, y, r) => { const q = d.createRadialGradient(x, y, r * .25, x, y, r); q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(1, 'transparent'); d.fillStyle = q; d.fillRect(x - r, y - r, r * 2, r * 2); }; for (const q of Object.values(s.players)) hole(X(q.x), Y(q.y) - 8, 96); hole(X(ux + .5), Y(uy), 44); for (const f of s.foes) if (f.st === 'wind') hole(X(f.x), Y(f.y) - 6, 26); g.drawImage(this.dark, 0, 0);

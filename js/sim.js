@@ -438,6 +438,10 @@ export function act(s, pid, a, ev = []) {
     case 'putaway': { // everything a chest close by already holds goes into it. What is in the hotbar stays in hand.
       const l = toPutAway(s, p); for (const [i, m] of l) { m.box[i] += s.inv[i]; s.inv[i] = 0; } tidy(s); ev.push({ e: 'putaway', n: l.length, chests: new Set(l.map(x => x[1].id)).size, pid }); break;
     }
+    case 'sleep': {
+      const m = s.machines[a.id]; if (m?.kind !== 'cot') break; if (!near(m.x, m.y)) { no('Walk closer to the bed'); break; } if (hour(s) < R.DAY.dusk) { no('It is still light out'); break; } if (bossAt(s, p) || s.foes.some(f => f.hp > 0 && f.st !== 'sleep' && Math.hypot(f.x - p.x, f.y - p.y) < 7)) { no('Not with something this close'); break; }
+      s.shift = ((s.shift || 0) + (1 - hour(s)) * R.DAY.secs) % R.DAY.secs; for (const q of Object.values(s.players)) q.hp = heartsOf(s, q); ev.push({ e: 'slept', x: m.x, y: m.y, by: pid }); break;
+    }
     case 'tuck': { // a sleeping bundle into a nest
       const m = s.machines[a.id], P = R.PETS; if (m?.kind !== 'nest' || m.pet || typeof a.pet !== 'string' || !Object.hasOwn(P, a.pet) || !(s.inv['nap' + a.pet] > 0)) break; if (!near(m.x, m.y)) { no('Walk closer to the nest'); break; }
       s.inv['nap' + a.pet]--; m.pet = a.pet; m.left = R.NEST.secs; ev.push({ e: 'load', x: m.x, y: m.y, n: 1 }); break;
@@ -481,7 +485,7 @@ export function act(s, pid, a, ev = []) {
       if (!s.inv.rod || !Number.isFinite(a.x) || !Number.isFinite(a.y) || p.line) break;
       if (s.drift && levelOf(p, 'fishing') >= 2 && Math.hypot(s.drift.x - a.x, s.drift.y - a.y) < 2.2) { catchDrift(s, ev, p); learn(s, pid, 'fishing', R.FISH.xp, 5, ev); break; }
       if (tileAt(s, Math.floor(a.x), Math.floor(a.y))) { no('Cast into the clouds, past the edge'); break; } if (Math.hypot(a.x - p.x, a.y - p.y) > 5) { no('Too far. Cast closer to the edge'); break; }
-      const [w0, w1] = R.FISH.wait; p.mine = null; p.face = Math.sign(a.x - p.x) || 1; p.line = { x: a.x, y: a.y, t: (w0 + rand(s) * (w1 - w0)) * (worn(s, 'rod') ? R.WORN : 1) * (levelOf(p, 'fishing') >= 5 ? .5 : 1), bite: false }; ev.push({ e: 'cast', x: a.x, y: a.y, pid }); break;
+      const [w0, w1] = R.FISH.wait; p.mine = null; p.face = Math.sign(a.x - p.x) || 1; p.line = { x: a.x, y: a.y, t: (w0 + rand(s) * (w1 - w0)) * (worn(s, 'rod') ? R.WORN : 1) * (levelOf(p, 'fishing') >= 5 ? .5 : 1) * (night(s) > .5 ? R.DAY.bite : 1), bite: false }; ev.push({ e: 'cast', x: a.x, y: a.y, pid }); break;
     }
     case 'reel': {
       const l = p.line; if (!l) break; p.line = null; if (!l.bite) { ev.push({ e: 'reel', pid }); break; }
@@ -556,6 +560,9 @@ function drop(s, item, n, x, y) {
   let a = x + (rand(s) - .5) * .7, b = y + (rand(s) - .5) * .5; if (!tileAt(s, Math.floor(a), Math.floor(b))) { a = x; b = y; }
   s.drops.push({ item, n, x: a, y: b, age: 0 }); if (s.drops.length > 150) { const k = s.drops.findIndex(d => canCarry(s, d.item)); if (k >= 0) { const d = s.drops.splice(k, 1)[0]; s.inv[d.item] += d.n; } else if (s.drops.length > 400) s.drops.splice(s.drops.findIndex(d => !R.KEEP(d.item)), 1); }
 }
+// ---------- day and night, worked out from the clock alone. shift is the time slept away.
+export const hour = s => ((s.time + (s.shift || 0)) % R.DAY.secs) / R.DAY.secs;
+export const night = s => { const h = hour(s), D = R.DAY; return h < D.dusk ? 0 : h < D.night ? (h - D.dusk) / (D.night - D.dusk) : h < D.dawn ? 1 : 1 - (h - D.dawn) / (1 - D.dawn); };
 // ---------- pets
 export const petLevel = q => 1 + R.PET_LEVELS.filter(n => (q?.xp || 0) >= n).length;
 const picked = (s, k, lv, n) => petLevel(s.pets?.[k]) >= lv && s.pets[k]['p' + lv] === n;
@@ -629,7 +636,7 @@ function flow(s, ev) {
 export function tick(s, dt, ev = [], away = false) {
   s.time += dt; s._reach = null; tidy(s);
   for (const k in s.slick) if ((s.slick[k] -= dt) <= 0) delete s.slick[k];
-  noteDown(s, ev);
+  noteDown(s, ev); if (!away) { const h = hour(s), was = h - dt / R.DAY.secs; if (h >= R.DAY.dusk && was < R.DAY.dusk) { s.nights = (s.nights || 0) + 1; ev.push({ e: 'dusk', n: s.nights }); } }
   if (!away) { for (const id in s.players) { stepPlayer(s, s.players[id], id, dt, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); } stepDrops(s, dt, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
   if (!away && Math.floor(s.time) !== Math.floor(s.time - dt)) flow(s, ev);
   const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt, rain = (x, y) => { let v = 1; for (const j of jars) { const J = statOf(j); if (J.speed > v && Math.hypot(j.x - x, j.y - y) <= J.range) v = J.speed; } return v; };
