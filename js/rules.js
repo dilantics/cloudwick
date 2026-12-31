@@ -7,6 +7,7 @@ import { FISHES, CRABS, LAKES, RODS } from './waters.js';
 export * from './waters.js';
 import { GLASSES } from './spells.js';
 export * from './spells.js';
+import { LOAVES } from './hunger.js';
 import { KIN, KIN_ON } from './kin.js';
 export const W = 140, H = 354, VERSION = 2;
 
@@ -663,6 +664,7 @@ export const ISLANDS = {
 for (const id of KIN_ON) for (const k in KIN[id]) if (KIN[id][k].n) ISLANDS[id].foes[k] = KIN[id][k].n;
 // Chests that hold supplies rather than a lasting gift.
 export const CHESTS = [{ id: 'start', cx: 24, cy: 59, give: { lava: 1, ice: 1 }, name: 'The old chest', blurb: 'A bucket of lava and a block of ice.' }, { id: 'oasis', cx: 16, cy: 13, give: { melonseed: 3 }, name: 'The sand chest', blurb: 'Melon seeds, for your garden.' }];
+if (!CHESTS[0].give.bread) { CHESTS[0].give.bread = LOAVES; CHESTS[0].blurb = CHESTS[0].blurb.replace(/^A /, 'Ten loaves of bread, a '); }
 // Off-route islets. Each chest holds one lasting gift.
 export const ISLETS = [
   { id: 'boots', cx: 10, cy: 45, kind: 'turf', gift: 'Cloud boots',   blurb: 'You walk a third faster.' },

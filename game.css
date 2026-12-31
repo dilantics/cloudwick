@@ -276,6 +276,12 @@ body.titled #sheet, body.titled #toast { z-index: 5; }
 #mana { grid-column: 1 / -1; display: flex; flex-wrap: wrap; pointer-events: none; }
 #mana:empty { display: none; }
 #mana img { width: 21px; height: 24px; image-rendering: pixelated; }
+#food { grid-column: 1 / -1; display: flex; pointer-events: none; }
+#food:empty { display: none; }
+#food img { width: 24px; height: 24px; margin-right: -2px; image-rendering: pixelated; }
+#food.low img { animation: lowfood 1s steps(2) infinite; }
+@keyframes lowfood { 50% { translate: 0 -2px; } }
+@media (prefers-reduced-motion: reduce) { #food.low img { animation: none; } }
 #castb { position: absolute; right: 10px; bottom: calc(max(var(--sb), 8px) + 72px); width: 76px; height: 76px; border-radius: 50%; padding: 0 0 4px; border: 0; display: grid; place-content: center; justify-items: center; touch-action: none; -webkit-touch-callout: none; user-select: none; background: var(--paper); box-shadow: 0 0 0 4px var(--ink), inset 0 0 0 4px var(--el); }
 #castb[hidden], #spells[hidden] { display: none; }
 #castb img { width: 34px; height: 34px; image-rendering: pixelated; pointer-events: none; }

@@ -4,6 +4,7 @@
 import * as R from './rules.js'; import * as V from './moves.js'; import * as Mg from './magic.js'; import * as G from './grid.js'; export { nets, windAt, sunUp, gives as sourceGives, holds, treesBy, whyNotWire, lineAt, endsOf, plugged, wiresBy, lampsBy } from './grid.js'; import * as T from './pipes.js'; export { lines, lineOf, sidesOf, whyNotPipe } from './pipes.js'; import * as K from './kinds.js'; import * as Rail from './rails.js';
 import * as Mk from './makers.js';
 import * as Wild from './forage.js'; export { wilds, marked as markedFinds, findText } from './forage.js';
+import * as Hu from './hunger.js';
 import { solved } from './puzzles.js';
 const { W, H, TILES, NODES, MACHINES, RECIPES, TOOLS, ISLANDS, ISLETS, BEACON, SPAWN, HOME } = R;
 
@@ -76,7 +77,7 @@ export function newWorld(seed = Date.now() | 0) {
   const s = {
     v: R.VERSION, seed, time: 0, inv: {}, tiles: {}, floors: {}, nodes: {}, machines: {}, nextId: 1,
     stage: 0, tool: 0, pack: 0, gifts: {}, people: {}, shrines: {}, calm: {}, mines: {}, secrets: {}, seen: {}, tempers: { own: {}, tool: null, sword: null }, found: { home: true }, players: {}, drift: null, driftIn: 14, drops: [], beds: {}, foes: [], foeT: {}, locks: {}, beaten: {}, spare: {}, tries: {}, kills: 0, noPearl: 0, sword: 0, wear: {},
-    stats: { placed: 0, gathered: 0, wonAt: 0 }, fresh: true, planted: 0, made: false,
+    stats: { placed: 0, gathered: 0, wonAt: 0 }, hunger: 1, fresh: true, planted: 0, made: false,
   };
   for (const i in R.ITEMS) s.inv[i] = 0;
   for (const k in MAP.nodes) s.nodes[k] = { k: MAP.nodes[k], hp: NODES[MAP.nodes[k]].hp, t: 0, nat: 1 };
@@ -84,7 +85,7 @@ export function newWorld(seed = Date.now() | 0) {
   for (const [i, c] of HOME.wild.entries()) s.nodes[key(...c)] = { k: null, hp: 0, t: 40 + i * 25 };
   return s;
 }
-export function join(s, id) { s.players[id] ||= { x: SPAWN.x, y: SPAWN.y, dx: 0, dy: 0, cd: 0, face: 1, target: null, mine: null, swing: 0, skills: Object.fromEntries(Object.keys(R.SKILLS).map(k => [k, 0])), lv: R.MOST, known: {}, hp: R.HEARTS, safe: 0, heal: 0, fed: 0, ride: null, foe: null, hits: 0, line: null, dash: 0, dashIn: 0 }; return s.players[id]; }
+export function join(s, id) { s.players[id] ||= { x: SPAWN.x, y: SPAWN.y, dx: 0, dy: 0, cd: 0, face: 1, target: null, mine: null, swing: 0, skills: Object.fromEntries(Object.keys(R.SKILLS).map(k => [k, 0])), lv: R.MOST, known: {}, hp: R.HEARTS, safe: 0, heal: 0, fed: 0, ride: null, foe: null, hits: 0, line: null, dash: 0, dashIn: 0 }; Hu.start(s.players[id]); return s.players[id]; }
 
 // ---------- questions about the world
 export const tileAt = (s, x, y) => x < 0 || y < 0 || x >= W || y >= H ? null : (MAP.land[key(x, y)]?.kind || s.tiles[key(x, y)] || null);
@@ -165,7 +166,7 @@ export function tidy(s) {
   for (const k of ['tool', 'sword']) { while (kit[k] < s[k]) { const was = b.indexOf(k + kit[k]++), p = sharing(s)[0], id = k + kit[k]; if (canCarry(s, id) || !p) { s.inv[id] = 1; if (was >= 0 && was < R.HOT) b[was] = id; } else drop(s, id, 1, p.x, p.y); } while (kit[k] > s[k]) s.inv[k + kit[k]--] = 0; } // a new one takes the old one's place in the hotbar
   const got = wornBy(s); for (let n = 0; n < b.length; n++) { if (!(s.inv[b[n]] > 0) || got.has(b[n])) b[n] = null; else got.add(b[n]); }
   const best = i => R.ITEMS[i].gear && (R.ITEMS[i].gear === 'sling' || R.ITEMS[i].n === s[R.ITEMS[i].gear]), rank = i => best(i) ? 0 : R.PLACE[i] ? 1 : 2, more = []; for (const i in s.inv) if (s.inv[i] > 0 && !got.has(i) && R.ITEMS[i]) more.push(i); if (more.length > 1) more.sort((a, b) => rank(a) - rank(b));
-  for (const i of more) { let n = rank(i) < 2 ? b.indexOf(null) : b.indexOf(null, R.HOT); if (n < 0) n = b.indexOf(null); if (n < 0) break; b[n] = i; }
+  for (const i of more) { let n = rank(i) < 2 ? b.indexOf(null) : b.indexOf(null, R.HOT); if (n < 0) n = b.indexOf(null); if (n < 0) break; if (n >= R.HOT && best(i)) { let h = R.HOT - 1; while (h >= 0 && (R.ITEMS[b[h]]?.gear || R.PLACE[b[h]]?.[0] === 'eat')) h--; if (h >= 0) { b[n] = b[h]; n = h; } } b[n] = i; } // a new tool never hides behind a full hotbar: the last block there moves back
 }
 export function tidyAll(s) { tidy(s); for (const id in s.players) if (s.players[id].own) as(s, id, () => tidy(s)); }
 // A world from when bags had no end: whatever does not fit goes into chests at home. Old tools first, then raw materials.
@@ -568,7 +569,8 @@ function doAct(s, pid, a, ev) {
       for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) { const b = s.beds[key(a.x + x, a.y + y)]; if (b?.crop && b.t > 0) { b.wet = R.WATERED; ev.push({ e: 'water', x: a.x + x, y: a.y + y }); } } break;
     }
     case 'home': { if (!s.inv.homespark || p.ride) break; if (bossAt(s, p)) { no('Not while something this big is awake'); break; } p.mine = p.foe = p.line = null; p.ride = { x0: p.x, y0: p.y, x1: SPAWN.x, y1: SPAWN.y, t: 0, d: .35, kind: 'gate' }; ev.push({ e: 'ride', kind: 'gate', pid, x: p.x, y: p.y }); break; }
-    case 'eat': { const F = R.FOOD[a.kind]; if (!F || !s.inv[a.kind]) break; s.inv[a.kind]--; const L = helped(s, 'ladle'); if (a.kind === 'lunch') { eatLunch(s, p, pid, L, ev); shareTable(s, p, ev); break; } if (R.DISHES[a.kind]) { p.meal = a.kind; p.until = s.time + R.MEAL * (L ? 2 : 1) * more(p, 'cooking'); } p.hp = Math.min(heartsOf(s, p), p.hp + F.heal + (L ? 1 : 0) + nose(p)); p.fed = Math.max(p.fed, F.fed * (L ? 2 : 1) * more(p, 'cooking')); shareTable(s, p, ev); ev.push({ e: 'eat', kind: a.kind, x: p.x, y: p.y, pid }); break; }
+    case 'eat': { const F = R.FOOD[a.kind]; if (!F || !s.inv[a.kind]) break; if (Hu.stuffed(p) && p.hp >= heartsOf(s, p) && a.kind !== 'lunch' && !R.DISHES[a.kind]) { no('You could not eat another bite'); break; } s.inv[a.kind]--; const L = helped(s, 'ladle');
+      for (const q of Object.values(s.players)) if (q === p || (levelOf(p, 'cooking') >= 20 && Math.hypot(q.x - p.x, q.y - p.y) <= 4)) Hu.feed(q, a.kind, (L ? 2 : 1) * more(p, 'cooking')); if (a.kind === 'lunch') { eatLunch(s, p, pid, L, ev); shareTable(s, p, ev); break; } if (R.DISHES[a.kind]) { p.meal = a.kind; p.until = s.time + R.MEAL * (L ? 2 : 1) * more(p, 'cooking'); } p.hp = Math.min(heartsOf(s, p), p.hp + F.heal + (L ? 1 : 0) + nose(p)); p.fed = Math.max(p.fed, F.fed * (L ? 2 : 1) * more(p, 'cooking')); shareTable(s, p, ev); ev.push({ e: 'eat', kind: a.kind, x: p.x, y: p.y, pid }); break; }
     case 'cast': {
       if (!s.inv.rod || !Number.isFinite(a.x) || !Number.isFinite(a.y) || p.line) break;
       if (s.drift && levelOf(p, 'fishing') >= 5 && Math.hypot(s.drift.x - a.x, s.drift.y - a.y) < 2.2) { catchDrift(s, ev, p); learn(s, pid, 'fishing', R.FISH.xp, 5, ev); break; }
@@ -857,9 +859,10 @@ function stepPlayer(s, p, pid, dt, ev) {
     if (!p.line.bite) { p.line.bite = true; p.line.t = R.FISH.bite * (levelOf(p, 'fishing') >= 1 ? 2 : 1); ev.push({ e: 'bite', x: p.line.x, y: p.line.y, pid }); }
     else { p.line = null; ev.push({ e: 'lost', pid }); }
   }
+  if (Hu.pass(p, dt, s.time, n => ev.push({ e: 'hungry', n, pid }))) { p.hp--; p.heal = 0; ev.push({ e: 'starve', pid, x: p.x, y: p.y }); if (p.hp <= 0) return faint(s, p, pid, ev); } // nothing shields from this, not even a safe place
   // Mining: you choose the block, Wick keeps swinging until it breaks or you walk off.
   // A generator block stays chosen, because it always comes back.
-  const pick = Math.max(held(s, p, 'tool'), (n => n && NODES[n.k]?.tool > held(s, p, 'tool') ? bestOf(s, 'tool') : 0)(p.mine != null && s.nodes[p.mine])), T = TOOLS[pick]; p.swing = Math.max(0, p.swing - dt); p.cd -= dt;
+  const pick = Math.max(held(s, p, 'tool'), (n => n && NODES[n.k]?.tool > held(s, p, 'tool') ? bestOf(s, 'tool') : 0)(p.mine != null && s.nodes[p.mine])), T = TOOLS[pick]; p.swing = Math.max(0, p.swing - dt); p.cd -= dt * Hu.acts(p);
   if (p.mine != null && !threat(s, p)) { // a creature in reach comes first; the block waits its turn
     const mx = p.mine % W, my = p.mine / W | 0, n = s.nodes[p.mine], live = n?.k && n.t <= 0, floor = !n?.k && p.floor > 0 && s.tiles[p.mine];
     if (!inReach(s, p, mx, my) || (!live && !n?.gen && !floor)) p.mine = null;
@@ -882,7 +885,7 @@ function stepPlayer(s, p, pid, dt, ev) {
   for (const c of R.CHESTS) if (!s.gifts[c.id] && Math.hypot(c.cx + .5 - p.x, c.cy + .5 - p.y) < 1.15) { s.gifts[c.id] = true; for (const i in c.give) give(s, i, c.give[i], p.x, p.y, ev, pid); ev.push({ e: 'gift', id: c.id, x: c.cx, y: c.cy }); }
   for (const i of ISLETS) if (!s.gifts[i.id] && Math.hypot(i.cx + .5 - p.x, i.cy + .5 - p.y) < 1.1) { s.gifts[i.id] = true; learn(s, pid, 'exploring', R.WILD.islet, 5, ev); ev.push({ e: 'gift', id: i.id, x: i.cx, y: i.cy }); }
 }
-const speedOf = (s, p) => 3.9 * Wild.stride(p) * Mg.raftPace(s, p) * (sky(s) === 'wind' ? R.SKIES.wind.speed : 1) * (s.gifts.boots ? 1.34 : 1) * (helped(s, 'wren') ? 1.12 : 1) * (p.slow > 0 ? R.BOSSES.tidecap.slow : 1) * (chilled(p) ? ISLANDS.frost.cold.slow : 1);
+const speedOf = (s, p) => 3.9 * Hu.walks(p) * Wild.stride(p) * Mg.raftPace(s, p) * (sky(s) === 'wind' ? R.SKIES.wind.speed : 1) * (s.gifts.boots ? 1.34 : 1) * (helped(s, 'wren') ? 1.12 : 1) * (p.slow > 0 ? R.BOSSES.tidecap.slow : 1) * (chilled(p) ? ISLANDS.frost.cold.slow : 1);
 // Walking, sliding round things, shoves and dashes. Changes only where p is.
 export function walk(s, p, dt, speed = speedOf(s, p)) {
   if (Rail.ride(s, p, dt, speed)) return [Math.floor(p.x), Math.floor(p.y)];
@@ -924,7 +927,7 @@ const gapTo = (p, f) => Math.hypot(f.x - p.x, f.y - p.y) - (R.FOES[f.kind].size 
 // Something close enough to hit that this blade can hurt.
 export const threat = (s, p) => !p.ride && s.foes.some(f => R.FOES[f.kind].blade <= bestOf(s, 'sword') && f.st !== 'sleep' && !hidden(f) && gapTo(p, f) < 1.6 + (R.SWORDS[held(s, p, 'sword')].reach || 0));
 function fight(s, p, pid, dt, ev) {
-  const full = heartsOf(s, p); if (p.hp < full && !s.foes.some(f => Math.hypot(f.x - p.x, f.y - p.y) < 6)) { if ((p.heal += dt * (dining(s, p, 'mend') ? 2 : 1)) > 6) { p.heal = 0; p.hp++; ev.push({ e: 'heal', pid }); } } else p.heal = 0;
+  const full = heartsOf(s, p); if (p.hp < full && Hu.mends(p) && !s.foes.some(f => Math.hypot(f.x - p.x, f.y - p.y) < 6)) { if ((p.heal += dt * (dining(s, p, 'mend') ? 2 : 1)) > 6) { p.heal = 0; p.hp++; ev.push({ e: 'heal', pid }); } } else p.heal = 0;
   let f = s.foes.find(f => f.id === p.foe); if (!f) p.foe = null; const gap = f => gapTo(p, f);
   if (p.dash > 0 && has(s, p, 'silver')) { const l = s.foes.filter(o => !hidden(o) && gap(o) < .95 && !p.cut?.includes(o.id)); if (l.length) { (p.cut ||= []).push(...l.map(o => o.id)); cut(s, p, pid, l, ev, false, R.SETS.silver.boss); } }
   const far = 1.6 + (R.SWORDS[held(s, p, 'sword')].reach || 0); if (!f || gap(f) > far || hidden(f)) f = s.foes.filter(o => gap(o) < far && !hidden(o)).sort((a, b) => gap(a) - gap(b))[0]; const lay = s.foes.filter(o => R.FOES[o.kind].still && gap(o) < far).sort((a, b) => gap(a) - gap(b))[0]; if (lay) f = lay; if (f) f = K.instead(s, f, s.foes.filter(o => gap(o) < far && !hidden(o) && R.FOES[o.kind].blade <= bestOf(s, 'sword')).sort((a, b) => gap(a) - gap(b)), p); if (p.cd > 0 || p.dash > 0) return; if (!f) return shoot(s, p, pid, ev);
@@ -996,6 +999,9 @@ function harm(s, p, pid, n, ev) {
   if (p.hp <= 2 && has(s, p, 'iron')) n = Math.min(n, 1); p.sore = s.time; p.hp -= n; p.safe = 1.1; p.heal = 0; p.line = null; ev.push({ e: 'hurt', pid, x: p.x, y: p.y }); if (p.hp > 0) return;
   if (levelOf(p, 'combat') >= 15 && !(s.time < p.wind)) { p.hp = 2; p.safe = 1.8; p.wind = s.time + 60; ev.push({ e: 'secondwind', pid, x: p.x, y: p.y }); return; }
   const boss = s.foes.find(f => R.FOES[f.kind].boss && f.isle === isleAt(Math.floor(p.x), Math.floor(p.y))); if (boss && !boss.again) s.tries[boss.kind] = Math.min(5, (s.tries[boss.kind] || 0) + 1);
+  faint(s, p, pid, ev);
+}
+function faint(s, p, pid, ev) { Hu.wake(p);
   // Out of light: Wick wakes by the nearest workbench outside the dark, or at Home, and loses nothing.
   const b = Object.values(s.machines).filter(m => m.kind === 'bench' && !ISLANDS[isleAt(m.x, m.y)]?.foes).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], q = b && D4.map(([x, y]) => [b.x + x, b.y + y]).find(([x, y]) => tileAt(s, x, y) && !machineAt(s, x, y));
   const F = floorOf(p); if (F) { const h = HATCH[F.mine]; p.x = h[0] + .5; p.y = h[1] + 1.4; if (!tileAt(s, h[0], Math.floor(p.y))) p.y = h[1] + .5; p.hp = heartsOf(s, p); p.safe = 2; p.mine = p.foe = null; ev.push({ e: 'out', pid }); return; }
@@ -1151,7 +1157,8 @@ function stepDrift(s, dt, ev) {
 // What the machines made while the game was closed. A small welcome-back gift, never a reason to leave:
 // one total for the whole world, no parts, and furnaces only finish what you loaded yourself.
 // One or two sentences on where something comes from.
-export function source(i) {
+export const source = i => [whence(i), Hu.says(i)].filter(Boolean).join(' ');
+function whence(i) {
   const list = c => Object.entries(c).map(([k, n]) => `${n} ${R.ITEMS[k].name.toLowerCase()}${n > 1 && /( bar|petal|core|shard|plate|feather|pearl|coil|gear|bracket|cord|pane|spark|log)$/i.test(R.ITEMS[k].name) ? 's' : ''}`).join(' and ').replace(/ and (?=.* and )/g, ', '), q = RECIPES[i], C = R.CRAFT[i], many = n => n > 1 ? ` That makes ${n}.` : '';
   if (/^nap./.test(i)) return 'Put it in a nest beside a furnace or a lamp, and it will wake.'; if (i === 'lunch') return 'Cooked in a kettle, from any two ingredients.'; if (R.KEEPSAKES[i]) return R.KEEPSAKES[i].does; if (/crate$/.test(i)) return `Holds ${R.chestRoom({ tier: i.slice(0, -5) })} kinds of things. Crafting close by can use what is inside.`; if (R.ITEMS[i].pack) return `Holds ${R.PACKS[R.ITEMS[i].pack].slots} kinds of things.`; if (R.ITEMS[i].glass) return `Lets Wick hold ${R.GLASSES[R.ITEMS[i].glass].mana} mana. It goes straight into the lantern.`; if (R.ITEMS[i].rod) return R.RODS[R.ITEMS[i].rod].does; if (i === 'net') return 'Tap a crab by a lake to scoop it up.'; if (i === 'buckler') return R.OUTFIT.shield.does; if (R.ITEMS[i].gear === 'sling') return R.SLINGS[R.ITEMS[i].n].blurb + ' Each throw takes a stone.';
   if (R.ARMOR[i]?.set) { const Z = R.SETS[R.ARMOR[i].set]; return `${R.ARMOR[i].slot === 'cap' ? 'One extra heart' : 'Two extra hearts'}. With the matching ${R.ARMOR[i].slot === 'cap' ? 'coat' : 'cap'}, ${Z.power}: ${Z.does[0].toLowerCase() + Z.does.slice(1)}`; }

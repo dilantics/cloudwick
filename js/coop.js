@@ -1,15 +1,15 @@
 // Two players in one world. The host's device runs the world; the guest's device sends what it does and draws what it is told.
 // Both classes have the same send() and step() as LocalHost, and talk through a pipe: { send(message), onmessage, onstate, close() }.
 // The guest walks on its own device so walking never lags; everything else is decided by the host.
-import * as S from './sim.js'; import * as R from './rules.js'; import * as Mg from './magic.js'; import { LocalHost } from './host.js'; import { nameOf } from './worlds.js';
+import * as S from './sim.js'; import * as R from './rules.js'; import * as Mg from './magic.js'; import { LocalHost } from './host.js'; import { nameOf } from './worlds.js'; import { LOAVES } from './hunger.js';
 const EVERY = .2, BEAT = 8, GONE = 25;
-export const VERSION = [4, R.VERSION, R.W, R.H, Object.keys(R.ITEMS).length, Object.keys(R.NODES).length, Object.keys(R.MACHINES).length].join('.');
+export const VERSION = [5, R.VERSION, R.W, R.H, Object.keys(R.ITEMS).length, Object.keys(R.NODES).length, Object.keys(R.MACHINES).length].join('.');
 export const guestId = account => 'g_' + account.replace(/[^a-z0-9]/g, '').slice(0, 12);
 
 // ---------- the world as plain data, and the difference between two moments of it
-const SKIP = new Set(['time', 'seed', 'driftIn', 'fresh', 'foeT', 'guests']), SMALL = new Set(['cd', 'safe', 'heal', 'dashIn', 'vent', 'gone']);
+const SKIP = new Set(['time', 'seed', 'driftIn', 'fresh', 'foeT', 'guests']), SMALL = new Set(['starve', 'cd', 'safe', 'heal', 'dashIn', 'vent', 'gone']);
 const own = p => ({ ...p, x: 0, y: 0, dx: 0, dy: 0, face: 0, dash: 0, dashIn: 0, ddx: 0, ddy: 0, shove: 0, sx: 0, sy: 0 }); // the guest's device looks after these itself
-const plain = (v, k) => { if (typeof v === 'number') return Number.isFinite(v) ? Math.round(v * 100) / 100 : 0; if (Array.isArray(v)) return v.map(x => plain(x) ?? null); if (!v || typeof v !== 'object') return v; const o = {}; for (const i in v) if (i[0] !== '_' && v[i] !== undefined && typeof v[i] !== 'function' && !SMALL.has(i)) o[i] = plain(v[i], i); return o; };
+const plain = (v, k) => { if (typeof v === 'number' && (k === 'food' || k === 'sated')) return Math.ceil(v * 2) / 2; /* half bars, so it is sent twice a minute at most */ if (typeof v === 'number') return Number.isFinite(v) ? Math.round(v * 100) / 100 : 0; if (Array.isArray(v)) return v.map(x => plain(x) ?? null); if (!v || typeof v !== 'object') return v; const o = {}; for (const i in v) if (i[0] !== '_' && v[i] !== undefined && typeof v[i] !== 'function' && !SMALL.has(i)) o[i] = plain(v[i], i); return o; };
 // The guest is sent their own bag where the world's bag would be. Of the host's they only get what shows: tools in hand and things worn.
 const shows = i => !!R.ITEMS[i]?.gear || !!R.ARMOR[i], outfit = s => ({ inv: Object.fromEntries(Object.entries(s.inv).filter(([i, n]) => n > 0 && shows(i)).map(([i]) => [i, 1])), wear: Object.fromEntries(Object.entries(s.wear).filter(([i, n]) => n <= 0 && shows(i))), ...(s.coatOff ? { coatOff: true } : {}) });
 export function wire(s, guest) {
@@ -43,7 +43,7 @@ export function apply(a, d) { for (const k of Array.isArray(d['-']) ? d['-'] : [
 const NAMES = new Set(Object.getOwnPropertyNames(Object.prototype)), okVal = v => v == null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length < 40 && !NAMES.has(v));
 export const okAction = a => isObj(a) && typeof a.t === 'string' && Object.keys(a).length < 9 && Object.entries(a).every(([k, v]) => okVal(v) || (k === 'moves' && Array.isArray(v) && v.length < 2000 && v.every(m => okVal(m) || (Array.isArray(m) && m.length < 9 && m.every(okVal)))));
 const tag = (evs, from, who) => { for (let i = from; i < evs.length; i++) evs[i].who ??= evs[i].pid ?? who; };
-const PRIVATE = new Set(['no', 'level', 'worn', 'fix', 'bite', 'reel', 'lost', 'snapped', 'shut', 'slip']);
+const PRIVATE = new Set(['hungry', 'starve', 'no', 'level', 'worn', 'fix', 'bite', 'reel', 'lost', 'snapped', 'shut', 'slip']);
 
 // ---------- the host's side
 export class CoopHost extends LocalHost {
@@ -63,7 +63,7 @@ export class CoopHost extends LocalHost {
   }
   // Someone who has been here before comes back with their skills and their bag, where they left off if there is still land there.
   // was: the name of their browser, for someone now signed in. What they earned here before they had an account becomes the account's.
-  enter(id, was) { const s = this.state; if (typeof was === 'string' && /^g_[a-z0-9]{4,12}$/.test(was) && was !== id && !s.guests?.[id] && s.guests?.[was]) { s.guests[id] = s.guests[was]; delete s.guests[was]; } const old = s.guests?.[id]; if (old) { s.players[id] = old; delete s.guests[id]; } const p = this.join(id), h = s.players[this.me]; p.own ||= S.newPack(s); for (const k of ['tool', 'sword']) p.own.kit[k] = Math.max(p.own.kit[k] | 0, s[k] - 1); Mg.welcome(s, p); S.tidyAll(s); p.dx = p.dy = 0; p.mine = p.foe = p.line = p.ride = null; if (!old || !S.tileAt(s, Math.floor(p.x), Math.floor(p.y))) { p.x = h.x; p.y = h.y; } this.warp(); }
+  enter(id, was) { const s = this.state; if (typeof was === 'string' && /^g_[a-z0-9]{4,12}$/.test(was) && was !== id && !s.guests?.[id] && s.guests?.[was]) { s.guests[id] = s.guests[was]; delete s.guests[was]; } const old = s.guests?.[id]; if (old) { s.players[id] = old; delete s.guests[id]; } const p = this.join(id), h = s.players[this.me]; p.own ||= S.newPack(s); for (const k of ['tool', 'sword']) p.own.kit[k] = Math.max(p.own.kit[k] | 0, s[k] - 1); Mg.welcome(s, p); if (!old) p.own.inv.bread += LOAVES; S.tidyAll(s); p.dx = p.dy = 0; p.mine = p.foe = p.line = p.ride = null; if (!old || !S.tileAt(s, Math.floor(p.x), Math.floor(p.y))) { p.x = h.x; p.y = h.y; } this.warp(); }
   leave() { const id = this.guest, s = this.state; if (!id) return; this.guest = null; if (s.players[id]) { S.handBack(s, s.players[id]); (s.guests ||= {})[id] = { ...s.players[id], line: null, ride: null, mine: null, foe: null }; delete s.players[id]; } this.out = []; this.tell('left'); }
   warp() { const p = this.state.players[this.guest]; if (!p) return; this.epoch++; this.to = [p.x, p.y]; this.moved = true; }
   full() { this.base = wire(this.state, this.guest); this.n++; this.out = []; const p = this.state.players[this.guest]; this.pipe.send({ k: 'full', to: this.guest, v: VERSION, n: this.n, s: this.base, w: [this.epoch, p.x, p.y, 0], time: this.state.time, host: this.me }); this.base = structuredClone(this.base); this.moved = false; this.quiet = 0; }

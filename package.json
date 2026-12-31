@@ -2,5 +2,5 @@
   "name": "cloudwick",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node test/rules.mjs && node test/coop.mjs && node test/kinds.mjs && node test/skills.mjs && node test/rails.mjs && node test/pipes.mjs && node test/power.mjs && node test/magic.mjs && node test/makers.mjs && node test/wilds.mjs && node test/bot.mjs 5 4 all" }
+  "scripts": { "test": "node test/rules.mjs && node test/coop.mjs && node test/hunger.mjs && node test/kinds.mjs && node test/skills.mjs && node test/rails.mjs && node test/pipes.mjs && node test/power.mjs && node test/magic.mjs && node test/makers.mjs && node test/wilds.mjs && node test/bot.mjs 5 4 all" }
 }

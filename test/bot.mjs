@@ -1,9 +1,10 @@
 // Plays the real rules from start to finish using only the actions a player has.
-import * as S from '../js/sim.js'; import * as Z from '../js/puzzles.js'; import { LEVELS } from '../js/levels.js'; import * as R from '../js/rules.js';
+import * as S from '../js/sim.js'; import * as Z from '../js/puzzles.js'; import { LEVELS } from '../js/levels.js'; import * as R from '../js/rules.js'; import * as H from '../js/hunger.js';
 const s = S.newWorld(+process.argv[2] || 5), p = S.join(s, 'a'), dt = 1 / 20, SLOW = +process.argv[3] || 1, log = [];
 let fixes = 0; const mark = m => log.push(`${(s.time / 60).toFixed(1)}m  ${m}`);
 const go = (evs) => { for (const e of evs) if (e.e === 'found' || e.e === 'gift') mark(e.e + ' ' + (e.isle || e.id)); };
-let look = 0; const step = () => { go(S.tick(s, dt)); if (!(look++ % 40)) { const c = S.goal(s).craft; if (R.CRAFT[c] && !S.unlocked(s, R.CRAFT[c])) throw Error('the goal asks for a hidden recipe: ' + c); } if (s.time > 18000) { console.log(log.join('\n')); throw Error('stuck ' + JSON.stringify({ inv: s.inv, p, goal: S.goal(s) })); } };
+let look = 0; const meals = () => Object.keys(H.FILLS).filter(i => s.inv[i] > 0 && i !== 'ember').sort((a, b) => H.FILLS[a][0] - H.FILLS[b][0]); let ate = 0, starved = 0;
+const step = () => { if (p.food <= 7 && !p.ride) { const f = meals()[0]; if (f) { act({ t: 'eat', kind: f }); ate++; } } if (p.food <= 0) starved += dt; go(S.tick(s, dt)); if (!(look++ % 40)) { const c = S.goal(s).craft; if (R.CRAFT[c] && !S.unlocked(s, R.CRAFT[c])) throw Error('the goal asks for a hidden recipe: ' + c); } if (s.time > 18000) { console.log(log.join('\n')); throw Error('stuck ' + JSON.stringify({ inv: s.inv, p, goal: S.goal(s) })); } };
 const act = a => { const ev = S.act(s, 'a', a); go(ev); return !ev.some(e => e.e === 'no') };
 function path(tx, ty, r = 1) {
   const st = S.key(Math.floor(p.x), Math.floor(p.y)), prev = new Map([[st, -1]]), q = [st];
@@ -52,7 +53,8 @@ function gather(item, n) {
     if (!ok) idle(1);
   }
 }
-const need = cost => { const mine = Object.keys(cost).filter(i => !wants.has(i)); mine.forEach(i => wants.add(i)); store(); need2(cost); mine.forEach(i => wants.delete(i)); };
+let baking = false; const pantry = () => { if (baking || !s.stage || p.food > 6 || s.inv.bread >= 2 || S.isleAt(Math.floor(p.x), Math.floor(p.y)) === undefined) return; const n = 10; baking = true; if (path(62, 74)) { farm(n * 3); craft('bread', n); } baking = false; };
+const need = cost => { pantry(); const mine = Object.keys(cost).filter(i => !wants.has(i)); mine.forEach(i => wants.add(i)); store(); need2(cost); mine.forEach(i => wants.delete(i)); };
 const need2 = cost => { for (let again = true; again;) { again = false; for (const i in cost) if (s.inv[i] < cost[i]) { again = true; if (crates().some(m => m.box[i]) && fetch(i)) continue; if (R.CRAFT[i]) craft(i, cost[i]); else if (R.RECIPES[i]) smelt(i, cost[i]); else gather(i, cost[i]); } } };
 const find = k => Object.values(s.machines).find(m => m.kind === k);
 function smelt(what, n) { const r = R.RECIPES[what], f = find(r.at || 'furnace'), c = Math.ceil((n - s.inv[what]) / (r.n || 1)); act({ t: 'recipe', id: f.id, recipe: what }); if (r.hot) heat(f, r.pot); const cost = {}; for (const i in r.in) cost[i] = r.in[i] * c; need(cost); if (r.hot) stoke(); walk(f.x, f.y, 1); act({ t: 'load', id: f.id, n: c, recipe: what }); while (s.inv[what] < n && (f.queue || S.stored(f))) { step(); if (r.hot && !(find('dynamo').fuel > 0) && s.inv.coal > 10) { stoke(); walk(f.x, f.y, 1); } if (!S.canCarry(s, what) && !f.queue) { store(); walk(f.x, f.y, 1); if (!S.canCarry(s, what)) { const i = Object.keys(R.ITEMS).find(i => s.inv[i] > 0 && !wants.has(i) && !R.KEEP(i) && i !== 'stone' && i !== 'fibre'); if (i) act({ t: 'stow', id: crates()[0].id, item: i }) || act({ t: 'toss', item: i }); } } } }
@@ -213,5 +215,5 @@ bridge(I.peaks.cx, I.peaks.cy); mark('peaks'); hunt('ppit', () => !S.sealed(s, '
 need(R.REPAIRS[3].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 4');
 bridge(I.frost.cx, I.frost.cy); hunt('fpit', () => !S.sealed(s, 'rimeore') && s.inv.frostcore >= 2); need(R.TOOLS[8].cost); tool(); mark('rime pickaxe'); if (all) delve('peaks');
 bridge(I.ember.cx, I.ember.cy); { const h = p.hp, o = outs; blade(); mark('hearts on the Ember ' + h + ' to ' + p.hp + ', out ' + (outs - o)); } if (all) delve('frost'); hunt('epit', () => !S.sealed(s, 'crucible')); if (all) delve('ember'); need({ dawnkey: 1 }); mark('dawn key'); farm(12); need({ reed: 6 }); if (s.inv.fish < 8) angle('reef', 8); need({ oil: 4 }); if (!S.blessed(s, 'peaks')) shrine('peaks'); shrine('frost'); shrine('ember'); mark('ready for the last fight, lamps ' + S.lamps(s)); longdark(); need(R.REPAIRS[4].cost); walk(64, 67, 1); act({ t: 'repair' }); if (s.stage !== R.REPAIRS.length) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills));
-console.log(log.join('\n')); console.log('chests', crates().length, 'trips', stows, 'mended', fixes, 'placed', s.stats.placed, 'gathered', s.stats.gathered, 'save bytes', JSON.stringify(s).length);
+console.log(log.join('\n')); console.log('meals', ate, 'starved', Math.round(starved), 's'); console.log('chests', crates().length, 'trips', stows, 'mended', fixes, 'placed', s.stats.placed, 'gathered', s.stats.gathered, 'save bytes', JSON.stringify(s).length);
 export { s };
