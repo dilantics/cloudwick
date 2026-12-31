@@ -1,9 +1,9 @@
 // The questbook on screen: tabs down the left, a map of steps joined by lines, and a card about the one you tapped.
 import * as R from './rules.js'; import * as Q from './quests.js';
-const SVG = 'http://www.w3.org/2000/svg', WIDE = 5, TALL = 64, HEAD = 40, PAD = 34; let U, tab = 'main', sel = {}, tabs = null, fresh = new Set(), top = {}, PIC = {}, wait = 0;
+const SVG = 'http://www.w3.org/2000/svg', WIDE = 5, TALL = 64, HEAD = 40, PAD = 34; let U, tab = 'main', sel = {}, tabs = null, fresh = new Set(), top = {}, PIC = {}, wait = 0, step = null;
 const $ = id => document.getElementById(id), st = () => U.state(), me = () => U.me();
 export function setup(o) { U = o; $('questb').onclick = () => { U.tap(); U.isOpen() ? U.close() : open(); }; }
-export function begin() { tabs = null; tab = 'main'; sel = {}; top = {}; fresh.clear(); $('questb')?.classList.remove('dot'); } // another world, another book
+export function begin() { tabs = step = null; tab = 'main'; sel = {}; top = {}; fresh.clear(); $('questb')?.classList.remove('dot'); } // another world, another book
 // Pictures come from all over: items, islands, creatures, people and machines that have no icon of their own.
 function pic(name, cls = '') {
   const A = U.art(); if (A.icons[name]) return U.img(name, cls); const src = PIC[name] ||= (R.PEOPLE[name] ? [A.people[name]].flat()[0] : name.startsWith('shrine_') ? A.shrine(name.slice(7))[0] : [A[name]].flat().find(Boolean))?.toDataURL(); return Object.assign(U.img('quests', cls), src ? { src } : {});
@@ -27,6 +27,6 @@ function draw() {
 }
 // Once a second: has a new tab come in? The first look at a world only takes note.
 export function frame() {
-  if (performance.now() < wait) return; wait = performance.now() + 1000; const now = Q.tabsOf(st(), me()), was = tabs; tabs = now; if (!was) return;
+  if (performance.now() < wait) return; wait = performance.now() + 1000; const now = Q.tabsOf(st(), me()), was = tabs, at = Q.nowAt(Q.look(st(), me(), 'main')); if (step && at !== step && !U.isOpen()) { fresh.add('main'); $('questb').classList.add('dot'); } step = at; tabs = now; if (!was) return;
   for (const k of now) if (!was.includes(k)) { fresh.add(k); $('questb').classList.add('dot'); if (k !== 'skills') U.news([`${Q.TABS[k].about} Top left, whenever you like.`, `New in the questbook: ${Q.TABS[k].name}`]); }
 }
