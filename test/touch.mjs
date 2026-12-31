@@ -6,11 +6,11 @@ await p.waitForTimeout(200); const x2 = await p.evaluate(() => game.state.player
 // The whole classic opening, with real taps only.
 const at = (x, y) => p.evaluate(([x, y]) => game.view.toScreen(x + .5, y + .5), [x, y]), tapTile = async (x, y) => { await p.waitForTimeout(350); await p.touchscreen.tap(...await at(x, y)); }, inv = k => p.evaluate(k => game.state.inv[k], k), until = (f, a) => p.waitForFunction(f, a, { timeout: 12000 });
 const make = async (name, n = 1) => { while (n--) { await p.locator('.part', { hasText: name }).locator('.act').first().tap(); await p.waitForTimeout(130); } };
-await tapTile(62, 71); await until(() => game.state.inv.wood === 6 && game.state.inv.sapling === 2); assert.equal(await inv('stone'), 0);
+await tapTile(62, 71); await until(() => game.state.inv.wood === 6 && game.state.inv.sapling >= 2); assert.equal(await inv("stone"), 0);
 await p.tap('#bagb'); await make('Planks', 3); await make('Sticks'); await make('Workbench'); assert.equal(await p.isHidden('#sheet'), true); assert.equal(await p.evaluate(() => game.ui.build.item), 'bench'); await p.waitForTimeout(200); await tapTile(61, 74); await until(() => Object.keys(game.state.machines).length === 3 && !game.ui.build);
 await tapTile(61, 74); await until(() => !document.querySelector('#sheet').hidden); await p.screenshot({ path: '/tmp/t_bench.png' }); await make('Wooden pickaxe'); assert.equal(await p.evaluate(() => game.state.tool), 1);
 await p.tap('.slot[data-item=sapling]'); await p.waitForTimeout(200); await tapTile(62, 72); await until(() => game.state.planted === 1); await p.tap('.slot[data-item=tool1]');
-await tapTile(66, 75); await until(() => game.state.gifts.start); assert.equal(await inv('bread'), 10); assert.equal(await p.evaluate(() => game.state.made), true);
+assert.equal(await inv('bread'), 10); assert.equal(await p.evaluate(() => game.state.made), true);
 await tapTile(65, 76); await until(() => game.state.inv.stone >= 4); await p.screenshot({ path: '/tmp/t_mine.png' });
 // lay a line by holding, then break one tile by holding
 await p.tap('.slot[data-item=stone]'); await p.waitForTimeout(300); let q = await at(65, 73); await T('touchStart', ...q); await p.waitForTimeout(450); let q2 = await at(65, 72); await T('touchMove', ...q2); await p.waitForTimeout(100); await T('touchEnd'); assert.equal(await p.evaluate(() => Object.keys(game.state.tiles).length), 2);

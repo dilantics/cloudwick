@@ -7,15 +7,17 @@ export const SLOW = 4;
 export const LEVELS = []; for (let n = 0, sum = 0, step = 25; n < MOST; n++) { LEVELS.push(Math.round(sum += step) * SLOW); step *= 1.22; }
 export const FIRST = 10; // bonus the first time you gather something new
 // Where a source stops teaching, by its stage 1 to 5. Stone alone never makes a master.
-export const TEACH = [0, 2, 6, 12, 18, MOST];
+export const TEACH = [0, 2, 6, 12, 18, MOST, 5];
+export const LOOSE = 6; // the place in TEACH for all Mining that isn't an ore vein, so nobody levels by standing at the generator
+export const QUICK = .75; // Mining 10: how much of its usual time a vein broken by hand takes to grow back
 // What one level adds, as a share. A boss feels half of the extra damage.
 export const EACH = { mining: .01, farming: .01, fishing: .01, combat: .02, boss: .01, cooking: .02 };
 // pace: how many points one unit of teaching is worth, because a crop or a fish takes longer than a stone.
 export const SKILLS = {
-  mining: { name: 'Mining', pace: 1, how: 'Break stone, coal and ore.', each: 'Every level swings your pickaxe 1% faster.', big: [
+  mining: { name: 'Mining', pace: 1, how: 'Break stone, coal and ore.', each: 'Every level swings your pickaxe 1% faster. From level 5, only ore veins give Mining points. Stone, trees and the generator stop counting.', big: [
     ['Third strike', 'Every third pickaxe hit counts double.'],
     ['Light hands', 'Your pickaxe wears out half as fast.'],
-    ['Rich stone', 'Your generator sometimes makes coal or copper.'],
+    ['Quick veins', 'Ore you mine by hand grows back a quarter sooner.'],
     ['Whole vein', 'Breaking an ore takes its neighbours too.'],
     ['Shatter', 'Breaking a rock or an ore breaks every stone around it.'],
     ['Fortune', 'Every ore you break drops one more.']] },

@@ -11,13 +11,13 @@ function field(isle, seed = 3) {
 }
 const six = f => [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]].map(([a, b]) => [f.x + a, f.y + b]), dig = f => { f.s.inv.waterbucket = 6; for (const [x, y] of six(f)) assert.equal(f.act({ t: 'pour', x, y }), undefined); };
 
-{ // the start: stone from the first moment, bread in the chest, and nothing a bare hand can spoil
+{ // the start: stone from the first moment, bread in the bag, and nothing a bare hand can spoil
   const s = S.newWorld(11), p = S.join(s, 'a'), no = a => S.act(s, 'a', a).find(e => e.e === 'no')?.why, of = k => Object.values(s.machines).find(m => m.kind === k); assert(s.made); assert.equal(s.nextId, 3); const g = +Object.keys(s.nodes).find(k => s.nodes[k].gen); assert(S.MAP.land[g], 'on ground nobody can dig away');
   p.x = g % R.W + .5; p.y = (g / R.W | 0) - .9; for (const k of ['lava', 'ice']) { assert.match(no({ t: 'unmachine', id: of(k).id }), /bucket/); assert(of(k)); } Object.assign(s.inv, { plank: 99, stone: 99, path: 9, hoe: 1, sapling: 3, crate: 1 }); s.nodes[g].t = 9;
   for (const a of [{ t: 'tile', kind: 'rock' }, { t: 'floor', kind: 'path' }, { t: 'till' }, { t: 'plant' }]) no({ ...a, x: g % R.W, y: g / R.W | 0 }); assert(s.nodes[g].gen); for (const c of Object.values(s.machines)) assert.equal(S.goal(s).build === c.kind, false);
-  p.x = R.HOME.chest[0] + .5; p.y = R.HOME.chest[1] - .4; S.tick(s, .05); assert.equal(s.inv.bread, 10); assert.equal(s.inv.lava, 0); const n = unpack(pack(s)).s; assert.equal(Object.values(n.machines).filter(m => /lava|ice/.test(m.kind)).length, 2); assert(n.nodes[g].gen && n.made); assert.equal(n.inv.lava, 0);
+  assert.equal(s.inv.bread, 10); assert.equal(s.inv.lava, 0); const n = unpack(pack(s)).s; assert.equal(Object.values(n.machines).filter(m => /lava|ice/.test(m.kind)).length, 2); assert(n.nodes[g].gen && n.made); assert.equal(n.inv.lava, 0);
   // older worlds: an unopened chest still gives its lava and ice, once; pieces already placed stay; hands work until it runs
-  const old = S.newWorld(5); S.join(old, 'a'); old.machines = {}; old.made = false; delete old.nodes[g]; let o = unpack(pack(old)).s; assert.equal(o.inv.lava, 1); assert.equal(o.inv.ice, 1); assert(!o.made); assert.equal(Object.keys(o.machines).length, 0); o = unpack(pack(o)).s; assert.equal(o.inv.lava, 1); assert.equal(o.inv.ice, 1);
+  const old = S.newWorld(5); S.join(old, 'a'); old.machines = {}; old.made = false; old.gifts = {}; delete old.nodes[g]; let o = unpack(pack(old)).s; assert.equal(o.inv.lava, 1); assert.equal(o.inv.ice, 1); assert(!o.made); assert.equal(Object.keys(o.machines).length, 0); o = unpack(pack(o)).s; assert.equal(o.inv.lava, 1); assert.equal(o.inv.ice, 1);
   const q = o.players.a, go = a => S.act(o, 'a', a).find(e => e.e === 'no')?.why; q.x = 65.5; q.y = 75.4; assert(!go({ t: 'machine', kind: 'lava', x: 64, y: 76 })); assert.equal(o.inv.bucket, 0); const l = Object.values(o.machines)[0]; assert(!go({ t: 'unmachine', id: l.id })); assert.equal(o.inv.lava, 1); go({ t: 'machine', kind: 'lava', x: 64, y: 76 }); go({ t: 'machine', kind: 'ice', x: 66, y: 76 }); for (let i = 0; i < 200; i++) S.tick(o, .05); assert(o.made); assert.match(go({ t: 'unmachine', id: Object.values(o.machines)[0].id }), /bucket/); console.log('start ok'); }
 
 { // making a bucket, filling it, and moving the generator with just one

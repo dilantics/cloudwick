@@ -674,7 +674,7 @@ export const ISLANDS = {
 };
 for (const id of KIN_ON) for (const k in KIN[id]) if (KIN[id][k].n) ISLANDS[id].foes[k] = KIN[id][k].n;
 // Chests that hold supplies rather than a lasting gift.
-export const CHESTS = [{ id: 'start', cx: 24, cy: 59, give: { sapling: 2, seed: 3 }, name: 'The old chest', blurb: 'Two saplings and three wheat seeds.' }, { id: 'oasis', cx: 16, cy: 13, give: { melonseed: 3 }, name: 'The sand chest', blurb: 'Melon seeds, for your garden.' }];
+export const CHESTS = [{ id: 'oasis', cx: 16, cy: 13, give: { melonseed: 3 }, name: 'The sand chest', blurb: 'Melon seeds, for your garden.' }];
 // Off-route islets. Each chest holds one lasting gift.
 export const ISLETS = [
   { id: 'boots', cx: 10, cy: 45, kind: 'turf', gift: 'Cloud boots',   blurb: 'You walk a third faster.' },
@@ -782,6 +782,8 @@ export const CHOICES = { crate: ['crate', ...CRATES.map(k => k + 'crate')] };
 // Gear people swap and spare: a chest takes and gives these one at a time. ONLY is what one of is enough for a whole world, so it can't be made again.
 export const SINGLE = i => !!ITEMS[i]?.gear || !!ARMOR[i] || Object.hasOwn(GEAR, i) || i === 'net' || i === 'toolkit';
 export const ONLY = i => !!CRAFT[i]?.once && !!(ITEMS[i].pack || ITEMS[i].glass || ITEMS[i].rod || i === 'dawnkey' || i === 'dawnheart');
+// Dropped by hand: seconds before the one who dropped it can take it back, and how close they have to walk. Nobody else waits.
+export const DROP = { wait: 3, near: .9 };
 export const KEEP = i => !!ITEMS[i]?.gear || /^(coat|nap\w+|dawnkey|homespark|lava|ice|bucket|waterbucket|hoe|rod|\w*crate)$/.test(i) || !!TEMPERS[i] || !!ARMOR[i] || Object.values(BOSSES).some(B => B.piece === i);
 
 // Where each thing comes from, for the pop-up on a material. Things made from others describe themselves.
@@ -810,7 +812,7 @@ export const DRAWN = { W: 44, isles: Object.fromEntries(Object.entries(ISLANDS).
 export const MOVE = {};
 { const B = { x: 64, y: 66 }, by = (id, l) => { for (const q of l || []) { q[0] += MOVE[id][0]; q[1] += MOVE[id][1]; } };
   for (const [id, I] of [...Object.entries(ISLANDS), ...ISLETS.map(I => [I.id, I])]) { const f = FROM_BEACON[id], m = MOVE[id] = f ? [B.x + f[0] - I.cx, B.y + f[1] - I.cy] : [0, 0]; I.cx += m[0]; I.cy += m[1]; by(id, I.rects); }
-  for (const c of CHESTS) { const m = MOVE[c.id === 'start' ? 'home' : 'dunes']; c.cx += m[0]; c.cy += m[1]; }
+  for (const c of CHESTS) { const m = MOVE.dunes; c.cx += m[0]; c.cy += m[1]; }
   SPAWN.x += MOVE.home[0]; SPAWN.y += MOVE.home[1]; by('home', [HOME.tree, HOME.chest, HOME.lava, HOME.spring, ...HOME.wild]); Object.assign(BEACON, B);
   for (const b of Object.values(BOSSES)) for (const q of [b, ...(b.parts || [])]) for (const l of [q.rocks, q.slabs, q.lamps]) by(b.isle, l); }
 

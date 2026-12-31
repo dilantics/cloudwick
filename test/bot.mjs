@@ -80,7 +80,7 @@ function bridge(tx, ty) { // greedy: straight line from the closest reachable ti
 }
 const I = R.ISLANDS;
 idle(5 * SLOW); put('bench', [62, 74]); need(R.TOOLS[1].cost); tool(); mark('wooden pickaxe');
-walk(66, 75, .5); mark('chest'); walk(65, 76, .5); if (!s.made || !s.gifts.start || s.inv.bread < 10) throw Error('the start');
+walk(65, 76, .5); if (!s.made || s.inv.bread < 10) throw Error('the start');
 need(R.TOOLS[2].cost); tool(); mark('stone tools');
 bridge(64, 67); walk(64, 67, .5); bridge(I.quarry.cx, I.quarry.cy); walk(I.quarry.cx, I.quarry.cy, 1);
 put('furnace', [I.quarry.cx, I.quarry.cy]); put('bench', [I.quarry.cx, I.quarry.cy]);

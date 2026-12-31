@@ -22,8 +22,7 @@ const MAIN = [
     plank: { icon: 'plank', name: 'Planks', text: 'Open your bag and turn logs into planks, then planks into sticks.', after: ['wood'], done: s => had('plank')(s) || s.tool > 0 },
     bench: { icon: 'bench', name: 'Workbench', text: 'Make it in your bag and set it down. Everything bigger is made here.', after: ['plank'], done: s => had('bench')(s) || s.tool > 0, cost: R.CRAFT.bench.in },
     tool1: { ...pick(1), after: ['bench'] },
-    chest: { icon: 'crate', name: 'The old chest', text: 'It stands at the end of your island. Two saplings and three wheat seeds are inside.', after: ['tool1'], done: s => !!s.gifts.start || s.tool > 1 },
-    gen: { icon: 'lava', name: 'Stone generator', text: 'It stands at the edge of Home. Lava and water with exactly one tile between them make stone there, forever. Tap the stone to mine it.', after: ['chest'], done: s => had('stone')(s) || s.tool > 1, big: true },
+    gen: { icon: 'lava', name: 'Stone generator', text: 'It stands at the edge of Home. Lava and water with exactly one tile between them make stone there, forever. Tap the stone to mine it.', after: ['tool1'], done: s => had('stone')(s) || s.tool > 1, big: true },
     tool2: { ...pick(2), after: ['gen'] },
     beacon: { icon: 'isle_beacon', name: 'Build to the beacon', text: 'Place stone out over the clouds, north from Home. You can only build where the beacon\u2019s light reaches.', after: ['tool2'], done: found('beacon'), big: true } } },
   { name: 'Close to Home', rows: ['. crops . . .', 'meadow pond . dusk .'], nodes: { // extras: nothing later waits for them
@@ -106,7 +105,7 @@ const MAIN = [
 
 // A world from before some of this was in the game can be past a repair without having done it. What a finished repair leaves behind counts as done.
 // Pickaxes, blades, metals and locks do not: those are still needed, so they stay honest.
-const BEHIND = [['chest', 1], ['gen', 1], ['beacon', 1], ['quarry', 1], ['pit', 1], ['foreman', 1], ['dunes', 2], ['lamps2', 2], ['swallower', 2], ['marsh', 3], ['lamps5', 3], ['tidecap', 3], ['garden', 4], ['court', 4], ['lamps8', 4], ['snuffer', 4], ['frost', 5], ['ember', 5], ['lamps14', 5], ['longdark', 5]];
+const BEHIND = [['gen', 1], ['beacon', 1], ['quarry', 1], ['pit', 1], ['foreman', 1], ['dunes', 2], ['lamps2', 2], ['swallower', 2], ['marsh', 3], ['lamps5', 3], ['tidecap', 3], ['garden', 4], ['court', 4], ['lamps8', 4], ['snuffer', 4], ['frost', 5], ['ember', 5], ['lamps14', 5], ['longdark', 5]];
 for (const [id, n] of BEHIND) { const N = MAIN.map(P => P.nodes[id]).find(Boolean), was = N.done; N.done = s => s.stage >= n || was(s); }
 
 // ---------- the guides. Each thing shows when its recipe does (S.unlocked), so new recipes need no second set of rules.

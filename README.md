@@ -26,7 +26,7 @@ A vertical-first island building game for the browser. No build step: serve this
 - `js/main.js`, `game.css` interface and controls
 - `js/thumbs.js` fingers and the mouse on the world: each finger is followed by itself, so one walks while another builds, and the Build button
 
-Classic start: chop the tree, craft in the bag, workbench, wooden pickaxe, chest (lava and ice), stone generator.
+Classic start: chop the tree, craft in the bag, workbench, wooden pickaxe, then the stone generator, which is already built. There is no starting chest.
 Blocks are mined by tapping (`mine`), drop items, and are placed from the hotbar (`PLACE` in rules.js). Everything craftable is in `CRAFT`.
 The bag has 21 slots to start and grows with backpacks (`PACKS`, `S.roomIn`): the first seven are the hotbar. Pickaxes and blades are items (`tool1`, `sword1`...); storage chests (`crate`) hold the overflow and workbenches close by can use them.
 

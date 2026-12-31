@@ -177,7 +177,7 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .pack .cell.on { box-shadow: inset 0 0 0 4px var(--gold); }
 #sheet .pack .cell.to { box-shadow: inset 0 0 0 3px var(--gold); }
 #sheet .pack .cell.gone img, #sheet .pack .cell.gone span { opacity: .25; }
-#sheet .pack .cell:not(.none) { touch-action: none; }
+#sheet .pack .cell:not(.none), #slots .slot { touch-action: none; }
 #sheet .pack.box .cell { touch-action: pan-y; }
 #sheet .about { min-height: 44px; }
 #sheet .about b { font: 400 24px/1 "Jersey 15", sans-serif; }
@@ -185,6 +185,9 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .about .row { margin: 9px 0 14px; }
 #sheet .about .act { padding: 9px 8px 13px; white-space: nowrap; }
 #drag { position: fixed; left: 0; top: 0; z-index: 70; width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+div#drag img { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; }
+#drag b { position: absolute; right: -4px; bottom: -6px; color: #fff6da; font: 400 22px/1 "Jersey 15", sans-serif; text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); }
+#drag.out { scale: 1.35; filter: drop-shadow(0 6px 0 rgb(34 28 50 / .45)); }
 #hearts .meal { display: flex; align-items: center; gap: 3px; margin-left: 6px; color: #fff6da; font: 400 20px/1 "Jersey 15", sans-serif; text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); }
 #sheet .photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 12px 0 16px; }
 #sheet .photos .board { width: 100% !important; margin: 0; }
