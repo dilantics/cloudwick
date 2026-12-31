@@ -11,7 +11,7 @@ export const canSet = (s, p, m, x, y) => far(p, x, y) <= SET && !whyNotSet(s, m,
 // Things that would touch a riding chest, or take the dolly out from under it. Says why not.
 export function refuse(s, pid, a) {
   if (a.t !== 'dolly' && a.id != null && Object.hasOwn(s.machines, a.id) && s.machines[a.id].dolly) return 'This chest is on a dolly';
-  return a.item === 'dolly' && /^(stow|drop|toss)$/.test(a.t) && !a.out && loadOf(s, pid) ? 'Set the chest down first' : null;
+  return a.item === 'dolly' && /^(stow|drop|toss|trash)$/.test(a.t) && !a.out && loadOf(s, pid) ? 'Set the chest down first' : null;
 }
 export function act(s, p, pid, a, ev, no) {
   if (!(s.inv.dolly > 0) || p.ride) return; const m = loadOf(s, pid);

@@ -1,3 +1,4 @@
+import * as Tr from './trash.js';
 import * as Ke from './kettle.js';
 import * as Mk from './makers.js'; import * as Fu from './fuels.js';
 // Pipes. They lie on a layer of their own, s.tubes (tile -> { sides }), so anything can stand on top of them and a cable can share the tile.
@@ -21,6 +22,7 @@ export const lineOf = (s, m) => lines(s).find(L => L.pipes.includes(m) || L.ends
 export function flow(s, ev, { loaded, given }) {
   
   for (const { pipes, ends, takes, gives, pushes } of lines(s)) {
+    if (Tr.eat(s, ends, takes, gives)) ev.push({ e: 'flow', k: pipes[0] });
     const chests = ends.filter(m => m.box).sort((a, b) => a.id - b.id); if (!chests.length) continue; const from = chests.filter(c => takes.has(c)), to = chests.filter(c => gives.has(c)), count = (l, i) => l.reduce((n, c) => n + (c.box[i] || 0), 0); const held = i => count(from, i); let moved = false;
     const take = (i, n) => { for (const c of from) { const k = Math.min(n, c.box[i] || 0); if (k) { c.box[i] -= k; n -= k; if (!c.box[i]) delete c.box[i]; } } }, room = (l, i) => l.find(c => c.box[i]) || l.find(c => Object.keys(c.box).length < R.chestRoom(c));
     for (const m of ends) {

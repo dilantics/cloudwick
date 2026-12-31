@@ -1,3 +1,4 @@
+import { trashArt } from './trashart.js';
 import { wellArt } from './wellspring.js';
 import { kettleArt } from './kettleart.js';
 import * as Ml from './meals.js'; import * as R from './rules.js';
@@ -459,6 +460,7 @@ export function sprites() { const FIRE = FIRE0;
   greenArt(P, S, I, { WOOD, BRASS }); farArt(P, S, I, { WOOD, BRASS });
   makerArt(P, S, I, { WOOD, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
   kettleArt(P, S, { ROCK, BRASS, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
+  trashArt(P, S, I);
   wellArt(P, S, I);
   fuelArt(P, S, I, { INK, WOOD, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
   for (const k in KITS) { const { kind, v } = KITS[k], b = [S[kind + (v + 2)] ?? S[kind]].flat()[0], c = canvas(28, 28), g = c.getContext('2d'), z = Math.min(1, 26 / Math.max(b.width, b.height)); g.imageSmoothingEnabled = false; g.drawImage(b, 0, 28 - b.height * z, b.width * z, b.height * z); g.drawImage(P(13, 14).r(6, 2, 1, 1, '#d8ffc4').r(5, 3, 3, 1, '#a9ec86').r(4, 4, 5, 1, '#a9ec86').r(3, 5, 7, 1, '#6fc65a').r(2, 6, 9, 1, '#6fc65a').r(5, 7, 3, 5, '#6fc65a').r(5, 7, 1, 5, '#a9ec86').o().c(), 15, 0); I[k] = c; }

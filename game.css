@@ -484,3 +484,5 @@ body.show #toast { top: calc(var(--st) + 22px); } body.show #toast b { font-size
   #sheet.pulls .pull { display: grid; place-items: center; width: calc(100% + 36px); height: 32px; margin: 0 -18px -4px; padding: 0; background: none; touch-action: none; cursor: grab; } #sheet .pull i { width: 52px; height: 6px; background: #b99f76; } #sheet.pulls h2 { touch-action: none; cursor: grab; font-size: 32px; user-select: none; -webkit-user-select: none; }
 }
 @media (prefers-reduced-motion: reduce) { #sheet.pulls { transition: none; } }
+/* the trash can: what can't go in is faint, and the row on top is short */
+#sheet .cell.kept { opacity: .45; } #sheet .trashsay { margin: 2px 0 0; } #sheet .eats p { margin: 4px 0 8px; } #sheet .eats .cell.on { box-shadow: inset 0 0 0 4px var(--fire); }

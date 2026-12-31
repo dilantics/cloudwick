@@ -16,6 +16,7 @@ A vertical-first island building game for the browser. No build step: serve this
 - `js/tiers.js` upgrading a machine in its own window, to any tier you know
 - `js/cans.js` watering can numbers, `js/watering.js` what they do, `js/canart.js` their pictures
 - `js/bridges.js` wooden bridges, which leave the lake or pool under them as water
+- `js/trash.js` the trash can: throwing things away by hand and off the pipes; `js/trashart.js` its numbers and picture
 - `js/wellspring.js` the wellspring, water that never runs dry, learned with Water magic
 - `js/ponds.js` numbers and fish of pools you pour, `js/pools.js` what buckets and pools do
 - `js/farlife.js` fish, wild finds, crops and feasts of the Far Sky; `js/farlifeart.js` the pictures of those crops

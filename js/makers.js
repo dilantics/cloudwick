@@ -119,10 +119,11 @@ export function scrap(s, m, i, n, ev, no) {
 // Everything not taken apart yet comes back. give(item, n) puts it in the bag or on the ground.
 export function unscrap(s, m, give) { for (const o of m.line || []) { if (/^(tool|sword)/.test(o.i) && s.scrapped) delete s.scrapped[o.i]; give(o.i, o.n); if (o.w != null) s.wear[o.i] = o.w; } m.line = []; m.left = 0; }
 // Better machines you picked up share one item, and s.spare remembers how good each of them is. Taking one apart uses up the plainest.
-function plainest(s, i) {
-  const l = s.spare?.[i]; if (!l?.length) return 0; let n = (s.inv[i] || 0) + Pk.spareIn(s, i); for (const p of [...Object.values(s.players), ...Object.values(s.guests || {})]) if (p.own && p.own.inv !== s.inv) n += p.own.inv[i] || 0; for (const d of s.drops) if (d.item === i) n += d.n;
-  for (const m of Object.values(s.machines)) { n += m.box?.[i] || 0; for (const o of m.line || []) if (o.i === i) n += o.n; } return l.length >= n ? l.sort((a, b) => a - b).shift() : 0;
+export function owned(s, i) {
+  let n = (s.inv[i] || 0) + Pk.spareIn(s, i); for (const p of [...Object.values(s.players), ...Object.values(s.guests || {})]) if (p.own && p.own.inv !== s.inv) n += p.own.inv[i] || 0; for (const d of s.drops) if (d.item === i) n += d.n;
+  for (const m of Object.values(s.machines)) { n += m.box?.[i] || 0; for (const o of [...(m.line || []), ...(m.tossed || [])]) if (o.i === i) n += o.n; } return n;
 }
+const plainest = (s, i) => { const l = s.spare?.[i]; return l?.length && l.length >= owned(s, i) ? l.sort((a, b) => a - b).shift() : 0; };
 function grind(s, m, dt, away, ev, io) {
   if (!away && loadOf(m) < 3) for (const [a, b] of D4) { const o = at(s, m.x + a, m.y + b), i = o?.kind === 'driftnet' && Object.keys(o.store).find(i => has(i) && o.store[i] > 0); if (i) { o.store[i]--; queue(m, i); } } // straight from a net beside it
   const l = m.line; if (!l?.length) return; const V = S.statOf(m); if (!(m.left > 0)) m.left = V.secs; if ((m.left -= dt * io.feed(s, m, dt)) > 0) return;
