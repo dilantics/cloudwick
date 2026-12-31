@@ -19,7 +19,7 @@ const s = S.newWorld(5), p = S.join(s, 'p1'), B = R.BEACON; s.driftIn = 1e9; s.f
   const m = S.towers(s)[1]; act({ t: 'unmachine', id: m.id }); assert.equal(S.towers(s).length, 1); assert.equal(s.inv.lighttower, 2); s.stage = 3; const r = unpack(pack(s)).s; assert.equal(S.towers(r).length, 1); assert(S.lit(r, x + 12, y));
 }
 { // whatever a tower does, it never lights the way to a place the beacon has not reached
-  for (let stage = R.TOWER.from; stage < 5; stage++) { s.stage = stage; s.machines = {}; for (const id in R.ISLANDS) { const I = R.ISLANDS[id]; if (I.floor || Math.hypot(I.cx - B.x, I.cy - B.y) <= R.LIGHT[stage]) continue;
+  for (let stage = R.TOWER.from; stage < R.WON; stage++) { s.stage = stage; s.machines = {}; for (const id in R.ISLANDS) { const I = R.ISLANDS[id]; if (I.floor || Math.hypot(I.cx - B.x, I.cy - B.y) <= R.LIGHT[stage]) continue;
     s.machines = { 9: { id: 9, kind: 'lighttower', x: I.cx, y: I.cy, store: {} } }; for (let y = I.cy - 30; y < I.cy + 30; y++) for (let x = I.cx - 30; x < I.cx + 30; x++) if (S.lit(s, x, y) && Math.hypot(x - B.x, y - B.y) > R.LIGHT[stage]) for (let b = -3; b < 4; b++) for (let a = -3; a < 4; a++) assert.notEqual(S.isleAt(x + a, y + b), id, `${id} at repair ${stage}`); } }
 }
 console.log('wide sky and light towers ok');

@@ -11,7 +11,7 @@ export const X_TILES = {
   vine: { name: 'Vine seed', cost: { vineseed: 1 }, solid: false, hang: true, back: {}, grow: 8, blurb: 'Set it at an edge and it grows straight out over the clouds, 8 tiles at once. Nothing heavy stands on it.' },
 };
 export const X_CRAFT = {
-  mast: { in: { stormite: 4, rime: 1, emberite: 4 }, n: 1, stage: 5 },
+  mast: { in: { stormite: 4, rime: 1, emberite: 4 }, n: 1, stage: 6 },
   vineseed: { in: { vine: 6 }, n: 1, needs: 'greenwild' },
 };
 export const X_TOOLS = [{ name: 'Leafgold pickaxe', uses: 1200, fix: 'leafgold', dmg: 25, reach: 2, cost: { leafgold: 4, stick: 2, thorn: 3 }, sweep: { near: 2, part: 1 }, quick: .5, needs: 'gpit', blurb: 'What it breaks grows back in half the time.' }];
@@ -36,7 +36,7 @@ export const X_FOES = {
   sprout: { name: 'Sproutling', base: 'briarling', blade: 5, hp: 26, speed: 2.5, dmg: 1, wind: .75, rest: 1.2, drop: ['thorn', 1], xp: 6 },
 };
 // How many repairs relight the beacon. Upgrades after that push its light farther out.
-export const WON = 5;
+export const WON = 6;
 export const X_LIGHT = [225];
 export const X_REPAIRS = [{ name: 'The storm mast', cost: { stone: 300, copper: 60, steel: 8, mast: 4, dawnmetal: 2 }, blurb: 'Lifts the light above the weather, so it reaches the Greenwild.' }];
 // Drawn on the small sheet like every other island (see DRAWN in rules.js).

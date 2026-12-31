@@ -1,6 +1,6 @@
 // Machines that work for you, one ladder for each skill, and the recycler. All data and numbers; the rules are in makers.js.
 // AUTO_ON says how many pieces are in the game: 1 recycler, junk and drift net. 2 stone hammer and vein drill. 3 sprinkler and farmhand. 4 forester. 5 the gardener, which is both in one.
-export const AUTO_ON = 5;
+export const AUTO_ON = 6; // 6 the lure lamp and spark coil (lures.js)
 const V12 = { needs: 'pit', plans: 'foreman' }, V48 = { needs: 'marsh', plans: 'foreman' }, V120 = { needs: 'flats', plans: 'swallower' };
 // secs = seconds for one job at walking pace. Electricity divides it by up to 1.5, 2, 3 or 4. Without power every tier still works, at 1.
 // cap = how much it holds before it rests. does = the line on its card.
@@ -67,6 +67,19 @@ const LADDER = {
     { volts: 3, secs: 7, cap: 400, range: 5.6, trees: 3, more: 2, does: 'Three trees at a time within 5 tiles, and 2 more logs from each. Takes up to 120 volts.' },
     { volts: 4, secs: 11, cap: 600, range: 6.6, trees: 4, more: 2, does: 'Four trees at a time within 6 tiles. Takes up to 480 volts.' }],
     up: [['Copper forester', { copper: 12, gear: 6, bracket: 4 }, V12], ['Bronze forester', { bronze: 12, gear: 6, amber: 4 }, V48], ['Steel forester', { steel: 12, coil: 2, shell: 6 }, V120], ['Skysteel forester', { skysteel: 14, coil: 4, petal: 8 }, { needs: 'garden', plans: 'tidecap' }]] },
+  // Both do nothing without power. tier = the toughest creature it works on, by the blade that creature takes. waits = how many stand in the light at once. dmg = one strike.
+  lurelamp: { on: 6, at: { needs: 'hollow', plans: 'tidecap' }, name: 'Lure lamp', blurb: 'Its light draws in creatures you have already beaten around here. They stand dazed and harm no one.',
+    in: { bronze: 16, pane: 6, amber: 10, spark: 10, gear: 6 }, v: [
+    { volts: 2, secs: 50, tier: 3, waits: 1, does: 'Calls one creature at a time. Needs power, up to 48 volts.' },
+    { volts: 3, secs: 45, tier: 4, waits: 2, does: 'Quicker, calls tougher creatures, and holds two at once. Takes up to 120 volts.' },
+    { volts: 4, secs: 40, tier: 99, waits: 3, does: 'Calls anything you have beaten, and holds three at once. Takes up to 480 volts.' }],
+    up: [['Steel lure lamp', { steel: 18, coil: 4, petal: 12 }, { needs: 'garden', plans: 'snuffer' }], ['Skysteel lure lamp', { skysteel: 22, coil: 8, embercore: 10 }, { needs: 'epit', plans: 'longdark' }]] },
+  sparkcoil: { on: 6, at: { needs: 'hollow', plans: 'tidecap' }, name: 'Spark coil', blurb: 'Strikes creatures dazed by a lure lamp, and keeps what they leave.',
+    in: { bronze: 16, coil: 4, shell: 8, spark: 8, gear: 8 }, v: [
+    { volts: 2, secs: 4, dmg: 4, tier: 3, range: 2.6, cap: 40, does: 'Reaches a lamp within 2 tiles. Needs power, up to 48 volts.' },
+    { volts: 3, secs: 4, dmg: 12, tier: 4, range: 3.6, cap: 120, does: 'Hits three times as hard and reaches a lamp within 3 tiles. Takes up to 120 volts.' },
+    { volts: 4, secs: 4, dmg: 32, tier: 99, range: 4.6, cap: 300, does: 'Strong enough for anything a lamp can call, within 4 tiles. Takes up to 480 volts.' }],
+    up: [['Steel coil', { steel: 18, coil: 6, feather: 12 }, { needs: 'ppit', plans: 'snuffer' }], ['Skysteel coil', { skysteel: 22, coil: 8, frostcore: 10 }, { needs: 'epit', plans: 'longdark' }]] },
   // Not crafted: a steel (or skysteel) sprinkler and farmhand that stand side by side become one of these.
   gardener: { on: 5, name: 'Gardener', blurb: 'Waters, picks and plants, all in one.', v: [
     { volts: 3, secs: 9, cap: 256, range: 5.3, wets: 6, spray: 8, does: 'Waters, picks and plants within 5 tiles. Takes up to 120 volts.' },
@@ -94,5 +107,5 @@ export const A_ITEMS = { ...map(([k, L]) => [k, { name: L.name }]), ...Object.fr
 export const A_PLACE = map(([k]) => [k, ['machine', k]]);
 export const A_MACHINES = map(([k, L]) => [k, { cost: { [k]: 1 }, draws: true, blurb: L.blurb, v: L.v }]);
 export const A_UPGRADES = map(([k, L]) => [k, L.up.map(([name, cost, at]) => ({ name, cost, ...at }))]);
-export const A_CRAFT = map(([k, L]) => L.in && [k, { in: L.in, n: 1, needs: 'quarry' }]);
+export const A_CRAFT = map(([k, L]) => L.in && [k, { in: L.in, n: 1, needs: 'quarry', ...L.at }]);
 export const A_WHERE = { ...Object.fromEntries(Object.keys(JUNK).map(k => [k, 'Comes up on a fishing line now and then, or in a drift net. A recycler makes something of it.'])), ...(AUTOS.gardener ? { gardener: 'Stand a steel sprinkler right beside a steel farmhand, then combine them.' } : {}) };

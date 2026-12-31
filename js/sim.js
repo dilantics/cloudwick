@@ -199,7 +199,7 @@ export function unload(s) {
   s.inv.crate = had || 0; s._reach = null; s.bag = null; tidy(s);
 }
 // Storage chests close enough to put things away in. Paying reaches into the ones that lend (reach.js).
-export const cratesBy = (s, p) => p ? Object.values(s.machines).filter(m => m.box && Math.hypot(m.x + .5 - p.x, m.y + .5 - p.y) <= Math.max(R.CRATE_NEAR, Re.reachOf(m))) : [];
+export const cratesBy = (s, p) => p ? Object.values(s.machines).filter(m => m.box && Math.hypot(m.x + .5 - p.x, m.y + .5 - p.y) <= Math.max(R.CRATE_NEAR, Re.putFrom(m))) : [];
 // What a tap on Put away would move, and into which chest: the nearest one that has some.
 export const toPutAway = (s, p) => { const l = cratesBy(s, p).sort((a, b) => Math.hypot(a.x + .5 - p.x, a.y + .5 - p.y) - Math.hypot(b.x + .5 - p.x, b.y + .5 - p.y)), hot = new Set((s.bag || []).slice(0, R.HOT)), on = wornBy(s); return l.length ? Object.keys(s.inv).filter(i => s.inv[i] > 0 && !hot.has(i) && !on.has(i) && !R.SINGLE(i)).map(i => [i, l.find(m => m.box[i] > 0)]).filter(x => x[1]) : []; };
 export const have = (s, i, p) => Re.lenders(s, p).reduce((a, m) => a + (m.box[i] || 0), s.inv[i] || 0);
@@ -207,6 +207,8 @@ export const total = (s, i) => Object.values(s.machines).reduce((a, m) => a + (m
 export const canPay = (s, cost, p) => Object.keys(cost).every(i => have(s, i, p) >= cost[i]);
 function pay(s, cost, p, m = 1) { for (const i in cost) { let n = cost[i] * m; const a = Math.min(n, s.inv[i]); s.inv[i] -= a; n -= a; for (const c of n > 0 ? Re.lenders(s, p) : []) { const b = Math.min(n, c.box[i] || 0); if (b) { c.box[i] -= b; if (!c.box[i]) delete c.box[i]; n -= b; } } } }
 const machineAt = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y);
+// A chest found while exploring. chestAt is where one was made; chestHere is one still waiting, because an opened chest is gone and its tile is free.
+export const chestHere = (s, x, y) => [...R.CHESTS, ...ISLETS].some(c => !s.gifts[c.id] && c.cx === x && c.cy === y);
 export const chestAt = (x, y) => R.CHESTS.some(c => c.cx === x && c.cy === y) || ISLETS.some(i => i.cx === x && i.cy === y);
 // Where each of them stands: the free spot nearest to where they like to be. It never depends on what you built.
 const spotFor = (isle, off, far = [], open = false) => { const I = ISLANDS[isle], x0 = I.cx + off[0], y0 = I.cy + off[1]; let best = null; for (let y = y0 - 6; y <= y0 + 6; y++) for (let x = x0 - 6; x <= x0 + 6; x++) { const d = Math.hypot(x - x0, y - y0); if (isleAt(x, y) === isle && !MAP.nodes[key(x, y)] && !chestAt(x, y) && D4.every(([a, b]) => isleAt(x + a, y + b) === isle) && !far.some(f => Math.hypot(f[0] - x, f[1] - y) < 2.5) && !(open && [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]].some(([a, b]) => MAP.nodes[key(x + a, y + b)])) && (!best || d < best[2])) best = [x, y, d]; } return best.slice(0, 2); };
@@ -242,8 +244,12 @@ function landed(s, f, x, y, ev) { const I = ISLANDS[f.isle], M = I.floor === 2 &
 const temper = (s, on) => !worn(s, on) && s.tempers[on];
 const shrineAt = (x, y) => [...Object.values(SHRINE_AT), ...Object.values(HATCH), ...Object.values(SECRET_AT)].some(q => q[0] === x && q[1] === y);
 export const isBeacon = (x, y) => x === BEACON.x && y === BEACON.y;
+// How many repairs are done by the time a boss is due. The fire ring has no boss, so everyone after it comes one later.
+const LATE = R.GLOWS.indexOf('fire'); export const dueAt = boss => { const n = Object.keys(R.BOSSES).indexOf(boss); return n < LATE ? n : n + 1; };
+// Which of the beacon's seven lights burn.
+export const glows = s => R.GLOWS.map((_, n) => n < R.WON ? s.stage > n : !!s.beaten.darksun || s.stats.sunAt > 0);
 // A boss you beat teaches you its machine. Worlds from before that count the repair its piece went into.
-export const taught = (s, boss) => !boss || !!s.beaten[boss] || s.stage > Object.keys(R.BOSSES).indexOf(boss);
+export const taught = (s, boss) => !boss || !!s.beaten[boss] || s.stage > dueAt(boss);
 export const statOf = m => { const V = MACHINES[m.kind].v; return V ? V[m.v | 0] || V[0] : MACHINES[m.kind]; };
 // The strongest power that reaches an electric machine, and where it comes from. volts is a step in R.VOLTS.
 export const powerOf = (s, m) => G.powerOf(s, m);
@@ -289,7 +295,7 @@ export function whyNotMachine(s, kind, x, y, cost = MACHINES[kind].cost) {
   if (ISLANDS[isleAt(x, y)]?.boss) return 'Nothing will stay standing here';
   if (M.travel && !(s._reach ||= reachable(s)).has(key(x, y))) return 'Build a way there on foot first';
   if (isBeacon(x, y) || machineAt(s, x, y) || personAt(x, y) || shrineAt(x, y)) return 'Something is already here'; if (!M.flat && Rail.railAt(s, x, y)) return 'That would block the rails';
-  if (chestAt(x, y)) return 'Something is already here';
+  if (chestHere(s, x, y)) return 'Something is already here';
   const n = s.nodes[key(x, y)]; if (kind !== 'tap' && ((n?.k && (n.t <= 0 || n.nat || n.planted)) || s.beds[key(x, y)])) return 'Something grows here';
   if (kind === 'lighttower') { const w = Tw.whyNotTower(s); if (w) return w; }
   if (M.max && Object.values(s.machines).filter(m => m.kind === kind).length >= M.max) return 'You already have one';
@@ -299,7 +305,7 @@ export function whyNotMachine(s, kind, x, y, cost = MACHINES[kind].cost) {
 }
 export function whyNotFloor(s, kind, x, y) {
   if (ISLANDS[isleAt(x, y)]?.floor || ISLANDS[isleAt(x, y)]?.boss) return 'Not here'; if (!tileAt(s, x, y)) return 'Floors need land under them'; { const w = Far.noBuild(s, x, y); if (w) return w; }
-  if (isBeacon(x, y) || chestAt(x, y) || personAt(x, y) || shrineAt(x, y)) return 'Something is already here'; if (R.RAILS.kinds[kind]) { const m = machineAt(s, x, y); if (m && !MACHINES[m.kind].flat) return 'A cart could not get past this'; } const n = s.nodes[key(x, y)];
+  if (isBeacon(x, y) || chestHere(s, x, y) || personAt(x, y) || shrineAt(x, y)) return 'Something is already here'; if (R.RAILS.kinds[kind]) { const m = machineAt(s, x, y); if (m && !MACHINES[m.kind].flat) return 'A cart could not get past this'; } const n = s.nodes[key(x, y)];
   if ((n?.k && (n.t <= 0 || n.nat || n.planted || n.gen)) || n?.nat || s.beds[key(x, y)]) return 'Something grows here'; if (s.floors[key(x, y)] === kind) return 'It is here already';
   return canPay(s, R.COVERS[kind].cost) ? null : 'Not enough ' + missing(s, R.COVERS[kind].cost);
 }
@@ -311,13 +317,13 @@ export function roomAt(s, x, y) {
 }
 export function whyNotPlant(s, x, y) {
   if (tileAt(s, x, y) !== 'turf' || s.floors[key(x, y)]) return 'Saplings need grass';
-  if (isBeacon(x, y) || machineAt(s, x, y) || chestAt(x, y) || s.beds[key(x, y)]) return 'Something is already here';
+  if (isBeacon(x, y) || machineAt(s, x, y) || chestHere(s, x, y) || s.beds[key(x, y)]) return 'Something is already here';
   const n = s.nodes[key(x, y)]; if (n?.k) return 'Something grows here';
   return canPay(s, R.PLANT.cost) ? null : 'No saplings left. Trees drop them';
 }
 export function whyNotTill(s, x, y) {
   if (tileAt(s, x, y) !== 'turf' || s.floors[key(x, y)]) return 'Beds need grass';
-  if (isBeacon(x, y) || machineAt(s, x, y) || chestAt(x, y) || s.beds[key(x, y)]) return 'Something is already here';
+  if (isBeacon(x, y) || machineAt(s, x, y) || chestHere(s, x, y) || s.beds[key(x, y)]) return 'Something is already here';
   const n = s.nodes[key(x, y)]; return n?.k && (n.t <= 0 || n.planted || n.gen) ? 'Something grows here' : null;
 }
 export const whyNotSow = (s, kind, x, y) => !s.beds[key(x, y)] ? 'Seeds need a garden bed. Make one with a hoe' : s.beds[key(x, y)].crop ? 'Something grows here' : s.inv[R.CROPS[kind].seed] < 1 ? 'No seeds left' : null;
@@ -340,7 +346,7 @@ function learn(s, pid, skill, n, cap, ev, item) { // cap: the stage 1 to 5 where
 // Lava and a spring, two apart in a straight line, make stone on the tile between them. Forever.
 export function gapOf(s, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y; if (!(Math.abs(dx) === 2 && !dy) && !(Math.abs(dy) === 2 && !dx)) return null;
-  const x = a.x + dx / 2, y = a.y + dy / 2; return tileAt(s, x, y) && !machineAt(s, x, y) && !isBeacon(x, y) && !chestAt(x, y) && !s.beds[key(x, y)] ? key(x, y) : null;
+  const x = a.x + dx / 2, y = a.y + dy / 2; return tileAt(s, x, y) && !machineAt(s, x, y) && !isBeacon(x, y) && !chestHere(s, x, y) && !s.beds[key(x, y)] ? key(x, y) : null;
 }
 export function generators(s, ev = []) {
   const ms = Object.values(s.machines), on = new Set();
@@ -516,7 +522,7 @@ function doAct(s, pid, a, ev) {
       const m = s.machines[a.id]; if (m?.kind !== 'trough' || m.animal === a.kind || !Object.hasOwn(R.ANIMALS, a.kind) || !unlocked(s, R.ANIMALS[a.kind])) break;
       m.animal = a.kind; m.n = 0; m.t = R.ARRIVE; break;
     }
-    case 'scrap': case 'unscrap': case 'empty': case 'pouch': case 'join': { const m = s.machines[a.id]; if (m) Mk.act(s, m, a, p, ev, { no, near, pid, worn: i => wornBy(s).has(i), give: (i, n) => give(s, i, n, p.x, p.y, ev, pid), pay: c => pay(s, c, p) }); break; }
+    case 'scrap': case 'unscrap': case 'empty': case 'pouch': case 'lure': case 'join': { const m = s.machines[a.id]; if (m) Mk.act(s, m, a, p, ev, { no, near, pid, worn: i => wornBy(s).has(i), give: (i, n) => give(s, i, n, p.x, p.y, ev, pid), pay: c => pay(s, c, p) }); break; }
     case 'fuel': {
       const m = s.machines[a.id]; if (m?.kind !== 'dynamo') break; const what = a.oil === true ? 'oil' : 'coal', per = a.oil === true ? R.OIL_BURNS : 1, n = Math.min(Math.max(0, Math.floor(a.n) || 0), Math.floor((R.FUEL - (m.fuel || 0)) / per), have(s, what, p));
       if (n < 1) { no((m.fuel || 0) + per > R.FUEL ? 'It is full' : what === 'oil' ? 'Not enough fish oil' : 'Not enough coal'); break; } pay(s, { [what]: n }, p); m.fuel = (m.fuel || 0) + n * per; ev.push({ e: 'load', x: m.x, y: m.y, n }); break;
@@ -797,7 +803,7 @@ export const joins = m => m.kind === 'pipe' || m.box || cooks(m) || m.kind === '
 
 // ---------- time
 // Power for the machines in autos.js: how fast this one works right now.
-const feedMk = (s, m, dt) => { if (typeof G !== 'undefined') return G.feed(s, m, dt); const P = powerOf(s, m); if (P.volts && P.from.kind === 'dynamo') { const d = P.from; if (!(d.burn > 0)) { d.fuel--; d.burn = (d.burn || 0) + R.COAL_LASTS; } d.burn -= dt; } return R.HASTE[P.volts]; }; // G is grid.js, there once the electricity pieces are in
+const feedMk = (s, m, dt, hot) => { if (typeof G !== 'undefined') return G.feed(s, m, dt, hot); const P = powerOf(s, m); if (P.volts && P.from.kind === 'dynamo') { const d = P.from; if (!(d.burn > 0)) { d.fuel--; d.burn = (d.burn || 0) + R.COAL_LASTS; } d.burn -= dt; } return R.HASTE[P.volts]; }; // G is grid.js, there once the electricity pieces are in
 const MK = { rand, feed: feedMk, hit };
 // What picking a wild find needs from here.
 const lend = (s, pid, ev) => ({ give, learn, rand, no: why => ev.push({ e: 'no', pid, why }) });
@@ -1286,7 +1292,7 @@ export function goal(s, who) { const lost = Pk.packGoal(s, who ?? Object.keys(s.
   // What a missing item asks of you.
   const pit = to('pit'), HOW = { copper: { text: 'Mine and smelt copper', at: to('quarry') }, iron: { text: 'Mine iron in the Dark End, then smelt it', at: pit }, dust: { text: 'Beat shades in the Dark End for dust', at: pit }, core: { text: 'Beat the brute in the Dark End for cores', at: pit }, tin: { text: 'Mine tin in the Dune Hollow, then smelt it', at: to('dpit') }, eye: nextLamp(s, 'swallower') || { text: 'Win the clear eye from the Dune Swallower, north of the Dunes', at: to('basin') }, pin: s.sword < 2 ? { text: 'Make an iron blade, for the Foreman north of the Quarry', craft: 'sword', at: bench() } : { text: 'Win the beacon pin from the Foreman, north of the Quarry', at: to('yard') }, amber: { text: 'Beat spitters in the Dune Hollow for amber', at: to('dpit') }, spark: { text: 'Beat shades in the Hollow for sparks', at: to('hollow') }, stone: { text: 'Mine stone' }, thread: { text: 'Cut cacti for thread', at: to('dunes') }, glass: { text: 'Smelt sand into glass', at: to('dunes') }, pearl: { text: 'Fish for moon pearls at the Reef', at: to('reef'), build: 'rod' } };
   const locked = k => sealed(s, k) && (L => ({ text: `Beat ${L.what} in ${ISLANDS[L.isle].name.replace('The', 'the')}: ${s.locks[k] || 0} of ${L.n}`, at: to(L.isle) }))(R.LOCKS[k]);
-  Object.assign(HOW, { clay: { text: 'Dig clay at the Marsh', at: to('marsh') }, reed: { text: 'Cut reeds at the Marsh', at: to('marsh') }, silver: { text: 'Mine silver on the Silver Bar, then smelt it', at: to('bar') }, shell: { text: 'Beat shellbacks on the Shell Flats', at: to('flats') }, stormite: { text: 'Mine stormite on the Storm Ledge, then smelt it', at: to('ppit') }, feather: { text: 'Beat gale moths on the Storm Ledge', at: to('ppit') }, petal: { text: 'Pick nightbuds in the Night Garden', at: to('garden') }, rime: { text: 'Mine rime in the Ice Hollow, then smelt it', at: to('fpit') }, frostcore: { text: 'Beat the icebound in the Ice Hollow', at: to('fpit') }, emberite: { text: 'Mine emberite on the Ember, then smelt it', at: to('ember') }, embercore: { text: 'Beat cinders by the crucible', at: to('epit') }, wheat: { text: 'Grow wheat in garden beds', build: i.hoe ? 'hoe' : null }, firstlight: nextLamp(s, 'longdark') || { text: 'Take the first light back from the Long Dark, at the far south', at: to('last') }, nheart: locked('court') || nextLamp(s, 'snuffer') || { text: 'Win the night heart from the Snuffer, in the Lamp Court', at: to('court') }, cloth: locked('wreck') || { text: 'Salvage sailcloth from the wreck', at: to('flats') }, fish: { text: 'Catch fish from any edge', build: 'rod' }, oil: { text: 'Catch two fish, then press oil in a furnace', build: 'rod' }, bell: nextLamp(s, 'tidecap') || { text: 'Win the tide bell from Old Tidecap, on the Shoal', at: to('shoal') } });
+  Object.assign(HOW, { clay: { text: 'Dig clay at the Marsh', at: to('marsh') }, reed: { text: 'Cut reeds at the Marsh', at: to('marsh') }, silver: { text: 'Mine silver on the Silver Bar, then smelt it', at: to('bar') }, shell: { text: 'Beat shellbacks on the Shell Flats', at: to('flats') }, stormite: { text: 'Mine stormite on the Storm Ledge, then smelt it', at: to('ppit') }, feather: { text: 'Beat gale moths on the Storm Ledge', at: to('ppit') }, petal: { text: 'Pick nightbuds in the Night Garden', at: to('garden') }, rime: { text: 'Mine rime in the Ice Hollow, then smelt it', at: to('fpit') }, frostcore: { text: 'Beat the icebound in the Ice Hollow', at: to('fpit') }, emberite: { text: 'Mine emberite on the Ember, then smelt it', at: to('ember') }, embercore: { text: 'Beat cinders by the crucible', at: to('epit') }, waterbucket: total(s, 'bucket') ? { text: 'Fill your iron bucket at your spring or a lake', build: 'bucket' } : can(R.CRAFT.bucket.in) ? { text: 'Make an iron bucket at a workbench', craft: 'bucket', at: bench() } : { text: 'Mine iron for a bucket', at: pit }, wheat: { text: 'Grow wheat in garden beds', build: i.hoe ? 'hoe' : null }, firstlight: nextLamp(s, 'longdark') || { text: 'Take the first light back from the Long Dark, at the far south', at: to('last') }, nheart: locked('court') || nextLamp(s, 'snuffer') || { text: 'Win the night heart from the Snuffer, in the Lamp Court', at: to('court') }, cloth: locked('wreck') || { text: 'Salvage sailcloth from the wreck', at: to('flats') }, fish: { text: 'Catch fish from any edge', build: 'rod' }, oil: { text: 'Catch two fish, then press oil in a furnace', build: 'rod' }, bell: nextLamp(s, 'tidecap') || { text: 'Win the tide bell from Old Tidecap, on the Shoal', at: to('shoal') } });
   // Steel wants an electric pot with power reaching it, and skysteel a steel one.
   const heat = (pot, c) => {
     const P = powerOf(s, pot), U = upgradeOf(pot), at = { x: pot.x, y: pot.y }; if (!mixes(pot, RECIPES[c])) { const k = R.kitOf('pot', pot.v), nm = R.ITEMS[k].name.toLowerCase(); return total(s, k) ? { text: `Use the ${nm} on your mixing pot`, at } : { ...parts(U.cost, `Make a ${nm} at a workbench. ${R.ITEMS[c].name.replace(' bar', '')} needs more heat`, bench()), ...(can(U.cost) ? { craft: k, cost: U.cost } : {}) }; } if (P.volts) return null;
@@ -1301,24 +1307,24 @@ export function goal(s, who) { const lost = Pk.packGoal(s, who ?? Object.keys(s.
   if (s.sword < 1) return make(R.SWORDS[1].cost, { text: 'Make a copper blade at a workbench', craft: 'sword' });
   if (s.stage === 0) {
     if (s.tool < 3) return make(TOOLS[3].cost, { text: 'Make a copper pickaxe. It breaks iron', craft: 'tool' });
-    return parts(R.REPAIRS[0].cost, 'Repair the beacon', BEACON);
+    return parts(R.REPAIRS[0].cost, 'Set the earth frame at the beacon', BEACON);
   }
   if (s.sword < 2) return make(R.SWORDS[2].cost, { text: 'Make an iron blade. It breaks shields', craft: 'sword' });
   if (s.stage === 1) {
     if (!s.found.dunes) return { text: 'Cross to the Dunes', at: to('dunes'), build: 'stone' };
     if (s.tool < 4) return make(TOOLS[4].cost, { text: 'Make an iron pickaxe. It breaks tin', craft: 'tool' });
-    return parts(R.REPAIRS[1].cost, 'Fit the lens in the beacon', BEACON);
+    return parts(R.REPAIRS[1].cost, 'Fit the water lens in the beacon', BEACON);
   }
   if (s.stage === 2) {
     if (s.tool < 5) return make(TOOLS[5].cost, { text: 'Make a bronze pickaxe. It breaks silver', craft: 'tool' });
     if (s.sword < 3) return make(R.SWORDS[3].cost, { text: 'Make a silver blade. It slips under shells', craft: 'sword' });
-    return parts(R.REPAIRS[2].cost, 'Fit the storm coil in the beacon', BEACON);
+    return parts(R.REPAIRS[2].cost, 'Fit the wind coil in the beacon', BEACON);
   }
   if (s.stage === 3) {
     if (s.tool < 6) return make(TOOLS[6].cost, { text: 'Make a steel pickaxe. It breaks stormite', craft: 'tool' });
     if (!s.found.garden) return { text: 'Cross to the Night Garden, south of the Hollow', at: to('garden'), build: 'stone' };
     if (s.sword < 4) return make(R.SWORDS[4].cost, { text: 'Make a moonsilver blade. Old shadows fear it', craft: 'sword' });
-    return parts(R.REPAIRS[3].cost, 'Set the night mirror in the beacon', BEACON);
+    return parts(R.REPAIRS[3].cost, 'Set the moon mirror in the beacon', BEACON);
   }
   if (s.stage === 4) {
     if (s.tool < 7) return make(TOOLS[7].cost, { text: 'Make a skysteel pickaxe. It breaks rime', craft: 'tool' });
@@ -1326,13 +1332,16 @@ export function goal(s, who) { const lost = Pk.packGoal(s, who ?? Object.keys(s.
     if (s.tool < 8) return make(TOOLS[8].cost, { text: 'Make a rime pickaxe. It breaks emberite', craft: 'tool' });
     if (!s.found.ember) return { text: 'Cross to the Ember, south-east of the Lamp Court', at: to('ember'), build: 'stone' };
     if (s.sword < 5) return make(R.SWORDS[5].cost, { text: 'Make an emberite blade', craft: 'sword' });
+    return parts(R.REPAIRS[4].cost, 'Set the fire ring around the beacon', BEACON);
+  }
+  if (s.stage === 5) {
     if (sealed(s, 'crucible')) return locked('crucible');
     if (!total(s, 'dawnkey') && !s.beaten.longdark && !s.part) return i.dawnmetal >= 4 ? { text: 'Make the Dawn key at a workbench', craft: 'dawnkey', cost: R.CRAFT.dawnkey.in, at: bench() } : { ...make(R.CRAFT.dawnkey.in, {}), cost: R.CRAFT.dawnkey.in };
-    return parts(R.REPAIRS[4].cost, 'Light the beacon', BEACON);
+    return parts(R.REPAIRS[5].cost, 'Light the beacon', BEACON);
   }
   Object.assign(HOW, { leafgold: { text: 'Mine leafgold in the Gold Roots, then smelt it', at: to('gpit') }, thorn: { text: 'Beat briarlings in the Gold Roots', at: to('gpit') }, vine: { text: 'Cut thickets in the Greenwild', at: to('greenwild') } });
-  if (s.stage === 5) return parts(R.REPAIRS[5].cost, 'Raise the storm mast on the beacon', BEACON);
-  if (s.stage === 6 && !s.beaten.greenkeeper) {
+  if (s.stage === 6) return parts(R.REPAIRS[6].cost, 'Raise the storm mast on the beacon', BEACON);
+  if (s.stage === 7 && !s.beaten.greenkeeper) {
     if (!s.found.greenwild) return { text: 'Cross to the Greenwild, far to the east of the Crucible', at: to('greenwild'), build: 'stone' };
     if (!s.found.gpit) return { text: 'Cross to the Gold Roots, beside the Greenwild', at: to('gpit'), build: 'stone' };
     if (sealed(s, 'leafore')) return locked('leafore');

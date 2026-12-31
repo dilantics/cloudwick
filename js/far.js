@@ -4,7 +4,7 @@ import * as A from './far1.js'; import * as B from './far2.js'; import * as C fr
 const P = [A, B, C, D, E], tab = k => Object.assign({}, ...P.map(q => q[k] || {})), list = k => P.flatMap(q => q[k] || []);
 export { GREEN, CREEP } from './far1.js';
 // How many repairs relight the beacon. Upgrades after that push its light farther out.
-export const WON = 5;
+export const WON = 6;
 export const X_ITEMS = tab('X_ITEMS'), X_METALS = tab('X_METALS'), X_NODES = tab('X_NODES'), X_TILES = tab('X_TILES'), X_CRAFT = tab('X_CRAFT'), X_TOOLS = list('X_TOOLS'), X_SWORDS = list('X_SWORDS'), X_SETS = tab('X_SETS'), X_LOCKS = tab('X_LOCKS'), X_LAMPS = tab('X_LAMPS'), X_BOSSES = tab('X_BOSSES'), X_FOES = tab('X_FOES'), X_LIGHT = list('X_LIGHT'), X_REPAIRS = list('X_REPAIRS'), X_ISLANDS = tab('X_ISLANDS'), X_FROM_BEACON = tab('X_FROM_BEACON'), X_NEAR = tab('X_NEAR'), X_SHRINES = tab('X_SHRINES'), X_PEOPLE = tab('X_PEOPLE'), X_REMATCH = tab('X_REMATCH'), X_KEEPSAKES = tab('X_KEEPSAKES'), X_WHERE = tab('X_WHERE');
 // Things on shelves: parts are made at a workbench, mats are dropped by creatures.
 export const X_PARTS = list('X_PARTS'), X_MATS = list('X_MATS');

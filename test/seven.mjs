@@ -1,0 +1,24 @@
+// The beacon's seven lights: one for each element, six by repair, the last when the Dark Sun falls. And worlds from before the fire ring.
+import assert from 'assert/strict'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import * as Q from '../js/quests.js'; import { pack, unpack } from '../js/save.js';
+const world = (stage = 0) => { const s = S.newWorld(5), p = S.join(s, 'a'); s.stage = stage; s.driftIn = s.skyNext = 1e9; s.sword = 1; s.tool = 2; s.gifts.start = s.made = true; s.fresh = false; for (const kind of ['bench', 'furnace', 'pot']) s.machines[s.nextId] = { id: s.nextId++, kind, x: 60, y: 70 + s.nextId, store: {} }; return { s, p }; }, on = s => S.glows(s).filter(Boolean).length;
+// one for each element
+assert.equal(R.WON, 6); assert.deepEqual([...R.GLOWS].sort(), Object.keys(R.ELEMENTS).sort()); assert.equal(R.GLOWS.at(-2), 'light'); assert.equal(R.GLOWS.at(-1), 'dark'); assert(R.REPAIRS.every((r, n) => !!r.el === n < R.WON)); assert(R.LIGHT.every((l, n) => !n || l > R.LIGHT[n - 1])); assert.equal(R.LIGHT.length, R.REPAIRS.length + 1);
+for (let n = 0; n <= R.REPAIRS.length; n++) { const { s } = world(n); assert.equal(on(s), Math.min(n, 6)); s.beaten.darksun = true; assert.equal(on(s), Math.min(n, 6) + 1); }
+// no repair needs magic, and nothing in one comes from growing, cooking or a rare catch
+for (const r of R.REPAIRS) for (const i in r.cost) assert(!R.FOOD[i] && !R.CROPS[i] && !/^(glass\d|prize|rare|ember$)/.test(i), i);
+// the fire ring is paid for by hand, and only then can the Dawn key be made
+{ const { s, p } = world(4); p.x = R.BEACON.x + .5; p.y = R.BEACON.y + 2; for (const k in R.ISLANDS) s.found[k] = true; for (const k in R.LOCKS) s.locks[k] = 99; for (const k of ['foreman', 'swallower', 'tidecap', 'snuffer']) s.beaten[k] = true; s.tool = 8; s.sword = 5; s.pack = 3;
+  assert(!S.unlocked(s, R.CRAFT.dawnkey)); assert(S.unlocked(s, R.CRAFT.brazier)); assert(!/Dawn key|Long Dark/.test(S.goal(s).text)); for (const i in R.REPAIRS[4].cost) s.inv[i] = R.REPAIRS[4].cost[i]; assert.equal(S.goal(s).text, 'Set the fire ring around the beacon'); const ev = S.act(s, 'a', { t: 'repair' }); assert.equal(s.stage, 5); assert.equal(s.stats.wonAt, 0); assert.equal(s.inv.brazier, 0);
+  assert(S.unlocked(s, R.CRAFT.dawnkey)); assert(!S.taught(s, 'longdark')); s.beaten.longdark = true; for (const i in R.REPAIRS[5].cost) s.inv[i] = R.REPAIRS[5].cost[i]; assert.equal(S.goal(s).text, 'Light the beacon'); s.time = 50; S.act(s, 'a', { t: 'repair' }); assert.equal(s.stage, R.WON); assert.equal(s.stats.wonAt, 50); assert.equal(on(s), 6); }
+// what each boss teaches is still known after the repair its piece went into, and not before
+for (const [k, n] of [['foreman', 1], ['swallower', 2], ['tidecap', 3], ['snuffer', 4], ['longdark', 6], ['greenkeeper', 7]]) { assert(!S.taught(world(n - 1).s, k), k); assert(S.taught(world(n).s, k), k); }
+// water for the lens
+{ const { s } = world(1); for (const k in R.ISLANDS) s.found[k] = true; s.tool = 4; s.sword = 2; Object.assign(s.inv, { pane: 9, cord: 9, gear: 9, tin: 9, eye: 1 }); s.locks.ironore = s.locks.tinore = 99; s.inv.bucket = 0; s.inv.iron = 9; assert.match(S.goal(s).text, /iron bucket/); s.inv.bucket = 1; assert.match(S.goal(s).text, /Fill your iron bucket/); s.inv.waterbucket = 1; assert.equal(S.goal(s).text, 'Fit the water lens in the beacon'); }
+// worlds from before
+const old = (stage, more = {}) => { const { s } = world(stage); s.tool = 12; Object.assign(s.beaten, more.beaten); s.stats.wonAt = more.won || 0; s.stats.sunAt = more.sun || 0; const d = JSON.parse(pack(s)); d.rev = 13; return unpack(JSON.stringify(d)).s; };
+for (let n = 0; n < 5; n++) assert.equal(old(n).stage, n); for (let n = 5; n <= 10; n++) { const s = old(n, { won: 9 }); assert.equal(s.stage, n + 1); assert.equal(s.stats.wonAt, 9, 'still lit'); assert.equal(on(s), 6); assert.equal(s.inv.coldash | 0, 0, 'nothing for free'); const again = unpack(pack(s)).s; assert.equal(again.stage, n + 1, 'only once'); }
+assert.equal(on(old(10, { won: 9, sun: 20, beaten: { darksun: true } })), 7); assert.equal(on(old(10, { won: 9, sun: 20 })), 7); { const s = old(4, { beaten: { longdark: true } }); assert.equal(s.stage, 4); assert.equal(on(s), 4); }
+// the questbook: seven lights, five upgrades, and no line longer than the card holds
+{ const N = Object.assign({}, ...Q.TABS.main.parts.map(P => P.nodes)), seven = Object.entries(N).filter(([k, n]) => /^el_/.test(n.icon) && n.big), far = Object.values(N).filter(n => n.icon === 'farlight'); assert.deepEqual(seven.map(([, n]) => n.icon.slice(3)), [...R.GLOWS]); assert.equal(far.length, R.REPAIRS.length - R.WON); assert(far.every(n => /not one of the seven/.test(n.text)));
+  for (const P of Q.TABS.main.parts) for (const id in P.nodes) { assert(P.at[id], id + ' has a place'); for (const a of P.nodes[id].after || []) assert(N[a], id + ' after ' + a); } }
+console.log('seven lights ok');

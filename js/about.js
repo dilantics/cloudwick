@@ -13,7 +13,7 @@ const WHY = {
   leafgold: 'A metal that still grows. What you make of it does too.', pearlsteel: 'Steel the sea has worked on for years. What you make of it pulls, waves and shields.', stormglass: 'Lightning caught in glass. What you make of it lets it out again.', twinsilver: 'It has a reflection of its own, and so do the tools and armor made of it.', sunmetal: 'What is left of a sun. The strongest tools and armor there are.',
   glass: 'Clear, for windows, lamps and lens panes.', oil: 'Pressed from fish. Steel can’t be made without it.', rubber: 'Keeps power from leaking out of a wire.', cooked: 'Fills you up twice as long as bread.',
   ...R.X_SAY,
-  gear: 'The moving part in almost every machine.', bracket: 'Holds machines together.', pane: 'Clear glass for lamps, panels and machines that need light.', cord: 'Strong enough to sail, sling and swing from.', coil: 'Holds a charge. The strongest machines run on it.', sail: 'Catches the wind.', mirror: 'Bends light around the dark.', mast: 'Holds a bigger light.',
+  gear: 'The moving part in almost every machine.', bracket: 'Holds machines together.', pane: 'Clear glass for lamps, panels and machines that need light.', cord: 'Strong enough to sail, sling and swing from.', coil: 'Holds a charge. The strongest machines run on it.', sail: 'Catches the wind.', mirror: 'Bends light around the dark.', brazier: 'Holds a fire that no wind puts out. The beacon needs four.', mast: 'Holds a bigger light.',
   scale: 'Light, tough and good for armor.', cloth: 'Tough cloth that holds the wind.', thread: 'Twist it into cord.', glow: 'Shines on its own, with no fuel.', dawnkey: 'Wakes what sleeps behind the last dark. Nothing else will.', homespark: 'Takes Wick Home at once, as often as you like.',
   coat: 'Two extra hearts, so you can take more hits.', bread: 'A simple meal to take along.', cake: 'A big cake for a long trip.',
   bare: 'Carries 12 volts from a power source to your machines. The cheap kind, for open ground.', cable: 'Carries any power, and runs under anything.', pipe: 'Moves things between chests and machines, so you don’t have to carry them.',
@@ -42,6 +42,18 @@ export function goesInto(s, i) {
   for (const k in R.RECIPES) { const q = R.RECIPES[k]; if (q.in[i] && S.unlocked(s, q)) put(plain(q.out)); }
   if (kits) put('machine upgrades'); const some = out.slice(0, 4), more = out.length - some.length;
   return [B ? `The beacon needs ${B} for its next repair.` : '', some.length ? `Goes into: ${some.join(', ')}${more ? `, and ${more} more` : ''}.` : ''].filter(Boolean).join(' ');
+}
+// ---------- materials
+// What one round of a thing takes: at the workbench or by hand if that is known yet, else in a furnace or pot. Null when it is only found, or still ahead.
+const fits = (s, p, c) => Math.min(...Object.keys(c).map(i => Math.floor(S.have(s, i, p) / c[i])));
+export function madeOf(s, i, p) {
+  const T = gearOf(i), C = R.CRAFT[i]; if (T) return T.cost; if (C && S.unlocked(s, C)) { const l = [C.in, ...(C.or || [])]; return l.find(c => fits(s, p, c) > 0) || C.in; }
+  return Object.values(R.RECIPES).find(q => q.out === i && S.unlocked(s, q))?.in || null;
+}
+// A click on a material that a recipe is short of. how: 'craft' (n rounds), 'none' (nothing to make it from), 'bench' (only at a workbench) or 'from' (not made this way, so say where it comes from).
+export function part(s, p, i, short) {
+  const C = R.CRAFT[i]; if (!C || !S.unlocked(s, C) || (R.ONLY(i) && S.total(s, i))) return { how: 'from' }; if (!C.hand && !S.atBench(s, p)) return { how: 'bench' };
+  const can = [C.in, ...(C.or || [])].reduce((a, c) => a + fits(s, p, c), 0); return can < 1 ? { how: 'none' } : { how: 'craft', n: C.once ? 1 : Math.min(99, can, Math.ceil(short / (C.n || 1))) };
 }
 // ---------- things in tiers
 // The tiers of one thing that can be made now, best first. Pickaxes and blades join once one has been made.

@@ -22,12 +22,13 @@ export function current() { if (open !== undefined) return open; const b = book(
 export function choose(id) { open = id; change(b => { b.open = id; }); }
 export function fresh() { const l = all(); if (!l.length) return 'My world'; for (let n = l.length + 1; ; n++) if (!l.some(w => w.name === 'World ' + n)) return 'World ' + n; }
 export function add(t, more = {}, id = newId()) { change(b => { b.list[id] = { at: Date.now(), dirty: true, ...more, name: clean(more.name) || fresh() }; }); if (t != null) put(TEXT + id, t); return id; }
+export const rungs = w => (w.stage || 0) + (!w.six && w.stage >= 5 ? 1 : 0);
 // Writes a world down. s is the world itself, for the line in the list.
-export function write(id, t, s) { const ok = put(keyOf(id, world(id)), t); mark(id, { at: Date.now(), t: Math.round(s.time), stage: s.stage, mins: Math.round(s.time / 60), class: s.players?.p1?.main, dirty: true, later: true }); return ok; }
+export function write(id, t, s) { const ok = put(keyOf(id, world(id)), t); mark(id, { at: Date.now(), t: Math.round(s.time), stage: s.stage, six: 1, mins: Math.round(s.time / 60), class: s.players?.p1?.main, dirty: true, later: true }); return ok; }
 // Puts the online copy in the place of the one here.
-export function replace(id, t, i = {}) { put(keyOf(id, world(id)), t); mark(id, { at: i.at || 0, stage: i.stage, mins: i.mins }); }
+export function replace(id, t, i = {}) { put(keyOf(id, world(id)), t); mark(id, { at: i.at || 0, stage: i.stage, six: i.six, mins: i.mins }); }
 export function drop(id) { put(keyOf(id, world(id)), null); change(b => { delete b.list[id]; if (b.open === id) b.open = null; }); if (open === id) open = null; }
 // Thrown away here, but the online copy still has to hear of it.
 export function bin(id) { const w = world(id); if (!w?.owner || !w.rev) return drop(id); put(keyOf(id, w), null); mark(id, { gone: true, key: undefined }); if (open === id) choose(null); }
 // The same world went on in two places: this copy becomes a world of its own.
-export function fork(id) { const w = world(id), now = add(text(id), { name: clean(w.name.slice(0, LONG - 7)) + ' (copy)', at: w.at, t: w.t, stage: w.stage, mins: w.mins }); if (current() === id) choose(now); return now; }
+export function fork(id) { const w = world(id), now = add(text(id), { name: clean(w.name.slice(0, LONG - 7)) + ' (copy)', at: w.at, t: w.t, stage: w.stage, six: w.six, mins: w.mins }); if (current() === id) choose(now); return now; }

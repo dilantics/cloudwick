@@ -1,7 +1,7 @@
 // All game data and balance numbers live here. No logic, no drawing.
 import * as E from './watts.js'; import { ECHOES } from './echoes.js'; export * from './echoes.js'; export { POWER, POWER_ON } from './watts.js';
 import * as A from './autos.js';
-import * as Re from './reach.js'; export { REACHES } from './reach.js';
+import * as Re from './reach.js'; export { REACHES, VINES, ANY, span, vineOf } from './reach.js';
 import { settle as settleLife } from './farlife.js';
 import * as T from './feasts.js'; export { FEASTS, TUCKS, HARDER, HEARTY, SIPS, feastHint } from './feasts.js';
 import * as L from './larder.js'; export { OIL_BURNS, BAIT, RICH } from './larder.js';
@@ -59,7 +59,7 @@ export const ITEMS = { ...A.A_ITEMS,
   oil:    { name: 'Fish oil' },
   shell:  { name: 'Shell plate' },
   cloth:  { name: 'Sailcloth' },
-  coil:   { name: 'Storm coil' },
+  coil:   { name: 'Storm coil' }, brazier: { name: 'Brazier' },
   sail:   { name: 'Sail' },
   pot:    { name: 'Mixing pot' },
   crate:  { name: 'Storage chest' },
@@ -354,7 +354,7 @@ MACHINES.lava.name = 'Lava'; MACHINES.ice.name = 'Ice';
 // Machines that work for you cost a lot, because they are worth it. plans = the boss whose defeat teaches you to build one.
 // Materials become a part, a part goes into a machine or repair: never deeper than that.
 // Recipes appear as you get further: needs = an island reached, plans = a boss beaten, needsTool = a pickaxe made. What is in the bag never hides one.
-export const CRAFT = { ...C.CAN_CRAFT, ...L.L_CRAFT, ...F.F_CRAFT, ...A.A_CRAFT, ...E.P_CRAFT,
+export const CRAFT = { ...Re.V_CRAFT, ...C.CAN_CRAFT, ...L.L_CRAFT, ...F.F_CRAFT, ...A.A_CRAFT, ...E.P_CRAFT,
   toolkit: { in: { copper: 4, stick: 2, bracket: 1 }, n: 1, needs: 'pit', plans: 'foreman', once: true },
   plank:   { in: { wood: 1 }, n: 4, hand: true },
   stick:   { in: { plank: 2 }, n: 4, hand: true },
@@ -373,7 +373,8 @@ export const CRAFT = { ...C.CAN_CRAFT, ...L.L_CRAFT, ...F.F_CRAFT, ...A.A_CRAFT,
   pot:     { in: { clay: 12, tin: 4, glass: 4, amber: 2 }, n: 1, needs: 'marsh' },
   coil:    { in: { steel: 1, silver: 1 }, n: 1, needs: 'bar' },
   sail:    { in: { cloth: 2, reed: 2 }, n: 1, needs: 'marsh' },
-  dawnkey: { in: { dawnmetal: 4 }, n: 1, needs: 'epit', lock: 'crucible', once: true },
+  brazier: { in: { emberite: 3, embercore: 1, steel: 1 }, n: 1, needs: 'ember' },
+  dawnkey: { in: { dawnmetal: 4 }, n: 1, needs: 'epit', lock: 'crucible', once: true, stage: 5 },
   homespark: { in: { emberite: 4, embercore: 2, petallamp: 1 }, n: 1, needs: 'epit', once: true },
   petallamp: { in: { petal: 3, moonsilver: 1 }, n: 1, needs: 'garden' },
   mirror:  { in: { skysteel: 2, moonsilver: 1 }, n: 1, needs: 'garden' },
@@ -435,10 +436,10 @@ for (const k in KITS) { const U = UPGRADES[KITS[k].kind][KITS[k].v]; CRAFT[k] = 
 // How the bag and chests are sorted: by kind, and the best of each kind first.
 const down = (k, n) => Array.from({ length: n }, (_, i) => k + (n - i));
 export const KINDS = { tools: [...down('tool', 8), 'toolkit', ...C.CAN_IDS.toReversed(), 'hoe', 'rod', 'rod3', 'rod2', 'rod1', 'net', 'glass7', 'glass6', 'glass5', 'glass4', 'glass3', 'glass2', 'glass1', 'waterbucket', 'bucket'], weapons: [...down('sword', 5), ...down('sling', 4)], ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
-  materials: ['fallen', 'embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', ...E.P_MATERIALS, 'sand', 'stone', 'wood', 'fibre'], parts: ['mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['lastember', 'snuffwick', 'barnacle', 'tooth', 'whistle', 'firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', ...['emberite', 'moonsilver', 'stormite', 'silver', 'bronze', 'iron'].flatMap(k => [k + 'coat', k + 'cap']), 'coat', 'buckler', 'pack3', 'pack2', 'pack1', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
+  materials: ['fallen', 'embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', ...E.P_MATERIALS, 'sand', 'stone', 'wood', 'fibre'], parts: ['brazier', 'mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['lastember', 'snuffwick', 'barnacle', 'tooth', 'whistle', 'firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', ...['emberite', 'moonsilver', 'stormite', 'silver', 'bronze', 'iron'].flatMap(k => [k + 'coat', k + 'cap']), 'coat', 'buckler', 'pack3', 'pack2', 'pack1', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
   machines: ['stormjar', 'kite', 'jar', 'picker', 'dynamo', ...E.P_KINDS, 'pipe', 'lighttower', 'petallamp', 'lamp', 'gate', 'dock', 'post', 'motor', 'erail', 'rail', 'pot', 'furnace', 'bench', ...['dawnmetal', 'emberite', 'rime', 'moonsilver', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper', ''].map(k => k + 'crate'), 'cot', 'trough', 'nest', 'nappip', 'napflutter', 'napbutton', 'kettle', 'lava', 'ice'], kits: Object.keys(KITS).reverse(), food: ['lunch', 'cake', 'pie', 'bake', 'salad', 'soup', 'ember', 'cooked', 'bread', 'melon', 'egg', 'milk', 'prize', 'crab', 'fish', 'wheat'], seeds: ['frostberry', 'windbean', 'saltleaf', 'sunroot', 'melonseed', 'seed', 'sapling'], blocks: ['turf', 'plank', 'mount', 'bustlongdark', 'bustsnuffer', 'busttidecap', 'bustswallower', 'bustforeman', 'birdbath', 'scarecrow', 'pinwheel', 'campfire', 'hedge', 'tank', 'clock', 'potplant', 'bookcase', 'chair', 'table', 'starlamp', 'stonelamp', 'banner', 'seat', 'flowers', 'rug', 'fence', 'door', 'window', 'wall', 'woodwall', 'claytile', 'path', 'brick', 'board'] };
 KINDS.materials.push(...Object.keys(A.JUNK)); KINDS.machines.unshift(...Object.keys(A.AUTOS));
-KINDS.food.push('rarefind', 'berries', 'shroom', 'herb'); KINDS.seeds.unshift('wildseed'); KINDS.seeds.unshift('cling'); KINDS.blocks.push('specimen');
+KINDS.food.push('rarefind', 'berries', 'shroom', 'herb'); KINDS.seeds.unshift('wildseed'); KINDS.seeds.unshift(...Object.keys(Re.VINES).reverse()); KINDS.blocks.push('specimen');
 KINDS.materials.unshift('glow', 'scale', 'flax'); KINDS.materials.push('compost', 'bait'); KINDS.machines.splice(KINDS.machines.indexOf('lamp'), 0, 'glowlamp'); KINDS.keepsakes.splice(KINDS.keepsakes.indexOf('coat'), 0, 'scalecoat', 'scalecap');
 KINDS.food.unshift(...Object.keys(T.FEASTS)); KINDS.seeds.unshift(...Object.values(T.TUCKS));
 const RANK = Object.fromEntries(Object.values(KINDS).flat().map((i, n) => [i, n]));
@@ -455,13 +456,13 @@ export const SHELVES = {
   machines: { name: 'Machines',   icon: 'gear',    items: ['pipe', 'dynamo', ...E.P_KINDS, 'picker', 'jar', 'kite', 'stormjar', 'lamp', 'petallamp'], empty: 'Beat bosses to learn how to make machines.' },
   upgrades: { name: 'Upgrades',   icon: 'kitpot2', items: ['pot', 'furnace', 'dynamo', ...Object.keys(E.P_UPGRADES), 'picker', 'jar', 'kite'].flatMap(k => UPGRADES[k].map((_, v) => kitOf(k, v))), empty: 'Beat the Foreman to learn how to make machines better.' },
   travel:  { name: 'Travel',      icon: 'post',    items: ['rail', 'erail', 'motor', 'post', 'dock', 'gate', 'lighttower', 'homespark'], empty: 'Reach more islands to learn faster ways around.' },
-  parts:   { name: 'Materials',   icon: 'stick',   items: ['plank', 'stick', 'gear', 'bracket', 'pane', 'cord', 'coil', 'sail', 'mirror', 'dawnkey'] },
+  parts:   { name: 'Materials',   icon: 'stick',   items: ['plank', 'stick', 'gear', 'bracket', 'pane', 'cord', 'coil', 'sail', 'mirror', 'brazier', 'dawnkey'] },
   food:    { name: 'Food',        icon: 'bread',   items: ['bread', 'cake'], empty: 'Grow some wheat first.' },
 };
 SHELVES.upgrades.items.push(...UPGRADES.motor.map((_, v) => kitOf('motor', v))); SHELVES.food.items.push('wildseed'); SHELVES.decor.items.push('specimen');
 SHELVES.machines.items.unshift(...Object.keys(A.A_CRAFT)); for (const k in A.A_UPGRADES) SHELVES.upgrades.items.push(...UPGRADES[k].map((_, v) => kitOf(k, v)));
 SHELVES.parts.items.push('cloth', 'scale', 'compost', 'bait'); SHELVES.machines.items.push('glowlamp'); SHELVES.armor.items.splice(1, 0, 'scalecap', 'scalecoat');
-for (const k in F.F_WAYS) CRAFT[k].or = [...(CRAFT[k].or || []), ...F.F_WAYS[k]]; SHELVES.parts.items.push('thread', 'glow');
+for (const k in F.F_WAYS) CRAFT[k].or = [...(CRAFT[k].or || []), ...F.F_WAYS[k]]; SHELVES.parts.items.push('thread', 'glow'); Re.ways(CRAFT); SHELVES.parts.items.push(...Object.keys(Re.V_CRAFT));
 // Everything machines can gather while the game is closed, for the whole world.
 export const AWAY_TOTAL = 30;
 
@@ -646,16 +647,19 @@ export const FOES = {
 for (const id of KIN_ON) for (const k in KIN[id]) FOES[k] = KIN[id][k];
 
 // The beacon. Its light is the edge of the buildable world.
-export const LIGHT = [36, 66, 84, 112, 165, 180];
+export const LIGHT = [36, 66, 84, 112, 165, 172, 180];
 // Light towers: how far each one lights, the repair that brings the first, and how far their light stays from places the beacon has not reached.
 export const TOWER = { r: 15, from: 3, gap: 10 };
 export const REPAIRS = [
-  { name: 'The copper frame', cost: { gear: 4, bracket: 4, stone: 15, pin: 1 }, blurb: 'Sets the beacon upright, so its light reaches the Dunes.' },
-  { name: 'The glass lens',   cost: { pane: 4, cord: 3, gear: 2, tin: 2, eye: 1 }, blurb: 'Lets the light through, all the way to the Hollow.' },
-  { name: 'The storm coil',  cost: { stone: 200, copper: 60, coil: 4, sail: 2, shell: 3, bell: 1 }, blurb: 'Turns with the wind and never tires.' },
-  { name: 'The night mirror', cost: { stone: 300, copper: 80, iron: 60, mirror: 4, petallamp: 2, nheart: 1 }, blurb: 'Bends the light around the dark, to the Frost and the Ember.' },
-  { name: 'The dawn flame', cost: { stone: 400, copper: 120, iron: 120, firstlight: 1 }, blurb: 'Relights the beacon for good.' },
+  { el: 'earth', name: 'The earth frame', cost: { gear: 4, bracket: 4, stone: 15, pin: 1 }, blurb: 'Stone and copper, for Earth. Sets the beacon upright, so its light reaches the Dunes.' },
+  { el: 'water', name: 'The water lens', cost: { pane: 4, cord: 3, gear: 2, tin: 2, waterbucket: 1, eye: 1 }, blurb: 'Glass with water inside, for Water. Lets the light through, all the way to the Hollow.' },
+  { el: 'wind', name: 'The wind coil', cost: { stone: 200, copper: 60, coil: 4, sail: 2, shell: 3, bell: 1 }, blurb: 'Coils under two sails, for Wind. Turns by itself and never tires.' },
+  { el: 'moon', name: 'The moon mirror', cost: { stone: 300, copper: 80, iron: 60, mirror: 4, petallamp: 2, nheart: 1 }, blurb: 'Moonsilver and petals, for Moon. Bends the light around the dark, to the Frost and the Ember.' },
+  { el: 'fire', name: 'The fire ring', cost: { stone: 300, copper: 100, iron: 80, brazier: 4 }, blurb: 'Four braziers from the Ember, for Fire. While they burn, the Dawn key can be made.' },
+  { el: 'light', name: 'The dawn light', cost: { stone: 400, copper: 120, iron: 120, firstlight: 1 }, blurb: 'The first light itself, for Light. Relights the beacon for good.' },
 ];
+// The beacon's seven lights, in the order they come on. The last has no repair: it comes on when the Dark Sun is beaten.
+export const GLOWS = [...REPAIRS.map(r => r.el), 'dark'];
 
 // The opening follows classic skyblock: an L of grass, one tree, one chest.
 export const SPAWN = { x: 20.5, y: 59.6 };

@@ -16,7 +16,7 @@ A vertical-first island building game for the browser. No build step: serve this
 - `js/farlife.js` fish, wild finds, crops and feasts of the Far Sky; `js/farlifeart.js` the pictures of those crops
 - `js/feasts.js` the rare crop of each region and the feast it makes with a prize fish; `js/feastart.js` its pictures
 - `js/larder.js` useful things from crops and fish: flax, scales, glow, fertilizer and bait; `js/larderart.js` its pictures
-- `js/reach.js` clingvine and how far a chest lends what it holds (`m.reach`); `js/reachart.js` its pictures
+- `js/reach.js` the five clingvines (`VINES`), their second uses, and how far a chest lends what it holds (`m.reach`); `js/reachart.js` its pictures
 - `js/hunger.js` hunger: ten bars, the reserve behind them, and what each food gives; `js/hungerart.js` its pictures
 - `js/packs.js` the backpack Wick drops on falling (`s.packs`): where it lies, who may empty or carry it; `js/packart.js` its picture
 - `js/sim.js` the world and its rules, no screen or storage. Every change goes through `act(state, player, action)`

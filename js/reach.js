@@ -2,21 +2,43 @@
 // things to workbenches, furnaces and hands within reach. Data and small questions only; sim.js does the work.
 // It never feeds a machine by itself: someone still has to load it, so pipes keep their job.
 // at = the place that has to be found first. reach is counted in tiles from the chest.
+export const ANY = 999;      // reaches everything, however far
 export const REACHES = [{ reach: 0 },
-  { reach: 4,  cost: { cling: 4 } },
-  { reach: 8,  cost: { cling: 8, cord: 2 }, at: 'dunes' },
-  { reach: 14, cost: { cling: 16, cloth: 2 }, at: 'flats' },
-  { reach: 22, cost: { cling: 30, moonsilver: 2 }, at: 'garden' }];
+  { reach: 4,   cost: { cling: 4 } },
+  { reach: 8,   cost: { cling: 8, cord: 2 }, at: 'dunes' },
+  { reach: 14,  cost: { shellvine: 6, cloth: 2 }, at: 'flats' },
+  { reach: 22,  cost: { moonvine: 8, moonsilver: 2 }, at: 'garden' },
+  { reach: 36,  cost: { goldvine: 8, leafgold: 2 }, at: 'gpit' },
+  { reach: ANY, cost: { twinvine: 10, twinsilver: 2 }, at: 'mden' }];
 export const HAD = 2;        // chests from before clingvine lent to anything within 8 tiles for nothing, and still do
 export const IN_GRASS = 8;   // every eighth tall grass cut by hand hides some, once the Quarry is reached. The first one does too
-export const V_ITEMS = { cling: { name: 'Clingvine' } }, V_PLACE = { cling: ['sow', 'cling'] };
-export const V_USES = { cling: { cost: { cling: 1 }, blurb: 'Tap a garden bed to plant it. One gives two. Chests use it to reach farther.' } };
-export const V_CROPS = { cling: { name: 'Clingvine', secs: 120, seed: 'cling', out: { cling: 2 }, xp: [7, 5] } };
-export const V_WHERE = { cling: 'Hides in tall grass now and then, once you have reached the Quarry. Plant one to grow more. Open a storage chest to feed it, and workbenches and furnaces near it can use what is inside.' };
+// The five vines, weakest first. Clingvine is found in grass. Each later one starts as the one before it, grafted at a workbench with
+// something from its place, and then grows in beds like any crop: one gives two. from = the graft, at = the place, also = what else it is good for.
+export const VINES = {
+  cling:     { name: 'Clingvine', secs: 300, xp: 10, also: 'Four twist into a cord.' },
+  shellvine: { name: 'Shellvine', secs: 420, xp: 16, at: 'flats',  from: { cling: 4, shell: 2 },          also: 'Two weave into sailcloth.', say: 'Clingvine that learned to hold on in salt water.' },
+  moonvine:  { name: 'Moonvine',  secs: 540, xp: 20, at: 'garden', from: { shellvine: 4, petal: 3 },      also: 'Pressed, one gives three glow drops.', say: 'It only opens in the dark, and shines a little.' },
+  goldvine:  { name: 'Goldvine',  secs: 630, xp: 24, at: 'gpit',   from: { moonvine: 4, leafgold: 1 },    also: 'One makes three fertilizer.', say: 'Its leaves are thin gold, and the ground loves them.' },
+  twinvine:  { name: 'Twinvine',  secs: 720, xp: 28, at: 'mden',   from: { goldvine: 4, twinsilver: 1 },  also: 'Two make a night mirror.', say: 'Both ends are the same end.' } };
+const each = f => Object.fromEntries(Object.entries(VINES).map(([k, V]) => [k, f(k, V)])), grafts = Object.keys(VINES).filter(k => VINES[k].from);
+export const span = n => n >= ANY ? 'anywhere' : `within ${n} tiles`;
+const feeds = k => REACHES.filter(T => T.cost?.[k]).map(T => span(T.reach)).join(', then ');
+export const V_ITEMS = each((k, V) => ({ name: V.name })), V_PLACE = each(k => ['sow', k]);
+export const V_USES = each((k, V) => ({ cost: { [k]: 1 }, blurb: `Tap a garden bed to plant it. One gives two. Chests use it to lend to things ${feeds(k)}.` }));
+export const V_CROPS = each((k, V) => ({ name: V.name, secs: V.secs, seed: k, out: { [k]: 2 }, xp: [V.xp, 5] }));
+// alt: nothing else in the game needs one, so nothing plans on making it.
+export const V_CRAFT = Object.fromEntries(grafts.map(k => [k, { in: VINES[k].from, n: 1, needs: VINES[k].at, seen: Object.keys(VINES[k].from)[0], alt: true }]));
+export const V_WHERE = each((k, V) => (V.from ? `${V.say} The first is grafted at a workbench, then plant it to grow more.` : 'Hides in tall grass now and then, once you have reached the Quarry. Plant one to grow more.') + ` Feed it to a storage chest, and what you make ${feeds(k)} can use what is inside. ${V.also}`);
+// The second use of each: one more way to make something that can be made already.
+export const V_WAYS = { cord: { cling: 4 }, cloth: { shellvine: 2 }, glow: { moonvine: 1 }, compost: { goldvine: 1 }, mirror: { twinvine: 2 } };
+export function ways(CRAFT) { for (const k in V_WAYS) { const C = CRAFT[k]; C.or = [...(C.or || []), V_WAYS[k]]; if (C.seen) C.seen = [].concat(C.seen, Object.keys(V_WAYS[k])); } }
+// Which vine a chest wants next.
+export const vineOf = T => Object.keys(T?.cost || {}).find(i => VINES[i]);
 
 export const STAND = 4;      // this close to a workbench or furnace counts as using it
 const far = (m, x, y) => Math.hypot(m.x + .5 - x, m.y + .5 - y), STATIONS = new Set(['bench', 'furnace', 'pot', 'kettle']);
 export const reachOf = m => REACHES[m.reach | 0]?.reach || 0;
+export const putFrom = m => { const r = reachOf(m); return r >= ANY ? 36 : r; }; // things are still put away from close by
 export const stations = (s, m) => { const r = reachOf(m); return r ? Object.values(s.machines).filter(o => STATIONS.has(o.kind) && far(o, m.x + .5, m.y + .5) <= r) : []; };
 // The chests that lend to someone: those that reach them, or reach the station they stand at. Nearest first.
 export function lenders(s, p) {

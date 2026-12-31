@@ -5,7 +5,7 @@ import { clean as cleanFeasts } from './feasts.js'; import * as Gulp from './gul
 import { keep as keepWild } from './green.js';
 import { keep as keepFar } from './places.js';
 import { cleanTube } from './pipes.js'; import { settle, given } from './starters.js'; import { clean as cleanPools } from './pools.js';
-const REV = 13, BACK = 'cloudwick.backup';
+const REV = 15, BACK = 'cloudwick.backup';
 export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: REV, s: { ...s, seen: Object.keys(s.seen).map(Number).sort((a, b) => a - b).map((n, i, l) => (n - (l[i - 1] ?? 0)).toString(36)).join('.'), drift: null, _reach: undefined, _loaves: undefined, _net: undefined, spells: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
 
 // Worlds and friends from before hunger: everyone starts full, with bread for the road. The loaves used to wait in the first chest, so a world where nobody opened it gets them too.
@@ -35,8 +35,10 @@ export function unpack(text) {
   s.coatOff = o.coatOff === true;
   // The heart flame used to be the last repair, third and then fourth. Later ones took its place, so its cost comes back.
   if (!(d.rev >= 4) && s.stage === (d.rev >= 3 ? 4 : 3)) { s.stage--; s.inv.spark += 8; s.inv.pearl += 2; s.inv.gear += 2; }
+  // Worlds from before the fire ring: a lit beacon stays lit, and keeps every upgrade.
+  if (!(d.rev >= 14) && s.stage >= 5) s.stage = Math.min(s.stage + 1, R.REPAIRS.length); const rungs = s.stage > 4 ? s.stage - 1 : s.stage;
   // A pickaxe that a finished repair now counts on: worlds from before it was needed get what creatures would have dropped.
-  if (s.tool >= 2 && s.tool < s.stage + 2) { const c = R.TOOLS[s.tool + 1].cost; for (const i in c) if (!R.RECIPES[i] && !R.CRAFT[i]) s.inv[i] = Math.max(s.inv[i], c[i] - Object.values(o.machines || {}).reduce((n, m) => n + num(m?.box?.[i]), 0)); }
+  if (s.tool >= 2 && s.tool < rungs + 2) { const c = R.TOOLS[s.tool + 1].cost; for (const i in c) if (!R.RECIPES[i] && !R.CRAFT[i]) s.inv[i] = Math.max(s.inv[i], c[i] - Object.values(o.machines || {}).reduce((n, m) => n + num(m?.box?.[i]), 0)); }
   if (s.stage < R.WON) o.stats = { ...o.stats, wonAt: 0 };
   const eats = i => typeof i === 'string' && Object.hasOwn(R.TASTES, i); if (Array.isArray(o.lunch) && o.lunch.length === 2 && o.lunch.every(eats)) s.lunch = R.sameMeal(...o.lunch); else s.inv.lunch = 0; s.inv.lunch = Math.min(s.inv.lunch, R.LUNCHES); for (const k in o.tried || {}) { const l = k.split('+'); if (l.length === 2 && l.every(eats)) (s.tried ||= {})[R.sameMeal(...l).join('+')] = 1; }
   for (const k in R.PETS) { const q = o.pets?.[k], i = R.PETS[k].from; if (o.given?.[i] > 0) (s.given ||= {})[i] = num(o.given[i], 0, R.NEST.gifts) | 0; if (q && typeof q === 'object') { const n = (s.pets ||= {})[k] = { xp: num(q.xp, 0, 1e6) | 0 }; for (const l of ['p2', 'p4']) if (q[l] === 0 || q[l] === 1) n[l] = q[l]; } }

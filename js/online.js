@@ -27,7 +27,7 @@ async function round() {
   if (!me || m.remote()) return; const owner = me.id, here = () => me?.id === owner && !m.remote(); state = 'checking'; const l0 = looks(m.state()); const rows = new Map((await C.list()).map(r => [r.id, r])); let trouble = null, copied = null; if (!here()) return;
   const now = W.current(), cur = now && W.world(now), live = [...rows.values()].filter(r => !r.gone && !W.world(r.id)), only = cur && !cur.owner && W.all().length === 1 && live.length && !room && m.state().time < 120 && m.state().stage === 0; // a world that has barely begun on a new device gives way to the ones from the account
   for (const w of W.all(true)) if (w.owner === owner) { await C.remove(w.id); if (!here()) return; W.drop(w.id); rows.delete(w.id); }
-  for (const r of live) { const d = await C.pull(r.id); if (!here()) return; if (d.data && !W.world(r.id)) { W.add(d.data, { name: r.info?.name, at: r.info?.at || 0, stage: r.info?.stage, mins: r.info?.mins }, r.id); C.same(r.id, owner, d); } }
+  for (const r of live) { const d = await C.pull(r.id); if (!here()) return; if (d.data && !W.world(r.id)) { W.add(d.data, { name: r.info?.name, at: r.info?.at || 0, stage: r.info?.stage, six: r.info?.six, mins: r.info?.mins }, r.id); C.same(r.id, owner, d); } }
   if (!now && !m.started()) { const best = W.all()[0]; if (best) open(best.id, true); }
   if (only) { const best = W.all().find(w => w.id !== now); if (best) { W.drop(now); open(best.id, true); } }
   for (const { id } of W.all()) {
@@ -59,7 +59,7 @@ export function saved(kept) {
 }
 
 // ---------- the list of worlds
-const mins = n => n < 60 ? `${n} min` : `${Math.floor(n / 60)} h ${n % 60} min`, about = w => { if (w.mins == null) try { const s = JSON.parse(W.text(w.id)).s; w.stage = s.stage; w.mins = Math.round(s.time / 60); } catch {} return `${w.stage || 0} of ${w.stage >= R.WON ? R.REPAIRS.length : R.WON} repairs, ${mins(w.mins || 0)}`; };
+const mins = n => n < 60 ? `${n} min` : `${Math.floor(n / 60)} h ${n % 60} min`, about = w => { if (w.mins == null) try { const o = JSON.parse(W.text(w.id)), s = o.s; w.stage = s.stage; w.six = o.rev >= 14 ? 1 : undefined; w.mins = Math.round(s.time / 60); } catch {} const n = W.rungs(w), up = n - R.WON; return `${up < 0 ? `${n} of ${R.WON} repairs` : up ? `Beacon lit, ${up} of ${R.REPAIRS.length - R.WON} upgrades` : 'Beacon lit'}, ${mins(w.mins || 0)}`; };
 // Opens another world. The one that was open is already written down.
 const readable = id => { if (m.reads(W.text(id))) return true; m.toast('It was saved by a newer version of the game. Refresh the page, then open it.', 'Refresh to play this world', 6); return false; };
 function open(id, quiet) { if (room) stop(); W.choose(id); m.home(); if (!quiet) { m.close(); m.toast('', W.world(id)?.name || ''); } }

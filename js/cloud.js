@@ -55,7 +55,7 @@ export function decide(id, owner, row, playing) {
 export async function pull(id) { const c = await client(), { data, error } = await c.from('worlds').select('data, rev, info').eq('id', id).single(); if (error) throw error; return data; }
 // Notes that this device now has exactly what is online.
 export const same = (id, owner, d) => W.mark(id, { owner, rev: d.rev, dirty: false, later: false, sent: undefined, was: lineOf(d.info), time: W.world(id)?.t, name: W.clean(d.info?.name) || W.world(id)?.name });
-const row = (m, text, by, was) => ({ data: text, info: { name: m.name, stage: m.stage || 0, mins: m.mins || 0, at: m.at || 0, by, was }, gone: false });
+const row = (m, text, by, was) => ({ data: text, info: { name: m.name, stage: m.stage || 0, six: m.six, mins: m.mins || 0, at: m.at || 0, by, was }, gone: false });
 // The page is closing: one plain request that can outlive it. The answer is worked out next time, in decide().
 let lastAt = 0;
 export function pushLast(owner, id, text) {
