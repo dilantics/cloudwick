@@ -3,13 +3,14 @@
 // A tab is { name, icon, parts, open(s, p) }, a part is { name, rows, nodes }. rows place the nodes on a grid five wide, '.' is an empty spot.
 // A node: icon, name, text, done(s, p), after = [ids], open(s, p) = more it needs before it shows, cost, big, tag = a word on its corner, note = something to read, never ticked.
 // It shows once it is done, or once everything before it is done and open() agrees. A tab or a part with nothing to show stays away.
+import { taskOf, thanked, prize } from './skyhelp.js';
 import * as R from './rules.js'; import * as S from './sim.js'; import * as M from './magic.js'; import { AUTOS } from './autos.js';
 const had = (...l) => s => l.some(i => s.had?.[i] || s.inv[i] > 0), found = k => s => !!s.found[k], beat = k => s => !!s.beaten[k], tool = n => s => s.tool >= n, blade = n => s => s.sword >= n, stage = n => s => s.stage >= n;
 const low = t => t[0].toLowerCase() + t.slice(1), the = t => t.replace('The ', 'the '), item = i => R.ITEMS[i].name, clear = (lock, after) => s => !S.sealed(s, lock) || had(after)(s);
 // The eight who want a hand: sky creatures once skyfolk.js is in, people before that.
 const KIND = R.wishOf ? ['Every creature', 'Sky creatures', P => (/^[aeiou]/.test(P.job) ? 'an ' : 'a ') + P.job, 'wants three things', 'Go and greet it.'] : ['Every person', 'People', P => P.job, 'has three things to ask', 'Go and say hello.'];
 const lamps = k => ({ icon: 'lamp', name: `${R.LAMPS[k]} lamps lit`, text: s => `${R.FOES[k].name} only wakes for ${R.LAMPS[k]} lamps, and you have lit ${S.lamps(s)}. ${KIND[0]} helped, shrine finished and mine cleared lights one. Any mix counts. See the Lamps tab.`, done: s => S.lamps(s) >= R.LAMPS[k] || !!s.beaten[k] });
-const boss = (k, text) => ({ icon: k, name: R.FOES[k].name, text, done: beat(k), big: true });
+const boss = (k, text) => ({ icon: k, name: R.FOES[k].name, text: s => (typeof text === 'function' ? text(s) : text) + (R.BOSSES[k] ? ' Your first win also gives Wick one more heart.' : ''), done: beat(k), big: true });
 const pick = (n, text) => ({ icon: 'tool' + n, name: R.TOOLS[n].name, text: `${text ? text + ' ' : ''}${R.TOOLS[n].blurb}`, done: tool(n), cost: R.TOOLS[n].cost }), sword = (n, text) => ({ icon: 'sword' + n, name: R.SWORDS[n].name, text: `${text ? text + ' ' : ''}${R.SWORDS[n].blurb}`, done: blade(n), cost: R.SWORDS[n].cost });
 const repair = (n, text) => ({ icon: 'flame', name: R.REPAIRS[n].name, text: `${R.REPAIRS[n].blurb} ${text}`, done: stage(n + 1), cost: R.REPAIRS[n].cost, big: true }), isle = (k, text) => ({ icon: 'isle_' + k, name: R.ISLANDS[k].name, text, done: found(k), big: true });
 
@@ -157,7 +158,7 @@ const TRAVEL = [
   { name: 'Island to island', ...grid(['post dock gate homespark .'], { post: thing('post'), dock: thing('dock'), gate: thing('gate'), homespark: thing('homespark') }) }];
 const LAMPS = [
   { name: 'Lamps', ...grid(['how . . . .'], { how: note('lamp', 'Why light lamps', s => { const k = Object.keys(R.LAMPS).find(k => !s.beaten[k]); return `${KIND[0]} helped, shrine finished and mine cleared lights a lamp by the beacon. You have ${S.lamps(s)}.${k && s.stage >= Object.keys(R.BOSSES).indexOf(k) ? ` The next boss wakes for ${R.LAMPS[k]}.` : ''}`; }, found('quarry')) }) },
-  { name: KIND[1], ...flow(Object.entries(R.PEOPLE).map(([k, P]) => [k, { icon: k, name: P.name, text: s => S.helped(s, k) ? P.gift : `${P.name}, ${KIND[2](P)}, is on ${the(R.ISLANDS[P.isle].name)} and ${KIND[3]}. ${s.people[k] ? `${Math.min(s.people[k].step, P.asks.length)} of ${P.asks.length} done.` : KIND[4]}`, open: found(P.isle), done: s => S.helped(s, k) }])) },
+  { name: KIND[1], ...flow(Object.entries(R.PEOPLE).map(([k, P]) => [k, { icon: k, name: P.name, text: s => S.helped(s, k) ? thanked(s, k) : `${P.name}, ${KIND[2](P)}, is on ${the(R.ISLANDS[P.isle].name)} and ${KIND[3]}. ${s.people[k] ? `${Math.min(s.people[k].step, P.asks.length)} of ${P.asks.length} done. Now: ${taskOf(s, k).text}. ${taskOf(s, k).where}` : KIND[4]} Reward: ${prize(k)}.`, open: found(P.isle), done: s => S.helped(s, k) }])) },
   { name: 'Shrines', ...flow(Object.entries(R.SHRINES).map(([k, H]) => ['shrine_' + k, { icon: 'shrine_' + k, name: H.name, text: s => S.blessed(s, k) ? H.gift : `A puzzle in ${R.ROOMS} rooms on ${the(R.ISLANDS[k].name)}. ${s.shrines[k] | 0} of ${R.ROOMS} done.`, open: found(k), done: s => S.blessed(s, k) }])) },
   { name: 'Mines', ...flow(Object.entries(R.MINES).map(([k, D]) => ['mine_' + k, { icon: D.mark, name: D.name, text: s => `Three floors down from ${the(R.ISLANDS[D.isle].name)}. ${S.mineOf(s, k).done} of ${R.FLOORS} cleared. The bottom one holds a mark, which opens a new power for your pickaxe and one for your blade.`, open: s => s.found[D.isle] && (D.opens.tool ? s.tool >= D.opens.tool : D.opens.blade ? s.sword >= D.opens.blade : !S.sealed(s, D.opens.lock)), done: s => S.mineOf(s, k).done >= R.FLOORS }])) }];
 const FIGHT = [

@@ -1,11 +1,10 @@
 // The Greenwild's rules: vines that grow, thickets that spread, gold roots that wander, and the Greenkeeper. Numbers are in far.js.
 import * as R from './rules.js'; import * as S from './sim.js'; import * as V from './moves.js';
 const { W, H, GREEN, CREEP } = R, key = (x, y) => y * W + x, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const helped = s => S.helped(s, 'clover');
 
 // ---------- vines. One seed, and a whole row of tiles away from the land it was set against.
 export function vine(s, x, y, p, ev) {
-  const T = R.TILES.vine, long = helped(s) ? R.LONG_VINE : T.grow, vx = x + .5 - p.x, vy = y + .5 - p.y;
+  const T = R.TILES.vine, long = T.grow, vx = x + .5 - p.x, vy = y + .5 - p.y;
   const way = D4.filter(([a, b]) => S.tileAt(s, x - a, y - b)).sort((a, b) => b[0] * vx + b[1] * vy - a[0] * vx - a[1] * vy)[0]; if (!way) return 1;
   let n = 1; for (; n < long; n++) { const a = x + way[0] * n, b = y + way[1] * n; if (a < 1 || b < 3 || a >= W - 1 || b >= H - 2 || S.tileAt(s, a, b) || !S.lit(s, a, b)) break; s.tiles[key(a, b)] = 'vine'; ev.push({ e: 'tile', x: a, y: b, kind: 'vine', run: n }); } return n;
 }
@@ -23,7 +22,7 @@ export function spread(s, dt, ev, rand) {
   if (!s.greened) { s.greened = 1; for (let i = 0; i < GREEN.first; i++) put(); } if ((s.greenT = (s.greenT ?? GREEN.every) - dt) > 0) return; s.greenT = GREEN.every; if (thickets(s) < GREEN.most) put();
 }
 // Pushing through one is slow, unless Clover has shown you how.
-export const tangle = (s, p) => { const n = s.nodes[key(Math.floor(p.x), Math.floor(p.y))]; return n?.k === 'thicket' && n.t <= 0 && !helped(s) ? .55 : 1; };
+export const tangle = (s, p) => { const n = s.nodes[key(Math.floor(p.x), Math.floor(p.y))]; return n?.k === 'thicket' && n.t <= 0 ? .55 : 1; };
 
 // ---------- gold roots. A few stand up, the rest sleep, and breaking one wakes another.
 let all = null; const every = () => all ||= Object.keys(S.MAP.nodes).filter(k => S.MAP.nodes[k] === 'leafore').map(Number);

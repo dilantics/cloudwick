@@ -54,11 +54,10 @@ export const GREEN = { every: 5, most: 26, first: 14, near: 20, spill: 5, far: 3
 export const CREEP = { awake: 5, soon: 18 };
 export const X_SHRINES = { greenwild: { name: 'The Shrine of Growth', kind: 'plant', gem: '#dcc64a', off: [4, 2], calms: 'gpit', gift: 'A switch to calm the Gold Roots, where the leafgold is. While it is on, only one small creature comes at a time.' } };
 export const X_LEVELS = { plant: [] };
-export const X_PEOPLE = { clover: { name: 'Clover', job: 'moss fawn', isle: 'greenwild', off: [-3, -1], gift: 'Thickets no longer slow you, and vine seeds grow 12 tiles instead of 8.', asks: [
+export const X_PEOPLE = { clover: { name: 'Clover', job: 'moss fawn', isle: 'greenwild', off: [-3, -1], gift: { vineseed: 10, thorn: 4, leafgold: 4 }, asks: [
   { say: 'Its antlers are caught in the vines. It tugs, looks at you, and waits.', do: ['broke:thicket', 12] },
   { say: 'It stamps, and then jumps back from its own hoof. Something here stamps harder. Briarlings.', do: ['beat:briarling', 6] },
-  { say: 'It noses at a root that glints, then at the one bare tip of its antlers.', bring: { leafgold: 4 } }], thanks: 'It bows until its antlers touch the ground. The vines lean out of your way.' } };
-export const LONG_VINE = 12;
+  { say: 'It noses at a root that glints, then at the one bare tip of its antlers.', bring: { leafgold: 4 } }], thanks: 'It bows until its antlers touch the ground. Seeds and thorns shake loose all around you.' } };
 export const X_REMATCH = { greenkeeper: { hits: 90, cost: { leafgold: 3, thorn: 6 }, keep: 'acorn' } };
 export const X_KEEPSAKES = { acorn: { name: 'Keeper\u2019s acorn', does: 'Everything you break by hand that grows, trees and bushes and thickets, gives twice as much.', times: 2 } };
 export const X_WHERE = { leafore: 'Mine it in the Gold Roots, beside the Greenwild, with a rime pickaxe. Break one root and another comes up somewhere else.', vine: 'Cut thickets in the Greenwild.', thorn: 'Beat briarlings in the Gold Roots.', greenheart: 'Beat the Greenkeeper, in the grove south of the Greenwild.' };

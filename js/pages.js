@@ -1,5 +1,6 @@
 // Two more tabs in the collection book: the lamps by the beacon, and the pictures from hidden places.
 // They are not in R.PAGES, so they add nothing to the book's count and need no scarf of their own.
+import { taskOf, thanked } from './skyhelp.js';
 import * as R from './rules.js'; import * as S from './sim.js';
 export const TABS = { lamps: { name: 'Lamps', icon: 'lamp' }, pictures: { name: 'Pictures', icon: 'photo' } };
 const the = n => n.replace(/^The /, 'the '), on = id => id === 'home' ? 'At home' : id === 'beacon' ? 'By the beacon' : 'On ' + the(R.ISLANDS[id].name);
@@ -8,8 +9,8 @@ export const full = (s, tab) => tab === 'lamps' ? S.lamps(s) >= S.LAMPS_ALL : PI
 export const sig = (s, tab) => tab === 'lamps' ? JSON.stringify([s.people, s.shrines, s.mines, s.calm, s.found, s.tool, s.sword, s.beaten]) : JSON.stringify([s.secrets, s.found, s.pages]);
 // The three ways to light a lamp, and where each one is.
 export const WAYS = {
-  people:  { title: 'Help a sky creature', how: 'Walk up to one and bring what it asks for.', list: Object.keys(R.PEOPLE), at: k => R.PEOPLE[k].isle, name: k => R.PEOPLE[k].name, done: S.helped,
-    text: (s, k) => S.helped(s, k) ? R.PEOPLE[k].gift : `${on(R.PEOPLE[k].isle)}. Wishes granted: ${s.people[k]?.step | 0} of ${R.PEOPLE[k].asks.length}.` },
+  people:  { title: 'Help a sky creature', how: 'Walk up to one to see what it wants and what it gives.', list: Object.keys(R.PEOPLE), at: k => R.PEOPLE[k].isle, name: k => R.PEOPLE[k].name, done: S.helped,
+    text: (s, k) => S.helped(s, k) ? thanked(s, k) : `${on(R.PEOPLE[k].isle)}. Wishes granted: ${s.people[k]?.step | 0} of ${R.PEOPLE[k].asks.length}.${s.people[k] ? ` Now: ${taskOf(s, k).text}.` : ''}` },
   shrines: { title: 'Finish a shrine', how: `Each one is a puzzle in ${R.ROOMS} rooms.`, list: Object.keys(R.SHRINES), at: k => k, name: k => R.SHRINES[k].name, done: S.blessed,
     text: (s, k) => S.blessed(s, k) ? 'Finished. Its switch is below.' : `${on(k)}. Rooms solved: ${s.shrines[k] | 0} of ${R.ROOMS}.` },
   mines:   { title: 'Clear a mine', how: `Go down the hatch and finish all ${R.FLOORS} floors.`, list: Object.keys(R.MINES), at: k => R.MINES[k].isle, name: k => R.MINES[k].name, done: (s, k) => S.mineOf(s, k).done >= R.FLOORS,

@@ -52,6 +52,7 @@ export function unpack(text) {
   for (const m in R.MINES) { const q = o.mines?.[m]; if (q) s.mines[m] = { done: num(q.done, 0, R.FLOORS) | 0, n: num(q.n, 0, 99) | 0 }; }
   for (const k in R.TEMPERS) for (const on of ['tool', 'sword']) if (o.tempers?.own?.[k + '.' + on]) { s.tempers.own[k + '.' + on] = true; if (o.tempers[on] === k) s.tempers[on] = k; }
   for (const id in R.PEOPLE) { const q = o.people?.[id]; if (q) s.people[id] = { step: num(q.step, 0, R.PEOPLE[id].asks.length) | 0, n: num(q.n, 0, 999) | 0 }; }
+  for (const id in R.PEOPLE) if (S.helped(s, id) && (!o.boons || o.boons[id])) s.boons[id] = 1; // a world from before creatures gave items keeps the lasting help it earned
   for (const k in o.tiles || {}) if (R.TILES[o.tiles[k]] && +k >= 0 && +k < R.W * R.H && !S.MAP.land[k]) s.tiles[+k] = o.tiles[k];
   cleanPools(s, o);
   for (const k in o.floors || {}) if (Object.hasOwn(R.COVERS, o.floors[k]) && S.tileAt(s, k % R.W, k / R.W | 0)) s.floors[+k] = o.floors[k];

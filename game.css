@@ -408,3 +408,8 @@ body:not(.fightleft):not([data-build=left]) #bottom:has(#buildb:not([hidden])):h
 #sheet .photos .photo.on { outline: 4px solid var(--gold); } #sheet .photos .photo .board { display: block; }
 #sheet .lampnext img { width: 40px; height: 40px; object-fit: contain; }
 #sheet .leafs .unlit img { opacity: .4; } #sheet .leafnote.stay { position: sticky; top: 0; z-index: 2; box-shadow: 0 0 0 4px var(--paper); }
+.errand { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 8px 10px; background: rgba(224, 178, 104, .22); }
+.errand small, .prize small { display: block; }
+.errand canvas, .errand img { width: 32px; height: 32px; flex: none; image-rendering: pixelated; }
+.prize { margin: 10px 0; }
+.prize .cost { margin: 4px 0; }

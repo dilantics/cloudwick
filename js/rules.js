@@ -4,7 +4,7 @@ import * as A from './autos.js';
 import * as Re from './reach.js'; export { REACHES } from './reach.js';
 import * as L from './larder.js'; export { OIL_BURNS, BAIT, RICH } from './larder.js';
 import * as F from './wilds.js'; export { FINDS, WILD, WILD_REGIONS, EARTH, STRIDE, SIGHT, THIRD, STROLL } from './wilds.js';
-import * as X from './far.js'; import { NEAR as WATERS } from './waters.js'; export { WON, GREEN, CREEP, LONG_VINE } from './far.js';
+import * as X from './far.js'; import { NEAR as WATERS } from './waters.js'; export { WON, GREEN, CREEP } from './far.js';
 import { SKILLS as ALL_SKILLS } from './skills.js'; ALL_SKILLS.exploring = F.EXPLORING;
 import * as C from './cans.js'; export { CANS, CAN_IDS, CAN_GIFT } from './cans.js';
 import { FISHES, CRABS, LAKES, RODS } from './waters.js';
