@@ -3,14 +3,19 @@
 // The guest walks on its own device so walking never lags; everything else is decided by the host.
 import * as S from './sim.js'; import * as R from './rules.js'; import { LocalHost } from './host.js';
 const EVERY = .2, BEAT = 8, GONE = 25;
-export const VERSION = [2, R.VERSION, R.W, R.H, Object.keys(R.ITEMS).length, Object.keys(R.NODES).length, Object.keys(R.MACHINES).length].join('.');
+export const VERSION = [3, R.VERSION, R.W, R.H, Object.keys(R.ITEMS).length, Object.keys(R.NODES).length, Object.keys(R.MACHINES).length].join('.');
 export const guestId = account => 'g_' + account.replace(/[^a-z0-9]/g, '').slice(0, 12);
 
 // ---------- the world as plain data, and the difference between two moments of it
 const SKIP = new Set(['time', 'seed', 'driftIn', 'fresh', 'foeT', 'guests']), SMALL = new Set(['cd', 'safe', 'heal', 'dashIn', 'vent', 'gone']);
 const own = p => ({ ...p, x: 0, y: 0, dx: 0, dy: 0, face: 0, dash: 0, dashIn: 0, ddx: 0, ddy: 0, shove: 0, sx: 0, sy: 0 }); // the guest's device looks after these itself
 const plain = (v, k) => { if (typeof v === 'number') return Number.isFinite(v) ? Math.round(v * 100) / 100 : 0; if (Array.isArray(v)) return v.map(x => plain(x) ?? null); if (!v || typeof v !== 'object') return v; const o = {}; for (const i in v) if (i[0] !== '_' && v[i] !== undefined && typeof v[i] !== 'function' && !SMALL.has(i)) o[i] = plain(v[i], i); return o; };
-export function wire(s, guest) { const o = {}; for (const k in s) if (k[0] !== '_' && !SKIP.has(k) && s[k] !== undefined) o[k] = plain(k === 'players' && s.players[guest] ? { ...s.players, [guest]: own(s.players[guest]) } : s[k], k); return o; }
+// The guest is sent their own bag where the world's bag would be. Of the host's they only get what shows: tools in hand and things worn.
+const shows = i => !!R.ITEMS[i]?.gear || !!R.ARMOR[i], outfit = s => ({ inv: Object.fromEntries(Object.entries(s.inv).filter(([i, n]) => n > 0 && shows(i)).map(([i]) => [i, 1])), wear: Object.fromEntries(Object.entries(s.wear).filter(([i, n]) => n <= 0 && shows(i))), ...(s.coatOff ? { coatOff: true } : {}) });
+export function wire(s, guest) {
+  const g = s.players[guest], mine = g?.own, src = mine ? { ...s } : s, o = {}; if (mine) { for (const k of S.PACK) src[k] = mine[k]; const mask = outfit(s); src.players = Object.fromEntries(Object.entries(s.players).map(([id, p]) => [id, id === guest ? { ...p, own: undefined } : p.own ? p : { ...p, own: mask }])); }
+  for (const k in src) if (k[0] !== '_' && !SKIP.has(k) && src[k] !== undefined) o[k] = plain(k === 'players' && g ? { ...src.players, [guest]: own(src.players[guest]) } : src[k], k); return o;
+}
 // Countdowns run on both sides, so they are only sent when the two would drift apart.
 const TIMERS = new Set(['t', 'left', 'wet', 'fed', 'slow']), COUNT = { nodes: 1, beds: 1, machines: 1, players: 1 };
 export function run(s, dt) { for (const g in COUNT) for (const k in s[g]) { const o = s[g][k]; for (const t of TIMERS) if (o[t] > 0) o[t] = Math.max(.02, o[t] - dt); if (o.ride) o.ride.t = Math.min(o.ride.d, o.ride.t + dt); } for (const d of s.drops || []) d.age = (d.age || 0) + dt; if (s.drift) { s.drift.x += s.drift.v * dt; s.drift.left -= dt; } }
@@ -55,9 +60,9 @@ export class CoopHost extends LocalHost {
       if (S.tileAt(this.state, Math.floor(x), Math.floor(y)) && Math.hypot(x - this.to[0], y - this.to[1]) < 5) { this.to = [x, y]; const l = Math.hypot(dx, dy) || 1, q = Math.max(1, l); p.dx = dx / q; p.dy = dy / q; if (l > .15 && (dx || dy)) p.line = null; if (face === 1 || face === -1) p.face = face; } else this.warp(); } }
     if (Array.isArray(m.a)) for (const a of m.a.slice(0, 40)) if (okAction(a) && a.t !== 'move') { if (!p.ride) { p.x = this.to[0]; p.y = this.to[1]; } const x = p.x, y = p.y; try { this.send(this.guest, a); } catch (e) { console.warn('co-op action ignored', a.t, e); } p.dash = 0; if (Math.hypot(p.x - x, p.y - y) > .01) this.warp(); }
   }
-  // Someone who has been here before comes back with their skills, where they left off if there is still land there.
-  enter(id) { const s = this.state, old = s.guests?.[id]; if (old) { s.players[id] = old; delete s.guests[id]; } const p = this.join(id), h = s.players[this.me]; p.dx = p.dy = 0; p.mine = p.foe = p.line = p.ride = null; if (!old || !S.tileAt(s, Math.floor(p.x), Math.floor(p.y))) { p.x = h.x; p.y = h.y; } this.warp(); }
-  leave() { const id = this.guest, s = this.state; if (!id) return; this.guest = null; if (s.players[id]) { (s.guests ||= {})[id] = { ...s.players[id], line: null, ride: null, mine: null, foe: null }; delete s.players[id]; } this.out = []; this.tell('left'); }
+  // Someone who has been here before comes back with their skills and their bag, where they left off if there is still land there.
+  enter(id) { const s = this.state, old = s.guests?.[id]; if (old) { s.players[id] = old; delete s.guests[id]; } const p = this.join(id), h = s.players[this.me]; p.own ||= S.newPack(s); for (const k of ['tool', 'sword']) p.own.kit[k] = Math.max(p.own.kit[k] | 0, s[k] - 1); S.tidyAll(s); p.dx = p.dy = 0; p.mine = p.foe = p.line = p.ride = null; if (!old || !S.tileAt(s, Math.floor(p.x), Math.floor(p.y))) { p.x = h.x; p.y = h.y; } this.warp(); }
+  leave() { const id = this.guest, s = this.state; if (!id) return; this.guest = null; if (s.players[id]) { S.handBack(s, s.players[id]); (s.guests ||= {})[id] = { ...s.players[id], line: null, ride: null, mine: null, foe: null }; delete s.players[id]; } this.out = []; this.tell('left'); }
   warp() { const p = this.state.players[this.guest]; if (!p) return; this.epoch++; this.to = [p.x, p.y]; this.moved = true; }
   full() { this.base = wire(this.state, this.guest); this.n++; this.out = []; const p = this.state.players[this.guest]; this.pipe.send({ k: 'full', to: this.guest, v: VERSION, n: this.n, s: this.base, w: [this.epoch, p.x, p.y, 0], time: this.state.time, host: this.me }); this.base = structuredClone(this.base); this.moved = false; this.quiet = 0; }
   step(dt) {

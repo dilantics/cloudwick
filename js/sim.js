@@ -94,9 +94,23 @@ export const blessed = (s, id) => s.shrines[id] >= R.ROOMS;
 // A finished shrine can keep one dark place calm, for as long as its switch is on.
 export const calm = (s, isle) => Object.keys(R.SHRINES).some(id => R.SHRINES[id].calms === isle && s.calm[id] && blessed(s, id));
 export const dining = (s, p, k) => p?.until > s.time && (p.meal === k || (p.meal === 'lunch' && [p.ma, p.mb].some(i => R.TASTES[i]?.as === k))); // which dish is still working
+// ---------- whose bag. The world's own bag (s.inv and the rest of PACK) belongs to whoever hosts. A visiting friend carries theirs in p.own.
+// as() puts a friend's bag in the world's place while something is done in their name, so everything else can go on using s.inv.
+export const PACK = ['inv', 'bag', 'wear', 'kit', 'lunch', 'coatOff'];
+export const bagOf = (s, p) => p?.own || s;
+export const newPack = s => { const inv = {}; for (const i in R.ITEMS) inv[i] = 0; return { inv, bag: [], wear: {}, kit: { tool: Math.max(0, s.tool - 1), sword: Math.max(0, s.sword - 1) } }; }; // starts with the best pickaxe and blade the world knows
+export function as(s, id, fn) {
+  const o = s.players[id]?.own; if (!o || s.inv === o.inv) return fn(); const was = {}; for (const k of PACK) { was[k] = s[k]; s[k] = o[k]; }
+  try { return fn(); } finally { for (const k of PACK) { o[k] = s[k]; if (was[k] === undefined) delete s[k]; else s[k] = was[k]; } }
+}
+const sharing = s => Object.values(s.players).filter(p => p.own ? p.own.inv === s.inv : !Object.values(s.players).some(q => q.own && q.own.inv === s.inv)); // the players whose things are in s.inv right now
+const everyones = (s, i) => total(s, i) + Object.values(s.players).reduce((n, p) => n + (p.own && p.own.inv !== s.inv ? p.own.inv[i] || 0 : 0), 0);
+// Things there is only one of, that the world needs to go on. They stay behind when a friend leaves.
+export const ONE = i => /^(nap\w+|dawnkey)$/.test(i) || Object.hasOwn(R.TEMPERS, i) || Object.values(R.BOSSES).some(B => B.piece === i);
+export function handBack(s, p) { if (p?.own) for (const i in p.own.inv) if (p.own.inv[i] > 0 && ONE(i)) { s.inv[i] = (s.inv[i] || 0) + p.own.inv[i]; p.own.inv[i] = 0; } }
 // What a player has on. New things go on by themselves; '' means taken off.
-export const wears = (s, p, slot) => { const c = p?.['w' + slot]; if (c === '' || (c == null && slot === 'coat' && s.coatOff)) return null; if (c && s.inv[c] > 0) return c; let best = null; for (const i in R.ARMOR) if (R.ARMOR[i].slot === slot && s.inv[i] > 0) best = i; return best; };
-const wornBy = s => { const o = new Set(); for (const id in s.players) for (const slot of R.WORN_IN) { const i = wears(s, s.players[id], slot); if (i) o.add(i); } return o; };
+export const wears = (s, p, slot) => { const c = p?.['w' + slot], b = bagOf(s, p), inv = b.inv; if (c === '' || (c == null && slot === 'coat' && b.coatOff)) return null; if (c && inv[c] > 0) return c; let best = null; for (const i in R.ARMOR) if (R.ARMOR[i].slot === slot && inv[i] > 0) best = i; return best; };
+const wornBy = s => { const o = new Set(); for (const p of sharing(s)) for (const slot of R.WORN_IN) { const i = wears(s, p, slot); if (i) o.add(i); } return o; };
 export const wearing = s => Object.values(s.players).some(p => wears(s, p, 'coat'));
 // Whether a set's power is live. The Last ember lets a cap and a coat from two sets both count.
 export const powers = (s, p) => { const a = R.ARMOR[wears(s, p, 'cap')]?.set, b = R.ARMOR[wears(s, p, 'coat')]?.set; return a && a === b ? [a] : wears(s, p, 'keep') === 'lastember' ? [a, b].filter(Boolean) : []; };
@@ -124,11 +138,11 @@ export const atBench = (s, p) => Object.values(s.machines).some(m => m.kind === 
 export const lightOf = s => R.LIGHT[s.stage];
 // Tool wear. gearOf gives the tool in hand; left is how many uses it has before it needs mending.
 // s.tool and s.sword are the best you ever made. What you carry are items, and each player holds one of them.
-export const bestOf = (s, k) => { let n = k === 'sling' ? R.SLINGS.length - 1 : s[k]; while (n > 0 && !(s.inv[k + n] > 0)) n--; return n; };
-export const held = (s, p, k) => { if (k === 'sling') return p?.aim > 0 && s.inv[k + p.aim] > 0 ? p.aim : 0; const n = p?.[k === 'tool' ? 'pick' : 'blade']; return n > 0 && s.inv[k + n] > 0 ? n : bestOf(s, k); };
+export const bestOf = (s, k, p) => { const inv = bagOf(s, p).inv; let n = k === 'sling' ? R.SLINGS.length - 1 : s[k]; while (n > 0 && !(inv[k + n] > 0)) n--; return n; };
+export const held = (s, p, k) => { const inv = bagOf(s, p).inv; if (k === 'sling') return p?.aim > 0 && inv[k + p.aim] > 0 ? p.aim : 0; const n = p?.[k === 'tool' ? 'pick' : 'blade']; return n > 0 && inv[k + n] > 0 ? n : bestOf(s, k, p); };
 const idOf = (s, k, p) => { if (k !== 'tool' && k !== 'sword' && k !== 'sling') return k; const n = held(s, p, k); return n ? k + n : null; };
-export const gearOf = (s, k, p) => { const id = idOf(s, k, p), I = R.ITEMS[id]; return !id || !(s.inv[id] > 0) ? null : I?.gear ? (I.gear === 'tool' ? TOOLS : I.gear === 'sling' ? R.SLINGS : R.SWORDS)[I.n] : R.GEAR[id]; };
-export const left = (s, k, p) => { const g = gearOf(s, k, p); return g ? Math.min(g.uses, s.wear[idOf(s, k, p)] ?? g.uses) : 0; };
+export const gearOf = (s, k, p) => { const id = idOf(s, k, p), I = R.ITEMS[id]; return !id || !(bagOf(s, p).inv[id] > 0) ? null : I?.gear ? (I.gear === 'tool' ? TOOLS : I.gear === 'sling' ? R.SLINGS : R.SWORDS)[I.n] : R.GEAR[id]; };
+export const left = (s, k, p) => { const g = gearOf(s, k, p); return g ? Math.min(g.uses, bagOf(s, p).wear[idOf(s, k, p)] ?? g.uses) : 0; };
 export const worn = (s, k, p) => !!gearOf(s, k, p) && left(s, k, p) <= 0;
 function wearOut(s, k, ev, pid) { k = idOf(s, k, s.players[pid]); const g = gearOf(s, k); if (!g) return; const n = left(s, k); if (n <= 0) return; s.wear[k] = n - 1; if (n - 1 === Math.floor(g.uses / 10) || n === 1) ev.push({ e: 'worn', kind: k, gone: n === 1, pid }); }
 // What the map remembers: squares of 4 by 4 tiles that someone has been near.
@@ -139,18 +153,19 @@ export const lit = (s, x, y) => Math.hypot(x - BEACON.x, y - BEACON.y) <= lightO
 // ---------- the bag. s.inv counts what you carry; s.bag remembers which slot each kind sits in.
 export const roomIn = s => (R.PACKS[s.pack] || R.PACKS[0]).slots;
 export const kinds = s => { let n = 0; for (const i in s.inv) if (s.inv[i] > 0) n++; return n - wornBy(s).size; };
-export const canCarry = (s, i) => s.inv[i] > 0 || kinds(s) < roomIn(s) || (!!R.ARMOR[i] && Object.values(s.players).some(p => p['w' + R.ARMOR[i].slot] !== '' && !wears(s, p, R.ARMOR[i].slot)));
+export const canCarry = (s, i) => s.inv[i] > 0 || kinds(s) < roomIn(s) || (!!R.ARMOR[i] && sharing(s).some(p => p['w' + R.ARMOR[i].slot] !== '' && !wears(s, p, R.ARMOR[i].slot)));
 const full = (s, p, pid, ev) => { if (p && s.time < (p._told || 0)) return; if (p) p._told = s.time + 6; ev.push({ e: 'full', pid }); };
 // Into the bag, or onto the ground beside you when there is no slot for it.
-function give(s, item, n, x, y, ev, pid) { if (!(n > 0)) return true; if (canCarry(s, item)) { s.inv[item] = (s.inv[item] || 0) + n; return true; } drop(s, item, n, x, y); full(s, s.players[pid], pid, ev); return false; }
+function give(s, item, n, x, y, ev, pid) { if (!(n > 0)) return true; if (s.players[pid]?.own && s.players[pid].own.inv !== s.inv) return as(s, pid, () => give(s, item, n, x, y, ev, pid)); if (canCarry(s, item)) { s.inv[item] = (s.inv[item] || 0) + n; return true; } drop(s, item, n, x, y); full(s, s.players[pid], pid, ev); return false; }
 // Keeps slots and counts in step, and hands over any pickaxe or blade that was made but never given.
 export function tidy(s) {
   const kit = s.kit ||= { tool: 0, sword: 0 }, b = s.bag ||= []; while (b.length < roomIn(s)) b.push(null);
-  for (const k of ['tool', 'sword']) { while (kit[k] < s[k]) { const was = b.indexOf(k + kit[k]++), p = Object.values(s.players)[0], id = k + kit[k]; if (canCarry(s, id) || !p) { s.inv[id] = 1; if (was >= 0 && was < R.HOT) b[was] = id; } else drop(s, id, 1, p.x, p.y); } while (kit[k] > s[k]) s.inv[k + kit[k]--] = 0; } // a new one takes the old one's place in the hotbar
+  for (const k of ['tool', 'sword']) { while (kit[k] < s[k]) { const was = b.indexOf(k + kit[k]++), p = sharing(s)[0], id = k + kit[k]; if (canCarry(s, id) || !p) { s.inv[id] = 1; if (was >= 0 && was < R.HOT) b[was] = id; } else drop(s, id, 1, p.x, p.y); } while (kit[k] > s[k]) s.inv[k + kit[k]--] = 0; } // a new one takes the old one's place in the hotbar
   const got = wornBy(s); for (let n = 0; n < b.length; n++) { if (!(s.inv[b[n]] > 0) || got.has(b[n])) b[n] = null; else got.add(b[n]); }
   const best = i => R.ITEMS[i].gear && (R.ITEMS[i].gear === 'sling' || R.ITEMS[i].n === s[R.ITEMS[i].gear]), rank = i => best(i) ? 0 : R.PLACE[i] ? 1 : 2, more = []; for (const i in s.inv) if (s.inv[i] > 0 && !got.has(i) && R.ITEMS[i]) more.push(i); if (more.length > 1) more.sort((a, b) => rank(a) - rank(b));
   for (const i of more) { let n = rank(i) < 2 ? b.indexOf(null) : b.indexOf(null, R.HOT); if (n < 0) n = b.indexOf(null); if (n < 0) break; b[n] = i; }
 }
+export function tidyAll(s) { tidy(s); for (const id in s.players) if (s.players[id].own) as(s, id, () => tidy(s)); }
 // A world from when bags had no end: whatever does not fit goes into chests at home. Old tools first, then raw materials.
 export function unload(s) {
   tidy(s); if (kinds(s) <= roomIn(s)) return; const old = i => R.ITEMS[i].gear && R.ITEMS[i].n < s[R.ITEMS[i].gear], on = wornBy(s), rank = i => old(i) ? 0 : R.ITEMS[i].gear ? 9 : R.PLACE[i] ? 5 : 2, out = Object.keys(s.inv).filter(i => s.inv[i] > 0 && !on.has(i)).sort((a, b) => rank(a) - rank(b)).slice(0, kinds(s) - 20), had = s.inv.crate; s.inv.crate = 1;
@@ -325,7 +340,8 @@ function land(s, p, pid, l, id, cm, ev) {
   const F = R.FISHES[id], big = F.kind === 3, best = s.fish?.[id] | 0, item = big ? 'prize' : 'fish', m = big ? 1 : (levelOf(p, 'fishing') >= 3 ? 2 : 1) * (sky(s) === 'shoal' ? 2 : 1); if (big) s.noPrize = 0;
   (s.fish ||= {})[id] = Math.max(best, cm); count(s, 'catch'); give(s, item, m, p.x, p.y, ev, pid); learn(s, pid, 'fishing', R.FISH.xp * (big ? 4 : 1), 5, ev, 'f_' + id); ev.push({ e: 'caught', item, n: m, fish: id, cm, first: !best, best: cm > best, x: l.x, y: l.y, pid }, { e: 'gain', item, n: m, x: p.x, y: p.y - .6, pid });
 }
-export function act(s, pid, a, ev = []) {
+export const act = (s, pid, a, ev = []) => as(s, pid, () => doAct(s, pid, a, ev));
+function doAct(s, pid, a, ev) {
   const p = s.players[pid]; if (!p) return ev; if (s.kit?.tool !== s.tool || s.kit.sword !== s.sword) tidy(s);
   const no = why => ev.push({ e: 'no', pid, why });
   const near = (x, y, d = 9) => Math.hypot(p.x - x - .5, p.y - y - .5) <= d;
@@ -658,13 +674,13 @@ function stepDrops(s, dt, ev) {
   for (const d of s.drops) {
     d.age += dt; if (d.age < .45) continue; const pull = temper(s, 'tool') === 'mtide' ? 8 : R.REACH + .6 + (s.gifts.reach ? 1.3 : 0); // anything you can mine, you can also collect
     const who = Object.keys(s.players), far = i => Math.hypot(s.players[i].x - d.x, s.players[i].y - d.y); if (who.length > 1) who.sort((a, b) => far(a) - far(b)).length = 1; // the closest player gets it
-    for (const id of who) { const p = s.players[id], dx = p.x - d.x, dy = p.y - d.y, l = Math.hypot(dx, dy); if (l < pull && !canCarry(s, d.item)) { if (l < 1.4) full(s, p, id, ev); break; } if (l < .45) { s.inv[d.item] += d.n; s.stats.gathered += d.n; ev.push({ e: 'gain', item: d.item, n: d.n, x: p.x, y: p.y - .6, pid: id }); d.n = 0; break; } if (l < pull) { const v = Math.min(l, 7 * dt); d.x += dx / l * v; d.y += dy / l * v; } }
+    for (const id of who) if (as(s, id, () => { const p = s.players[id], dx = p.x - d.x, dy = p.y - d.y, l = Math.hypot(dx, dy); if (l < pull && !canCarry(s, d.item)) { if (l < 1.4) full(s, p, id, ev); return true; } if (l < .45) { s.inv[d.item] += d.n; s.stats.gathered += d.n; ev.push({ e: 'gain', item: d.item, n: d.n, x: p.x, y: p.y - .6, pid: id }); d.n = 0; return true; } if (l < pull) { const v = Math.min(l, 7 * dt); d.x += dx / l * v; d.y += dy / l * v; } })) break;
   }
   s.drops = s.drops.filter(d => d.n > 0);
 }
-function collect(s, m, ev, by) {
+function collect(s, m, ev, by, pid) {
   let any = false;
-  for (const i in m.store) { if (!m.store[i] || !canCarry(s, i)) continue; s.inv[i] += m.store[i]; if (m.kind === 'trough') given(s, i, m.store[i], m.x, m.y, ev); ev.push({ e: 'gain', item: i, n: m.store[i], x: m.x + .5, y: m.y, by, from: m.kind }); m.store[i] = 0; any = true; }
+  for (const i in m.store) { if (!m.store[i] || !canCarry(s, i)) continue; s.inv[i] += m.store[i]; if (m.kind === 'trough') given(s, i, m.store[i], m.x, m.y, ev); ev.push({ e: 'gain', item: i, n: m.store[i], x: m.x + .5, y: m.y, by, from: m.kind, ...(pid ? { pid } : {}) }); m.store[i] = 0; any = true; }
   return any;
 }
 
@@ -693,10 +709,10 @@ function flow(s, ev) {
 
 // ---------- time
 export function tick(s, dt, ev = [], away = false) {
-  s.time += dt; s._reach = null; tidy(s);
+  s.time += dt; s._reach = null; tidyAll(s);
   for (const k in s.slick) if ((s.slick[k] -= dt) <= 0) delete s.slick[k];
   noteDown(s, ev); if (!away) { const h = hour(s), was = h - dt / R.DAY.secs; if (h >= R.DAY.dusk && was < R.DAY.dusk) { s.nights = (s.nights || 0) + 1; ev.push({ e: 'dusk', n: s.nights }); } stepSky(s, ev); }
-  if (!away) { for (const id in s.players) { stepPlayer(s, s.players[id], id, dt, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); } stepDrops(s, dt, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
+  if (!away) { for (const id in s.players) as(s, id, () => { stepPlayer(s, s.players[id], id, dt, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); }); stepDrops(s, dt, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
   if (!away && Math.floor(s.time) !== Math.floor(s.time - dt)) flow(s, ev);
   const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt, rain = (x, y) => { let v = 1; for (const j of jars) { const J = statOf(j); if (J.speed > v && Math.hypot(j.x - x, j.y - y) <= J.range) v = J.speed; } return v; };
   const base = dt * (s.gifts.seeds ? 2 : 1);
@@ -819,7 +835,7 @@ function stepPlayer(s, p, pid, dt, ev) {
   if (!guarding(s, p)) fight(s, p, pid, dt, ev);
   p.target = p.mine;
   if (p.cd < 0) p.cd = 0;
-  for (const id in s.machines) { const q = s.machines[id]; if (Math.hypot(q.x + .5 - p.x, q.y + .5 - p.y) < 2) { const eggs = q.kind === 'trough' ? stored(q) : 0; collect(s, q, ev, 'player'); if (eggs > stored(q)) learn(s, pid, 'farming', 3 * (eggs - stored(q)), 5, ev); if (kinds(s) >= roomIn(s) && Object.keys(q.store).some(i => q.store[i] > 0)) full(s, p, pid, ev); } }
+  for (const id in s.machines) { const q = s.machines[id]; if (Math.hypot(q.x + .5 - p.x, q.y + .5 - p.y) < 2) { const eggs = q.kind === 'trough' ? stored(q) : 0; collect(s, q, ev, 'player', pid); if (eggs > stored(q)) learn(s, pid, 'farming', 3 * (eggs - stored(q)), 5, ev); if (kinds(s) >= roomIn(s) && Object.keys(q.store).some(i => q.store[i] > 0)) full(s, p, pid, ev); } }
 
   const c4 = cellOf(p.x, p.y); if (p._cell !== c4 && !floorOf(p)) { p._cell = c4; look(s, p.x, p.y); }
   const isle = isleAt(cx, cy);
@@ -921,8 +937,8 @@ export const recalls = s => Object.keys(R.REMATCH).filter(k => s.beaten[k] && (!
 export const recallAt = k => { const I = ISLANDS[R.BOSSES[k].isle]; return [I.cx, I.cy]; };
 export const rewardOf = s => ({ [Object.keys(R.METALS).filter(k => unlocked(s, RECIPES[k])).at(-1)]: R.REWARD.bars, ...(Object.values(s.mines).some(m => m.done >= 1) ? { shard: R.REWARD.shards } : {}) });
 function winAgain(s, o, pid, ev) {
-  const Q = R.REMATCH[o.kind], q = s.players[pid] || Object.values(s.players)[0], first = !((s.again ||= {})[o.kind] > 0); s.again[o.kind] = (s.again[o.kind] || 0) + 1; if (s.paid) delete s.paid[o.kind]; for (const f of s.foes) if (f.minion && f.isle === o.isle) f.hp = 0; s.kills++;
-  const got = { ...rewardOf(s), ...(first && !total(s, Q.keep) ? { [Q.keep]: 1 } : {}) }; for (const i in got) if (give(s, i, got[i], q.x, q.y, ev, pid)) ev.push({ e: 'gain', item: i, n: got[i], x: q.x, y: q.y - .6, pid }); learn(s, pid, 'combat', Math.round(R.FOES[o.kind].xp / 2), 5, ev); tidy(s);
+  const mine = s.inv, Q = R.REMATCH[o.kind], q = s.players[pid] || Object.values(s.players)[0], first = !((s.again ||= {})[o.kind] > 0); s.again[o.kind] = (s.again[o.kind] || 0) + 1; if (s.paid) delete s.paid[o.kind]; for (const f of s.foes) if (f.minion && f.isle === o.isle) f.hp = 0; s.kills++;
+  const got = { ...rewardOf(s), ...(first && !total(s, Q.keep) ? { [Q.keep]: 1 } : {}) }; if (first) for (const id in s.players) if (id !== pid && s.players[id] !== q && as(s, id, () => s.inv !== mine && !(s.inv[Q.keep] > 0))) give(s, Q.keep, 1, s.players[id].x, s.players[id].y, ev, id); for (const i in got) if (give(s, i, got[i], q.x, q.y, ev, pid)) ev.push({ e: 'gain', item: i, n: got[i], x: q.x, y: q.y - .6, pid }); learn(s, pid, 'combat', Math.round(R.FOES[o.kind].xp / 2), 5, ev); tidy(s);
   for (const u of Object.values(s.players)) { u.hp = heartsOf(s, u); if (u.foe === o.id) u.foe = null; } ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }, { e: 'won', kind: o.kind, x: o.x, y: o.y, again: true, item: got[Q.keep] ? Q.keep : '', pid });
 }
 function win(s, o, pid, ev) {
@@ -973,7 +989,7 @@ function stepBoss(s, f, ps, dt, ev) {
   // Nobody left to fight: back to the middle and to sleep, good as new.
   if (!near) { if (f.st !== 'sleep' && (f.gone = (f.gone || 0) + dt) > 2.5) { if (f.again) { s.foes = s.foes.filter(o => o.isle !== f.isle); return; } f.st = 'sleep'; f.x = I.cx + .5; f.y = I.cy + .5; setPart(f, f.part || 0); f.gone = 0; f.t = 0; } if (f.st === 'sleep') return; } else f.gone = 0;
   const d = near ? near[0] : 99, p = near?.[1];
-  if (f.st === 'sleep') { f.max = bossHp(s, f.kind); f.hp = B.parts ? f.max * (B.parts.length - (f.part || 0)) / B.parts.length : f.max; if (B.lamps) f.lit = B.lamps.map(() => 1); s.foes = s.foes.filter(o => !(o.minion && o.isle === f.isle)); if (d < 2.8 && !(f.t > 0) && B.lock && sealed(s, B.lock)) { f.t = 3; const L = R.LOCKS[B.lock]; ev.push({ e: 'shut', x: f.x, y: f.y - .6, left: L.n - (s.locks[B.lock] || 0), what: L.what, pid: near[2] }); } else if (d < 2.8 && !(f.t > 0) && B.key && !total(s, B.key) && !(s.part > 0)) { f.t = 3; ev.push({ e: 'shut', x: f.x, y: f.y - .6, key: B.key, pid: near[2] }); } else if (d < 2.8 && !(f.t > 0) && dim(s, f.kind)) { f.t = 4; ev.push({ e: 'shut', x: f.x, y: f.y - .6, lamps: R.LAMPS[f.kind], have: lamps(s), pid: near[2] }); } else if (d < 2.8 && !(f.t > 0)) { if (s.sword < F.blade) { f.t = 2.5; ev.push({ e: 'block', x: f.x, y: f.y - .6, need: F.blade, asleep: true, pid: near[2] }); } else { f.st = 'wake'; f.t = 1.6; f.slams = 0; ev.push({ e: 'boss', kind: f.kind, x: f.x, y: f.y }); } } return; }
+  if (f.st === 'sleep') { f.max = bossHp(s, f.kind); f.hp = B.parts ? f.max * (B.parts.length - (f.part || 0)) / B.parts.length : f.max; if (B.lamps) f.lit = B.lamps.map(() => 1); s.foes = s.foes.filter(o => !(o.minion && o.isle === f.isle)); if (d < 2.8 && !(f.t > 0) && B.lock && sealed(s, B.lock)) { f.t = 3; const L = R.LOCKS[B.lock]; ev.push({ e: 'shut', x: f.x, y: f.y - .6, left: L.n - (s.locks[B.lock] || 0), what: L.what, pid: near[2] }); } else if (d < 2.8 && !(f.t > 0) && B.key && !everyones(s, B.key) && !(s.part > 0)) { f.t = 3; ev.push({ e: 'shut', x: f.x, y: f.y - .6, key: B.key, pid: near[2] }); } else if (d < 2.8 && !(f.t > 0) && dim(s, f.kind)) { f.t = 4; ev.push({ e: 'shut', x: f.x, y: f.y - .6, lamps: R.LAMPS[f.kind], have: lamps(s), pid: near[2] }); } else if (d < 2.8 && !(f.t > 0)) { if (s.sword < F.blade) { f.t = 2.5; ev.push({ e: 'block', x: f.x, y: f.y - .6, need: F.blade, asleep: true, pid: near[2] }); } else { f.st = 'wake'; f.t = 1.6; f.slams = 0; ev.push({ e: 'boss', kind: f.kind, x: f.x, y: f.y }); } } return; }
   const mad = !!f.again || f.hp < f.max / 2; if (mad && !f.mad) ev.push({ e: 'rage', kind: f.kind, x: f.x, y: f.y }); f.mad = mad;
   const as = B.as || f.kind; if (as === 'swallower') return stepWorm(s, f, here, near, dt, ev, ok);
   if (as === 'tidecap') return stepCrab(s, f, here, near, dt, ev, ok);
@@ -1115,7 +1131,7 @@ export function recollect(s) {
   for (let again = true; again;) { again = false; for (const i in see) for (const c of [R.RECIPES[i], R.CRAFT[i]]) for (const j in c?.in || {}) if (!see[j]) { all(j); again = see[j] ? true : again; } } // whatever something was made of was in hand once
 }
 function noteDown(s, ev) {
-  const see = s.had ||= {}; if (s.rod) see['rod' + s.rod] = 1; for (const i in s.inv) if (s.inv[i] > 0 && !see[i]) see[i] = 1;
+  const see = s.had ||= {}; if (s.rod) see['rod' + s.rod] = 1; for (const l of [s.inv, ...Object.values(s.players).map(p => p.own?.inv)]) for (const i in l || {}) if (l[i] > 0 && !see[i]) see[i] = 1;
   if (Math.floor(s.time) === s._page) return; s._page = Math.floor(s.time); for (const k in R.PAGES) if (!s.pages?.[k] && R.PAGES[k].list.every(i => inBook(s, k, i))) { (s.pages ||= {})[k] = 1; ev.push({ e: 'page', kind: k }); }
 }
 // Why the next pickaxe or blade is not on offer yet.
