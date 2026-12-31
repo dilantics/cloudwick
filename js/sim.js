@@ -54,6 +54,21 @@ export const MAP = (() => {
   for (const id in ISLANDS) if (ISLANDS[id].floor) for (const [x, y] of Object.values(stairsOf(id))) for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) delete big.nodes[(y + b) * R.W + x + a];
   return { ...big, drawn: land, to };
 })();
+// Lakes lie against the side of an island, where there was only sky. To every rule but fishing, water is still open air: you
+// can build a jetty across it, and whatever a world had already built there simply stays.
+export const LAKE = {}, SHORE = {};
+Object.entries(R.LAKES).forEach(([id, L], n) => { const I = ISLANDS[id], cx = I.cx + L.at[0], cy = I.cy + L.at[1];
+  for (let y = cy - 5; y <= cy + 5; y++) for (let x = cx - 6; x <= cx + 6; x++) { const u = Math.atan2(y - cy, x - cx); if (!MAP.land[key(x, y)] && Math.hypot((x - cx) / L.r[0], (y - cy) / L.r[1]) < 1 + .1 * Math.sin(u * 3 + n * 2)) LAKE[key(x, y)] = id; }
+  // The crabs' walk: the longest way along open ground beside the water.
+  const wet = (x, y) => { for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) if (Math.abs(a) + Math.abs(b) < 3 && LAKE[key(x + a, y + b)] === id) return true; return false; }, free = new Map();
+  for (let y = cy - 7; y <= cy + 7; y++) for (let x = cx - 8; x <= cx + 8; x++) if (MAP.land[key(x, y)]?.isle === id && !MAP.nodes[key(x, y)] && wet(x, y)) free.set(key(x, y), [x, y]);
+  let best = [], left = 6000; const walk = (l, seen) => { if (l.length > best.length) best = [...l]; if (left-- < 0 || l.length > 9) return; const [x, y] = l.at(-1); for (const [a, b] of [...D4, [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const q = free.get(key(x + a, y + b)); if (q && !seen.has(q)) { l.push(q); seen.add(q); walk(l, seen); seen.delete(q); l.pop(); } } };
+  for (const q of free.values()) { if (best.length > 9) break; left = 600; walk([q], new Set([q])); } SHORE[id] = best; });
+export const lakeAt = (s, x, y) => (LAKE[key(x, y)] && !tileAt(s, x, y) ? LAKE[key(x, y)] : null);
+// The water under a float: a region, and whether it is that region's lake.
+export function watersAt(s, x, y) { const l = lakeAt(s, Math.floor(x), Math.floor(y)); if (l) return { region: l, lake: true }; let b = null, d = 1e9; for (const i of [...Object.entries(ISLANDS), ...ISLETS.map(q => [q.id, q])]) { const q = Math.hypot(i[1].cx + .5 - x, i[1].cy + .5 - y); if (q < d) { d = q; b = i; } } return { region: R.NEAR[b[0]] || (b[1].floor ? b[1].mine : b[0]), lake: false }; }
+// Crabs go up and down the shore by the clock, so nothing about them needs saving but when one was caught.
+export function crabs(s) { const o = []; for (const id in SHORE) { const l = SHORE[id], n = l.length; if (n < 2) continue; for (let i = 0; i < R.CRAB.each; i++) { const k = id + i; if (s.crabs?.[k] > s.time) continue; const v = s.time / R.CRAB.pace + i * (n - 1) + n * 3, at = q => { const m = q % (2 * n - 2); return l[m < n ? m : 2 * n - 2 - m]; }, a = at(Math.floor(v)), b = at(Math.floor(v) + 1), f = v % 1, u = Math.max(0, (f - R.CRAB.rest) / (1 - R.CRAB.rest)); o.push({ id: k, region: id, x: a[0] + .5 + (b[0] - a[0]) * u, y: a[1] + .5 + (b[1] - a[1]) * u, walk: u > 0 }); } } return o; }
 
 export function newWorld(seed = Date.now() | 0) {
   const s = {
@@ -263,6 +278,7 @@ export function whyNotTill(s, x, y) {
 }
 export const whyNotSow = (s, kind, x, y) => !s.beds[key(x, y)] ? 'Seeds need a garden bed. Make one with a hoe' : s.beds[key(x, y)].crop ? 'Something grows here' : s.inv[R.CROPS[kind].seed] < 1 ? 'No seeds left' : null;
 export const wet = (s, x, y) => best(s, 'farming') >= 5 || Object.values(s.machines).some(m => m.kind === 'ice' && m.left <= 0 && Math.hypot(m.x - x, m.y - y) <= R.WET);
+export const rodOf = s => Math.min(R.RODS.length - 1, s.rod | 0);
 // ---------- skills
 export const levelOf = (p, k) => R.LEVELS.filter(x => p.skills[k] >= x).length;
 const best = (s, k) => Math.max(0, ...Object.values(s.players).map(p => levelOf(p, k)));
@@ -484,15 +500,24 @@ export function act(s, pid, a, ev = []) {
     case 'cast': {
       if (!s.inv.rod || !Number.isFinite(a.x) || !Number.isFinite(a.y) || p.line) break;
       if (s.drift && levelOf(p, 'fishing') >= 2 && Math.hypot(s.drift.x - a.x, s.drift.y - a.y) < 2.2) { catchDrift(s, ev, p); learn(s, pid, 'fishing', R.FISH.xp, 5, ev); break; }
-      if (tileAt(s, Math.floor(a.x), Math.floor(a.y))) { no('Cast into the clouds, past the edge'); break; } if (Math.hypot(a.x - p.x, a.y - p.y) > 5) { no('Too far. Cast closer to the edge'); break; }
-      const [w0, w1] = R.FISH.wait; p.mine = null; p.face = Math.sign(a.x - p.x) || 1; p.line = { x: a.x, y: a.y, t: (w0 + rand(s) * (w1 - w0)) * (worn(s, 'rod') ? R.WORN : 1) * (levelOf(p, 'fishing') >= 5 ? .5 : 1) * (night(s) > .5 ? R.DAY.bite : 1), bite: false }; ev.push({ e: 'cast', x: a.x, y: a.y, pid }); break;
+      if (tileAt(s, Math.floor(a.x), Math.floor(a.y))) { no('Cast into the clouds or a lake'); break; } if (Math.hypot(a.x - p.x, a.y - p.y) > R.CASTS[rodOf(s)]) { no('Too far. Cast closer to the edge'); break; }
+      const [w0, w1] = R.FISH.wait; p.mine = null; p.face = Math.sign(a.x - p.x) || 1; p.line = { x: a.x, y: a.y, t: (w0 + rand(s) * (w1 - w0)) * (worn(s, 'rod') ? R.WORN : 1) * (levelOf(p, 'fishing') >= 5 ? .5 : 1) * R.BITES[rodOf(s)] * (dining(s, p, 'lure') ? .5 : 1) * (night(s) > .5 ? R.DAY.bite : 1), bite: false }; ev.push({ e: 'cast', x: a.x, y: a.y, pid }); break;
+    }
+    case 'net': {
+      const c = crabs(s).find(c => c.id === a.id); if (!c) break; if (!s.inv.net) { no('You need a crab net. A workbench can make one'); break; } if (Math.hypot(c.x - p.x, c.y - p.y) > R.CRAB.near) { no('It got away'); break; } if (!canCarry(s, 'crab')) { no('Your bag is full'); break; }
+      (s.crabs ||= {})[c.id] = s.time + R.CRAB.back; const id = c.region + 'k', first = !s.fish?.[id]; (s.fish ||= {})[id] = 1; p.face = Math.sign(c.x - p.x) || 1; p.swing = .25; give(s, 'crab', 1, p.x, p.y, ev, pid); learn(s, pid, 'fishing', R.FISH.xp, 5, ev, 'f_' + id); ev.push({ e: 'caught', item: 'crab', n: 1, fish: id, first, x: c.x, y: c.y, pid }, { e: 'gain', item: 'crab', n: 1, x: p.x, y: p.y - .6, pid }); break;
     }
     case 'reel': {
       const l = p.line; if (!l) break; p.line = null; if (!l.bite) { ev.push({ e: 'reel', pid }); break; }
-      const reef = isleAt(Math.floor(p.x), Math.floor(p.y)) === 'reef' || Math.hypot(p.x - ISLANDS.reef.cx, p.y - ISLANDS.reef.cy) < 9; let v = rand(s), got = null; for (const o of R.FISH[reef ? 'reef' : 'sky']) if ((v -= o[2]) < 0) { got = o; break; } got ||= ['fish', 1];
+      const { region, lake } = watersAt(s, l.x, l.y), reef = region === 'reef'; let v = rand(s), got = null; for (const o of R.GOODS[region]) if ((v -= o[2]) < 0) { got = o; break; } got ||= ['fish', 1];
       const known = R.CHEST.metals.filter(k => s.found[R.METALS[k].needs]); if (levelOf(p, 'fishing') >= 4 && known.length && rand(s) < R.CHEST.odds) { const item = known[Math.floor(rand(s) * known.length)]; give(s, item, R.CHEST.n, p.x, p.y, ev, pid); ev.push({ e: 'sunken', item, n: R.CHEST.n, pid }, { e: 'gain', item, n: R.CHEST.n, x: p.x, y: p.y - 1.2, pid }); }
       if (reef) { if (got[0] !== 'pearl' && ++s.noPearl >= R.FISH.pity) got = ['pearl', 1]; if (got[0] === 'pearl') s.noPearl = 0; } const n = got[1] * (levelOf(p, 'fishing') >= 3 ? 2 : 1) * (sky(s) === 'shoal' ? 2 : 1);
-      wearOut(s, 'rod', ev, pid); if (got[0] === 'fish') count(s, 'catch'); give(s, got[0], n, p.x, p.y, ev, pid); learn(s, pid, 'fishing', R.FISH.xp, 5, ev, 'f_' + got[0]); ev.push({ e: 'caught', item: got[0], n, x: l.x, y: l.y, pid }, { e: 'gain', item: got[0], n, x: p.x, y: p.y - .6, pid }); break;
+      wearOut(s, 'rod', ev, pid); if (got[0] !== 'fish') { give(s, got[0], n, p.x, p.y, ev, pid); learn(s, pid, 'fishing', R.FISH.xp, 5, ev, 'f_' + got[0]); ev.push({ e: 'caught', item: got[0], n, x: l.x, y: l.y, pid }, { e: 'gain', item: got[0], n, x: p.x, y: p.y - .6, pid }); break; }
+      // Which fish: a prize now and then, a night fish only after dark, and whatever is not in the book yet a little sooner.
+      const w = region + (lake ? 'l' : 'c'), had = k => s.fish?.[w + k]; s.noPrize = (s.noPrize | 0) + 1; let k = 'd';
+      if (s.noPrize < R.PRIZE.pity && rand(s) >= (R.PRIZE.odds + R.PRIZE.rod * rodOf(s) + R.PRIZE.level * levelOf(p, 'fishing')) * (sky(s) === 'shoal' ? 2 : 1)) { const pot = R.ODDS.map((o, i) => (i === 2 && night(s) <= .5 ? 0 : o * (had(R.KEYS[i]) ? 1 : 2))); let q = rand(s) * pot.reduce((a, b) => a + b, 0), i = 0; while (i < 2 && (q -= pot[i]) >= 0) i++; if (!pot[i]) i = 0; k = R.KEYS[i]; }
+      if (k === 'd') s.noPrize = 0; const id = w + k, F = R.FISHES[id], cm = Math.max(1, Math.round(F.size * (.75 + (rand(s) + rand(s)) * .3))), best = s.fish?.[id] | 0, item = k === 'd' ? 'prize' : 'fish', m = k === 'd' ? 1 : n;
+      (s.fish ||= {})[id] = Math.max(best, cm); count(s, 'catch'); give(s, item, m, p.x, p.y, ev, pid); learn(s, pid, 'fishing', R.FISH.xp * (k === 'd' ? 4 : 1), 5, ev, 'f_' + id); ev.push({ e: 'caught', item, n: m, fish: id, cm, first: !best, best: cm > best, x: l.x, y: l.y, pid }, { e: 'gain', item, n: m, x: p.x, y: p.y - .6, pid }); break;
     }
     case 'travel': {
       const m = s.machines[a.id], o = stops(s, a.id).find(q => q.id === a.to); if (!o || p.ride) break; if (Math.hypot(p.x - m.x - .5, p.y - m.y - .5) > 3) { no('Walk up to it first'); break; }
@@ -511,6 +536,7 @@ export function act(s, pid, a, ev = []) {
       if (!C.hand && !atBench(s, p)) { no('Walk to a workbench first'); break; }
       if (R.ITEMS[a.kind].pack) { // a backpack goes straight on, and takes the place of the last one
         const n = R.ITEMS[a.kind].pack; if (n !== (s.pack | 0) + 1) break; if (!canPay(s, C.in, p)) { no('Not enough ' + missing(s, C.in, p)); break; } pay(s, C.in, p); s.pack = n; tidy(s); ev.push({ e: 'pack', n, slots: roomIn(s), x: p.x, y: p.y, pid }); break; }
+      if (R.ITEMS[a.kind].rod) { const n = R.ITEMS[a.kind].rod; if (n !== rodOf(s) + 1) break; if (!total(s, 'rod')) { no('Make a fishing rod first'); break; } if (!canPay(s, C.in, p)) { no('Not enough ' + missing(s, C.in, p)); break; } pay(s, C.in, p); s.rod = n; ev.push({ e: 'rod', n, x: p.x, y: p.y, pid }); break; } // it takes the old one's place
       if (canPay(s, C.in, p) && !canCarry(s, a.kind) && !Object.keys(C.in).some(i => s.inv[i] > 0 && s.inv[i] <= C.in[i])) { no('Your bag is full'); break; }
       let n = 0; while (n < Math.min(99, a.n) && canPay(s, C.in, p)) { pay(s, C.in, p); s.inv[a.kind] += C.n; n++; }
       if (n && R.ARMOR[a.kind]) { p['w' + R.ARMOR[a.kind].slot] = a.kind; if (R.ARMOR[a.kind].slot === 'coat') s.coatOff = false; tidy(s); }
@@ -1025,25 +1051,25 @@ function stepDrift(s, dt, ev) {
 // One or two sentences on where something comes from.
 export function source(i) {
   const list = c => Object.entries(c).map(([k, n]) => `${n} ${R.ITEMS[k].name.toLowerCase()}${n > 1 && /( bar|petal|core|shard|plate|feather|pearl|coil|gear|bracket|cord|pane|spark|log)$/i.test(R.ITEMS[k].name) ? 's' : ''}`).join(' and ').replace(/ and (?=.* and )/g, ', '), q = RECIPES[i], C = R.CRAFT[i], many = n => n > 1 ? ` That makes ${n}.` : '';
-  if (/^nap./.test(i)) return 'Put it in a nest beside a furnace or a lamp, and it will wake.'; if (i === 'lunch') return 'Cooked in a kettle, from any two ingredients.'; if (R.KEEPSAKES[i]) return R.KEEPSAKES[i].does; if (/crate$/.test(i)) return `Holds ${R.chestRoom({ tier: i.slice(0, -5) })} kinds of things. Crafting close by can use what is inside.`; if (R.ITEMS[i].pack) return `Holds ${R.PACKS[R.ITEMS[i].pack].slots} kinds of things.`; if (i === 'buckler') return R.OUTFIT.shield.does; if (R.ITEMS[i].gear === 'sling') return R.SLINGS[R.ITEMS[i].n].blurb + ' Each throw takes a stone.';
+  if (/^nap./.test(i)) return 'Put it in a nest beside a furnace or a lamp, and it will wake.'; if (i === 'lunch') return 'Cooked in a kettle, from any two ingredients.'; if (R.KEEPSAKES[i]) return R.KEEPSAKES[i].does; if (/crate$/.test(i)) return `Holds ${R.chestRoom({ tier: i.slice(0, -5) })} kinds of things. Crafting close by can use what is inside.`; if (R.ITEMS[i].pack) return `Holds ${R.PACKS[R.ITEMS[i].pack].slots} kinds of things.`; if (R.ITEMS[i].rod) return R.RODS[R.ITEMS[i].rod].does; if (i === 'net') return 'Tap a crab by a lake to scoop it up.'; if (i === 'buckler') return R.OUTFIT.shield.does; if (R.ITEMS[i].gear === 'sling') return R.SLINGS[R.ITEMS[i].n].blurb + ' Each throw takes a stone.';
   if (R.ARMOR[i]?.set) { const Z = R.SETS[R.ARMOR[i].set]; return `${R.ARMOR[i].slot === 'cap' ? 'One extra heart' : 'Two extra hearts'}. With the matching ${R.ARMOR[i].slot === 'cap' ? 'coat' : 'cap'}, ${Z.power}: ${Z.does[0].toLowerCase() + Z.does.slice(1)}`; }
   if (R.DISHES[i]) return `Cook ${list(q.in)} in a furnace. For ${R.MEAL / 60} minutes: ${R.DISHES[i].does[0].toLowerCase() + R.DISHES[i].does.slice(1)}`;
   if (R.WHERE[i]) return R.WHERE[i]; if (q) return `${q.at === 'pot' ? 'Mix' : 'Smelt'} ${list(q.in)} in a ${q.at === 'pot' ? 'mixing pot' : 'furnace'}.${many(q.n)}` + (Object.values(R.METALS).some(M => M.ore in q.in) ? ' ' + R.WHERE[R.METALS[i].ore].replace(/^Mine it/, 'The ore is').replace(/ with an? .*/, '.') : '');
   return C ? `Make ${C.hand ? 'by hand' : 'at a workbench'} from ${list(C.in)}.${many(C.n)}` : '';
 }
 // ---------- the collection book
-export const inBook = (s, page, k) => !!(page === 'meals' ? s.tried?.[k] : page === 'creatures' ? s.met?.[k] : page === 'places' ? s.found[k] : page === 'sky' ? s.skies?.[k] : page === 'friends' ? (Object.hasOwn(R.PEOPLE, k) ? helped(s, k) : s.pets?.[k]) : s.had?.[k]);
+export const inBook = (s, page, k) => !!(page === 'meals' ? s.tried?.[k] : page === 'creatures' ? s.met?.[k] : page === 'places' ? s.found[k] : page === 'sky' ? s.skies?.[k] : page === 'clouds' || page === 'lakes' ? s.fish?.[k] : page === 'friends' ? (Object.hasOwn(R.PEOPLE, k) ? helped(s, k) : s.pets?.[k]) : s.had?.[k]);
 export const pageOf = (s, page) => R.PAGES[page].list.filter(k => inBook(s, page, k)).length;
 // What an unfinished world must already have come across, for worlds that began before the book.
 export function recollect(s) {
   const see = s.had ||= {}, met = s.met ||= {}, all = i => { if (Object.hasOwn(R.ITEMS, i)) see[i] = 1; }; for (const i in s.inv) if (s.inv[i] > 0) all(i); for (const m of Object.values(s.machines)) { all(m.kind); for (const b of [m.store, m.box]) for (const i in b || {}) if (b[i] > 0) all(i); }
-  for (let n = 1; n <= s.tool; n++) all('tool' + n); for (let n = 1; n <= s.sword; n++) all('sword' + n); for (let n = 1; n <= s.pack; n++) all('pack' + n); for (const f of Object.values(s.floors || {})) all(typeof f === 'string' ? f : f?.k);
+  for (let n = 1; n <= s.tool; n++) all('tool' + n); for (let n = 1; n <= s.sword; n++) all('sword' + n); for (let n = 1; n <= s.pack; n++) all('pack' + n); for (let n = 1; n <= rodOf(s); n++) all('rod' + n); for (const f of Object.values(s.floors || {})) all(typeof f === 'string' ? f : f?.k);
   for (const p of [...Object.values(s.players), ...Object.values(s.guests || {})]) for (const i in p.known || {}) { all(i); if (R.PAGES.creatures.list.includes(i)) met[i] = 1; } for (const k in s.beaten) if (s.beaten[k]) { met[k] = 1; all(R.BOSSES[k]?.piece); } for (const k in s.again || {}) if (s.again[k]) all(R.REMATCH[k].keep);
   for (const k of R.PAGES.creatures.list) if (R.FOES[k].elite && (s.mines[R.FOES[k].deep]?.done || 0) >= R.FLOORS) met[k] = 1; for (const k in s.tried || {}) k.split('+').forEach(all);
   for (let again = true; again;) { again = false; for (const i in see) for (const c of [R.RECIPES[i], R.CRAFT[i]]) for (const j in c?.in || {}) if (!see[j]) { all(j); again = see[j] ? true : again; } } // whatever something was made of was in hand once
 }
 function noteDown(s, ev) {
-  const see = s.had ||= {}; for (const i in s.inv) if (s.inv[i] > 0 && !see[i]) see[i] = 1;
+  const see = s.had ||= {}; if (s.rod) see['rod' + s.rod] = 1; for (const i in s.inv) if (s.inv[i] > 0 && !see[i]) see[i] = 1;
   if (Math.floor(s.time) === s._page) return; s._page = Math.floor(s.time); for (const k in R.PAGES) if (!s.pages?.[k] && R.PAGES[k].list.every(i => inBook(s, k, i))) { (s.pages ||= {})[k] = 1; ev.push({ e: 'page', kind: k }); }
 }
 // Why the next pickaxe or blade is not on offer yet.

@@ -26,10 +26,10 @@ export class View {
     if (x == null) return this.ground.clear();
     for (const k of new Set([[x - 1, y - 1], [x + 1, y - 1], [x - 1, y + 3], [x + 1, y + 3]].map(([a, b]) => (a >> 3) + ',' + (b >> 3)))) { const c = this.ground.get(k); if (c === null) this.ground.delete(k); else if (c) this.paint(s, c, x - 1, y - 1, x + 1, y + 3); }
   }
-  paint(s, c, x0, y0, x1, y1) { x0 = Math.max(x0, c.x); y0 = Math.max(y0, c.y); x1 = Math.min(x1, c.x + 7); y1 = Math.min(y1, c.y + 7); if (x0 <= x1 && y0 <= y1) A.paintGround(c.g, (a, b) => S.tileAt(s, a, b), (a, b) => !!S.isleAt(a, b), x0, y0, x1, y1, W, H, c.x, c.y); }
+  paint(s, c, x0, y0, x1, y1) { x0 = Math.max(x0, c.x); y0 = Math.max(y0, c.y); x1 = Math.min(x1, c.x + 7); y1 = Math.min(y1, c.y + 7); if (x0 <= x1 && y0 <= y1) A.paintGround(c.g, (a, b) => S.tileAt(s, a, b) || (S.LAKE[S.key(a, b)] && a >= 0 && a < W ? '~' + S.LAKE[S.key(a, b)] : null), (a, b) => !!S.isleAt(a, b), x0, y0, x1, y1, W, H, c.x, c.y); }
   // One square of ground. Empty sky is remembered as null, so it costs nothing.
   square(s, a, b) {
-    const k = a + ',' + b; let c = this.ground.get(k); if (c !== undefined) return c; const x = a * 8, y = b * 8; let any = false; for (let v = y - 2; v < y + 8 && !any; v++) for (let u = x; u < x + 8 && !any; u++) any = !!S.tileAt(s, u, v);
+    const k = a + ',' + b; let c = this.ground.get(k); if (c !== undefined) return c; const x = a * 8, y = b * 8; let any = false; for (let v = y - 2; v < y + 8 && !any; v++) for (let u = x; u < x + 8 && !any; u++) any = !!S.tileAt(s, u, v) || !!S.lakeAt(s, u, v);
     if (any) { const cv = A.canvas(8 * T, 8 * T); c = { cv, g: cv.getContext('2d'), x, y }; this.paint(s, c, x, y, x + 7, y + 7); } else c = null; this.ground.set(k, c); return c;
   }
   // Paints one square just out of view each frame, so walking on never has to wait for the ground.
@@ -182,6 +182,10 @@ export class View {
       list.push([m.y - .9, () => { const x = X(m.x + .5), y = Y(m.y + .5), bar = (a, b, w, h) => { g.fillStyle = A.INK; g.fillRect(a - 1, b - 1, w + 2, h + 2); }, fill = (a, b, w, h, v) => { g.fillStyle = '#a8553c'; g.fillRect(a, b, w, h); g.fillStyle = '#f8bd84'; v ? g.fillRect(a, b, 1, h) : g.fillRect(a, b, w, 1); };
         const seg = arms.map(([a, b]) => a ? [a > 0 ? x : x - 8, y - 2, 8, 5, 0] : [x - 2, b > 0 ? y : y - 8, 5, 8, 1]); for (const q of seg) bar(...q); bar(x - 3, y - 3, 7, 7); for (const q of seg) fill(...q); fill(x - 3, y - 3, 7, 7, 0); if (go) { g.fillStyle = '#fff6d0'; for (const [a, b] of arms) { const u = (t * 14 + (a + b > 0 ? 0 : 4)) % 8 | 0; g.fillRect(x + a * u, y + b * u, 2, 2); } } }]); } }
     for (const k in s.floors) { const x = k % W, y = k / W | 0; if (see(x, y)) g.drawImage(A_.floors[s.floors[k]], X(x), Y(y)); }
+    if (!cave) { for (let b = Math.floor(vy0); b < vy1; b++) for (let a = Math.floor(vx0); a < vx1; a++) { const l = S.LAKE[S.key(a, b)] && S.lakeAt(s, a, b); if (!l) continue; const c = R.LAKES[l].tint, v = (a * 7 + b * 13) % 9, u = (t * .35 + v * .37) % 1; if (v < 5) { g.globalAlpha = Math.sin(u * 3.14) * .8; g.fillStyle = c[3]; g.fillRect(X(a) + 3 + v + Math.round(u * 4), Y(b) + 4 + v, 4, 1); g.fillRect(X(a) + 5 + v + Math.round(u * 4), Y(b) + 5 + v, 3, 1); g.globalAlpha = 1; }
+        if (l === 'ember' && Math.random() < dt * .5) this.parts.push({ x: (a + Math.random()) * T, y: (b + .4) * T, vx: 3, vy: -9, l: 1.4, c: '#f4f1ee', g: -3, s: 2 }); if (l === 'frost' && !(v % 4)) { g.fillStyle = '#8fcbdc'; g.fillRect(X(a) + 2, Y(b) + 6, 11, 6); g.fillStyle = '#f4ffff'; g.fillRect(X(a) + 2, Y(b) + 4, 11, 5); }
+        if (!S.tileAt(s, a, b + 1) && !S.LAKE[S.key(a, b + 1)]) { g.fillStyle = '#ffffff'; for (let i = 0; i < 3; i++) g.fillRect(X(a) + 2 + i * 5 + v % 3, Y(b + 1) + 2 + Math.floor((t * 14 + i * 5 + v * 3) % 11), 1, 3); } }
+      for (const c of S.crabs(s)) if (see(c.x, c.y)) list.push([c.y + .1, () => { const im = A_.crabs[c.region][c.walk ? (t * 9 | 0) % 2 : 0]; sh(X(c.x), Y(c.y + .25), 6); g.drawImage(im, X(c.x) - 10, Y(c.y + .3) - im.height); }]); }
     const walls = new Set(); for (const m of Object.values(s.machines)) if (R.MACHINES[m.kind].wall || m.kind === 'door') walls.add(m.x + ',' + m.y);
     // Animals wander on open ground near their trough. Only a picture: nobody else needs to know where each one stands.
     const herds = this.herds ||= {}; for (const id in herds) if (!s.machines[id]) delete herds[id];

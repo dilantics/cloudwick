@@ -1,4 +1,4 @@
-import { METALS, LOOKS, SETS, CRATES, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
+import { METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -355,8 +355,23 @@ export function sprites() {
   I.ember = P(16, 16).b(8, 9, 5, 5, FIRE).r(7, 2, 2, 3, G4[0]).b(11, 3, 2.4, 1.6, G4).o('#7a2f33').c();
   const fish = (c, x) => P(16, 16).b(7, 8, 5.4, 3.6, c).l(12, 8, 15, 5, c[1], 2).l(12, 8, 14, 11, c[1], 2).r(4, 7, 2, 2, INK).p(4, 7, '#fff').r(7, 5, 2, 1, c[x]).o().c();
   I.fish = fish(['#5a8fbf', '#8fc1df', '#d3f0f7', '#ffffff'], 3); I.cooked = fish(['#8a4a2c', '#c4743c', '#f0ae5c', '#ffd896'], 0);
+  // Every fish has one of six bodies and its own colours.
+  const swim = (n, [a, b, c]) => { const q = P(16, 16), cs = [a, b, b, c];
+    if (n === 0) q.b(7, 8, 5.4, 3.4, cs).l(12, 8, 15, 5, b, 2).l(12, 8, 14, 11, b, 2).r(6, 4, 3, 1, a);
+    else if (n === 1) q.b(7, 8.5, 6.8, 2.3, cs).l(13, 8, 15, 6, b, 1).l(13, 9, 15, 11, b, 1).r(5, 5, 5, 1, a).r(4, 9, 8, 1, c);
+    else if (n === 2) q.b(7.5, 8, 5.8, 5.2, cs).l(13, 8, 15, 6, a, 2).l(13, 8, 15, 10, a, 1).r(6, 2, 3, 1, a).p(9, 6, c).p(10, 9, a).p(7, 11, a);
+    else if (n === 3) q.b(7, 8, 6.4, 3, cs).l(5, 6, 9, 1, b, 2).l(5, 10, 9, 14, a, 2).l(12, 8, 15, 8, a, 1);
+    else if (n === 4) { for (let x = 1; x < 15; x++) q.r(x, 7 + Math.round(Math.sin(x * .75) * 2.2), 1, 3, x % 4 ? b : a).p(x, 7 + Math.round(Math.sin(x * .75) * 2.2), c); q.b(3, 9.6, 2.4, 2.2, cs); }
+    else q.b(6.5, 8.5, 5, 3.2, cs).l(11, 8, 15, 3, b, 2).l(11, 9, 15, 13, b, 2).p(15, 3, c).p(15, 13, c).l(4, 5, 9, 2, a, 2).l(5, 12, 8, 14, a, 1);
+    const y = n === 4 ? 9 : 7; return q.r(3, y, 2, 2, INK).p(3, y, '#fff').o().c(); };
+  for (const k in FISHES) I['fish_' + k] = swim(FISHES[k].body, FISHES[k].tone); I.prize = I.fish_homecd;
+  const crab = ([a, b, c], f) => P(18, 14).l(3, 9 + f, 1, 12, a, 1).l(5, 10, 4 - f, 13, a, 1).l(14, 9 + f, 16, 12, a, 1).l(12, 10, 13 + f, 13, a, 1).b(9, 8, 5, 3.6, [a, b, b, c]).b(2.6, 4 - f, 2.2, 2.2, [a, b, c]).b(15.2, 3 + f, 2.2, 2.2, [a, b, c]).l(4, 6, 5, 7, a, 1).l(13, 6, 14, 5, a, 1).r(7, 3, 1, 2, a).r(10, 3, 1, 2, a).r(7, 2, 1, 1, '#fff').r(10, 2, 1, 1, '#fff').o().c();
+  S.crabs = Object.fromEntries(Object.keys(CRABS).map(k => [CRABS[k].region, [0, 1].map(f => crab(CRABS[k].tone, f))])); for (const k in CRABS) I['fish_' + k] = S.crabs[CRABS[k].region][0]; I.crab = S.crabs.reef[0];
+  I.net = P(16, 16).l(2, 14, 8, 8, WOOD[2], 2).b(11, 5, 4.4, 4.4, ['#8f9aa6', '#e6edf0', '#e6edf0']).b(11, 5, 2.8, 2.8, ['#6f93a8', '#a9c6d2']).l(9, 3, 13, 7, '#e6edf0').l(13, 3, 9, 7, '#e6edf0').o().c();
+  S.mount = P(24, 26).r(11, 14, 2, 11, WOOD[1]).r(7, 23, 10, 2, WOOD[1]).r(2, 2, 20, 13, WOOD[1]).r(2, 2, 20, 1, WOOD[3]).r(3, 3, 18, 11, WOOD[2]).b(11, 8.5, 6, 3.4, ['#c9502f', '#ff9a5c', '#ff9a5c', '#fff3df']).l(16, 8, 19, 5, '#ff9a5c', 2).l(16, 8, 19, 11, '#ff9a5c', 2).r(7, 7, 2, 2, INK).p(7, 7, '#fff').r(9, 13, 6, 1, BRASS[2]).o().c(); I.mount = S.mount;
   I.pearl = P(16, 16).b(8, 8, 5.5, 5.5, ['#9a8fc4', '#cdc3ea', '#f3ecff', '#ffffff']).r(5, 5, 2, 2, '#fff').o('#4a4070').c();
   I.spark = P(16, 16).l(8, 1, 8, 14, FIRE[2]).l(1, 8, 14, 8, FIRE[2]).b(8, 8, 4, 4, FIRE).r(7, 7, 2, 2, '#fff').o('#7a2f33').c();
+  [['#8b98a4', '#c9d6de'], ['#93a0ae', '#ffffff'], ['#4aa3c0', '#d8f6ff']].forEach(([a, b], n) => { I['rod' + (n + 1)] = P(16, 16).l(2, 13, 12, 2, a, 2).l(2, 13, 11, 3, b, 1).l(13, 3, 13, 11, '#e6edf0').b(13.5, 12.5, 2, 2, ['#d9482f', '#ff8d63']).r(3, 10, 3, 3, n > 1 ? FIRE[1] : BRASS[2]).o().c(); });
   I.hoe = P(16, 16).l(3, 13, 10, 4, WOOD[2], 2).r(6, 2, 8, 2, ROCK[3]).r(6, 3, 3, 4, ROCK[2]).o().c();
   I.rod = P(16, 16).l(2, 13, 12, 2, WOOD[2], 2).l(13, 3, 13, 11, '#e6edf0').b(13.5, 12.5, 2, 2, ['#d9482f', '#ff8d63']).r(3, 10, 3, 2, BRASS[2]).o().c();
   I.heart = P(16, 16).b(8, 10, 4.5, 4.8, [FIRE[0], FIRE[1], FIRE[1]]).r(7, 2, 2, 5, FIRE[1]).r(5, 5, 6, 4, FIRE[1]).b(8, 11, 2.6, 3, [FIRE[2], FIRE[3]]).o('#7a2f33').c();
@@ -438,6 +453,8 @@ const G = {
   sand: { base: '#eac583', lo: '#dcb171', hi: '#f6d99a', rim: '#fdeab9', lip: '#bd8a56', cliff: ['#c08a59', '#a06c4c', '#7a4f43', '#57393a'] },
 };
 const rgb = Object.create(null);
+for (const id in LAKES) { const [lo, base, hi, rim] = LAKES[id].tint; G['~' + id] = { base, lo, hi, rim, lip: LAKES[id].bank, water: true }; }
+export const lakeColor = id => col(G['~' + id].base);
 export const landColor = k => col(k === 'plank' ? '#b98350' : (G[k] || G.rock).base);
 const col = c => rgb[c] ||= [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 
@@ -461,6 +478,11 @@ export function paintGround(g, tileAt, natural, x0, y0, x1, y1, W, H, left = 0, 
       if ((lx === 0 && !tileAt(tx - 1, ty)) || (lx === 15 && !tileAt(tx + 1, ty)) || (ly === 0 && !tileAt(tx, ty - 1))) c = INK;
     } else if (k) {
       const q = G[k], up = kindAt(px, py - 1), dn = kindAt(px, py + 1), le = kindAt(px - 1, py), ri = kindAt(px + 1, py), v = hash(px >> 1, py >> 1, 9), patch = hash(px >> 4, py >> 3, 11);
+      if (q.water) { // still water: shade under the bank above it, foam where it meets land, and a low rim holding it in where there is only sky
+        const wv = Math.sin(px * .21 + Math.sin(py * .17) * 2.1) + Math.sin(py * .62 + px * .05), up2 = kindAt(px, py - 2), out = !up || !dn || !le || !ri, rimmed = out || !up2 || !kindAt(px, py + 3) || !kindAt(px - 2, py) || !kindAt(px + 2, py), wet = o => o && G[o]?.water;
+        c = wv > 1.35 ? q.hi : wv < -1.2 ? q.lo : q.base; if (hash(px >> 2, py >> 1, 31) > .985) c = q.rim;
+        if (!wet(up) || !wet(up2) || !wet(kindAt(px, py - 3))) c = q.lo; else if (!wet(dn) || !wet(le) || !wet(ri)) c = q.rim;
+        if (rimmed) c = out ? INK : hash(px >> 1, py >> 1, 33) < .3 ? '#ffffff' : q.lip; const v = col(c), i = (y * w + x) * 4; im.data[i] = v[0]; im.data[i + 1] = v[1]; im.data[i + 2] = v[2]; im.data[i + 3] = 255; continue; }
       c = q.base; if (k === 'sand') { const wv = Math.sin(px * .22 + Math.sin(py * .11) * 2 + py * .75); if (wv > .8) c = q.hi; else if (wv < -.86) c = q.lo; } else { if (v < .07) c = q.lo; else if (v > .95) c = q.hi; if (patch < .16 && hash(px, py, 12) < .3) c = q.lo; }
       if (k === 'rock' && hash(px >> 3, py >> 3, 14) < .12 && ((px & 7) + (py & 7)) === 7) c = q.lip;
       if (!up) c = INK; else if (!le || !ri) c = INK; else if (!kindAt(px, py - 2)) c = q.rim; else if (!dn) c = q.lip; else if (!kindAt(px, py + 2)) c = q.lo;
@@ -470,6 +492,7 @@ export function paintGround(g, tileAt, natural, x0, y0, x1, y1, W, H, left = 0, 
       for (let d = 1; d < 27; d++) {
         const u = kindAt(px, py - d); if (!u) continue; const tx = px >> 4, ty = (py - d) >> 4;
         if (u === 'plank') { const lx = px & 15; if (d < 4) c = d === 3 ? INK : '#7d4f38'; else if (d < 9 && (lx === 3 || lx === 4 || lx === 11 || lx === 12)) c = d === 8 ? INK : '#5f3a34'; break; }
+        if (G[u].water) { const q = G[u], run = 9 + Math.floor(hash(px >> 1, tx, 41) * 9); if (d > run) break; const z = hash(px >> 1, 0, 42); c = d < 3 ? q.lip : d === 3 ? INK : z < .3 ? q.rim : z < .6 ? q.hi : q.base; if (d > run - 4 && (px + py) & 1) c = null; break; }
         const deep = natural(tx, ty) ? 15 + Math.floor(hash(px >> 2, tx, 3) * 10) : 8 + Math.floor(hash(px >> 2, tx, 3) * 5);
         const L = !kindAt(px - 3, py - d - 2), Rr = !kindAt(px + 3, py - d - 2), lim = deep - (L || Rr ? 5 : 0); if (d > lim) break;
         const q = G[u].cliff; c = d === lim || d === 1 ? INK : q[Math.min(3, Math.floor((d + hash(px >> 1, py >> 1, 4) * 4) / deep * 4))]; if (hash(px >> 2, py >> 2, 8) < .09 && d > 3 && d < lim - 2) c = q[0]; break;
