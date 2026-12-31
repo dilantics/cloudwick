@@ -460,5 +460,6 @@ body:not(.fightleft):not([data-build=left]) #bottom:has(#buildb:not([hidden])):h
 #goalbox { position: relative; min-height: 54px; display: grid; } #goalbox:has(#goal[hidden]) { display: none; } #goal { background: none; width: 100%; } #goal:active { transform: none; }
 #goalarrow { position: absolute; right: 0; top: 0; width: 44px; height: 38px; padding: 0; background: none; } #goalarrow::after { content: ''; position: absolute; left: 21px; top: 15px; border: 7px solid transparent; border-bottom-color: var(--soft); border-top: 0; }
 #goalbox.shut #goalarrow { height: 100%; } #goalbox.shut #goalarrow::after { top: calc(50% - 5px); border: 7px solid transparent; border-top-color: var(--soft); border-bottom: 0; }
-#goalbox.shut #goal { padding-right: 38px; } #goalbox.shut :is(#pips, #goalcost, #goalmore) { display: none; } #goalbox.shut #goaltext { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.15; }
+#goal { padding-right: 38px; } #goalbox.shut :is(#pips, #goalcost, #goalmore) { display: none; } #goalbox.shut #goaltext { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.15; }
 #goalmore { display: none; } .tight #goalmore { display: block; flex: 1 1 100%; font-size: 15px; color: #8a4b1f; text-decoration: underline; text-underline-offset: 3px; }
+#goaltext small { display: block; margin-top: 3px; font: 600 14px/1.15 Rubik, ui-rounded, sans-serif; opacity: .75; } #goalbox.shut #goaltext small { display: none; }

@@ -32,6 +32,7 @@ A vertical-first island building game for the browser. No build step: serve this
 - `js/save.js` turns a world into text and back, `js/worlds.js` keeps the list of worlds on this device
 - `js/echoes.js` the echoes, one on every main island: what each does and which piece it misses, `js/haunt.js` their rules (`s.echoes`), `js/echoart.js` the ghosts and their pictures for the book
 - `js/quests.js` the questbook: every tab, step and rule for what shows (nothing is saved, ticks are read from the world), `js/questui.js` its screen, `js/questart.js` its pictures
+  Its order and `S.goal`'s must agree, and the iron pickaxe comes before the first repair (test/metals.mjs). A repair that needs something a boss holds names that first (`pieceOf` in rules.js).
 - `js/world.js`, `js/art.js` drawing and pixel art, made in code; `js/sound.js` plays `audio/`
 - `js/pages.js` the Lamps and Pictures tabs of the collection book
 - `js/main.js`, `game.css` interface and controls

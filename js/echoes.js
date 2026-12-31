@@ -5,7 +5,7 @@
 // props: ghostly things already in place. who: the actors. Each step is [second, x, y, pose]; between two steps they walk.
 // loop: how long it plays before starting over. end: where the first actor stands at the end. gift: a little of what the island already gives by hand.
 export const PIECES = {
-  sapling: { show: 'sapling' }, plank: { show: 'plank' }, wick: { show: 'wick' },
+  sapling: { show: 'sapling' }, plank: { show: 'plank' }, wick: { show: 'wick' }, dig: { show: 'dig' }, // dig: a loose block that has to go
   wall:    { show: 'wall', any: ['wall', 'woodwall', 'window'] },
   chair:   { show: 'chair', any: ['chair', 'seat'] },
   light:   { show: 'stonelamp', any: ['stonelamp', 'lamp', 'starlamp', 'petallamp', 'bulb'] },
@@ -17,9 +17,9 @@ const row = (n, y = 0) => Array.from({ length: n }, (_, x) => [x, y]);
 export const ECHOES = {
   home: { name: 'Two trees', off: [2, 1], land: row(2), want: [[2, 0, 'sapling']], props: [['crate', 0, 0]], loop: 9, end: [1, 0], gift: { sapling: 2 },
     who: [{ scarf: 'home', steps: [[0, 1, 0, 'left'], [1.4, 1, 0, 'reach'], [3, 1, 0, 'back'], [4.6, 1, 0, 'right'], [5.4, 1.3, 0, 'kneel'], [7.6, 1.3, 0, 'front']] }] },
-  // The Quarry is crowded, so its wick works right in front of the row, over whatever lies there.
-  quarry: { name: 'The low wall', off: [-1, 1], land: [[0, 0]], want: [[1, 0, 'wall'], [2, 0, 'wall'], [3, 0, 'wall']], props: [['wall', 0, 0]], loop: 10, end: [2, .8], gift: { coal: 6 },
-    who: [{ scarf: 'quarry', steps: [[0, 0, .8, 'back'], [1.4, 0, .8, 'work'], [2.6, 1, .8, 'work'], [4.2, 1, .8, 'work'], [5, 2, .8, 'work'], [6.2, 2, .8, 'work'], [7, 3, .8, 'back'], [8.6, 3, .8, 'front']] }] },
+  // The Quarry teaches digging. An island's own ground never breaks, so this one brings three loose blocks and sets them against the near edge, below the words on screen, where taking them away can't cut anything off.
+  quarry: { name: 'Loose ground', off: [0, 6], dig: 'rock', land: [[1, 1]], want: [[0, 0, 'dig'], [1, 0, 'dig'], [2, 0, 'dig']], loop: 10, end: [1, 1], gift: { coal: 6 },
+    who: [{ scarf: 'quarry', steps: [[0, 0, 1, 'dig'], [3.6, 1, 1, 'dig'], [6.4, 2, 1, 'dig'], [8.8, 2, 1, 'front']] }] },
   dunes: { name: 'The last pane', off: [1, 2], land: [[0, 0], [0, 1], [1, 1]], want: [[1, 0, 'light']], props: [['table', 0, 0]], loop: 10, end: [0, 1], gift: { glass: 3 },
     who: [{ scarf: 'dunes', steps: [[0, 0, 1, 'work'], [3.4, 0, 1, 'back'], [4.6, 1, 1, 'back'], [7, 1, 1, 'back'], [8, 0, 1, 'work']] }], sky: 'shape' },
   reef: { name: 'The end of the pier', off: [3, 0], land: [[-1, 0], [0, 0]], want: [[1, 0, 'plank'], [2, 0, 'plank'], [3, 0, 'plank']], loop: 11, end: [0, 0], gift: { pearl: 1 },

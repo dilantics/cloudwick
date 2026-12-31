@@ -896,3 +896,6 @@ export const PAGES = {
 export const scarfOf = id => SECRETS[id] || (id === 'gulp' ? GULP_SCARF : null) || (Object.hasOwn(PAGES, id || '') ? PAGES[id] : undefined);
 // What counts as an ore seam while the ground hums.
 export const ORES = new Set(['coal', ...Object.values(METALS).map(M => M.ore)].filter(k => NODES[k]));
+// The boss that holds an item, the repair a boss's item is for, and the boss item a repair needs. A repair names that one before anything else.
+export const holderOf = i => Object.keys(BOSSES).find(k => BOSSES[k].piece === i), nextFor = k => REPAIRS.find(r => r.cost[BOSSES[k].piece]), pieceOf = r => r && Object.keys(r.cost).find(holderOf);
+for (const r of REPAIRS) { const i = pieceOf(r); if (i) r.cost = { [i]: r.cost[i], ...r.cost }; }
