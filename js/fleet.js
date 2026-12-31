@@ -15,7 +15,7 @@ export function step(s, dt, ev, away, L) {
   // Plates of a wreck that is not up are out of reach until it is.
   for (let i = 0; i < Q.at.length; i++) if (!w.up.includes(i)) for (const k of plates(i)) if (!(s.nodes[k]?.t > 0)) s.nodes[k] = { k: 'pearlore', nat: 1, hp: 0, t: 999 };
   for (const i of [...w.up]) { if (plates(i).some(k => !(s.nodes[k]?.t > 0))) { delete w.down[i]; continue; } w.down[i] = (w.down[i] ?? Q.down) - dt; if (w.down[i] > 0 || near(s, i)) continue; delete w.down[i]; w.up.splice(w.up.indexOf(i), 1); w.was = i; ground(i, ev, false); }
-  if (w.up.length >= Q.up) { w.cd = Q.rise; return; } if ((w.cd = Math.min(w.cd ?? Q.rise, Q.rise) - dt * (s.gifts.seeds ? 1.5 : 1)) > 0) return;
+  if (w.up.length >= Q.up) { w.cd = Q.rise; return; } if ((w.cd = Math.min(w.cd ?? Q.rise, Q.rise) - dt * (s.gifts.seeds ? 1.5 : 1) * R.freed(s, 'pearlore')) > 0) return;
   const l = Q.at.map((_, i) => i).filter(i => !w.up.includes(i) && i !== w.was && !near(s, i)); if (!l.length) return; const i = l[Math.floor(L.rand(s) * l.length)]; w.up.push(i); w.cd = Q.rise; for (const k of plates(i)) s.nodes[k] = { k: 'pearlore', nat: 1, hp: R.NODES.pearlore.hp, t: 0 }; ground(i, ev, true);
 }
 // A tool that hurries what grows hurries the next wreck too.

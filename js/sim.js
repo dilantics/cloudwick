@@ -708,7 +708,7 @@ function doAct(s, pid, a, ev) {
       const r = R.REPAIRS[s.stage]; if (!r) break;
       if (!near(BEACON.x, BEACON.y, 4)) { no('Walk to the beacon first'); break; }
       if (!canPay(s, r.cost, p)) { no('Not enough ' + missing(s, r.cost, p)); break; }
-      pay(s, r.cost, p); s.stage++; if (s.stage === R.WON) s.stats.wonAt = s.time;
+      pay(s, r.cost, p); p.safe = Math.max(p.safe || 0, 12); /* nothing can hurt whoever is watching the light spread */ s.stage++; if (s.stage === R.WON) s.stats.wonAt = s.time;
       ev.push({ e: 'repair', stage: s.stage }); break;
     }
   }
@@ -859,7 +859,7 @@ function turn(s, dt, ev, away) {
   for (const k in s.nodes) {
     const n = s.nodes[k]; if (n.t <= 0 || NODES[n.k]?.own) continue; // the Far Sky's ores wake in their own ways
     const x = k % W, y = k / W | 0;
-    n.t -= base * rain(x, y);
+    n.t -= Math.min(base * rain(x, y) * R.freed(s, n.k), dt * R.QUICKEST);
     if (n.t > 0) continue;
     if (!n.nat && !n.gen && !n.planted) {
       let c = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const o = s.nodes[key(x + a, y + b)]; if (o && o !== n && o.k && o.t <= 0) c++; }

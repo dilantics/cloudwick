@@ -170,6 +170,7 @@ export class View {
       g.fillStyle = 'rgba(226,255,204,.85)'; if (!on(a, b - 1)) g.fillRect(x, y, T, 1); if (!on(a, b + 1)) g.fillRect(x, y + T - 1, T, 1); if (!on(a - 1, b)) g.fillRect(x, y, 1, T); if (!on(a + 1, b)) g.fillRect(x + T - 1, y, 1, T); } }
 
   // Drawing changes nothing in the world, so the power lines are worked out once and kept until the frame is done.
+  idle(s, dt) { this.t += dt; this.shake = 0; this.radius = this.keep ?? S.lightOf(s); for (const k of ['parts', 'floats', 'hits', 'zs', 'shots', 'zaps', 'bolts', 'flares', 'kites']) this[k].length = 0; } // while something else fills the screen
   draw(s, me, dt, ui) { const N = S.nets(s), was = N.busy; N.busy = true; try { this.scene(s, me, dt, ui); } finally { N.busy = was; } }
   scene(s, me, dt, ui) { this.me = s.players[me] || me;
     const g = this.g, t = this.t += (this.dt = dt), A_ = this.art, p = s.players[me]; this.holder = me; this.holds = ui.build || ui.hold === 'none' ? null : ui.hold === 'sling' && S.held(s, p, 'sling') ? 'sling' : ui.hold === 'sword' && S.held(s, p, 'sword') ? 'sword' : 'tool';
@@ -178,7 +179,7 @@ export class View {
     this.cam.x += (fx - this.cam.x) * k; this.cam.y += (fy - this.cam.y) * k; this.shake = Math.max(0, this.shake - dt);
     const rx = this.cam.x - this.sw / this.z / 2 + (this.shake ? Math.sin(t * 70) * this.shake * 2 : 0), ry = this.cam.y - this.sh / this.z / 2; this.cx = rx; this.cy = ry;
     const ix = Math.floor(rx), iy = Math.floor(ry); this.low.style.transform = `translate3d(${-(rx - ix) * this.z}px,${-(ry - iy) * this.z}px,0)`;
-    this.radius += (S.lightOf(s) - this.radius) * (1 - Math.exp(-dt * .9)); this.dawn += ((s.stage >= R.WON ? 1 : 0) - this.dawn) * (1 - Math.exp(-dt * .5));
+    this.radius += ((this.keep ?? S.lightOf(s)) - this.radius) * (1 - Math.exp(-dt * .9)); this.dawn += ((s.stage >= R.WON ? 1 : 0) - this.dawn) * (1 - Math.exp(-dt * .5));
 
     // sky
     const cave = !ui.title && !ui.focus && S.floorOf(p); this.cave = cave;

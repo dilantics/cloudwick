@@ -471,3 +471,15 @@ body:not(.fightleft):not([data-build=left]) #bottom:has(#buildb:not([hidden])):h
 #sheet .brew { margin-bottom: 8px; } #sheet .meal2 { min-height: 64px; }
 /* quick stack, in the chest window */
 #sheet .stackb[data-any="1"] { background: var(--gold); } #sheet .bagp > .line .pick { flex: none; white-space: nowrap; min-width: 0; } @media (max-width: 370px) { #sheet .bagp > .line b { font-size: 21px; } #sheet .bagp > .line .pick { padding-left: 8px; padding-right: 8px; font-size: 14px; } }
+/* The far view (js/lookout.js), and the beacon's window that slides up and down on a phone. */
+#farview { position: absolute; inset: 0; width: 100%; height: 100%; display: none; touch-action: none; pointer-events: none; }
+#fardark, #farnames { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; } body.far #farview { pointer-events: auto; cursor: grab; } body.show #farview { cursor: pointer; }
+body.far #top, body.far #bottom { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; } #top, #bottom { transition: opacity .2s; }
+body.show #toast { top: calc(var(--st) + 22px); } body.show #toast b { font-size: clamp(26px, 8.6vw, 42px); }
+#farhint { position: absolute; left: 0; right: 0; bottom: calc(max(var(--sb), 8px) + 18px); text-align: center; color: #fff6da; font-size: 16px; text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); pointer-events: none; opacity: 0; transition: opacity .25s; } #farhint.on { opacity: 1; }
+#sheet .pull { display: none; }
+@media (max-width: 819px) {
+  #sheet.pulls { translate: -50% var(--drop, 0px); transition: translate .32s cubic-bezier(.32, .72, 0, 1); padding-top: 0; max-height: calc(62 * var(--vh)); } #sheet.pulls .row { position: sticky; bottom: calc(0px - var(--sb) - 22px); margin-bottom: calc(0px - var(--sb) - 22px); padding: 8px 0 calc(var(--sb) + 22px); background: var(--paper); } #sheet.pulls.drags { transition: none; } #sheet.pulls.low { overflow: hidden; }
+  #sheet.pulls .pull { display: grid; place-items: center; width: calc(100% + 36px); height: 32px; margin: 0 -18px -4px; padding: 0; background: none; touch-action: none; cursor: grab; } #sheet .pull i { width: 52px; height: 6px; background: #b99f76; } #sheet.pulls h2 { touch-action: none; cursor: grab; font-size: 32px; user-select: none; -webkit-user-select: none; }
+}
+@media (prefers-reduced-motion: reduce) { #sheet.pulls { transition: none; } }

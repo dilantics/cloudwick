@@ -29,7 +29,7 @@ let all = null; const every = () => all ||= Object.keys(S.MAP.nodes).filter(k =>
 export function creep(s, dt, ev, rand) {
   if (!s.found.gpit) return; const ROOTS = every(), up = ROOTS.filter(k => !(s.nodes[k]?.t > 0)), any = l => l[Math.floor(rand(s) * l.length)];
   while (up.length > CREEP.awake) { const k = any(up); up.splice(up.indexOf(k), 1); s.nodes[k] = { k: 'leafore', nat: 1, hp: 0, t: 999 }; }
-  if (up.length >= CREEP.awake) { s.creepT = CREEP.soon; return; } if ((s.creepT = Math.min(s.creepT ?? CREEP.soon, CREEP.soon) - dt * (s.gifts.seeds ? 2 : 1)) > 0) return; s.creepT = CREEP.soon;
+  if (up.length >= CREEP.awake) { s.creepT = CREEP.soon; return; } if ((s.creepT = Math.min(s.creepT ?? CREEP.soon, CREEP.soon) - dt * (s.gifts.seeds ? 2 : 1) * R.freed(s, 'leafore')) > 0) return; s.creepT = CREEP.soon;
   const l = ROOTS.filter(k => !up.includes(k) && k !== s.rootWas), k = any(l); s.nodes[k] = { k: 'leafore', nat: 1, hp: R.NODES.leafore.hp, t: 0 }; ev.push({ e: 'grow', x: k % W, y: k / W | 0, kind: 'leafore' });
 }
 // After anything breaks. c: how many of what it holds came out.

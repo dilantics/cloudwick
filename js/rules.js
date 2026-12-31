@@ -125,13 +125,24 @@ export const ITEMS = { ...A.A_ITEMS,
 export const METALS = {
   copper: { name: 'Copper', ore: 'ore', tool: 2, tone: ['#8c4035', '#c4633f', '#e68e55', '#f8bd84'], old: true },
   iron:   { name: 'Iron', ore: 'ironore', tool: 3, hp: 14, secs: 5, xp: 8, tone: ['#5a4448', '#8f6a60', '#c4957c', '#eccbb0'], needs: 'pit' },
-  tin:    { name: 'Tin', ore: 'tinore', tool: 4, hp: 18, secs: 5, xp: 10, tone: ['#4c7c86', '#74a9ad', '#a9d6d0', '#e2f7ee'], needs: 'dunes' },
+  tin:    { name: 'Tin', ore: 'tinore', tool: 4, back: 28, hp: 18, secs: 5, xp: 10, tone: ['#4c7c86', '#74a9ad', '#a9d6d0', '#e2f7ee'], needs: 'dunes' },
   silver: { name: 'Silver', ore: 'silverore', tool: 5, hp: 24, secs: 6, xp: 12, tone: ['#6f7690', '#a3adc2', '#d5dde8', '#ffffff'], needs: 'bar' },
   stormite: { name: 'Stormite', ore: 'stormore', tool: 6, hp: 32, secs: 5, xp: 14, tone: ['#3a3f78', '#5b66b8', '#8fa0ee', '#e2ecff'], needs: 'ppit' },
   rime: { name: 'Rime', ore: 'rimeore', tool: 7, hp: 42, secs: 5, xp: 16, tone: ['#3f86a0', '#74bcd0', '#b4e8ee', '#f4ffff'], needs: 'fpit' },
   emberite: { name: 'Emberite', ore: 'emberore', tool: 8, hp: 56, secs: 5, xp: 18, tone: ['#7a2430', '#c4423a', '#f47c4c', '#ffd08a'], needs: 'ember' },
 };
 for (const k in METALS) if (!METALS[k].old) { ITEMS[METALS[k].ore] = { name: METALS[k].name + ' ore' }; ITEMS[k] = { name: METALS[k].name + ' bar' }; }
+
+// Beating a boss frees the ore of its part of the sky: from then on it comes back FREE times as fast.
+// With the Seed pouch and a rain jar on top, nothing goes past QUICKEST times its usual speed.
+export const FREE = 2, QUICKEST = 10, FREED = {
+  foreman: { ores: ['ironore'], what: 'iron veins', says: 'iron veins grow back twice as fast' }, swallower: { ores: ['tinore'], what: 'tin veins', says: 'tin veins grow back twice as fast' },
+  tidecap: { ores: ['silverore'], what: 'silver veins', says: 'silver veins grow back twice as fast' }, snuffer: { ores: ['stormore'], what: 'stormite veins', says: 'stormite veins grow back twice as fast' },
+  longdark: { ores: ['rimeore', 'emberore'], what: 'rime and emberite', says: 'rime and emberite veins grow back twice as fast' }, greenkeeper: { ores: ['leafore'], what: 'gold roots', says: 'gold roots come up twice as fast' },
+  keelback: { ores: ['pearlore'], what: 'wrecks', says: 'wrecks rise twice as fast' }, stormcrown: { ores: ['thunderore'], what: 'thunder stones', says: 'thunder stones grow back twice as fast' },
+  twinswan: { ores: ['twinore'], what: 'crystals', says: 'broken pairs of twin crystals grow back twice as fast' }, darksun: { ores: ['sunore'], what: 'sun cinders', says: 'sun cinders grow back twice as fast' } };
+const FREER = {}; for (const b in FREED) for (const o of FREED[b].ores) FREER[o] = b;
+export const freed = (s, kind) => (s.beaten[FREER[kind]] ? FREE : 1);
 
 // Things you gather. tool = lowest tool level that can harvest it.
 // xp = [skill, points, the level this stops teaching at]
@@ -143,7 +154,7 @@ export const NODES = {
   bush:   { name: 'Bush',        hp: 2,  drop: 'fibre',  n: 2, regrow: 16, tool: 0, fx: 'leaf',  xp: ['farming', 1, 1] },
   rock:   { name: 'Rock',        hp: 6,  drop: 'stone',  n: 3, regrow: 26, tool: 1, fx: 'stone', xp: ['mining', 2, 2] },
   coal:   { name: 'Coal seam',   hp: 8,  drop: 'coal',   n: 2, regrow: 28, tool: 2, fx: 'stone', xp: ['mining', 4, 3], vein: true },
-  ore:    { name: 'Copper vein', hp: 10, drop: 'ore',    n: 2, regrow: 30, tool: 2, fx: 'stone', xp: ['mining', 6, 3], vein: true },
+  ore:    { name: 'Copper vein', hp: 10, drop: 'ore',    n: 2, regrow: 40, tool: 2, fx: 'stone', xp: ['mining', 6, 3], vein: true },
   dune:   { name: 'Sand mound',  hp: 5,  drop: 'sand',   n: 3, regrow: 24, tool: 0, fx: 'sand',  xp: ['mining', 1, 2] },
   cactus: { name: 'Cactus',      hp: 8,  drop: 'thread', n: 2, regrow: 32, tool: 2, fx: 'leaf',  xp: ['farming', 2, 2] },
   clay:   { name: 'Clay bank',   hp: 8,  drop: 'clay',   n: 3, regrow: 26, tool: 1, fx: 'sand',  xp: ['mining', 3, 3] },
@@ -153,7 +164,7 @@ export const NODES = {
   coral:  { name: 'Coral',       hp: 6,  drop: 'sand',   n: 2, regrow: 30, tool: 1, fx: 'stone', xp: ['mining', 2, 2] },
 };
 
-for (const k in METALS) if (!METALS[k].old) NODES[METALS[k].ore] = { name: METALS[k].name + ' vein', hp: METALS[k].hp, drop: METALS[k].ore, n: 2, regrow: 34, tool: METALS[k].tool, fx: 'stone', xp: ['mining', METALS[k].xp, METALS[k].tool > 4 ? 5 : 3], vein: true, metal: k };
+for (const k in METALS) if (!METALS[k].old) NODES[METALS[k].ore] = { name: METALS[k].name + ' vein', hp: METALS[k].hp, drop: METALS[k].ore, n: 2, regrow: METALS[k].back || 34, tool: METALS[k].tool, fx: 'stone', xp: ['mining', METALS[k].xp, METALS[k].tool > 4 ? 5 : 3], vein: true, metal: k };
 
 // Land you can place. Planks must stay within PLANK_REACH of solid ground.
 export const PLANK_REACH = 4;
