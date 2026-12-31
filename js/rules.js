@@ -245,6 +245,7 @@ export const mealName = (a, b) => { const [x, y] = sameMeal(a, b); return x === 
 // Seconds a meal's effects last, and whether anything about it lasts at all.
 export const mealLasts = (a, b) => ([a, b].every(i => ['ember', 'melon'].includes(i) || F.LONG[i]) ? 0 : MEAL * (a === b ? KETTLE.same : F.LONG[a] || F.LONG[b] || 1));
 export const mealDoes = (a, b) => { const l = [...new Set([a, b])].filter(i => !F.LONG[i]); return l.length ? l.map(i => TASTES[i].does) : ['It only heals.']; };
+export const LONGER = F.LONG; // these only stretch the other half of a meal
 export const MEALS = Object.keys(TASTES).length * (Object.keys(TASTES).length + 1) / 2;
 // Pets. Never hurt, never hungry, never needed. One comes along with each player; the others wait at the nest.
 // The tenth gift of one kind you gather has a sleeping bundle with it: counted, never luck. In a nest by warmth it wakes after secs of play.

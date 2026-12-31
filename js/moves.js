@@ -13,7 +13,7 @@ export function lays(s, f, Q, I, ok, rand, ev, near) { if ((f.laid || 0) >= Q.at
   ev.push({ e: 'laid', kind: Q.kind, x: f.x, y: f.y }); return true; }
 // Eggs and pearls never move. An egg left alone hatches; a pearl feeds its boss, but never past where it was laid.
 export function still(s, o, dt, ev) { const F = R.FOES[o.kind]; o.hurt -= dt; o.t -= dt;
-  if (F.hatch && o.t <= 0) { o.hp = 0; ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }); const N = R.FOES[F.into]; s.foes.push({ id: s.nextId++, isle: o.isle, kind: F.into, minion: true, x: o.x, y: o.y, hp: N.hp, shield: 0, st: 'rest', t: 1.2, dx: 0, dy: 0, kx: 0, ky: 0, hurt: 0 }); }
+  if (F.hatch && o.t <= 0) { if (o.hp <= 0) return; o.hp = 0; s.foes = s.foes.filter(q => q !== o); /* gone at once, or it would hatch again every step */ ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }); const N = R.FOES[F.into]; if (N) s.foes.push({ id: s.nextId++, isle: o.isle, kind: F.into, minion: true, x: o.x, y: o.y, hp: N.hp, shield: 0, st: 'rest', t: 1.2, dx: 0, dy: 0, kx: 0, ky: 0, hurt: 0 }); }
   if (F.feeds) { const b = s.foes.find(f => f.isle === o.isle && R.FOES[f.kind].boss), cap = b && b.max * M.pearls.at[Math.max(0, (b.laid || 1) - 1)]; if (b && b.hp < cap) b.hp = Math.min(cap, b.hp + b.max * F.feeds * dt); } }
 // Soft ground that a boss leaves behind. It slows, and settles again.
 export function pools(s, f, here, dt) { if (!f.pools?.length) return; for (const o of f.pools) { o.t -= dt; for (const [, q] of here) if (Math.hypot(q.x - o.x, q.y - o.y) < o.r && !(q.dash > 0)) q.slow = .15; } f.pools = f.pools.filter(o => o.t > 0); }

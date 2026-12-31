@@ -2,7 +2,7 @@
 // cloudwick-audio/source; nothing here comes from samples or a music generator.
 // Songs: each file has a little of its own end before the start, and of its start after the
 // end, so looping between LEAD and LEAD + secs joins exactly whatever padding a decoder adds.
-export const vol = { sound: true, music: true, stage: 0, repeat: false }; // repeat: stay on one song
+export const vol = { sound: true, music: true, stage: 0, repeat: false, touch: true }; // repeat: stay on one song. touch: any tap, click or key turns the sound on
 export const SONGS = [
   { id: 'lantern-light', name: 'Lantern Light', secs: 102.4, key: 0 },
   { id: 'above-the-clouds', name: 'Above the Clouds', secs: 110, key: -3 },
@@ -33,22 +33,40 @@ function get(u) {
     start();
   });
 }
-const decode = raw => new Promise((yes, no) => { setTimeout(no, 30000, new Error('decode took too long')); ac.decodeAudioData(raw).then(yes, no); });
+// Unpacking uses an offline engine: it needs no tap first, and it is not lost when the real one is replaced.
+const decode = raw => new Promise((yes, no) => { setTimeout(no, 30000, new Error('decode took too long')); const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; new C(2, 128, ac?.sampleRate || 48000).decodeAudioData(raw, yes, no)?.then?.(yes, no); });
 const file = n => { const u = new URL(`../audio/${n}.mp3`, import.meta.url).href; return SHEETS.includes(n) ? get(u + '?s=' + STAMP).catch(() => get(u)) : get(u); };
 let ac, music, sound, cur = null, idx = 0, ahead = 1, loading = false, fetching = false, restUntil = 0, retryAt = 0, fetchAt = 0;
 const held = new Map(); // songs already downloaded, still compressed, about 1.4 MB each
-const first = file('sfx').catch(() => null);
+let warm = null; // the song being unpacked, or unpacked and waiting for the first tap
+const unpacked = song => { if (warm?.id !== song.id) warm = { id: song.id, p: bytes(song).then(decode) }; return warm.p; };
 
-export function wake() {
-  if (!ac) {
-    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { ac = new C(); } catch { return; }
-    const out = ac.createDynamicsCompressor(); out.threshold.value = -8; out.ratio.value = 6; out.knee.value = 8; out.attack.value = .004; out.release.value = .18; out.connect(ac.destination);
-    music = ac.createGain(); music.gain.value = MUSIC; music.connect(out); sound = ac.createGain(); sound.gain.value = SOUND; sound.connect(out);
-    loadSheet(0, first); setInterval(tick, 250);
-  }
-  if (ac.state !== 'running') ac.resume?.().catch(() => {});
+function engine() {
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; try { ac = new C(); } catch { return false; }
+  const out = ac.createDynamicsCompressor(); out.threshold.value = -8; out.ratio.value = 6; out.knee.value = 8; out.attack.value = .004; out.release.value = .18; out.connect(ac.destination);
+  music = ac.createGain(); music.gain.value = MUSIC; music.connect(out); sound = ac.createGain(); sound.gain.value = SOUND; sound.connect(out);
+  asked = still = 0; seen = -1; const me = ac; me.onstatechange = () => { if (me === ac && me.state === 'running') asked = 0; }; return true;
 }
-export function hush(on) { if (ac) on ? ac.suspend?.().catch(() => {}) : ac.resume?.().catch(() => {}); }
+const resume = () => { try { ac.resume?.()?.catch?.(() => {}); } catch {} };
+export function wake() { if (!ac) { if (!engine()) return; setInterval(tick, 250); } if (ac.state !== 'running') resume(); }
+export function hush(on) { hushed = on; if (!ac) return; if (on) { try { ac.suspend?.()?.catch?.(() => {}); } catch {} } else if (ac.state !== 'running') { asked ||= Date.now(); resume(); } }
+
+// iPhones and iPads only let sound start as a finger lifts, and a call, another app or a locked screen can leave the engine
+// 'interrupted', deaf to resume(), or saying it runs while its clock stands still. So every press wakes it, and a press that finds
+// it stuck puts a fresh engine in its place, with the song going on from where it was.
+let asked = 0, still = 0, seen = -1, hushed = false; // asked: when a resume that should have worked was first tried. still: checks in a row without the clock moving
+function press(e) {
+  if (!vol.touch) return; const lifts = e.type !== 'pointerdown' || e.pointerType === 'mouse'; hushed = false;
+  if (lifts && ac && (ac.state === 'running' ? still > 5 : ac.state === 'interrupted' || ac.state === 'closed' || (asked && Date.now() - asked > 800))) renew();
+  wake(); if (lifts && ac && ac.state !== 'running') asked ||= Date.now();
+}
+function renew() {
+  const old = ac, t = old.currentTime, was = cur, at = cur && position(); if (!engine()) { ac = old; return; }
+  for (const k in last) delete last[k]; restUntil -= t; retryAt -= t; fetchAt -= t; cur = null;
+  if (was) { begin(was.song, was.src.buffer, at, .3); cur.until = was.until - t; } try { old.close()?.catch?.(() => {}); } catch {}
+}
+for (const n of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) globalThis.addEventListener?.(n, press, { capture: true, passive: true });
+const shown = () => { if (hushed && !document.hidden) hush(false); }; globalThis.document?.addEventListener('visibilitychange', shown); globalThis.addEventListener?.('pageshow', shown);
 
 async function loadSheet(k, p) {
   try {
@@ -59,11 +77,11 @@ async function loadSheet(k, p) {
   } catch { setTimeout(() => loadSheet(k), 8000); }
 }
 /** True once an effect can be heard. Until then play() is silent. */
-export function ready(name = 'tap') { return !!sheets[MAP[name]?.f || 0] && ac.state === 'running'; }
+export function ready(name = 'tap') { return !!sheets[MAP[name]?.f || 0] && ac?.state === 'running'; }
 const ALSO = { flare: 'sp_blast', pop: 'plop' }; // names the game used before these sounds existed
 const last = {}, took = {};
 export function play(name, level = 1) {
-  const m = MAP[ALSO[name] || name], sh = m && sheets[m.f || 0]; if (!sh || !vol.sound || ac.state !== 'running') return;
+  const m = MAP[ALSO[name] || name], sh = m && sheets[m.f || 0]; if (!sh || !vol.sound || ac?.state !== 'running') return;
   const t = ac.currentTime; if (t - (last[name] ?? -1) < .045) return; last[name] = t;
   let k = Math.floor(Math.random() * m.at.length); if (m.at.length > 1 && k === took[name]) k = (k + 1) % m.at.length; took[name] = k;
   const [at, len] = m.at[k], s = ac.createBufferSource(), g = ac.createGain(); s.buffer = sh.b;
@@ -73,7 +91,10 @@ export function play(name, level = 1) {
 const BIG = { repair: 2.4, level: 1.2, found: 1.5 };
 
 /** Jump to a song by number. Without a call, each plays twice through, rests a moment, and hands over to the next. */
-export function song(i) { idx = (i + SONGS.length) % SONGS.length; ahead = after(idx); restUntil = retryAt = 0; if (cur) stop(.6); }
+export function song(i) { idx = (i + SONGS.length) % SONGS.length; ahead = after(idx); restUntil = retryAt = 0; kept = null; if (cur) stop(.6); }
+/** Hold the songs back, as in a boss's arena, and let them go on from the same place. Effects keep playing. */
+export function pause(on) { on = !!on; if (on === paused) return; paused = on; if (on && cur) { kept = { song: cur.song, b: cur.src.buffer, at: position(), left: cur.until - ac.currentTime }; stop(1.4); } }
+let paused = false, kept = null; // kept: the song that was playing, and where
 /** The song you can hear now, as { id, name, secs }, or null while loading, resting between songs, or off. */
 export function nowPlaying() { return cur?.song ?? null; }
 /** The song that is playing, or the one coming up if none is. */
@@ -94,8 +115,9 @@ async function prepare() {
   try { await bytes(SONGS[want]); } catch { if (want === ahead) { ahead = after(ahead); if (ahead === idx) ahead = after(ahead); } fetchAt = ac.currentTime + 5; } finally { fetching = false; }
 }
 async function tick() {
-  if (ac.state !== 'running') return; const t = ac.currentTime;
-  if (!vol.music) { if (cur) stop(.5); return; }
+  if (ac.state !== 'running') { still = 0; return; } const t = ac.currentTime; still = t === seen ? still + 1 : 0; seen = t;
+  if (!vol.music) { kept = null; if (cur) stop(.5); return; } if (paused) return;
+  if (kept) { const k = kept; kept = null; begin(k.song, k.b, k.at, 2.5); cur.until = t + k.left; return; }
   if (cur) {
     if (vol.repeat) return; const next = SONGS[ahead];
     if (!held.has(next.id)) { if (!fetching && t > fetchAt) prepare(); if (t > cur.until) cur.until += cur.song.secs; return; } // not here yet: play this one round again
@@ -103,10 +125,13 @@ async function tick() {
   }
   if (loading || t < restUntil || t < retryAt) return; loading = true; const want = idx, song = SONGS[want];
   try {
-    const b = await decode(await bytes(song)); // only one song is held unpacked at a time
-    if (want === idx && vol.music) begin(song, b, 0, 1.2);
-  } catch { held.delete(song.id); retryAt = ac.currentTime + 3; if (want === idx) { idx = after(idx); ahead = after(idx); } } finally { loading = false; } // move on rather than wait in silence
+    const b = await unpacked(song); warm = null; // only one song is held unpacked at a time
+    if (want === idx && vol.music) paused ? kept = { song, b, at: 0, left: song.secs * TIMES - 5 } : begin(song, b, 0, 1.2);
+  } catch { warm = null; held.delete(song.id); retryAt = ac.currentTime + 3; if (want === idx) { idx = after(idx); ahead = after(idx); } } finally { loading = false; } // move on rather than wait in silence
 }
+// Before the first tap: fetch and unpack the effects, then the first song, so that the tap itself can start the music.
+const first = file('sfx').catch(() => null); loadSheet(0, first);
+first.then(() => { if (vol.touch && vol.music && !cur && !loading) unpacked(SONGS[idx]).catch(() => { warm = null; }); });
 /** Where each sound sits: [start, length] in seconds for every take. key: 1 follows the song's key. f: 1 is in spells.mp3, the rest in sfx.mp3. */
 export const MAP = {
   wood: {at: [[0.15, 0.1435], [0.3535, 0.1433], [0.5568, 0.1425]]},

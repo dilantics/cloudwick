@@ -1,0 +1,5 @@
+// Hands left empty on purpose: Wick does not swing at what comes close, until something is picked up again.
+import assert from 'assert'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import { LocalHost } from '../js/host.js';
+const h = new LocalHost(S.newWorld()); h.join('p1'); const s = h.state, p = s.players.p1, run = n => { for (let i = 0; i < n * 20; i++) h.step(.05); };
+s.sword = 1; s.inv.sword1 = 1; s.driftIn = 1e9; const kind = Object.keys(R.FOES).find(k => !R.FOES[k].boss && R.FOES[k].blade <= 1 && !R.FOES[k].plate), foe = () => { p.safe = 1e9; s.foes = [{ id: 900, kind, isle: 'home', x: p.x + .9, y: p.y, hx: p.x + .9, hy: p.y, hp: 1e4, max: 1e4, st: 'rest', t: 1e9, cd: 1e9, dx: 0, dy: 0 }]; }, hits = () => 1e4 - (s.foes[0]?.hp ?? 0);
+foe(); h.send('p1', { t: 'unhand', on: true }); run(2); assert.equal(s.foes.length, 1); assert.equal(hits(), 0, 'no swing'); h.send('p1', { t: 'unhand', on: false }); run(2); assert(hits() > 0, 'swings again'); h.send('p1', { t: 'fight', id: 900 }); h.send('p1', { t: 'unhand', on: true }); assert.equal(p.foe, null); console.log('empty hands stay empty ok');

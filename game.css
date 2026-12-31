@@ -463,3 +463,7 @@ body:not(.fightleft):not([data-build=left]) #bottom:has(#buildb:not([hidden])):h
 #goal { padding-right: 38px; } #goalbox.shut :is(#pips, #goalcost, #goalmore) { display: none; } #goalbox.shut #goaltext { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.15; }
 #goalmore { display: none; } .tight #goalmore { display: block; flex: 1 1 100%; font-size: 15px; color: #8a4b1f; text-decoration: underline; text-underline-offset: 3px; }
 #goaltext small { display: block; margin-top: 3px; font: 600 14px/1.15 Rubik, ui-rounded, sans-serif; opacity: .75; } #goalbox.shut #goaltext small { display: none; }
+#sheet .buffs { min-height: 112px; margin: 0 0 12px; padding: 8px 10px; background: var(--paper2); } #sheet .buffs > b { font: 400 20px/1 "Jersey 15", sans-serif; }
+#sheet .buff { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 6px; font-size: 15px; line-height: 1.25; } #sheet .buff > span:first-child { grid-column: 1 / -1; } #sheet .buff img { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
+#sheet .buff i { font-style: normal; font-weight: 600; white-space: nowrap; padding: 2px 6px; background: var(--gold); } #sheet .gives { display: block; }
+#sheet .brew { margin-bottom: 8px; } #sheet .meal2 { min-height: 64px; }
