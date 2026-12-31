@@ -644,7 +644,7 @@ function doAct(s, pid, a, ev) {
     case 'rematch': { // a second fight: health to match the blade you own, and a boss that rages from the first moment
       const k = a.kind, Q = Object.hasOwn(R.REMATCH, k) && R.REMATCH[k]; if (!Q || !recalls(s).includes(k)) break; const [x, y] = recallAt(k); if (Math.hypot(p.x - x - .5, p.y - y - .5) > 3.2) { no('Walk closer to the stone'); break; } if (bestOf(s, 'sword') < R.FOES[k].blade) { no(`Bring the ${R.SWORDS[R.FOES[k].blade].name.toLowerCase()}`); break; }
       if (!s.paid?.[k]) { if (!canPay(s, Q.cost, p)) { no('Not enough ' + missing(s, Q.cost, p)); break; } pay(s, Q.cost, p); (s.paid ||= {})[k] = true; }
-      const hp = Q.hits * R.SWORDS[bestOf(s, 'sword')].dmg, f = { id: s.nextId++, isle: R.BOSSES[k].isle, kind: k, x: x + .5, y: y + .5, st: 'wake', t: 1.6, hp, max: hp, again: true, kx: 0, ky: 0, hurt: 0, dx: 0, dy: 0, rocks: [] }; setPart(f, 0); s.foes = s.foes.filter(o => o.isle !== f.isle); s.foes.push(f); ev.push({ e: 'boss', kind: k, x: f.x, y: f.y }); break; }
+      const hp = Q.hits * R.SWORDS[bestOf(s, 'sword')].dmg * crowd(s), f = { id: s.nextId++, isle: R.BOSSES[k].isle, kind: k, x: x + .5, y: y + .5, st: 'wake', t: 1.6, hp, max: hp, again: true, kx: 0, ky: 0, hurt: 0, dx: 0, dy: 0, rocks: [] }; setPart(f, 0); s.foes = s.foes.filter(o => o.isle !== f.isle); s.foes.push(f); ev.push({ e: 'boss', kind: k, x: f.x, y: f.y }); break; }
     case 'guard': { if (wears(s, p, 'shield') !== 'buckler' || p.ride || s.time - (p.guardAt ?? -99) < R.SHIELD.again) break; p.guardAt = s.time; p.line = null; p.dash = 0; ev.push({ e: 'guard', pid, x: p.x, y: p.y }); break; }
     case 'dash': { if (guarding(s, p)) break; const l = Math.hypot(a.dx, a.dy); if (levelOf(p, 'combat') < 5 || p.dashIn > 0 || !(l > .1)) break; p.dash = .2; p.dashIn = .9; p.safe = Math.max(p.safe, .4); p.cut = []; p.ddx = a.dx / l; p.ddy = a.dy / l; p.line = null; if (temper(s, 'sword') === 'msand') p.ghost = { x: p.x, y: p.y, t: 2 }; ev.push({ e: 'dash', pid, x: p.x, y: p.y }); break; }
     case 'craft': {
@@ -1084,7 +1084,9 @@ function stepFoes(s, dt, ev) {
 }
 // The boss you are fighting right now, if any.
 export const bossAt = (s, p) => s.foes.find(f => R.FOES[f.kind].boss && f.st !== 'sleep' && f.isle === isleAt(Math.floor(p.x), Math.floor(p.y)));
-export const bossHp = (s, k) => Math.round(R.FOES[k].hp * (1 - .1 * (s.tries[k] || 0)));
+// Players in the world right now. A friend who left is in s.guests, not here. A boss has its health times this, set as it wakes and not changed during the fight.
+export const crowd = s => Math.max(1, Object.keys(s.players).length);
+export const bossHp = (s, k) => Math.round(R.FOES[k].hp * (1 - .1 * (s.tries[k] || 0)) * crowd(s));
 // The Foreman: runs in straight lines and slams the ground. Only a boulder cracks its armour.
 function stepBoss(s, f, ps, dt, ev) {
   const F = R.FOES[f.kind], B = bossOf(f), I = ISLANDS[f.isle], ok = (x, y) => isleAt(Math.floor(x), Math.floor(y)) === f.isle, here = ps.filter(([, p]) => ok(p.x, p.y) && !p.ride), near = here.map(([id, p]) => [Math.hypot(p.x - f.x, p.y - f.y), p, id]).sort((a, b) => a[0] - b[0])[0];

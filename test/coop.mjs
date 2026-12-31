@@ -133,3 +133,9 @@ console.log('coop ok');
   if (g.main !== 'farming' || g.own.inv.hoe !== 1 || g.own.inv.seed !== 3 || z.inv.seed !== was || z.inv.hoe) throw new Error('visitor kit ' + JSON.stringify([g.main, g.own.inv.hoe, g.own.inv.seed, z.inv.hoe, z.inv.seed]));
 }
 console.log('visitor kit ok');
+// Bosses have twice the health with a friend in the world, first fights and rematches, and the old amount once the friend has left.
+{ const x = pair(); run(x, 1); const s = x.h.state, p = s.players.p1; assert.equal(S.crowd(s), 2); s.sword = R.SWORDS.length - 1; S.tidy(s); s.stage = R.REPAIRS.length; for (const k in R.ISLANDS) s.found[k] = true; for (const k in R.LOCKS) s.locks[k] = 99;
+  const kinds = Object.keys(R.BOSSES), wake = k => { const I = R.ISLANDS[R.BOSSES[k].isle]; s.foes = []; p.x = I.cx + .5; p.y = I.cy + 4; p.hp = 9; p.safe = 9; S.tick(s, .05, []); return s.foes.find(f => f.kind === k); }, call = k => { s.foes = []; s.beaten[k] = true; (s.paid ||= {})[k] = true; const [a, b] = S.recallAt(k); p.x = a + .5; p.y = b + 2.5; S.act(s, 'p1', { t: 'rematch', kind: k }, []); const f = s.foes.find(f => f.again); s.beaten[k] = false; return f; };
+  const all = () => kinds.map(k => { s.beaten = {}; const f = wake(k); assert(f, k + ' is there'); const r = call(k); assert(r, k + ' comes back'); assert.equal(r.hp, r.max); return [f.max, r.max]; }), two = all();
+  s.beaten = {}; const f = wake('foreman'); f.st = 'walk'; f.t = 1; x.h.leave(); assert.equal(S.crowd(s), 1); assert(Object.keys(s.guests).length); S.tick(s, .05, []); assert.equal(f.max, two[kinds.indexOf('foreman')][0], 'a fight that has begun stays as it is');
+  const one = all(); kinds.forEach((k, i) => { assert.equal(one[i][0], S.bossHp(s, k)); assert(Math.abs(two[i][0] - one[i][0] * 2) <= 1 && two[i][1] === one[i][1] * 2, k + ' ' + two[i] + ' ' + one[i]); }); console.log('bosses with a friend: twice the health, ' + kinds.length + ' of them'); }
