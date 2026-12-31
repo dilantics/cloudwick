@@ -115,7 +115,7 @@ const byLamp = (s, p) => Object.values(s.machines).some(m => LAMP(m) && (s.stats
 // ---------- the dark's price. Marks fade on their own; one too many and they all leave at once, as Wick's shadow.
 function mark(s, p, pid, n, ev) { if (!n) return; p.marks = (p.marks || 0) + n; if (p.marks <= holds(s)) return; loose(s, p, pid, ev); }
 function loose(s, p, pid, ev) {
-  p.marks = 0; p.loose = s.time + M.shadow.still; p.cloak = 0; s.foes = s.foes.filter(f => f.kind !== 'ownshade' || f.by !== pid); const hp = M.shadow.hp * glassOf(s).dmg, a = (s.time * 7) % 6.283;
+  p.marks = 0; p.loose = s.time + M.shadow.still; p.cloak = 0; s.foes = s.foes.filter(f => f.kind !== 'ownshade' || f.by !== pid); const hp = M.shadow.hp * R.grown(glassOf(s), s.sword).dmg, a = (s.time * 7) % 6.283;
   s.foes.push({ id: s.nextId++, isle: 'home', kind: 'ownshade', by: pid, minion: true, x: p.x + Math.cos(a) * 1.8, y: p.y + Math.sin(a) * 1.4, hp, full: hp, shield: 0, st: 'rest', t: 1.2, dx: 0, dy: 0, kx: 0, ky: 0, hurt: 0, born: s.time }); ev.push({ e: 'loose', x: p.x, y: p.y, pid });
 }
 // Wick's shadow walks after Wick over anything, a little slower, and gives up beside a lamp or when left far behind.
@@ -137,7 +137,7 @@ function stepDoors(s, ev) {
 // ---------- casting. Each returns a reason when it can't be done, and then costs nothing.
 const small = f => { const F = R.FOES[f.kind]; return !F.big && !F.boss && !F.still; }, bare = f => !S.hidden(f) && !(f.plate > 0);
 const near = (s, p, r) => s.foes.filter(f => !S.hidden(f) && far(p, f) < r).sort((a, b) => far(p, a) - far(p, b));
-const hurt = (s, p, pid, l, times, ev, el) => { const g = glassOf(s); if (g && l.length) G.cut(s, p, pid, l, ev, false, M.boss, { tier: g.tier, dmg: g.dmg * times * power(s, el) * (el === 'dark' ? 1 + M.markPower * (p.marks || 0) : 1), pet: true }); };
+const hurt = (s, p, pid, l, times, ev, el) => { const g = R.grown(glassOf(s), s.sword); if (g && l.length) G.cut(s, p, pid, l, ev, false, M.boss, { tier: g.tier, dmg: g.dmg * times * power(s, el) * (el === 'dark' ? 1 + M.markPower * (p.marks || 0) : 1), pet: true }); };
 // Creatures made of the dark. Light hurts them twice as much.
 const GLOOMY = new Set(['snuff', 'nshade', 'elder', 'brute', 'murk', 'murkling', 'snuffer', 'longdark', 'ashling', 'wane', 'darksun', 'ownshade']), gloomy = f => GLOOMY.has(R.FOES[f.kind].base || f.kind);
 const shine = (s, p, pid, l, times, ev) => { hurt(s, p, pid, l.filter(f => !gloomy(f)), times, ev, 'light'); hurt(s, p, pid, l.filter(gloomy), times * M.beam.kin, ev, 'light'); };

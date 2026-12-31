@@ -328,7 +328,7 @@ for (const k in MACHINES) MACHINES[k].name = ITEMS[k].name;
 // Pipes move this many of one thing a second out of each machine. Furnaces rest once the chests on the line hold PIPE_KEEP of what they make.
 export const PIPE_MOVES = 4, PIPE_KEEP = 64;
 export const VOLTS = [0, 12, 48, 120, 480], HASTE = [1, 1.5, 2, 3, 4], COAL_LASTS = 20, FUEL = 50;
-for (const k of ['furnace', 'pot']) for (const V of MACHINES[k].v) if (V.volts) V.does = `Takes up to ${VOLTS[V.volts]} volts, which makes it ${HASTE[V.volts]} times as fast.`;
+for (const k of ['furnace', 'pot']) for (const V of MACHINES[k].v) if (V.volts) V.does = `Takes up to ${VOLTS[V.volts]} volts, which makes it ${HASTE[V.volts]} times as fast. ${k === 'pot' ? 'With power, only steel needs coal.' : 'With power it needs no coal.'}`;
 for (const V of MACHINES.motor.v) V.does = `Takes up to ${VOLTS[V.volts]} volts, which moves carts at ${(RAILS.drive[V.volts] / 3.9).toFixed(1)} times walking speed.`;
 MACHINES.pot.v[1].does += ' Hot enough for steel.'; MACHINES.pot.v[2].does += ' Hot enough for skysteel.';
 for (const V of MACHINES.dynamo.v) V.does = `Gives ${VOLTS[V.volts]} volts to every electric furnace and pot within ${Math.floor(V.range)} tiles. One coal lasts ${COAL_LASTS} seconds of work.`;
@@ -467,7 +467,7 @@ export const AWAY_TOTAL = 30;
 
 export const MELT = 3; // seconds for ice to become a spring
 export const REACH = 2.7; // how far you can mine
-export const PLANT = { name: 'Sapling', cost: { sapling: 1 }, blurb: 'Grows into a tree on grass.' };
+export const PLANT = { name: 'Sapling', cost: { sapling: 1 }, blurb: 'Grows into a tree on grass. Tap a growing one with a pickaxe or an empty hand to pull it up.' };
 export const AUTO_REPLANT = 3; // after planting this many by hand, Wick replants without being told
 
 export const RECIPES = { ...L.L_RECIPES, ...E.P_RECIPES,
@@ -486,7 +486,7 @@ export const RECIPES = { ...L.L_RECIPES, ...E.P_RECIPES,
   // Only the crucible's own fire is hot enough. Once its keepers are beaten, any mixing pot can borrow it.
   dawnmetal: { name: 'Dawnmetal', in: { moonsilver: 1, rime: 1, emberite: 1 }, out: 'dawnmetal', secs: 6, at: 'pot', needs: 'epit', lock: 'crucible' },
   moonsilver: { name: 'Moonsilver', in: { silver: 1, petal: 2 }, out: 'moonsilver', secs: 6, at: 'pot', needs: 'garden' },
-  steel:  { name: 'Steel', in: { iron: 1, coal: 1, oil: 1 }, out: 'steel', secs: 6, at: 'pot', needs: 'bar', hot: true, pot: 1 },
+  steel:  { name: 'Steel', in: { iron: 1, coal: 1, oil: 1 }, carbon: true, out: 'steel', secs: 6, at: 'pot', needs: 'bar', hot: true, pot: 1 },
   glass:  { name: 'Glass',      in: { sand: 2, coal: 1 }, out: 'glass', secs: 4, needs: 'dunes' },
 };
 for (const k in METALS) if (!METALS[k].old) RECIPES[k] = { name: METALS[k].name + ' bar', in: { [METALS[k].ore]: 2, coal: 1 }, out: k, secs: METALS[k].secs, needs: METALS[k].needs };
@@ -565,8 +565,10 @@ export const SLINGS = [null,
   { name: 'Sling', dmg: 2, tier: 2, uses: 150, fix: 'tin', needs: 'dunes', cost: { tin: 2, cord: 1, stick: 2 }, blurb: 'Hold it and stand still. Wick throws stones at whatever is near.' },
   { name: 'Silver sling', dmg: 3, tier: 3, uses: 225, fix: 'silver', needs: 'bar', cost: { silver: 2, cord: 1, stick: 2 }, blurb: 'Hard enough for shellbacks, once they open.' },
   { name: 'Moonsilver sling', dmg: 5, tier: 4, uses: 450, fix: 'moonsilver', needs: 'garden', cost: { moonsilver: 2, cord: 1, stick: 2 }, blurb: 'Old shadows feel these stones.' },
-  { name: 'Emberite sling', dmg: 7, tier: 5, uses: 600, fix: 'emberite', needs: 'epit', cost: { emberite: 2, cord: 1, stick: 2 }, blurb: 'Every stone arrives burning.' }];
+  { name: 'Emberite sling', dmg: 7, tier: 5, share: .5, uses: 600, fix: 'emberite', needs: 'epit', cost: { emberite: 2, cord: 1, stick: 2 }, blurb: 'Every stone arrives burning, and hits harder with every better blade you make.' }];
 SLINGS.forEach((T, n) => { if (n) { ITEMS['sling' + n] = { name: T.name, gear: 'sling', n }; CRAFT['sling' + n] = { in: T.cost, n: 1, needs: T.needs, once: true }; } });
+// A glass or a sling with a share grows with the best blade made so far, and hurts whatever that blade can.
+export const grown = (G, n) => G?.share ? { ...G, tier: Math.max(G.tier, n), dmg: Math.max(G.dmg, Math.round(G.share * (SWORDS[n]?.dmg || 0))) } : G || null;
 // A buckler never wears out. up = seconds it stays raised, perfect = how early a blow must land to do nothing at all, late = the same for a guest, whose blows arrive late.
 export const SHIELD = { up: .6, perfect: .25, late: .35, again: 3.5, less: 1, stun: 2, near: 7 };
 ITEMS.buckler = { name: 'Buckler' }; CRAFT.buckler = { in: { iron: 4, plank: 4, core: 1 }, n: 1, needs: 'dunes', plans: 'foreman', once: true };

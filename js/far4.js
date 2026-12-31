@@ -22,7 +22,7 @@ export const X_FOES = {
   prismoth: { name: 'Prismoth', trick: 'fan', blade: 8, hp: 120, speed: 1.6, dmg: 2, wind: 1.05, rest: 2, far: 6, r: .6, drop: ['glassfeather', 1], xp: 36, tip: 'Three beams first, then two more in the gaps. Step into a beam that has just gone out.' },
 };
 export const X_LIGHT = [360];
-export const X_REPAIRS = [{ name: 'The silvered glass', cost: { stone: 400, skysteel: 10, silverglass: 4, stormcrest: 1 }, blurb: 'Catches the light that went the wrong way and turns it round, so it reaches the Mirror Sky.' }];
+export const X_REPAIRS = [{ name: 'The silvered glass', cost: { stone: 400, iron: 100, silver: 40, skysteel: 10, silverglass: 4, stormcrest: 1 }, blurb: 'Catches the light that went the wrong way and turns it round, so it reaches the Mirror Sky.' }];
 export const X_ISLANDS = {
   // The middle stays clear: a beam of sun wanders over it.
   mirror: { name: 'The Mirror Sky', ...at(300, 140), rx: 10.5, ry: 7.5, kind: 'mirrorglass', nodes: { coal: 3, rock: 3 }, bare: [6, 5] },

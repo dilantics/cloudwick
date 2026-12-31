@@ -1,0 +1,8 @@
+// node test/saplings.mjs
+import assert from 'assert'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import { pack, unpack } from '../js/save.js';
+const K = S.key, z = S.newWorld(3), q = S.join(z, 'a'), ev = [], act = a => { ev.length = 0; S.act(z, 'a', a, ev); return ev.find(e => e.e === 'no')?.why || null; }; z.driftIn = z.skyNext = 1e9; q.x = 66.5; q.y = 82.5; for (let y = 78; y < 86; y++) for (let x = 60; x < 80; x++) { z.tiles[K(x, y)] = 'turf'; delete z.nodes[K(x, y)]; }
+z.inv.sapling = 5; z.planted = 9; assert.equal(act({ t: 'plant', x: 67, y: 81 }), null); assert.equal(z.inv.sapling, 4); assert.ok(S.young(z, 67, 81)); assert.match(act({ t: 'mine', x: 67, y: 81, floor: true }) || '', /^$/);
+assert.equal(act({ t: 'uproot', x: 67, y: 81 }), null); assert.equal(z.inv.sapling, 5); assert.ok(!z.nodes[K(67, 81)].k); for (let i = 0; i < 100; i++) S.tick(z, .05, ev); assert.equal(z.inv.sapling, 5); assert.ok(!z.nodes[K(67, 81)]?.planted, 'stays clear'); assert.equal(S.whyNotMachine({ ...z, inv: { ...z.inv, crate: 1 } }, 'crate', 67, 81), null);
+act({ t: 'uproot', x: 67, y: 81 }); assert.equal(z.inv.sapling, 5); // twice gives nothing
+z.nodes[K(66, 81)] = { k: 'tree', planted: 1, hp: 5, t: 0 }; z.nodes[K(65, 81)] = { k: 'tree', nat: 1, hp: 0, t: 30 }; z.nodes[K(78, 81)] = { k: 'tree', planted: 1, hp: 0, t: 30 }; for (const [x, y] of [[66, 81], [65, 81], [78, 81], ['a', 1], [undefined, 2]]) act({ t: 'uproot', x, y }); assert.equal(z.inv.sapling, 5); assert.equal(z.nodes[K(66, 81)].hp, 5); assert.equal(z.nodes[K(65, 81)].t > 0, true);
+const w = unpack(pack(z)).s; assert.ok(!w.nodes[K(67, 81)]?.planted); assert.ok(w.nodes[K(78, 81)].planted); console.log('saplings ok');

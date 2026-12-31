@@ -10,7 +10,7 @@ const rims = new WeakMap(); export function rim(c) { let o = rims.get(c); if (o)
 // What each tile joins to, and which lines carry something. Worked out a few times a second, or at once after a change (v.lineAt = 0).
 function look(v, s) {
   if (v.lineOf === s && v.t < v.lineAt) return v.lineSet; v.lineAt = v.t + .4; v.lineOf = s; const o = v.lineSet = { pipe: new Map(), wire: new Map(), live: new Set(), names: new Map(), on: new Map() };
-  const N = S.nets(s); for (const L of N.all) { const on = L.ms.some(m => (S.sourceGives(s, m) > 0 && L.ms.some(b => b.kind === 'battery' && (b.charge || 0) < S.holds(b))) || ((S.cooks(m) ? m.queue > 0 : m.kind === 'bulb' ? m.lit : m.share > 0) && S.powerOf(s, m).volts > 0)); if (on) { o.live.add(L); for (const k of L.tiles || []) o.on.set(k, L); } for (const m of L.ms) o.names.set(m.id, m); }
+  const N = S.nets(s); for (const L of N.all) { const on = !!S.stoker(s, L) || L.ms.some(m => (S.sourceGives(s, m) > 0 && L.ms.some(b => b.kind === 'battery' && (b.charge || 0) < S.holds(b))) || ((S.cooks(m) ? m.queue > 0 : m.kind === 'bulb' ? m.lit : m.share > 0) && S.powerOf(s, m).volts > 0)); if (on) { o.live.add(L); for (const k of L.tiles || []) o.on.set(k, L); } for (const m of L.ms) o.names.set(m.id, m); }
   for (const L of S.lines(s)) for (const m of L.ends) o.names.set(m.id, m); return o;
 }
 const near = (v, s, k, wire) => { const o = look(v, s), m = wire ? o.wire : o.pipe; let q = m.get(k); if (!q) m.set(k, q = wire ? S.endsOf(s, k % R.W, k / R.W | 0) : S.sidesOf(s, k)); return q; };

@@ -26,7 +26,7 @@ export function flow(s, ev, { loaded, given }) {
       if (m.box) continue;
       const i = takes.has(m) && Object.keys(m.store).find(i => m.store[i] > 0), c = i && room(to, i); if (c) { const n = Math.min(R.PIPE_MOVES, m.store[i]); m.store[i] -= n; if (m.kind === 'trough') given(s, i, n, m.x, m.y, ev); c.box[i] = (c.box[i] || 0) + n; moved = true; }
       if (!gives.has(m)) continue;
-      if (S.cooks(m) && m.auto && !m.next?.length && loaded(m) < 3) { const r = R.RECIPES[m.recipe]; if (r && S.unlocked(s, r) && S.mixes(m, r) && (!r.hot || S.powerOf(s, m).volts) && count(chests, r.out) < R.PIPE_KEEP && Object.keys(r.in).every(k => count(from, k) >= r.in[k])) { for (const k in r.in) take(k, r.in[k]); m.queue++; moved = true; } }
+      if (S.cooks(m) && m.auto && !m.next?.length && loaded(m) < 3) { const r = R.RECIPES[m.recipe]; if (r && S.unlocked(s, r) && S.mixes(m, r) && (!r.hot || S.powerOf(s, m).volts) && count(chests, r.out) < R.PIPE_KEEP) { const c = S.costIn(s, m, r); if (Object.keys(c).every(k => count(from, k) >= c[k])) { for (const k in c) take(k, c[k]); m.queue++; if (c !== r.in) S.addDry(m, 1); moved = true; } } }
       if (m.kind === 'dynamo' && (m.fuel || 0) < 10 && held('coal')) { take('coal', 1); m.fuel = (m.fuel || 0) + 1; moved = true; }
       if (Mk.is(m) && Mk.fromPipes(m, held, take)) moved = true;
     }

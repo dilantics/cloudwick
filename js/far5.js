@@ -14,7 +14,7 @@ export const X_BOSSES = { darksun: { isle: 'dsun', piece: 'sunember', tag: 'Stan
   bowls: [[-4.1, -3.3], [4.1, -3.3], [-4.1, 3.8], [4.1, 3.8]], light: { near: 1.5, secs: .7 }, burn: [999, 26, 17],
   flare: { at: [2.3, 3.5, 4.7, 5.9, 7], arms: [3, 3, 4], laps: 3, turn: .42, r: .74, secs: 1.15, next: .6 }, ash: { n: [4, 5, 6], r: .85, secs: 1.1, gap: .45 }, dim: { secs: [3.2, 2.9, 2.6], r: 1.7, n: 3 }, calm: 1.1, madcalm: .7 } };
 export const X_FOES = {
-  darksun: { name: 'The Dark Sun', blade: 10, hp: 9000, speed: 0, dmg: 2, big: true, boss: true, size: 1.7, drop: ['sunember', 1], xp: 600 },
+  darksun: { name: 'The Dark Sun', blade: 10, hp: 18000, speed: 0, dmg: 2, big: true, boss: true, size: 1.7, drop: ['sunember', 1], xp: 600 },
   // Shuts a ring of embers around you, with one way out.
   ashling: { name: 'Ashling', trick: 'embers', blade: 9, hp: 165, speed: 1.9, dmg: 2, wind: 1.15, rest: 2, far: 5.5, n: 8, at: 1.9, r: .66, drop: ['coldash', 1], xp: 44, tip: 'A ring closes round you, with one gap. Go out through the gap.' },
   // Breathes in, and you with it.

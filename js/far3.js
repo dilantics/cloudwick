@@ -22,7 +22,7 @@ export const X_FOES = {
   thunderram: { name: 'Thunderram', trick: 'stamp', blade: 7, hp: 150, speed: 1.4, dmg: 2, wind: 1.05, rest: 2, far: 5, at: [1.2, 2.3, 3.4, 4.5], r: .62, drop: ['zapwool', 2], xp: 36, tip: 'Lightning runs out from it in a cross. Stand between the arms. The second cross is turned.' },
 };
 export const X_LIGHT = [315];
-export const X_REPAIRS = [{ name: 'The bright coil', cost: { stone: 350, skysteel: 8, brightcoil: 4, shiplamp: 1 }, blurb: 'Winds the light up tight before it lets go, so it reaches the Stormfront.' }];
+export const X_REPAIRS = [{ name: 'The bright coil', cost: { stone: 350, copper: 120, iron: 100, skysteel: 8, brightcoil: 4, shiplamp: 1 }, blurb: 'Winds the light up tight before it lets go, so it reaches the Stormfront.' }];
 export const X_ISLANDS = {
   storm: { name: 'The Stormfront', ...at(250, 148), rx: 11, ry: 5.8, kind: 'slate', nodes: { coal: 3, rock: 3 }, spots: TRIO.flatMap(([x, y]) => [['thunderore', x, y], ['thunderore', x + 2, y], ['thunderore', x + 1, y + 2]]) },
   sden: { name: 'The Thunderhead', ...at(271, 139), rx: 5.4, ry: 5, kind: 'gloom', nodes: { coal: 2 }, foes: { voltray: 2, thunderram: 1 } },

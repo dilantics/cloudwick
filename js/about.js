@@ -7,6 +7,11 @@ const WHY = {
   turf: 'New ground for your island. Tall grass, bushes and saplings grow on it, and a hoe turns it into garden beds.', hoe: 'Turns grass into garden beds, so you can grow your own food.',
   rod: 'Catches fish in the clouds and in lakes. Fish are food, and some leave useful things.', bucket: 'Carries water. Pour out your own fishing pool, or move your stone generator.', toolkit: 'Shows the pipes and wires under everything, and lets you change where each side goes.',
   bait: 'Used up as you fish. Bites come sooner, and prizes a little more often.', compost: 'Use it on a growing crop. It grows twice as fast and gives one more.', wildseed: 'Sow them in a garden bed to grow a wild berry, a mushroom and a herb at home.',
+  // Out of a furnace or a pot.
+  coal: 'Fuel for smelting and for dynamos. Lamps need a piece too.', copper: 'The first metal. Gears, wires and your first machines are made of it.', iron: 'Harder than copper. Good for brackets, buckets and better tools.', tin: 'A soft, light metal, good for lamps and mixing.', silver: 'A bright metal for sharper blades and finer parts.', stormite: 'It still hums with lightning. Skysteel and storm armor are made with it.', rime: 'So cold that a pickaxe made of it breaks emberite.', emberite: 'It still glows inside. A burning blade, sling and armor are made of it.',
+  bronze: 'Copper and tin in one, harder than either.', steel: 'Iron made harder, for strong tools and machines.', skysteel: 'Lighter than steel, and stronger.', moonsilver: 'Silver that has soaked up the night. Even old shadows feel it.', dawnmetal: 'Three metals in one, as bright as morning.',
+  leafgold: 'A metal that still grows. What you make of it does too.', pearlsteel: 'Steel the sea has worked on for years. What you make of it pulls, waves and shields.', stormglass: 'Lightning caught in glass. What you make of it lets it out again.', twinsilver: 'It has a reflection of its own, and so do the tools and armor made of it.', sunmetal: 'What is left of a sun. The strongest tools and armor there are.',
+  glass: 'Clear, for windows, lamps and lens panes.', oil: 'Pressed from fish. Steel can’t be made without it.', rubber: 'Keeps power from leaking out of a wire.', cooked: 'Fills you up twice as long as bread.',
   ...R.X_SAY,
   gear: 'The moving part in almost every machine.', bracket: 'Holds machines together.', pane: 'Clear glass for lamps, panels and machines that need light.', cord: 'Strong enough to sail, sling and swing from.', coil: 'Holds a charge. The strongest machines run on it.', sail: 'Catches the wind.', mirror: 'Bends light around the dark.', mast: 'Holds a bigger light.',
   scale: 'Light, tough and good for armor.', cloth: 'Tough cloth that holds the wind.', thread: 'Twist it into cord.', glow: 'Shines on its own, with no fuel.', dawnkey: 'Wakes what sleeps behind the last dark. Nothing else will.', homespark: 'Takes Wick Home at once, as often as you like.',
@@ -22,6 +27,7 @@ export function does(i) {
   const T = gearOf(i), P = R.PLACE[i], M = R.MACHINES[i], K = R.KITS[i], F = R.FOOD[i], fed = F ? Hu.says(i) : '', first = WHY[i];
   if (T) return (first || (i.startsWith('sling') ? S.source(i) : T.blurb)) + times(i, T);
   if (K) return S.source(i).replace(/ Made at a workbench from .*$/, '');
+  if (R.DISHES[i]) return `Mends ${F.heal} hearts. ` + S.source(i).replace(/^Cook .*? in a furnace\. /, '');
   if (F) return [first, F.does || (F.heal ? `Mends ${F.heal > 1 ? F.heal + ' hearts' : 'a heart'}.` : ''), fed].filter(Boolean).join(' ');
   if (first) return first; if (/crate$/.test(i)) return S.source(i);
   if (M) return [M.blurb, M.v?.[0]?.does].filter(Boolean).join(' ');
@@ -33,6 +39,7 @@ export function goesInto(s, i) {
   const out = [], put = n => out.includes(n) || out.push(n), B = R.REPAIRS[s.stage]?.cost[i]; let kits = 0;
   for (const g of ['tool', 'sword']) { const T = (g === 'tool' ? R.TOOLS : R.SWORDS)[s[g] + 1]; if (T?.cost[i] && !S.heldBack(s, T)) put(T.name.toLowerCase()); }
   const chests = R.CHOICES.crate; for (const k in R.CRAFT) { const C = R.CRAFT[k]; if (![C.in, ...(C.or || [])].some(c => c[i]) || !S.unlocked(s, C) || (R.ITEMS[k].pack && R.ITEMS[k].pack <= s.pack)) continue; if (R.KITS[k]) kits++; else put(chests.includes(k) ? 'storage chests' : plain(k)); }
+  for (const k in R.RECIPES) { const q = R.RECIPES[k]; if (q.in[i] && S.unlocked(s, q)) put(plain(q.out)); }
   if (kits) put('machine upgrades'); const some = out.slice(0, 4), more = out.length - some.length;
   return [B ? `The beacon needs ${B} for its next repair.` : '', some.length ? `Goes into: ${some.join(', ')}${more ? `, and ${more} more` : ''}.` : ''].filter(Boolean).join(' ');
 }

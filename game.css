@@ -238,7 +238,7 @@ div#drag img { width: 40px; height: 40px; object-fit: contain; image-rendering: 
 #sheet .dropb[aria-expanded=true] .arrow::after { border: 7px solid transparent; border-bottom-color: #6b4a3f; border-top: 0; top: 4px; }
 #sheet .tiers { display: block; background: none; border: 0; padding: 2px 0 4px; font: inherit; font-size: 14px; color: #8a4b1f; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 #sheet .part.two { grid-template-columns: 36px minmax(0, 1fr) auto; } #sheet .part .dropb { align-self: start; } #sheet .acts { display: grid; gap: 6px; justify-items: stretch; } #sheet .part .dull { color: #a03a20; }
-#sheet .part[data-about] { cursor: help; } #sheet .ask { display: none; } #tip .into { color: #ffe08c; }
+#sheet .part[data-about] { cursor: help; } #sheet .part.made { grid-template-columns: 36px minmax(0, 1fr); margin-top: 8px; border-bottom: 2px solid var(--paper2); } #sheet .ask { display: none; } #tip .into { color: #ffe08c; }
 @media (hover: none) { #sheet .ask { display: inline-block; width: 18px; height: 18px; margin-left: 6px; font: 700 13px/18px sans-serif; text-align: center; vertical-align: 2px; color: var(--paper); background: #6b4a3f; border-radius: 50%; } }
 #sheet .droplist { max-height: 264px; overflow-y: auto; overscroll-behavior: contain; margin: 0 0 10px; background: var(--paper2); box-shadow: inset 0 0 0 3px rgb(107 74 63 / .28); padding: 3px; }
 #sheet .dropi { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 12px 4px 8px; background: none; border: 0; text-align: left; color: inherit; font: inherit; }
