@@ -22,6 +22,8 @@ Skills, crops, fish, foes, travel machines and tool wear are data in rules.js (`
 
 Bosses are in `BOSSES`; each arena is an island with `boss`, and its piece is part of a repair cost.
 
+Metal trim: `TRIMS` lists what can wear a metal's colours and `LOOKS` the colours; `S.trimmed` in art.js recolours the picture.
+
 Metals: add a line to `METALS` in rules.js and its ore, bar, recipe and icons follow. `LOCKS` seals an ore until enough of a creature is beaten in its dark patch (`ISLANDS` with `foes`).
 
 ## Play and publish

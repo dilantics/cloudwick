@@ -217,6 +217,9 @@ export const UPGRADES = {
   jar:    [{ name: 'Silver rain jar', cost: { silver: 10, pane: 6, pearl: 4, shell: 6 }, needs: 'flats', plans: 'tidecap' }],
   kite:   [{ name: 'Moonsilver kite', cost: { moonsilver: 5, sail: 4, feather: 8 }, needs: 'garden', plans: 'snuffer' }],
 };
+// Metal trim: one bar gives these the colours of any metal you can make. Looks only. Fences that touch change together.
+export const TRIMS = ['crate', 'fence', 'seat', 'banner', 'stonelamp', 'lamp'], LOOKS = Object.fromEntries(Object.keys(METALS).map(k => [k, METALS[k].tone]));
+Object.assign(LOOKS, { bronze: ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], steel: ['#343f58', '#54668a', '#8098bc', '#c3d6ee'], skysteel: ['#2f5a86', '#4c8cc0', '#86c4e8', '#d8f3ff'], moonsilver: ['#5a5590', '#8d88c8', '#c3bff0', '#f4f1ff'], dawnmetal: ['#b0604a', '#f0925c', '#ffc878', '#fff3c4'] });
 MACHINES.lava.name = 'Lava'; MACHINES.ice.name = 'Ice';
 
 // Everything you craft. hand = no workbench needed.

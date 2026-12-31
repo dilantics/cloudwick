@@ -298,6 +298,12 @@ export function act(s, pid, a, ev = []) {
       const T = TILES[tileAt(s, m.x, m.y)]; if (T?.grows) s.nodes[key(m.x, m.y)] = { k: null, hp: 0, t: R.SPROUT };
       generators(s, ev); ev.push({ e: 'unmachine', x: m.x, y: m.y, kind: m.kind }); break;
     }
+    case 'trim': {
+      const m = s.machines[a.id], look = a.look; if (!m || !R.TRIMS.includes(m.kind) || (m.look || '') === look) break; if (look !== '' && !(Object.hasOwn(R.LOOKS, look) && unlocked(s, RECIPES[look]))) break;
+      if (look) { if (!canPay(s, { [look]: 1 }, p)) { no(`That takes 1 ${R.ITEMS[look].name.toLowerCase()}`); break; } pay(s, { [look]: 1 }, p); }
+      const all = [m]; if (m.kind === 'fence') for (const f of all) for (const o of Object.values(s.machines)) if (o.kind === 'fence' && Math.abs(o.x - f.x) + Math.abs(o.y - f.y) === 1 && !all.includes(o)) all.push(o);
+      for (const o of all) look ? o.look = look : delete o.look; ev.push({ e: 'machine', x: m.x, y: m.y, kind: m.kind, id: m.id, look: true }); break;
+    }
     case 'upgrade': {
       const m = s.machines[a.id], U = m && upgradeOf(m); if (!U || !unlocked(s, U)) break; if (!canPay(s, U.cost, p)) { no('Not enough ' + missing(s, U.cost, p)); break; }
       pay(s, U.cost, p); m.v = (m.v | 0) + 1; ev.push({ e: 'machine', x: m.x, y: m.y, kind: m.kind, id: m.id, v: m.v }); break;

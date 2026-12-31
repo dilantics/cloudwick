@@ -1,4 +1,4 @@
-import { METALS, SHRINES, MINES, SECRETS } from './rules.js';
+import { METALS, LOOKS, SHRINES, MINES, SECRETS } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -350,6 +350,13 @@ export function sprites() {
   I.star = P(16, 16).r(7, 1, 2, 4, '#ffcf6b').r(1, 6, 14, 2, '#ffcf6b').r(5, 4, 6, 5, '#ffcf6b').r(3, 8, 10, 2, '#e8a23f').r(4, 10, 8, 2, '#e8a23f').r(3, 12, 3, 2, '#e8a23f').r(10, 12, 3, 2, '#e8a23f').r(6, 5, 2, 2, '#fff2c2').o().c();
   I.mining = S.pick[2]; I.farming = I.wheat; I.fishing = I.rod; I.combat = S.sword[2];
   I.wick = (() => { const c = canvas(22, 20); c.getContext('2d').drawImage(S.hero('front', 0, 'happy', 0), -3, 0); return c; })();
+  // Metal trim: the same picture with its bands, posts or rails in a metal's colours.
+  const done = {}, hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(), TIN = METALS.tin.tone;
+  S.trimmed = (kind, look) => done[kind + look] ||= (() => {
+    const c = S[kind], tone = LOOKS[look], to = {}, from = { fence: [WOOD], seat: [WOOD], banner: [WOOD], crate: [ROCK, [WOOD[0], null, null, WOOD[3]]], stonelamp: [ROCK], lamp: [ROCK, TIN] }[kind];
+    for (const l of from) l.forEach((h, i) => { if (h) to[hex(h)] = hex(tone[i]).split(','); });
+    const o = canvas(c.width, c.height), g = o.getContext('2d'); g.drawImage(c, 0, 0); const D = g.getImageData(0, 0, c.width, c.height), d = D.data; for (let i = 0; i < d.length; i += 4) { const t = d[i + 3] && to[[d[i], d[i + 1], d[i + 2]].join()]; if (t) for (let j = 0; j < 3; j++) d[i + j] = t[j]; } g.putImageData(D, 0, 0); return o;
+  })();
   S.icons = I;
   return S;
 }
