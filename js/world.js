@@ -12,7 +12,7 @@ export class View {
     this.dark = A.canvas(1, 1); this.sky = A.clouds(256, 3, 26, ['#3a6787', '#47789a', '#5b8dab'], '#33597a'); this.puff = A.clouds(320, 8, 9, ['#5784a3', '#86a9b9', '#c9b3b4', '#f0c5b0']);
     this.sky2 = A.clouds(256, 3, 26, ['#dd9185', '#eba98d', '#f7c79c'], '#c97d80'); this.puff2 = A.clouds(320, 8, 9, ['#eda088', '#f7c29b', '#ffdfb2', '#fff3d2']);
     this.mood = {}; this.zs = []; this.hits = []; this.flares = []; this.dt = 0;
-    this.parts = []; this.floats = []; this.shakes = {}; this.kites = []; this.zaps = []; this.pops = {}; this.cam = { x: BEACON.x * T, y: BEACON.y * T }; this.t = 0; this.radius = R.LIGHT[0]; this.dawn = 0; this.shake = 0; this.resize();
+    this.parts = []; this.floats = []; this.shakes = {}; this.kites = []; this.zaps = []; this.shots = []; this.pops = {}; this.cam = { x: BEACON.x * T, y: BEACON.y * T }; this.t = 0; this.radius = R.LIGHT[0]; this.dawn = 0; this.shake = 0; this.resize();
   }
   resize() {
     const w = innerWidth, h = innerHeight, dpr = Math.min(3, devicePixelRatio || 1);
@@ -78,6 +78,7 @@ export class View {
       else if (e.e === 'gen' || e.e === 'melt') this.burst(e.x + .5, e.y + .5, ['#fff', '#d3f3ea', '#ffb347'], e.e === 'gen' ? 30 : 10);
       else if (e.e === 'catch' || e.e === 'gift') this.burst(e.x + .5, e.y, ['#ffe08c', '#ff9468', '#fff'], 22);
       else if (e.e === 'delve' && e.wall) this.wallHit = .4;
+      else if (e.e === 'shot') this.shots.push({ ...e, l: .13 }); else if (e.e === 'parry') this.burst(e.x + .1, e.y - .5, e.perfect ? ['#fff', '#f5d58a', '#fff6da'] : ['#c5cad2', '#8a8f98'], e.perfect ? 16 : 7);
       else if (e.e === 'zap') this.zaps.push({ ...e, l: .22 });
       else if (e.e === 'quake') { this.shake = Math.max(this.shake, .16); }
       else if (e.e === 'flow') (this.flowing ||= []).push(e.id);
@@ -131,7 +132,7 @@ export class View {
   laneLen(s, f) { let l = 0; while (l < 14 && S.isleAt(Math.floor(f.x + f.dx * (l + .6)), Math.floor(f.y + f.dy * (l + .6))) === f.isle && !S.bossOf(f).rocks.some(([a, b], i) => f.rocks[i] <= 0 && Math.hypot(a + .5 - f.x - f.dx * l, b + .5 - f.y - f.dy * l) < 1.15 && (a + .5 - f.x) * f.dx + (b + .5 - f.y) * f.dy > 0)) l += .25; return l; }
 
   draw(s, me, dt, ui) { this.me = s.players[me] || me;
-    const g = this.g, t = this.t += (this.dt = dt), A_ = this.art, p = s.players[me]; this.holder = me; this.holds = ui.build ? null : ui.hold === 'sword' && S.held(s, p, 'sword') ? 'sword' : 'tool';
+    const g = this.g, t = this.t += (this.dt = dt), A_ = this.art, p = s.players[me]; this.holder = me; this.holds = ui.build ? null : ui.hold === 'sling' && S.held(s, p, 'sling') ? 'sling' : ui.hold === 'sword' && S.held(s, p, 'sword') ? 'sword' : 'tool';
     const tx = p.x * T, ty = p.y * T - 8 + Math.max(-60, Math.min(60, (ui.pad.bottom - ui.pad.top) / 2 / this.z)), bs = !ui.title && !ui.focus && S.bossAt(s, p), bi = bs && R.ISLANDS[bs.isle], fx = bs ? (bi.cx + .5) * T : ui.title ? (BEACON.x - .3) * T : ui.focus ? (BEACON.x + .5) * T : tx, fy = bs ? (bi.cy + .5) * T + Math.max(-60, Math.min(60, (ui.pad.bottom - ui.pad.top) / 2 / this.z)) : ui.title ? (BEACON.y + 3.4) * T : ui.focus ? (BEACON.y - 1) * T : ty, k = 1 - Math.exp(-dt * (ui.focus || bs ? 3 : 9));
     this.cam.x += (fx - this.cam.x) * k; this.cam.y += (fy - this.cam.y) * k; this.shake = Math.max(0, this.shake - dt);
     const rx = this.cam.x - this.sw / this.z / 2 + (this.shake ? Math.sin(t * 70) * this.shake * 2 : 0), ry = this.cam.y - this.sh / this.z / 2; this.cx = rx; this.cy = ry;
@@ -152,6 +153,7 @@ export class View {
       if (cave.floor < R.FLOORS) { if (M.done >= cave.floor) list.push([dy - .5, () => g.drawImage(A_.stairsdown, X(dx + .5) - 14, Y(dy + .5) - 12)]); else if (cave.floor === 2) list.push([dy + .8, () => { const c = A_.crackwall[Math.min(2, M.n)], j = this.wallHit > 0 ? Math.round(Math.sin(this.wallHit * 60)) : 0; this.wallHit -= dt; sh(X(dx + .5), Y(dy + 1), 17); g.drawImage(c, X(dx + .5) - 19 + j, Y(dy + 1.15) - 34); }]); else { g.fillStyle = '#2a3148'; g.fillRect(X(dx) - 3, Y(dy) - 1, 22, 18); g.fillStyle = '#4c5c7b'; g.fillRect(X(dx) - 2, Y(dy), 20, 7); g.fillRect(X(dx) - 2, Y(dy) + 9, 20, 7); } } }
     for (const k in s.slick) { const x = k % W, y = k / W | 0; if (!see(x, y)) continue; const u = s.slick[k]; g.globalAlpha = u < 2 && Math.sin(t * 14) > 0 ? .45 : .9; g.fillStyle = '#74bcd0'; g.fillRect(X(x), Y(y) + 1, 16, 17); g.fillStyle = '#b4e8ee'; g.fillRect(X(x), Y(y), 16, 14); g.fillStyle = '#f4ffff'; g.fillRect(X(x) + 2, Y(y) + 3, 6, 1); g.fillRect(X(x) + 9, Y(y) + 8, 4, 1); g.globalAlpha = 1; }
     for (const q of Object.values(s.players)) if (q.ghost) { const c = this.art.hero('front', 0, 'open', Math.min(2, s.stage)); list.push([q.ghost.y + .3, () => { g.globalAlpha = .4 + Math.sin(t * 20) * .12; g.drawImage(c, X(q.ghost.x) - 14, Y(q.ghost.y) - 30); g.globalAlpha = 1; }]); }
+    for (const z of this.shots) { z.l -= dt; const u = 1 - Math.max(0, z.l) / .13, c = R.LOOKS[['', 'tin', 'silver', 'moonsilver', 'emberite'][z.n]]; list.push([999, () => { const at = v => [X(z.x + (z.tx - z.x) * v), Y(z.y + (z.ty - z.y) * v) - Math.sin(v * 3.14) * 6], [ax, ay] = at(Math.max(0, u - .4)), [bx, by] = at(u); g.globalAlpha = .6; g.strokeStyle = c[3]; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.globalAlpha = 1; g.fillStyle = A.INK; g.fillRect(bx - 3, by - 3, 6, 6); g.fillStyle = '#b9bec8'; g.fillRect(bx - 2, by - 2, 4, 4); }]); } this.shots = this.shots.filter(z => z.l > 0);
     for (const z of this.zaps) { z.l -= dt; list.push([999, () => { g.strokeStyle = '#fff6b8'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(z.x), Y(z.y)); for (let i = 1; i < 5; i++) g.lineTo(X(z.x + (z.tx - z.x) * i / 5) + Math.sin(i * 9 + t * 60) * 5, Y(z.y + (z.ty - z.y) * i / 5) + Math.cos(i * 7 + t * 50) * 5); g.lineTo(X(z.tx), Y(z.ty)); g.stroke(); }]); } this.zaps = this.zaps.filter(z => z.l > 0);
     for (const m in S.HATCH) { const [a, b] = S.HATCH[m]; if (!cave && see(a, b)) { const c = A_.hatch[S.hatchOpen(s, m) ? 1 : 0]; list.push([b + .3, () => g.drawImage(c, X(a + .5) - 17, Y(b + .5) - 14)]); } }
     for (const k in s.nodes) {
@@ -251,13 +253,13 @@ export class View {
   keeper(g, s, q, x, y, t, sh, id) {
     const m = this.mood[id] ||= { dir: 'front', still: 0, happy: 0 }, mv = Math.hypot(q.dx, q.dy) > .1, foe = q.foe != null && s.foes.find(f => f.id === q.foe && Math.hypot(f.x - q.x, f.y - q.y) < 2.2), busy = q.target != null || !!foe || (q.swing > 0 && isFight(s, q)), dt = this.dt; m.happy = Math.max(0, m.happy - dt); m.still = mv || busy || q.line ? 0 : m.still + dt;
     if (mv) m.dir = Math.abs(q.dy) > Math.abs(q.dx) * 1.15 ? (q.dy < 0 ? 'back' : 'front') : 'side'; else if (busy) { if (q.swing > 0) m.dir = 'side'; } else if (m.still > .35) m.dir = 'front';
-    const pk = S.held(s, q, 'tool'), sw = S.held(s, q, 'sword'), mine = id === this.holder, held = !busy && !q.line && !q.ride && (mine && this.holds === 'sword' ? this.art.sword[sw] : (!mine || this.holds === 'tool') && this.art.pick[pk]); const step = mv ? Math.floor(t * 9) % 4 : 0, doze = m.still > 14, face = m.happy ? 'happy' : doze ? 'doze' : t % 3.4 < .12 ? 'blink' : busy && !mv ? 'work' : 'open';
+    const pk = S.held(s, q, 'tool'), sw = S.held(s, q, 'sword'), mine = id === this.holder, held = !busy && !q.line && !q.ride && (S.held(s, q, 'sling') && (!mine || this.holds === 'sling') ? this.art.sling[q.aim] : mine && this.holds === 'sword' ? this.art.sword[sw] : (!mine || this.holds === 'tool') && this.art.pick[pk]); const step = mv ? Math.floor(t * 9) % 4 : 0, doze = m.still > 14, face = m.happy ? 'happy' : doze ? 'doze' : t % 3.4 < .12 ? 'blink' : busy && !mv ? 'work' : 'open';
     const bob = mv ? 0 : Math.floor(t * (doze ? .8 : 1.6)) % 2, hop = m.happy ? Math.round(Math.abs(Math.sin(m.happy * 9)) * 4) : 0, c = this.art.hero(m.dir, step, face, Math.min(2, s.stage), q.scarf || (mine ? '' : 'friend'), ...this.dress(s, q)); sh(x, y, 7);
     // A matching set glows thinly; Vein fury and Untouched glow brighter once they are ready to be spent.
     const set = S.setOf(s, q); if (set) { const Z = R.SETS[set], hot = set === 'bronze' ? q.vein > s.time : set === 'emberite' && s.time - (q.sore ?? -99) > Z.secs; g.save(); g.globalAlpha = hot ? .5 + .2 * Math.sin(t * 6) : .28; g.strokeStyle = R.LOOKS[Z.look || set][3]; g.lineWidth = hot ? 3 : 1.5; g.beginPath(); g.ellipse(x, y - 1, 12, 5, 0, 0, 7); g.stroke(); g.restore(); }
     g.save(); g.translate(x, y - 30 + bob - hop); if (m.dir === 'side' && q.face < 0) g.scale(-1, 1);
     const tool = (pk || (foe && sw)) && busy && (q.swing > 0 || !mv), draw = () => { if (!tool) { if (!held) return; g.save(); g.translate(m.dir === 'side' ? 3 : m.dir === 'back' ? -9 : 9, 24); g.rotate(-.5); g.drawImage(held, -2, -13); g.restore(); return; } const n = s.nodes[q.target], ic = foe ? (foe.plate > 0 ? this.art.pick[pk] : this.art.sword[sw]) : !n?.k || /rock|coal|ore|geode|dune|cobble|coral|clay|wreck/.test(n.k) ? this.art.pick[pk] : this.art.axe[pk]; if (!ic) return; g.save(); g.translate(m.dir === 'side' ? 3 : 8, 24); g.rotate(q.swing > 0 ? -1.1 + (1 - q.swing / .26) * 1.9 : -.5); g.drawImage(ic, -2, -13); g.restore(); };
-    if (m.dir === 'back') draw(); g.drawImage(c, -14, 0); if (m.dir !== 'back') draw(); g.restore();
+    if (m.dir === 'back') draw(); g.drawImage(c, -14, 0); if (m.dir !== 'back') draw(); if (S.guarding(s, q)) { const hot = s.time - q.guardAt < R.SHIELD.perfect; g.drawImage(this.art.buckler, m.dir === 'side' ? 1 : -9, 12); if (hot) { g.strokeStyle = '#fff6da'; g.lineWidth = 1.5; g.beginPath(); g.arc(m.dir === 'side' ? 9 : -1, 20, 11, 0, 7); g.stroke(); } } g.restore();
     if (doze && Math.random() < dt * .8) this.zs.push({ x: q.x + .5, y: q.y - 1.6, l: 2 });
   }
   cheer(id, secs = 1.6) { (this.mood[id] ||= { dir: 'front', still: 0, happy: 0 }).happy = secs; }

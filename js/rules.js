@@ -294,16 +294,16 @@ export const CRAFT = {
 };
 // How the bag and chests are sorted: by kind, and the best of each kind first.
 const down = (k, n) => Array.from({ length: n }, (_, i) => k + (n - i));
-export const KINDS = { tools: [...down('tool', 8), 'hoe', 'rod'], weapons: down('sword', 5), ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
-  materials: ['embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', 'sand', 'stone', 'wood', 'fibre'], parts: ['mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', ...['emberite', 'silver', 'bronze', 'iron'].flatMap(k => [k + 'coat', k + 'cap']), 'coat', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
+export const KINDS = { tools: [...down('tool', 8), 'hoe', 'rod'], weapons: [...down('sword', 5), ...down('sling', 4)], ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
+  materials: ['embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', 'sand', 'stone', 'wood', 'fibre'], parts: ['mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', ...['emberite', 'moonsilver', 'stormite', 'silver', 'bronze', 'iron'].flatMap(k => [k + 'coat', k + 'cap']), 'coat', 'buckler', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
   machines: ['stormjar', 'kite', 'jar', 'picker', 'dynamo', 'pipe', 'petallamp', 'lamp', 'gate', 'dock', 'post', 'pot', 'furnace', 'bench', 'crate', 'trough', 'lava', 'ice'], food: ['cake', 'pie', 'bake', 'salad', 'soup', 'ember', 'cooked', 'bread', 'melon', 'egg', 'milk', 'fish', 'wheat'], seeds: ['frostberry', 'windbean', 'saltleaf', 'sunroot', 'melonseed', 'seed', 'sapling'], blocks: ['turf', 'plank', 'stonelamp', 'banner', 'seat', 'flowers', 'rug', 'fence', 'door', 'window', 'wall', 'woodwall', 'claytile', 'brick', 'board'] };
 const RANK = Object.fromEntries(Object.values(KINDS).flat().map((i, n) => [i, n]));
 export const byKind = (a, b) => (RANK[a] ?? 999) - (RANK[b] ?? 999);
 // The workbench is sorted into these. Every recipe sits in exactly one.
 export const SHELVES = {
   tools:   { name: 'Tools',       icon: 'hammer',  items: ['hoe', 'rod'], gear: ['tool', 'hoe', 'rod'], next: 'tool' },
-  weapons: { name: 'Weapons',     icon: 'sword',   items: [], gear: ['sword'], next: 'sword', empty: 'New blades come from bars and what creatures drop.' },
-  armor:   { name: 'Armor',       icon: 'coat',    items: ['coat', ...['iron', 'bronze', 'silver', 'emberite'].flatMap(k => [k + 'cap', k + 'coat'])], empty: 'The Dunes have what armor is made of.' },
+  weapons: { name: 'Weapons',     icon: 'sword',   items: ['sling1', 'sling2', 'sling3', 'sling4'], gear: ['sword', 'sling'], next: 'sword', empty: 'New blades come from bars and what creatures drop.' },
+  armor:   { name: 'Armor',       icon: 'coat',    items: ['coat', 'buckler', ...['iron', 'bronze', 'silver', 'stormite', 'moonsilver', 'emberite'].flatMap(k => [k + 'cap', k + 'coat'])], empty: 'The Dunes have what armor is made of.' },
   blocks:  { name: 'Blocks',      icon: 'plank',   items: ['plank', 'turf'] },
   decor:   { name: 'Decor', icon: 'flowers', items: ['fence', 'seat', 'flowers', 'banner', 'stonelamp'] },
   house:   { name: 'House', icon: 'door', items: ['woodwall', 'wall', 'door', 'window', 'board', 'brick', 'claytile', 'rug'] },
@@ -387,6 +387,7 @@ export const FISH = { xp: 5, wait: [2.5, 6], bite: 1.3, pity: 4,
 export const OUTFIT = {
   cap:   { name: 'Cap', does: 'One extra heart.', none: 'Beat the Foreman and reach the Dunes to learn to make one. It adds a heart.' },
   coat:  { name: 'Armor', does: 'Two extra hearts.', none: 'Make a Thick coat at a workbench once you reach the Dunes. It adds two hearts.' },
+  shield: { name: 'Shield', does: 'A Guard button shows up when creatures are near. Raised, it takes a heart off a blow. Raised just in time, the blow does nothing.', none: 'Beat the Foreman and reach the Dunes to learn to make a buckler.' },
   scarf: { name: 'Scarf', does: 'Just for looks. Hidden places hold more colours.' },
   boots: { name: 'Boots',  gift: 'boots', none: 'Something for your feet waits on a small islet north-west of Home.' },
   reach: { name: 'Gloves', gift: 'reach', none: 'Something for your hands waits on a small islet.' },
@@ -399,10 +400,23 @@ export const SETS = {
   iron:    { name: 'Iron', needs: 'dunes', plans: 'foreman', drop: 'core', power: 'Hold on', does: 'With two hearts or fewer, no hit takes more than one.' },
   bronze:  { name: 'Bronze', needs: 'marsh', drop: 'amber', power: 'Vein fury', does: 'Break an ore, and your next blade hit within 10 seconds lands twice as hard.', secs: 10, times: 2 },
   silver:  { name: 'Silver', needs: 'flats', drop: 'shell', power: 'Cutting dash', does: 'Dashing through a creature strikes it. Dashing takes Combat level 2.', boss: .5 },
+  stormite: { name: 'Stormite', needs: 'ppit', drop: 'feather', power: 'Skipping stones', does: 'Every sling shot jumps to one more creature close by, at half strength.', near: 3 },
+  moonsilver: { name: 'Moonsilver', needs: 'garden', drop: 'petal', power: 'Moon guard', does: 'A perfectly timed guard gives back one heart, once every 8 seconds.', every: 8 },
   emberite: { name: 'Emberite', needs: 'epit', drop: 'embercore', power: 'Untouched', does: 'Go 10 seconds without being hit, and your blade lands half again as hard.', secs: 10, times: 1.5 },
 };
 // Everything that goes in a worn slot. In a set's name order, so the last one owned is the newest.
-export const ARMOR = { coat: { slot: 'coat' } };
+export const ARMOR = { coat: { slot: 'coat' }, buckler: { slot: 'shield' } }, WORN_IN = ['cap', 'coat', 'shield'];
+// A sling hits from afar, slowly and safely: hold it and stand still. tier = the hardest creature it can hurt. Each throw takes a stone.
+export const SLING = { range: 5, every: .7, still: .25, ammo: 'stone' };
+export const SLINGS = [null,
+  { name: 'Sling', dmg: 2, tier: 2, uses: 150, fix: 'tin', needs: 'dunes', cost: { tin: 2, cord: 1, stick: 2 }, blurb: 'Hold it and stand still. Wick throws stones at whatever is near.' },
+  { name: 'Silver sling', dmg: 3, tier: 3, uses: 225, fix: 'silver', needs: 'bar', cost: { silver: 2, cord: 1, stick: 2 }, blurb: 'Hard enough for shellbacks, once they open.' },
+  { name: 'Moonsilver sling', dmg: 5, tier: 4, uses: 450, fix: 'moonsilver', needs: 'garden', cost: { moonsilver: 2, cord: 1, stick: 2 }, blurb: 'Old shadows feel these stones.' },
+  { name: 'Emberite sling', dmg: 7, tier: 5, uses: 600, fix: 'emberite', needs: 'epit', cost: { emberite: 2, cord: 1, stick: 2 }, blurb: 'Every stone arrives burning.' }];
+SLINGS.forEach((T, n) => { if (n) { ITEMS['sling' + n] = { name: T.name, gear: 'sling', n }; CRAFT['sling' + n] = { in: T.cost, n: 1, needs: T.needs, once: true }; } });
+// A buckler never wears out. up = seconds it stays raised, perfect = how early a blow must land to do nothing at all, late = the same for a guest, whose blows arrive late.
+export const SHIELD = { up: .6, perfect: .25, late: .35, again: 3.5, less: 1, stun: 2, near: 7 };
+ITEMS.buckler = { name: 'Buckler' }; CRAFT.buckler = { in: { iron: 4, plank: 4, core: 1 }, n: 1, needs: 'dunes', plans: 'foreman', once: true };
 for (const k in SETS) for (const slot of ['cap', 'coat']) { const S = SETS[k], n = slot === 'cap' ? 1 : 2; ARMOR[k + slot] = { slot, set: k }; ITEMS[k + slot] = { name: `${S.name} ${slot}` }; CRAFT[k + slot] = { in: { [k]: n * 2, [S.drop]: n }, n: 1, needs: S.needs, ...(S.plans ? { plans: S.plans } : {}), once: true }; }
 // blade = the lowest blade tier that hurts it. drop = [item, how many].
 export const WORN = 3; // a worn-out tool or blade takes this many times longer

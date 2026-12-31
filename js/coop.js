@@ -87,7 +87,7 @@ export class GuestHost {
     const p = this.join(); if (!p) return;
     if (a.t === 'move') { const l = Math.hypot(a.dx, a.dy); if (l > .15) p.line = null; p.dx = l > 1 ? a.dx / l : a.dx; p.dy = l > 1 ? a.dy / l : a.dy; return; }
     if (a.t === 'mine') p.mine = a.x == null ? null : p.mine; // stopping shows at once
-    if (a.t === 'dash') S.act(this.state, id, a, []); this.acts.push(a);
+    if (a.t === 'dash' || a.t === 'guard') S.act(this.state, id, a, []); this.acts.push(a);
   }
   hear(m) {
     if (!isObj(m) || m.from || (m.to && m.to !== this.me)) return; this.silent = 0;
