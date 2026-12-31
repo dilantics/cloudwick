@@ -295,7 +295,7 @@ export const CRAFT = {
 // How the bag and chests are sorted: by kind, and the best of each kind first.
 const down = (k, n) => Array.from({ length: n }, (_, i) => k + (n - i));
 export const KINDS = { tools: [...down('tool', 8), 'hoe', 'rod'], weapons: [...down('sword', 5), ...down('sling', 4)], ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
-  materials: ['embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', 'sand', 'stone', 'wood', 'fibre'], parts: ['mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', ...['emberite', 'moonsilver', 'stormite', 'silver', 'bronze', 'iron'].flatMap(k => [k + 'coat', k + 'cap']), 'coat', 'buckler', 'pack3', 'pack2', 'pack1', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
+  materials: ['embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', 'sand', 'stone', 'wood', 'fibre'], parts: ['mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['lastember', 'snuffwick', 'barnacle', 'tooth', 'whistle', 'firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', ...['emberite', 'moonsilver', 'stormite', 'silver', 'bronze', 'iron'].flatMap(k => [k + 'coat', k + 'cap']), 'coat', 'buckler', 'pack3', 'pack2', 'pack1', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
   machines: ['stormjar', 'kite', 'jar', 'picker', 'dynamo', 'pipe', 'petallamp', 'lamp', 'gate', 'dock', 'post', 'pot', 'furnace', 'bench', ...['dawnmetal', 'emberite', 'rime', 'moonsilver', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper', ''].map(k => k + 'crate'), 'trough', 'lava', 'ice'], food: ['cake', 'pie', 'bake', 'salad', 'soup', 'ember', 'cooked', 'bread', 'melon', 'egg', 'milk', 'fish', 'wheat'], seeds: ['frostberry', 'windbean', 'saltleaf', 'sunroot', 'melonseed', 'seed', 'sapling'], blocks: ['turf', 'plank', 'stonelamp', 'banner', 'seat', 'flowers', 'rug', 'fence', 'door', 'window', 'wall', 'woodwall', 'claytile', 'brick', 'board'] };
 const RANK = Object.fromEntries(Object.values(KINDS).flat().map((i, n) => [i, n]));
 export const byKind = (a, b) => (RANK[a] ?? 999) - (RANK[b] ?? 999);
@@ -399,6 +399,7 @@ export const OUTFIT = {
   boots: { name: 'Boots',  gift: 'boots', none: 'Something for your feet waits on a small islet north-west of Home.' },
   reach: { name: 'Gloves', gift: 'reach', none: 'Something for your hands waits on a small islet.' },
   charm: { name: 'Charm',  gift: 'charm', none: 'A small islet up north holds a lucky one.' },
+  keep: { name: 'Keepsake', does: '', none: 'Beat a boss a second time and it leaves something behind. A stone stands where each one fell.' },
   pack: { name: 'Pack', none: 'Reach the Quarry, then make a Satchel at a workbench for one more row in your bag.' },
   seeds: { name: 'Pouch',  gift: 'seeds', none: 'A small islet up north holds something for growing things.' },
 };
@@ -413,7 +414,7 @@ export const SETS = {
   emberite: { name: 'Emberite', needs: 'epit', drop: 'embercore', power: 'Untouched', does: 'Go 10 seconds without being hit, and your blade lands half again as hard.', secs: 10, times: 1.5 },
 };
 // Everything that goes in a worn slot. In a set's name order, so the last one owned is the newest.
-export const ARMOR = { coat: { slot: 'coat' }, buckler: { slot: 'shield' } }, WORN_IN = ['cap', 'coat', 'shield'];
+export const ARMOR = { coat: { slot: 'coat' }, buckler: { slot: 'shield' } }, WORN_IN = ['cap', 'coat', 'shield', 'keep'];
 // A sling hits from afar, slowly and safely: hold it and stand still. tier = the hardest creature it can hurt. Each throw takes a stone.
 export const SLING = { range: 5, every: .7, still: .25, ammo: 'stone' };
 export const SLINGS = [null,
@@ -637,6 +638,24 @@ export const SLICK = { tiles: 6, secs: 10 }; // Ice step
 export const TEMPER_COST = m => ({ shard: 4, [TEMPERS[m].bar]: 2 });
 
 // Things that can't be thrown away, because there is only one or the story needs it.
+// Beaten bosses can be called back. hits = how many full blows the first fight takes, kept for whatever blade you own now. The offering is paid once and lasts until you win.
+export const REMATCH = {
+  foreman:   { hits: 35, cost: { copper: 6, coal: 6 }, keep: 'whistle' },
+  swallower: { hits: 50, cost: { glass: 6, amber: 3 }, keep: 'tooth' },
+  tidecap:   { hits: 60, cost: { silver: 3, shell: 4 }, keep: 'barnacle' },
+  snuffer:   { hits: 70, cost: { petal: 8, coal: 10 }, keep: 'snuffwick' },
+  longdark:  { hits: 80, cost: { dawnmetal: 1 }, keep: 'lastember', won: true },
+};
+export const REWARD = { bars: 5, shards: 3 };
+// Keepsakes: the first rematch win of each boss leaves one. One is worn at a time.
+export const KEEPSAKES = {
+  whistle:   { name: 'Foreman\u2019s whistle', does: 'Your dash smashes stone and rocks in its way. Dashing takes Combat level 2.' },
+  tooth:     { name: 'Swallower\u2019s tooth', does: 'Stand still for two seconds and small creatures lose sight of you. Your next blow on one lands twice as hard.', secs: 2, times: 2 },
+  barnacle:  { name: 'Tidecap\u2019s barnacle', does: 'Your buckler stays up twice as long.', times: 2 },
+  snuffwick: { name: 'Snuffer\u2019s wick', does: 'Your flare reaches twice as far. Flare comes with Combat level 3.', times: 2 },
+  lastember: { name: 'Last ember', does: 'A cap and a coat from two different sets each give their own power.' },
+};
+for (const k in KEEPSAKES) { ITEMS[k] = { name: KEEPSAKES[k].name }; ARMOR[k] = { slot: 'keep' }; }
 // Storage chests in metal: every metal, in the order you meet them, is one row bigger than the one before.
 export const CRATES = ['copper', 'iron', 'tin', 'bronze', 'silver', 'steel', 'stormite', 'skysteel', 'moonsilver', 'rime', 'emberite', 'dawnmetal'], CHEST_BARS = 4;
 export const chestRoom = m => SLOTS + HOT * (CRATES.indexOf(m?.tier) + 1), chestItem = m => (m?.tier || '') + 'crate';

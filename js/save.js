@@ -19,7 +19,7 @@ export function unpack(text) {
   // A pickaxe that a finished repair now counts on: worlds from before it was needed get what creatures would have dropped.
   if (s.tool >= 2 && s.tool < s.stage + 2) { const c = R.TOOLS[s.tool + 1].cost; for (const i in c) if (!R.RECIPES[i] && !R.CRAFT[i]) s.inv[i] = Math.max(s.inv[i], c[i] - Object.values(o.machines || {}).reduce((n, m) => n + num(m?.box?.[i]), 0)); }
   if (s.stage < R.REPAIRS.length) o.stats = { ...o.stats, wonAt: 0 };
-  s.part = num(o.part, 0, 2) | 0;
+  s.part = num(o.part, 0, 2) | 0; for (const k in R.REMATCH) { const n = num(o.again?.[k], 0, 1e4) | 0; if (n) (s.again ||= {})[k] = n; if (o.paid?.[k] === true) (s.paid ||= {})[k] = true; }
   for (const k in R.UPGRADES) if (Array.isArray(o.spare?.[k])) s.spare[k] = o.spare[k].slice(0, s.inv[k] | 0).map(v => num(v, 1, R.UPGRADES[k].length) | 0);
   for (const id in R.SHRINES) if (o.shrines?.[id] > 0) s.shrines[id] = num(o.shrines[id], 0, R.ROOMS) | 0;
   for (const id in R.SHRINES) if (o.calm?.[id] && S.blessed(s, id)) s.calm[id] = true;
