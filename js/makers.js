@@ -1,0 +1,149 @@
+// What the machines in autos.js do. sim.js calls step() once a tick for each of them and passes in what it keeps to itself.
+import * as R from './rules.js'; import * as S from './sim.js';
+import { AUTOS, JUNK, JOIN, JOIN_FROM, NET_GAP, POUCH, HOLDS, hooked } from './autos.js';
+const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], { W } = R, UNIT = 24; // recyclers count in 1/288ths, so thirds and quarters of a third all come out even
+export const is = m => Object.hasOwn(AUTOS, m?.kind ?? '');
+const at = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y), has = o => Object.hasOwn(JUNK, o);
+
+// ---------- where they may stand. null, or why not
+export function whyNot(s, kind, x, y) {
+  if (kind === 'driftnet') { if (!water({ x, y }, s)) return 'Put it at an edge, right beside clouds or a lake'; if (Object.values(s.machines).some(m => m.kind === kind && Math.hypot(m.x - x, m.y - y) < NET_GAP)) return 'Too close to another net. They need 4 tiles'; }
+  if (kind === 'hammer' && !D4.some(([a, b]) => s.nodes[S.key(x + a, y + b)]?.gen)) return 'Put it right beside the fresh stone of your generator';
+  if (kind === 'drill' && !spots(s, { x, y }, AUTOS.drill.v[0].range).some(o => isVein(o.n))) return 'Put it right beside an ore vein';
+  return null;
+}
+// ---------- finding work
+const water = (m, s) => { const l = D4.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => !S.tileAt(s, x, y)); return l.find(([x, y]) => S.lakeAt(s, x, y)) || l[0] || null; };
+// Every tile with a node within reach, nearest first.
+const spots = (s, m, range) => { const l = [], r = Math.ceil(range); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y), k = S.key(m.x + x, m.y + y), n = d <= range && s.nodes[k]; if (n) l.push({ n, k, d }); } return l.sort((a, b) => a.d - b.d); };
+const isVein = n => R.ORES.has(n.k) && !n.gen, up = n => !(n.t > 0);
+// Two hammers never share a block: the older one has it.
+const blocks = (s, m, V) => D4.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => s.nodes[S.key(x, y)]?.gen && !D4.some(([c, d]) => { const o = at(s, x + c, y + d); return o?.kind === 'hammer' && o.id < m.id; })).slice(0, V.blocks).map(([x, y]) => S.key(x, y));
+const mayDrill = (s, V, n) => isVein(n) && !S.sealed(s, n.k) && R.NODES[n.k].tool <= Math.min(V.tier, s.tool);
+const veins = (s, m, V) => spots(s, m, V.range).filter(o => mayDrill(s, V, o.n));
+// Trees around a sap tap are left standing, because that is where its sap comes from.
+const tapped = (s, k) => Object.values(s.machines).some(o => o.kind === 'tap' && Math.abs(o.x - k % W) < 2 && Math.abs(o.y - (k / W | 0)) < 2);
+const trees = (s, m, V) => spots(s, m, V.range).filter(o => o.n.k === 'tree' && !tapped(s, o.k));
+// Every other tile of open grass, counted from the machine.
+const plots = (s, m, V) => { const l = [], r = Math.floor(V.range); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if ((x || y) && !(x % 2) && !(y % 2) && Math.hypot(x, y) <= V.range && !S.whyNotPlant({ ...s, inv: { ...s.inv, sapling: 1 } }, m.x + x, m.y + y)) l.push({ plot: S.key(m.x + x, m.y + y) }); return l; };
+const chop = (s, m, V) => (m.seeds > 0 && plots(s, m, V)[0]) || (room(s, m) && trees(s, m, V).find(o => up(o.n))) || null; // saplings first, so a pouch is soon planted
+// Pickers leave a vein or a block of the generator to the machine that is there for it.
+export const claimed = (s, k) => { const n = s.nodes[k]; if (!n || !(n.gen || R.ORES.has(n.k))) return false; return Object.values(s.machines).some(m => { if (m.kind !== (n.gen ? 'hammer' : 'drill')) return false; const V = S.statOf(m), d = Math.hypot(m.x - k % W, m.y - (k / W | 0)); return n.gen ? d <= 1 && blocks(s, m, V).includes(+k) : d <= V.range && mayDrill(s, V, n); }); };
+const bedsBy = (s, m, V) => { const l = [], r = Math.ceil(V.range); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y), b = d <= V.range && s.beds[S.key(m.x + x, m.y + y)]; if (b) l.push({ b, k: S.key(m.x + x, m.y + y), d }); } return l.sort((a, b) => a.d - b.d); };
+const room = (s, m) => S.stored(m) < S.statOf(m).cap;
+const dry = (s, m, V) => bedsBy(s, m, V).filter(o => o.b.crop && o.b.t > 0 && !(o.b.wet > 5)).sort((a, b) => (a.b.wet || 0) - (b.b.wet || 0)).slice(0, V.wets);
+const tend = (s, m, V) => { const l = bedsBy(s, m, V); return (room(s, m) && l.find(o => o.b.crop && o.b.t <= 0)) || (m.seeds > 0 && l.find(o => !o.b.crop)) || null; };
+const JOBS = {
+  driftnet:  [['left', V => V.secs, (s, m) => room(s, m) && water(m, s), haul]],
+  hammer:    [['left', V => V.secs, (s, m, V) => { const l = room(s, m) && blocks(s, m, V); return l && l.length && l; }, (s, m, V, l, ev, io) => { for (const k of l) if (up(s.nodes[k])) io.hit(s, k, 999, ev, m); }]],
+  drill:     [['left', V => V.secs, (s, m, V) => room(s, m) && veins(s, m, V).find(o => up(o.n)), (s, m, V, { k, n }, ev, io) => { put(m, R.NODES[n.k].drop, V.more); io.hit(s, k, 999, ev, m); }]],
+  forester:  [['left', V => V.secs, chop, (s, m, V, o, ev, io) => { if (o.plot != null) { m.seeds--; s.nodes[o.plot] = { k: 'tree', hp: 0, t: R.NODES.tree.regrow, planted: 1 }; ev.push({ e: 'tended', id: m.id, x: m.x, y: m.y, k: o.plot, kind: 'sapling' }); } else io.hit(s, o.k, 999, ev, m); }]],
+  sprinkler: [['left', V => V.secs, (s, m, V) => { const l = dry(s, m, V); return l.length && l; }, spray]],
+  farmhand:  [['left', V => V.secs, tend, pick]],
+  gardener:    [['left', V => V.secs, tend, pick], ['t', V => V.spray, (s, m, V) => { const l = dry(s, m, V); return l.length && l; }, spray]],
+};
+const put = (m, i, n) => { if (n > 0) m.store[i] = (m.store[i] || 0) + n; };
+function spray(s, m, V, l, ev) { for (const o of l) o.b.wet = R.WATERED; ev.push({ e: 'spray', id: m.id, x: m.x, y: m.y, at: l.map(o => o.k) }); }
+// A picked bed is planted again with a seed of its own, so a garden never runs out. Emberbloom has no seed, so its bed is left empty.
+function pick(s, m, V, { b, k }, ev) {
+  if (!b.crop) { const C = R.CROPS[m.sows]; m.seeds--; s.beds[k] = { crop: m.sows, t: C.secs, wet: 0 }; ev.push({ e: 'tended', id: m.id, x: m.x, y: m.y, k, kind: m.sows }); return; }
+  const kind = b.crop, C = R.CROPS[kind]; for (const i in C.out) put(m, i, C.out[i] - (i === C.seed ? 1 : 0)); s.beds[k] = C.seed ? { crop: kind, t: C.secs, wet: 0 } : { crop: null, t: 0, wet: 0 }; ev.push({ e: 'tended', id: m.id, x: m.x, y: m.y, k, kind, ripe: true });
+}
+const junkNow = s => Object.keys(JUNK).filter(k => !JUNK[k].after || s.found[JUNK[k].after]);
+export const junk = (s, rand) => { const l = junkNow(s); return l[Math.floor(rand(s) * l.length)]; };
+// What a cast by hand brings up instead, now and then. level = fishing level.
+export const snagged = (s, got, rand, level) => rand(s) < (R.junkAt || hooked)(level) ? [junk(s, rand), 1] : got;
+function haul(s, m, V, [x, y], ev, { rand }) {
+  const { region, lake } = S.watersAt(s, x + .5, y + .5); let v = rand(s), i = null, n = 1; const take = (q, item) => { if (!i && item && q && (v -= q) < 0) i = item; };
+  take(V.junk, 'junk'); take(region === 'reef' && V.pearl, 'pearl'); take(lake && R.CRABS[region + 'k'] && V.crab, 'crab');
+  if (V.bar) { const l = R.CHEST.metals.filter(k => s.found[R.METALS[k].needs]); take(V.bar, l[Math.floor(rand(s) * l.length)]); }
+  if (i === 'junk') i = junk(s, rand); if (!i) { const l = R.GOODS[region].filter(g => !['pearl', 'petal', 'thread'].includes(g[0])); if (l.length && rand(s) < .45) { const g = l[Math.floor(rand(s) * l.length)]; i = g[0]; n = m.v ? g[1] : 1; } else i = 'fish'; }
+  put(m, i, n); ev.push({ e: 'hauled', id: m.id, x: m.x, y: m.y, item: i, n });
+}
+// ---------- one tick. io: { rand, feed, hit }. feed is only called while there is work, so nobody burns coal for nothing.
+const SEEN = new WeakMap();
+export function step(s, m, dt, away, ev, io) {
+  if (m.kind === 'recycler') return grind(s, m, dt, away, ev, io); if (away) return; // while the game is closed these rest
+  const V = S.statOf(m), J = JOBS[m.kind]; let c = SEEN.get(m), go = 0; if (!c || !(s.time < c.till) || c.till - s.time > 1) SEEN.set(m, c = { till: s.time + .5, jobs: J.map(j => j[2](s, m, V) || null) });
+  if (!c.jobs.some(Boolean)) return; go = io.feed(s, m, dt);
+  J.forEach(([T, secs, find, work], n) => { if (!c.jobs[n]) return; if (!(m[T] > 0)) m[T] = secs(V); if ((m[T] -= dt * go) > 0) return; const j = c.jobs[n] = find(s, m, V) || null; if (j) { work(s, m, V, j, ev, io); m[T] += secs(V); c.jobs[n] = find(s, m, V) || null; } });
+}
+export const busy = (s, m) => m.kind === 'recycler' ? !!m.line?.length : !!JOBS[m.kind]?.some(j => j[2](s, m, S.statOf(m)));
+export const waters = (s, m) => { const w = water(m, s); return w && S.watersAt(s, w[0] + .5, w[1] + .5); }, tends = (s, m) => bedsBy(s, m, S.statOf(m)).length;
+// For the screens: how many blocks, veins or trees are in reach, what they are, and how many are grown.
+export const reach = (s, m) => { const V = S.statOf(m), l = m.kind === 'hammer' ? blocks(s, m, V).map(k => ({ n: s.nodes[k], k })) : m.kind === 'drill' ? veins(s, m, V) : trees(s, m, V); return { n: l.length, up: l.filter(o => up(o.n)).length, kinds: [...new Set(l.map(o => R.NODES[o.n.k].drop))], plots: m.kind === 'forester' ? plots(s, m, V).length : 0 }; };
+
+// ---------- the recycler
+const gearCost = i => { const I = R.ITEMS[i]; return I.gear === 'tool' ? R.TOOLS[I.n].cost : I.gear === 'sword' ? R.SWORDS[I.n].cost : null; };
+// Everything an item was made of, as [what, how many come out of that]. Only what is crafted counts: bars and glass are melted, not put together.
+export function madeOf(i) {
+  if (has(i) || !Object.hasOwn(R.ITEMS, i)) return null; const g = gearCost(i); if (g) return [g, 1];
+  if (i === 'gardener') { const c = { ...JOIN }; for (const k of ['sprinkler', 'farmhand']) for (const l of [R.CRAFT[k].in, ...R.UPGRADES[k].slice(0, JOIN_FROM).map(U => U.cost)]) for (const j in l) c[j] = (c[j] || 0) + l[j]; return [c, 1]; }
+  const C = R.CRAFT[i]; return C ? [C.in, C.n] : null;
+}
+// null if it can go in, or why not. s.inv is the bag of whoever asks.
+export function whyKeep(s, i) {
+  if (has(i)) return null; if (!madeOf(i) || R.ITEMS[i].pack || R.ITEMS[i].rod) return 'It was never put together from anything'; if (S.ONE(i)) return 'You will need that';
+  const I = R.ITEMS[i]; if ((I.gear === 'tool' || I.gear === 'sword')) { if (I.n >= s[I.gear]) return 'You need your best one'; if (s.scrapped?.[i]) return 'One of these was taken apart already'; }
+  return null;
+}
+const amount = l => (l || []).reduce((n, o) => n + o.n, 0);
+export const loadOf = m => amount(m.line);
+const fresh = i => (R.ITEMS[i].gear === 'sling' ? R.SLINGS[R.ITEMS[i].n] : R.ITEMS[i].gear === 'tool' ? R.TOOLS[R.ITEMS[i].n] : R.ITEMS[i].gear === 'sword' ? R.SWORDS[R.ITEMS[i].n] : R.GEAR[i]);
+// What one of these gives, in 1/288ths. w = uses left on a worn tool: what mending it would take is held back. v = upgrades it carries.
+export function yields(i, part, w, v = 0) {
+  const [cost, n] = madeOf(i), c = { ...cost }, F = fresh(i); if (F && w != null && w < F.uses && c[F.fix]) c[F.fix]--; for (const U of (R.UPGRADES[i] || []).slice(0, v)) for (const j in U.cost) c[j] = (c[j] || 0) + U.cost[j] * n;
+  const o = {}; for (const j in c) if (c[j] > 0) o[j] = c[j] * part * UNIT / n; return o;
+}
+export const WHOLE = 12 * UNIT;
+export function scrap(s, m, i, n, ev, no) {
+  const on = Object.hasOwn(R.ITEMS, i) && whyKeep(s, i); if (!Object.hasOwn(R.ITEMS, i) || !(s.inv[i] > 0)) return; if (on) return no(on); const one = R.ITEMS[i].gear || R.GEAR[i]; n = Math.min(Math.floor(n) || 0, one ? 1 : 1e9, s.inv[i], HOLDS - loadOf(m)); if (n < 1) return no('It is full');
+  s.inv[i] -= n; const l = m.line ||= [], w = s.wear[i], z = l.at(-1); if (one) { delete s.wear[i]; if (/^(tool|sword)/.test(i)) (s.scrapped ||= {})[i] = 1; } if (z?.i === i && !one) z.n += n; else l.push({ i, n, ...(one && w != null ? { w } : {}) }); ev.push({ e: 'load', x: m.x, y: m.y, n });
+}
+// Everything not taken apart yet comes back. give(item, n) puts it in the bag or on the ground.
+export function unscrap(s, m, give) { for (const o of m.line || []) { if (/^(tool|sword)/.test(o.i) && s.scrapped) delete s.scrapped[o.i]; give(o.i, o.n); if (o.w != null) s.wear[o.i] = o.w; } m.line = []; m.left = 0; }
+// Better machines you picked up share one item, and s.spare remembers how good each of them is. Taking one apart uses up the plainest.
+function plainest(s, i) {
+  const l = s.spare?.[i]; if (!l?.length) return 0; let n = s.inv[i] || 0; for (const p of [...Object.values(s.players), ...Object.values(s.guests || {})]) if (p.own && p.own.inv !== s.inv) n += p.own.inv[i] || 0; for (const d of s.drops) if (d.item === i) n += d.n;
+  for (const m of Object.values(s.machines)) { n += m.box?.[i] || 0; for (const o of m.line || []) if (o.i === i) n += o.n; } return l.length >= n ? l.sort((a, b) => a - b).shift() : 0;
+}
+function grind(s, m, dt, away, ev, io) {
+  if (!away && loadOf(m) < 3) for (const [a, b] of D4) { const o = at(s, m.x + a, m.y + b), i = o?.kind === 'driftnet' && Object.keys(o.store).find(i => has(i) && o.store[i] > 0); if (i) { o.store[i]--; queue(m, i); } } // straight from a net beside it
+  const l = m.line; if (!l?.length) return; const V = S.statOf(m); if (!(m.left > 0)) m.left = V.secs; if ((m.left -= dt * io.feed(s, m, dt)) > 0) return;
+  const { i, w } = l[0], got = {}; if (has(i)) { const L = JUNK[i].out.filter(o => !o[4] || s.found[o[4]]); let v = io.rand(s) * L.reduce((n, o) => n + o[3], 0), o = L.find(o => (v -= o[3]) < 0) || L[0]; got[o[0]] = o[1] + Math.floor(io.rand(s) * (o[2] - o[1] + 1)); }
+  else { const v = plainest(s, i), y = yields(i, V.part, w, v), b = m.bits ||= {}; for (const j in y) { b[j] = Math.round((b[j] || 0) + y[j]); const n = Math.floor(b[j] / WHOLE); if (n) { got[j] = n; b[j] -= n * WHOLE; } if (!b[j]) delete b[j]; } }
+  for (const j in got) put(m, j, got[j]); if (!--l[0].n) l.shift(); m.left = l.length ? m.left + V.secs : 0; ev.push({ e: 'scrapped', id: m.id, x: m.x, y: m.y, item: i, got });
+}
+const queue = (m, i) => { const l = m.line ||= [], z = l.at(-1); if (z?.i === i) z.n++; else l.push({ i, n: 1 }); };
+// What pipes bring from chests: junk for a recycler, never anything else, and the seeds a farmhand was told to sow.
+export function fromPipes(m, held, take) {
+  if (m.kind === 'recycler' && loadOf(m) < 3) { const i = Object.keys(JUNK).find(i => held(i) > 0); if (i) { take(i, 1); queue(m, i); return true; } }
+  if (pouched(m) && m.sows && (m.seeds | 0) < 3) { const i = seedOf(m.sows); if (held(i) > 0) { take(i, 1); m.seeds = (m.seeds | 0) + 1; return true; } }
+  return false;
+}
+// ---------- the farmhand's pouch, and combining
+export const seedOf = k => k === 'sapling' ? k : Object.hasOwn(R.CROPS, k ?? '') ? R.CROPS[k].seed : undefined;
+const pouched = m => m.kind === 'farmhand' || m.kind === 'gardener' || m.kind === 'forester';
+export const canSow = (m, k) => pouched(m) && (m.kind === 'forester') === (k === 'sapling') && !!seedOf(k);
+export const pairOf = (s, m) => { const other = { farmhand: 'sprinkler', sprinkler: 'farmhand' }[m.kind]; return other && AUTOS.gardener ? D4.map(([a, b]) => at(s, m.x + a, m.y + b)).find(o => o?.kind === other) || null : null; };
+export const whyNotJoin = (s, m) => { const o = pairOf(s, m); return !o ? 'Stand them side by side first' : (m.v | 0) < JOIN_FROM || (o.v | 0) < JOIN_FROM ? 'Both have to be steel or better' : m.v !== o.v ? 'Both have to be the same metal' : null; };
+// What a machine holds besides its store, when it is picked up.
+export function spill(s, m, back) { if (m.seeds > 0 && canSow(m, m.sows)) { const i = seedOf(m.sows); back[i] = (back[i] || 0) + m.seeds; } }
+export function act(s, m, a, p, ev, io) {
+  const { no, near, give, pay } = io; if (!is(m)) return; if (!near(m.x, m.y)) return no('Walk closer first');
+  if (a.t === 'scrap') { if (m.kind === 'recycler' && typeof a.item === 'string') { if (io.worn(a.item) && s.inv[a.item] < 2) return no('Take it off first'); scrap(s, m, a.item, a.n, ev, no); } }
+  else if (a.t === 'unscrap') { if (m.kind === 'recycler' && m.line?.length) { unscrap(s, m, give); ev.push({ e: 'cancel', x: m.x, y: m.y, pid: io.pid }); } }
+  else if (a.t === 'empty') { for (const i in m.store) if (m.store[i] > 0 && S.canCarry(s, i)) { give(i, m.store[i]); ev.push({ e: 'gain', item: i, n: m.store[i], x: m.x + .5, y: m.y, pid: io.pid }); m.store[i] = 0; } }
+  else if (a.t === 'pouch') { // { crop, n } puts seeds in. Another crop swaps the old ones out
+    if (!canSow(m, a.crop)) return; const i = seedOf(a.crop); if (m.sows !== a.crop) { if (m.seeds > 0 && canSow(m, m.sows)) give(seedOf(m.sows), m.seeds); m.sows = a.crop; m.seeds = 0; }
+    const n = Math.min(Math.floor(a.n) || 0, POUCH - (m.seeds | 0), S.have(s, i, p)); if (n > 0) { pay({ [i]: n }); m.seeds = (m.seeds | 0) + n; ev.push({ e: 'load', x: m.x, y: m.y, n }); } }
+  else if (a.t === 'join') {
+    const why = whyNotJoin(s, m); if (why) return no(why); if (!S.canPay(s, JOIN, p)) return no('Not enough to combine them'); const o = pairOf(s, m), G = m.kind === 'farmhand' ? m : o, Q = G === m ? o : m; pay(JOIN); delete s.machines[Q.id];
+    if (R.TILES[S.tileAt(s, Q.x, Q.y)]?.grows && !s.floors[S.key(Q.x, Q.y)]) s.nodes[S.key(Q.x, Q.y)] = { k: null, hp: 0, t: R.SPROUT }; G.kind = 'gardener'; G.v = G.v - JOIN_FROM; if (!G.v) delete G.v; G.left = G.t = 0; SEEN.delete(G); ev.push({ e: 'machine', x: G.x, y: G.y, kind: 'gardener', id: G.id, look: true }); }
+}
+// ---------- saves
+export function clean(m, num) {
+  const o = {}; if (m.kind === 'recycler') { o.line = []; let n = HOLDS; for (const q of Array.isArray(m.line) ? m.line.slice(0, HOLDS) : []) if (typeof q?.i === 'string' && Object.hasOwn(R.ITEMS, q.i) && (has(q.i) || madeOf(q.i)) && q.n >= 1 && n > 0) { const c = Math.min(n, Math.floor(num(q.n))); n -= c; o.line.push({ i: q.i, n: c, ...(q.w != null ? { w: Math.floor(num(q.w, 0, 1e5)) } : {}) }); } o.bits = {}; for (const i in m.bits || {}) if (Object.hasOwn(R.ITEMS, i)) { const b = Math.floor(num(m.bits[i], 0, WHOLE - 1)); if (b) o.bits[i] = b; } }
+  if (canSow(m, m.sows)) { o.sows = m.sows; o.seeds = num(m.seeds, 0, POUCH) | 0; } o.left = num(m.left, 0, 99); if (m.kind === 'gardener') o.t = num(m.t, 0, 99); return o;
+}
+export const cleanWorld = (s, o) => { for (const i in o.scrapped || {}) if (/^(tool|sword)\d$/.test(i) && Object.hasOwn(R.ITEMS, i)) (s.scrapped ||= {})[i] = 1; };

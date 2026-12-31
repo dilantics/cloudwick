@@ -1,7 +1,7 @@
 // The ten hidden places, shut and open, the picture inside each, and the scarves.
-import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); import assert from 'assert';
+import { play } from './play.mjs'; import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); import assert from 'assert';
 const b = await chromium.launch(), errs = [], c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => { errs.push(e.message); console.log(e.message); });
-await p.goto('http://127.0.0.1:8123/'); await p.tap('#play'); await p.waitForTimeout(500); const shot = (n, clip) => p.screenshot({ path: `/tmp/n_${n}.png`, clip });
+await p.goto('http://127.0.0.1:8123/'); await play(p); await p.waitForTimeout(500); const shot = (n, clip) => p.screenshot({ path: `/tmp/n_${n}.png`, clip });
 await p.evaluate(() => { const { state: s, R } = game; s.driftIn = 1e9; s.gifts.start = true; for (const i in R.ISLANDS) s.found[i] = true; });
 for (const id of ['quarry', 'reef', 'marsh', 'dunes', 'peaks', 'home', 'garden', 'frost', 'beacon', 'ember']) {
   await p.evaluate(id => { const { state: s, R, S } = game, [x, y] = S.SECRET_AT[id], a = s.players.p1; a.x = x + (R.SECRETS[id].under ? .5 : S.tileAt(s, x + 2, y) ? 2 : -1); a.y = R.SECRETS[id].under ? y - .4 : y + .8; a.safe = 999; game.view.snap?.(a); }, id); await p.waitForTimeout(450); const clip = { x: 95, y: 320, width: 200, height: 190 }; await shot('h_' + id + 0, clip); await p.getByText('Look closer').tap(); await p.waitForTimeout(150); if (id === 'marsh') await shot('h_shut'); assert.equal(await p.locator('#sheet .board').count(), 0); await p.tap('#sheet .x');

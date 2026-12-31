@@ -1,8 +1,8 @@
 // The fight with a rare fish, by thumb and by keyboard: hold while it rests, let go while it pulls.
-import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); import assert from 'assert';
+import { play } from './play.mjs'; import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); import assert from 'assert';
 const b = await chromium.launch(), errs = [];
 const run = async (name, opts, thumb) => {
-  const c = await b.newContext(opts), p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => { errs.push(e.message); console.log(e.message); }); await p.goto('http://127.0.0.1:8123/'); await p.locator('#play').click(); await p.waitForTimeout(400);
+  const c = await b.newContext(opts), p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => { errs.push(e.message); console.log(e.message); }); await p.goto('http://127.0.0.1:8123/'); await play(p); await p.waitForTimeout(400);
   const shot = n => p.screenshot({ path: `/tmp/n_${name}_${n}.png` }), W = n => p.waitForTimeout(n), G = (f, a) => p.evaluate(f, a), cd = thumb && await c.newCDPSession(p);
   await G(() => { const { state: s, S } = game, a = s.players.p1, [x, y] = S.SHORE.quarry[0]; s.driftIn = s.skyNext = 1e9; s.inv.rod = 1; s.bag[0] = 'rod'; a.x = x + .5; a.y = y + .5; s.found.quarry = true; a.safe = 9e9; }); await W(1200); await p.locator('#slots .slot').first().click(); await W(300);
   const at = [opts.viewport.width * .7, opts.viewport.height * .55]; let down = false;

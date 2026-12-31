@@ -1,7 +1,7 @@
 // Draws the world. Reads the state, never changes it.
 import * as R from './rules.js';
-import * as Rail from './rails.js'; import * as Mg from './magic.js'; import { drawMagic, magicEvent, magicGlow } from './magicart.js'; import * as Lines from './lines.js'; import * as S from './sim.js';
-import * as A from './art.js';
+import * as Rail from './rails.js'; import * as Mk from './makers.js'; import * as Mg from './magic.js'; import { drawMagic, magicEvent, magicGlow } from './magicart.js'; import * as Lines from './lines.js'; import * as S from './sim.js';
+import * as A from './art.js'; import { Sky } from './sky.js';
 import { duskR } from './moves.js';
 import { kinUnder, kinOver } from './kinart.js';
 const isFight = (s, q) => s.foes.some(f => Math.hypot(f.x - q.x, f.y - q.y) < 2.2);
@@ -10,24 +10,25 @@ const T = 16, { W, H, BEACON } = R;
 const SPIN = { tank: .8, campfire: 6, pinwheel: 5 }; // pictures a second
 // Which picture of an electric machine to show right now.
 const POSE = { tap: (s, m) => S.stored(m) ? 1 : 0, mill: (s, m, t) => Math.floor(t * S.sourceGives(s, m) * 4 + m.x) % 4, battery: (s, m) => Math.ceil((m.charge || 0) / S.holds(m) * 4), sun: (s, m, t) => S.sunUp(s) && (t * .5 + m.x * .3) % 4 < .5 ? 1 : 0, bulb: (s, m) => m.lit ? 1 : 0, lightswitch: (s, m) => ({ off: 1, on: 2 })[m.glow] || 0, tide: (s, m, t) => (t * 5 | 0) % 2, moon: s => S.sunUp(s) ? 0 : 1, rod480: () => 0, dawnheart: (s, m, t) => (t * 1.6 | 0) % 2 };
+const HOLES = new Map(); // soft round holes in the dark, by size
 export class View {
   constructor(low, high) {
-    this.low = low; this.high = high; this.g = low.getContext('2d'); this.f = high.getContext('2d');
+    this.low = low; this.high = high; this.g = low.getContext('2d'); this.f = high.getContext('2d'); for (const k of ['fill', 'stroke', 'fillText', 'strokeText', 'fillRect', 'drawImage']) { const f = this.f, was = f[k]; f[k] = (...a) => { this.inked = true; return was.apply(f, a); }; } // the sharp layer is only wiped when something was drawn on it
     this.art = A.sprites(); this.ground = new Map(); // painted in squares of 8 tiles, each when it first comes into view
     this.dark = A.canvas(1, 1); this.sky = A.clouds(256, 3, 26, ['#3a6787', '#47789a', '#5b8dab'], '#33597a'); this.puff = A.clouds(320, 8, 9, ['#5784a3', '#86a9b9', '#c9b3b4', '#f0c5b0']);
     this.sky2 = A.clouds(256, 3, 26, ['#dd9185', '#eba98d', '#f7c79c'], '#c97d80'); this.puff2 = A.clouds(320, 8, 9, ['#eda088', '#f7c29b', '#ffdfb2', '#fff3d2']);
-    this.mood = {}; this.zs = []; this.hits = []; this.flares = []; this.dt = 0;
+    this.back = new Sky(low, this); this.mood = {}; this.zs = []; this.hits = []; this.flares = []; this.dt = 0;
     this.parts = []; this.floats = []; this.shakes = {}; this.kites = []; this.zaps = []; this.bolts = []; this.shots = []; this.pops = {}; this.cam = { x: BEACON.x * T, y: BEACON.y * T }; this.t = 0; this.radius = R.LIGHT[0]; this.dawn = 0; this.shake = 0; this.resize();
   }
   resize() {
     const w = innerWidth, h = innerHeight, dpr = Math.min(3, devicePixelRatio || 1);
     this.z = Math.max(2, Math.min(5, Math.round(Math.min(w / 128, h / 225)))); this.w = Math.ceil(w / this.z) + 2; this.h = Math.ceil(h / this.z) + 2; this.dpr = dpr;
     for (const c of [this.low, this.dark]) { c.width = this.w; c.height = this.h; }
-    this.low.style.width = this.w * this.z + 'px'; this.low.style.height = this.h * this.z + 'px';
+    this.back.resize(this.w, this.h, this.z); this.low.style.width = this.w * this.z + 'px'; this.low.style.height = this.h * this.z + 'px';
     this.high.width = Math.round(w * dpr); this.high.height = Math.round(h * dpr); this.sw = w; this.sh = h;
   }
   repaint(s, x, y) {
-    if (x == null) return this.ground.clear();
+    this.half = null; if (x == null) return this.ground.clear();
     for (const k of new Set([[x - 1, y - 1], [x + 1, y - 1], [x - 1, y + 3], [x + 1, y + 3]].map(([a, b]) => (a >> 3) + ',' + (b >> 3)))) { const c = this.ground.get(k); if (c === null) this.ground.delete(k); else if (c) this.paint(s, c, x - 1, y - 1, x + 1, y + 3); }
   }
   paint(s, c, x0, y0, x1, y1) { x0 = Math.max(x0, c.x); y0 = Math.max(y0, c.y); x1 = Math.min(x1, c.x + 7); y1 = Math.min(y1, c.y + 7); if (x0 <= x1 && y0 <= y1) A.paintGround(c.g, (a, b) => S.tileAt(s, a, b) || (S.LAKE[S.key(a, b)] && a >= 0 && a < W ? '~' + S.LAKE[S.key(a, b)] : null), (a, b) => !!S.isleAt(a, b), x0, y0, x1, y1, W, H, c.x, c.y); }
@@ -37,7 +38,10 @@ export class View {
     if (any) { const cv = A.canvas(8 * T, 8 * T); c = { cv, g: cv.getContext('2d'), x, y }; this.paint(s, c, x, y, x + 7, y + 7); } else c = null; this.ground.set(k, c); return c;
   }
   // Paints one square just out of view each frame, so walking on never has to wait for the ground.
-  ahead(s, x, y, w, h) { const Q = 8 * T, a0 = Math.floor(x / Q) - 1, a1 = Math.floor((x + w) / Q) + 1, b0 = Math.floor(y / Q) - 1, b1 = Math.floor((y + h) / Q) + 1; for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) if (a >= 0 && b >= 0 && !this.ground.has(a + ',' + b) && this.square(s, a, b)) return; }
+  ahead(s, x, y, w, h) { const Q = 8 * T, a0 = Math.floor(x / Q) - 1, a1 = Math.floor((x + w) / Q) + 1, b0 = Math.floor(y / Q) - 1, b1 = Math.floor((y + h) / Q) + 1; for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) if (a >= 0 && b >= 0 && !this.ground.has(a + ',' + b) && this.strip(s, a, b)) return; }
+  // Just out of view, a square is painted a row of tiles at a time, and only counts as ready once every row is in.
+  strip(s, a, b) { const k = a + ',' + b; let q = this.half; if (!q || q.k !== k) { const x = a * 8, y = b * 8; let any = false; for (let v = y - 2; v < y + 8 && !any; v++) for (let u = x; u < x + 8 && !any; u++) any = !!S.tileAt(s, u, v) || !!S.lakeAt(s, u, v); if (!any) { this.ground.set(k, null); return false; } const cv = A.canvas(8 * T, 8 * T); q = this.half = { k, n: 0, c: { cv, g: cv.getContext('2d'), x, y } }; }
+    this.paint(s, q.c, q.c.x, q.c.y + q.n, q.c.x + 7, q.c.y + q.n); if (++q.n > 7) { this.ground.set(k, q.c); this.half = null; } return true; }
   // Draws the ground inside a box of world pixels. ix, iy is where the screen starts.
   land(g, s, x, y, w, h, ix, iy) { const Q = 8 * T; for (let b = Math.max(0, Math.floor(y / Q)); b * Q < y + h; b++) for (let a = Math.max(0, Math.floor(x / Q)); a * Q < x + w; a++) { const c = this.square(s, a, b); if (!c) continue; const x0 = Math.max(x, a * Q), y0 = Math.max(y, b * Q), dw = Math.min(x + w, a * Q + Q) - x0, dh = Math.min(y + h, b * Q + Q) - y0; if (dw > 0 && dh > 0) g.drawImage(c.cv, x0 - a * Q, y0 - b * Q, dw, dh, x0 - ix, y0 - iy, dw, dh); } }
   snap(p) { this.cam.x = p.x * T; this.cam.y = p.y * T - 8; }
@@ -54,7 +58,7 @@ export class View {
       else if (e.e === 'herd') this.burst(e.x + .5, e.y + .8, ['#fff', '#ffe08c'], 14);
       else if (e.e === 'lay') this.pops['m' + e.id] = .3;
       else if (e.e === 'water') this.burst(e.x + .5, e.y + .2, ['#8fd4ec', '#d3f3ea'], 7, .3);
-      else if (e.e === 'strike') { this.burst(e.x, e.y - .5, ['#fff', '#ffd38a'], 5); this.hits.push({ x: e.x + (Math.random() - .5) * .5, y: e.y - 1, n: Math.round(e.n * 10) / 10, l: .7 }); }
+      else if (e.e === 'strike') { this.burst(e.x, e.y - .5, ['#fff', '#ffd38a'], 5); this.hits.push({ x: e.x + (Math.random() - .5) * .5, y: e.y - 1, n: e.n < 10 ? Math.round(e.n * 10) / 10 : Math.round(e.n), l: .7 }); }
       else if (e.e === 'block') { this.burst(e.x, e.y - .6, e.broke ? ['#c9cdd6', '#e8bb55', '#777d97'] : ['#fff', '#c9cdd6'], e.broke ? 24 : 5); if (e.need) this.needs = { x: e.x, y: e.y - 1.5, l: .9, k: e.need }; }
       else if (e.e === 'spit') this.burst(e.x, e.y, ['#ffb347', '#b9713a', '#fff0b0'], 18);
       else if (e.e === 'crack') { this.shake = .5; this.burst(e.x, e.y - .5, ['#c3c8d2', '#9ba1b3', '#7b8096', '#ffe08c'], 44, 1.5); }
@@ -148,7 +152,9 @@ export class View {
     const p = this.me, a = p && Math.abs(p.x - f.x) < im.width / T / 2 && p.y < f.y + .7 && p.y > f.y - im.height / T + .6 ? .5 : 1; g.globalAlpha = a; g.drawImage(im, x, y); if (c !== im) { g.globalAlpha = a * .4; g.drawImage(c, x, y); } g.globalAlpha = 1; }
   laneLen(s, f) { let l = 0; while (l < 14 && S.isleAt(Math.floor(f.x + f.dx * (l + .6)), Math.floor(f.y + f.dy * (l + .6))) === f.isle && !S.bossOf(f).rocks.some(([a, b], i) => f.rocks[i] <= 0 && Math.hypot(a + .5 - f.x - f.dx * l, b + .5 - f.y - f.dy * l) < 1.15 && (a + .5 - f.x) * f.dx + (b + .5 - f.y) * f.dy > 0)) l += .25; return l; }
 
-  draw(s, me, dt, ui) { this.me = s.players[me] || me;
+  // Drawing changes nothing in the world, so the power lines are worked out once and kept until the frame is done.
+  draw(s, me, dt, ui) { const N = S.nets(s), was = N.busy; N.busy = true; try { this.scene(s, me, dt, ui); } finally { N.busy = was; } }
+  scene(s, me, dt, ui) { this.me = s.players[me] || me;
     const g = this.g, t = this.t += (this.dt = dt), A_ = this.art, p = s.players[me]; this.holder = me; this.holds = ui.build ? null : ui.hold === 'sling' && S.held(s, p, 'sling') ? 'sling' : ui.hold === 'sword' && S.held(s, p, 'sword') ? 'sword' : 'tool';
     const tx = p.x * T, ty = p.y * T - 8 + Math.max(-60, Math.min(60, (ui.pad.bottom - ui.pad.top) / 2 / this.z)), bs = !ui.title && !ui.focus && S.bossAt(s, p), bi = bs && R.ISLANDS[bs.isle], fx = bs ? (bi.cx + .5) * T : ui.title ? (BEACON.x - .3) * T : ui.focus ? (BEACON.x + .5) * T : tx, fy = bs ? (bi.cy + .5) * T + Math.max(-60, Math.min(60, (ui.pad.bottom - ui.pad.top) / 2 / this.z)) : ui.title ? (BEACON.y + 3.4) * T : ui.focus ? (BEACON.y - 1) * T : ty, k = 1 - Math.exp(-dt * (ui.focus || bs ? 3 : 9));
     this.cam.x += (fx - this.cam.x) * k; this.cam.y += (fy - this.cam.y) * k; this.shake = Math.max(0, this.shake - dt);
@@ -157,10 +163,9 @@ export class View {
     this.radius += (S.lightOf(s) - this.radius) * (1 - Math.exp(-dt * .9)); this.dawn += ((s.stage >= R.REPAIRS.length ? 1 : 0) - this.dawn) * (1 - Math.exp(-dt * .5));
 
     // sky
-    const tileBg = (c, par, vx) => { const z = c.width, x = ((ix * par + t * vx) % z + z) % z | 0, y = ((iy * par) % z + z) % z | 0; for (let a = -x; a < this.w; a += z) for (let b = -y; b < this.h; b += z) g.drawImage(c, a, b); };
     const cave = !ui.title && !ui.focus && S.floorOf(p); this.cave = cave;
-    const d = this.dawn; if (cave) { g.fillStyle = '#1b172b'; g.fillRect(0, 0, this.w, this.h); } else if (d < .99) { tileBg(this.sky, .35, 2); tileBg(this.puff, .6, 5); } if (!cave && d > .01) { g.globalAlpha = Math.min(1, d); tileBg(this.sky2, .35, 2); tileBg(this.puff2, .6, 5); g.globalAlpha = 1; }
-    const n = this.night = cave || ui.title ? 0 : S.night(s); if (n > 0) { g.fillStyle = `rgba(16,18,48,${n * .5})`; g.fillRect(0, 0, this.w, this.h); for (let i = 0; i < 46; i++) { const x = ((i * 97 + 31 - ix * .12) % this.w + this.w) % this.w | 0, y = ((i * 61 + i * i * 7 - iy * .12) % this.h + this.h) % this.h | 0, v = Math.sin(t * 1.3 + i * 2.1); if (v < -.5) continue; g.fillStyle = `rgba(255,250,225,${n * (.55 + v * .4)})`; g.fillRect(x, y, 1, 1); if (i % 7 === 0) { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } } }
+    if (cave) { g.fillStyle = '#1b172b'; g.fillRect(0, 0, this.w, this.h); } else g.clearRect(0, 0, this.w, this.h); this.warm = 0; // the clouds are layers behind this one
+    const n = this.night = cave || ui.title ? 0 : S.night(s); if (n > 0) { for (let i = 0; i < 46; i++) { const x = ((i * 97 + 31 - ix * .12) % this.w + this.w) % this.w | 0, y = ((i * 61 + i * i * 7 - iy * .12) % this.h + this.h) % this.h | 0, v = Math.sin(t * 1.3 + i * 2.1); if (v < -.5) continue; g.fillStyle = `rgba(255,250,225,${n * (.55 + v * .4)})`; g.fillRect(x, y, 1, 1); if (i % 7 === 0) { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } } }
     if (!cave) { this.land(g, s, ix, iy, g.canvas.width, g.canvas.height, ix, iy); this.ahead(s, ix, iy, g.canvas.width, g.canvas.height); } else this.land(g, s, (cave.cx - 5) * T, (cave.cy - 5) * T, 11 * T, 11 * T, ix, iy);
 
     const X = x => Math.round(x * T) - ix, Y = y => Math.round(y * T) - iy;
@@ -190,10 +195,9 @@ export class View {
     }
     const posts = Object.values(s.machines).filter(m => m.kind === 'post'); for (const [i, a] of posts.entries()) for (const b of posts.slice(i + 1)) if (Math.hypot(a.x - b.x, a.y - b.y) <= R.MACHINES.post.travel.range) list.push([998, () => { g.fillStyle = '#7fae5c'; const n = Math.ceil(Math.hypot(a.x - b.x, a.y - b.y) * 8); for (let q = 0; q <= n; q++) { const u = q / n, x = X(a.x + .5 + (b.x - a.x) * u), y = Y(a.y + 1 + (b.y - a.y) * u) - 28 + Math.round(Math.sin(u * Math.PI) * 6); if (x > -2 && x < this.w && y > -2 && y < this.h) g.fillRect(x, y, 2, 1); } }]);
     // Copper wire sags from each dynamo to what it powers through the air. It brightens while current runs.
-    const under = Lines.beneath(ui), faint = (x, y) => under && Lines.has(s, x, y), runs = new Set(), held = S.nets(s); held.busy = true; const front = []; // with the view on, Wick stands in front of the lines
-    for (const m of Object.values(s.machines)) { if (m.kind === 'bulb' || !S.statOf(m).volts || !(S.cooks(m) || R.MACHINES[m.kind].draws)) continue; const P = S.powerOf(s, m), o = P.from || Object.values(s.machines).find(o => o.kind === 'dynamo' && o.air !== false && Math.hypot(o.x - m.x, o.y - m.y) <= S.statOf(o).range); if (!o || !['dynamo', 'stormjar'].includes(o.kind)) continue; const on = P.volts && (m.queue > 0 || (m.kind === 'motor' && Rail.running(s, m))); if (on) runs.add(o.id); if (S.lineAt(s, m)?.ms.includes(o) || (!see(m.x, m.y) && !see(o.x, o.y))) continue;
-      list.push([Math.max(m.y, o.y) + .8, () => { const n = Math.ceil(Math.hypot(o.x - m.x, o.y - m.y) * 14), at = Math.floor(t * 20) % 12; for (let q = 0; q <= n; q++) { const u = q / n; g.fillStyle = on && (q + 12 - at) % 12 < 3 ? '#fff6d0' : '#c4633f'; g.fillRect(X(o.x + .5 + (m.x - o.x) * u), Y(o.y + .3 + (m.y - o.y) * u) + Math.round(Math.sin(u * Math.PI) * 5), 1, 1); } }]); }
-    held.busy = false;
+    const under = Lines.beneath(ui), faint = (x, y) => under && Lines.has(s, x, y), runs = new Set(), front = []; // with the view on, Wick stands in front of the lines
+    for (const m of Object.values(s.machines)) { if (m.kind === 'bulb' || !S.statOf(m).volts || !(S.cooks(m) || R.MACHINES[m.kind].draws)) continue; const P = S.powerOf(s, m), o = P.from || Object.values(s.machines).find(o => o.kind === 'dynamo' && o.air !== false && Math.hypot(o.x - m.x, o.y - m.y) <= S.statOf(o).range); if (!o || !['dynamo', 'stormjar'].includes(o.kind)) continue; const on = P.volts && (m.queue > 0 || (Mk.is(m) && Mk.busy(s, m)) || (m.kind === 'motor' && Rail.running(s, m))); if (on) runs.add(o.id); if (S.lineAt(s, m)?.ms.includes(o) || (!see(m.x, m.y) && !see(o.x, o.y))) continue;
+      list.push([Math.max(m.y, o.y) + .8, () => { const ax = Math.round(X(o.x + .5)) - 1, ay = Math.round(Y(o.y + .5)) - 1, bx = Math.round(X(m.x + .5)) - 1, by = Math.round(Y(m.y + .5)) - 1, l = [[Math.min(ax, bx), ay, Math.abs(bx - ax) + 2, 2], [bx, Math.min(ay, by), 2, Math.abs(by - ay) + 2]]; for (const [c, e] of [[A.INK, 1], ['#e08a58', 0]]) { g.fillStyle = c; for (const [x, y, w, h] of l) g.fillRect(x - e, y - e, w + e * 2, h + e * 2); } if (on) { g.fillStyle = '#fff6d0'; const w = Math.abs(bx - ax), h = Math.abs(by - ay); for (let q = Math.floor(t * 20) % 12; q < w + h; q += 12) q < w ? g.fillRect(ax + Math.sign(bx - ax) * q, ay, 2, 2) : g.fillRect(bx, ay + Math.sign(by - ay) * (q - w), 2, 2); } }]); }
     // Pipes and wires on open ground. The rest run underneath and are drawn by lines.js when you look for them.
     for (const k of this.flowing || []) { const L = s.tubes?.[k] && S.lineOf(s, k); if (L) for (const o of L.pipes) (this.flows ||= {})[o] = 1.1; } this.flowing = []; for (const k in this.flows || {}) if ((this.flows[k] -= dt) <= 0) delete this.flows[k];
     if (!under) { const stood = new Set(Object.values(s.machines).filter(m => m.kind !== 'bulb').map(m => S.key(m.x, m.y))); Lines.each(this, s, see, (k, x, y, w) => { if (!stood.has(k) && !s.floors[k] && !s.beds[k]) list.push([y - .9 + w * .01, () => (w ? Lines.wire : Lines.pipe)(this, g, s, k, X(x), Y(y))]); }); }
@@ -202,6 +206,7 @@ export class View {
         if (l === 'ember' && Math.random() < dt * .5) this.parts.push({ x: (a + Math.random()) * T, y: (b + .4) * T, vx: 3, vy: -9, l: 1.4, c: '#f4f1ee', g: -3, s: 2 }); if (l === 'frost' && !(v % 4)) { g.fillStyle = '#8fcbdc'; g.fillRect(X(a) + 2, Y(b) + 6, 11, 6); g.fillStyle = '#f4ffff'; g.fillRect(X(a) + 2, Y(b) + 4, 11, 5); }
         if (!S.tileAt(s, a, b + 1) && !S.LAKE[S.key(a, b + 1)]) { g.fillStyle = '#ffffff'; for (let i = 0; i < 3; i++) g.fillRect(X(a) + 2 + i * 5 + v % 3, Y(b + 1) + 2 + Math.floor((t * 14 + i * 5 + v * 3) % 11), 1, 3); } }
       for (const c of S.crabs(s)) if (see(c.x, c.y)) list.push([c.y + .1, () => { const im = A_.crabs[c.region][c.walk ? (t * 9 | 0) % 2 : 0]; sh(X(c.x), Y(c.y + .25), 6); g.drawImage(im, X(c.x) - 10, Y(c.y + .3) - im.height); }]); }
+    if (!cave) for (const f of S.wilds(s)) if (see(f.x, f.y)) list.push([f.y + .1, () => { const im = f.dig ? A_.earth[(t * 3 | 0) % 4 === 0 ? 1 : 0] : A_.icons['find_' + f.find], w = f.dig ? 0 : Math.round(Math.sin(t * 1.8 + f.x * 2) * .7); if (!f.dig) sh(X(f.x), Y(f.y + .3), 6); g.drawImage(im, X(f.x) - 8 + w, Y(f.y + .4) - im.height); if (Math.random() < dt * (f.rare ? 5 : .7)) this.parts.push({ x: (f.x - .4 + Math.random() * .8) * T, y: (f.y - .2 - Math.random() * .5) * T, vx: 0, vy: -7, l: .7, c: f.rare ? '#ffe08c' : '#fff6da', g: 0, s: 1 }); }]);
     const walls = new Set(); for (const m of Object.values(s.machines)) if (R.MACHINES[m.kind].wall || m.kind === 'door') walls.add(m.x + ',' + m.y);
     // Animals wander on open ground near their trough. Only a picture: nobody else needs to know where each one stands.
     const herds = this.herds ||= {}; for (const id in herds) if (!s.machines[id]) delete herds[id];
@@ -220,12 +225,13 @@ export class View {
       if (m.kind === 'door' && see(m.x, m.y)) { const o = Object.values(s.players).some(q => Math.hypot(q.x - m.x - .5, q.y - m.y - .5) < 1.3); put(m, [m.y + (o ? .05 : .85), () => { const x = X(m.x), y = Y(m.y) - 10; g.drawImage(A_.door[o ? 1 : 0], x, y); g.fillStyle = A.INK; g.fillRect(x, y, 16, 1); }]); continue; }
       if (!see(m.x, m.y)) continue; const pk = 'm' + m.id; if (this.pops[pk] > 0) this.pops[pk] -= dt;
       let c = m.look || m.tier ? A_.trimmed(m.kind, m.look || m.tier) : A_[m.kind + (m.v ? m.v + 1 : '')]; if (m.kind === 'lava' || (m.kind === 'ice' && m.left <= 0)) { const f = (m.kind === 'lava' ? A_.lava : A_.water)[Math.floor(t * (m.kind === 'lava' ? 1.4 : 2.4) + m.x) % 2]; put(m, [m.y - 1, () => g.drawImage(f, X(m.x) - 1, Y(m.y) - 1)]); if (Math.random() < dt * 2) this.parts.push({ x: (m.x + .2 + Math.random() * .6) * T, y: (m.y + .4) * T, vx: 0, vy: m.kind === 'lava' ? -22 : -8, l: .7, c: m.kind === 'lava' ? '#ffb347' : '#d3f3ea', g: 0, s: 1 }); continue; }
-      if (m.kind === 'nest' && m.pet) c = A_.nested[m.pet]; if (POSE[m.kind]) c = c[POSE[m.kind](s, m, t)]; else if (Array.isArray(c)) c = SPIN[m.kind] ? c[Math.floor(t * SPIN[m.kind] * (m.kind === 'pinwheel' && S.sky(s) === 'wind' ? 2.4 : 1) + m.x * .7) % c.length] : m.kind === 'kettle' ? c[m.cd > 0 ? 1 : 0] : m.kind === 'trough' ? c[m.hay > 0 ? 1 : 0] : m.kind === 'ice' ? c[m.left < R.MELT / 2 ? 1 : 0] : S.cooks(m) ? c[m.queue > 0 ? 1 : 0] : m.kind === 'motor' ? c[Rail.running(s, m) ? (t * 12 | 0) % 2 : 0] : m.kind === 'dynamo' ? c[runs.has(m.id) ? (t * 6 | 0) % 2 : 0] : c[S.stored(m) < S.capOf(s, m) && m.cd > 1.15 ? 1 : 0];
+      if (m.kind === 'nest' && m.pet) c = A_.nested[m.pet]; if (POSE[m.kind]) c = c[POSE[m.kind](s, m, t)]; else if (Array.isArray(c)) c = SPIN[m.kind] ? c[Math.floor(t * SPIN[m.kind] * (m.kind === 'pinwheel' && S.sky(s) === 'wind' ? 2.4 : 1) + m.x * .7) % c.length] : m.kind === 'kettle' ? c[m.cd > 0 ? 1 : 0] : m.kind === 'trough' ? c[m.hay > 0 ? 1 : 0] : m.kind === 'ice' ? c[m.left < R.MELT / 2 ? 1 : 0] : S.cooks(m) ? c[m.queue > 0 ? 1 : 0] : Mk.is(m) ? c[(t * (m.v ? 6 : 2.5) | 0) % 2 && Mk.busy(s, m) ? 1 : 0] : m.kind === 'motor' ? c[Rail.running(s, m) ? (t * 12 | 0) % 2 : 0] : m.kind === 'dynamo' ? c[runs.has(m.id) ? (t * 6 | 0) % 2 : 0] : c[S.stored(m) < S.capOf(s, m) && m.cd > 1.15 ? 1 : 0];
       if (m.kind === 'bulb') { put(m, [m.y + 1.7, () => g.drawImage(c, X(m.x + .5) - 8, Y(m.y + 1) - 46)]); continue; }
       put(m, [m.y + .85, () => { sh(X(m.x + .5), Y(m.y + .9), 9); const q = this.pops[pk] > 0 ? 1 + Math.sin(this.pops[pk] / .3 * Math.PI) * .18 : 1, h = Math.round(c.height * q); g.drawImage(c, X(m.x + .5) - (c.width >> 1), Y(m.y + 1) - h, c.width, h); if (faint(m.x, m.y)) { g.globalAlpha = 1; g.drawImage(Lines.rim(c), X(m.x + .5) - (c.width >> 1), Y(m.y + 1) - h, c.width, h); g.globalAlpha = .45; }
         if (m.kind === 'clock') { const u = S.hour(s) * 6.283 - 1.57, x = X(m.x + .5), y = Y(m.y + 1) - 20; g.fillStyle = A.INK; for (let i = 0; i < 4; i++) g.fillRect(Math.round(x + Math.cos(u) * i) - 1, Math.round(y + Math.sin(u) * i), 1, 1); }
         if (m.kind === 'birdbath' && !this.night && ((m.x * 7 + m.y * 3 + (t / 9 | 0)) % 3) && Math.hypot(p.x - m.x - .5, p.y - m.y - .5) > 2) { const x = X(m.x + .5) + 3, y = Y(m.y + 1) - 21 - (Math.sin(t * 5) > .7 ? 1 : 0); g.fillStyle = A.INK; g.fillRect(x - 3, y - 1, 7, 6); g.fillStyle = '#7fb8e0'; g.fillRect(x - 2, y, 4, 4); g.fillStyle = '#c8e6f6'; g.fillRect(x - 2, y + 2, 3, 2); g.fillStyle = A.INK; g.fillRect(x, y + 1, 1, 1); g.fillStyle = '#ffb347'; g.fillRect(x + 2, y + 1, 2, 1); }
         if (S.cooks(m) && m.queue > 0 && Math.random() < dt * 6) this.parts.push({ x: (m.x + .5) * T, y: m.y * T - 10, vx: 4 + Math.random() * 5, vy: -14, l: 1.2, c: '#c8c3cc', g: -4, s: 2 });
+        if ((m.kind === 'sprinkler' || m.kind === 'gardener') && Math.random() < dt * 14 && Mk.busy(s, m)) { const a = Math.random() * 6.3; this.parts.push({ x: (m.x + .5) * T, y: m.y * T - 6, vx: Math.cos(a) * 26, vy: Math.sin(a) * 14 - 26, l: .7, c: '#bfeef2', g: 70, s: 1 }); }
         if (m.kind === 'jar' && Math.random() < dt * 8) { const a = Math.random() * 6.3, r = Math.random() * S.statOf(m).range * .9; this.parts.push({ x: (m.x + .5 + Math.cos(a) * r) * T, y: (m.y + .3 + Math.sin(a) * r) * T - 12, vx: 0, vy: 40, l: .4, c: '#bfeef2', g: 0, s: 1 }); }
         const full = S.stored(m); if (full) { const it = Object.keys(m.store).find(i => m.store[i]); g.drawImage(A_.icons[it], X(m.x + .5) - 8, Y(m.y + 1) - c.height - 15 + Math.round(Math.sin(t * 4) * 1.2)); } }]);
     }
@@ -339,11 +345,11 @@ export class View {
   // Evening colour, then a soft dark with a hole around everything that gives light. Fireflies come out over grass.
   dusk(s, g, d, X, Y, t) {
     const n = this.night * (1 - (this.lit || 0) * .8), h = S.hour(s), D = R.DAY, warm = h < D.night ? Math.sin(Math.min(1, (h - D.dusk) / (D.night - D.dusk)) * Math.PI) : h > D.dawn ? Math.sin((h - D.dawn) / (1 - D.dawn) * Math.PI) : 0;
-    if (warm > 0) { g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgba(255,150,110,${warm * .42})`; g.fillRect(0, 0, this.w, this.h); g.globalCompositeOperation = 'source-over'; }
+    this.warm = warm * .42; if (warm > 0) { d.globalCompositeOperation = 'copy'; d.drawImage(this.low, 0, 0); d.globalCompositeOperation = 'source-in'; d.fillStyle = '#ff966e'; d.fillRect(0, 0, this.w, this.h); g.globalCompositeOperation = 'multiply'; g.globalAlpha = this.warm; g.drawImage(this.dark, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } // only where there is ground: the sky has its own
     d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, this.w, this.h); d.fillStyle = `rgba(14,16,50,${n * (.56 - this.dawn * .2)})`; d.fillRect(0, 0, this.w, this.h); d.globalCompositeOperation = 'destination-out';
-    const hole = (x, y, r, a = .9) => { if (x < -r || y < -r || x > this.w + r || y > this.h + r) return; const q = d.createRadialGradient(x, y, r * .2, x, y, r); q.addColorStop(0, `rgba(0,0,0,${a})`); q.addColorStop(1, 'transparent'); d.fillStyle = q; d.fillRect(x - r, y - r, r * 2, r * 2); }, SIZE = { lamp: 74, petallamp: 104, stonelamp: 62, starlamp: 70, campfire: 66, gate: 44, lava: 36, furnace: 34, pot: 30, kettle: 26, window: 26, dynamo: 24, bulb: 84, moon: 46, dawnheart: 96 };
+    const hole = (x, y, r, a = .9) => { if (x < -r || y < -r || x > this.w + r || y > this.h + r) return; const id = r + ',' + a; let c = HOLES.get(id); if (!c) { if (HOLES.size > 60) HOLES.clear(); HOLES.set(id, c = A.canvas(r * 2, r * 2)); const h = c.getContext('2d'), q = h.createRadialGradient(r, r, r * .2, r, r, r); q.addColorStop(0, `rgba(0,0,0,${a})`); q.addColorStop(1, 'transparent'); h.fillStyle = q; h.fillRect(0, 0, r * 2, r * 2); } d.drawImage(c, x - r, y - r); }, SIZE = { lamp: 74, petallamp: 104, stonelamp: 62, starlamp: 70, campfire: 66, gate: 44, lava: 36, furnace: 34, pot: 30, kettle: 26, window: 26, dynamo: 24, bulb: 84, moon: 46, dawnheart: 96 };
     hole(X(BEACON.x + .5), Y(BEACON.y) - 20, 70 + s.stage * 45); for (const q of Object.values(s.players)) hole(X(q.x), Y(q.y) - 8, 74, .8); for (const m of Object.values(s.machines)) if (m.kind === 'bulb' ? m.lit : SIZE[m.kind]) hole(X(m.x + .5), Y(m.y + .4), SIZE[m.kind]); for (const f of s.foes) if (f.st === 'wind') hole(X(f.x), Y(f.y) - 6, 26);
-    g.drawImage(this.dark, 0, 0); g.globalCompositeOperation = 'lighter'; for (const m of Object.values(s.machines)) if (m.kind === 'window') { const x = X(m.x + .5), y = Y(m.y + .4); if (x < -20 || y < -20 || x > this.w + 20 || y > this.h + 20) continue; const q = g.createRadialGradient(x, y, 0, x, y, 16); q.addColorStop(0, `rgba(255,190,100,${n * .5})`); q.addColorStop(1, 'transparent'); g.fillStyle = q; g.fillRect(x - 16, y - 16, 32, 32); } g.globalCompositeOperation = 'source-over';
+    g.drawImage(this.dark, 0, 0); for (const m of Object.values(s.machines)) if (m.kind === 'window') this.back.light(X(m.x + .5), Y(m.y + .4), 16, '#ffbe64', n * .5);
     if (n > .4) for (let y = Math.floor(this.cy / T); y < (this.cy + this.h) / T; y++) for (let x = Math.floor(this.cx / T); x < (this.cx + this.w) / T; x++) { const v = (x * 73 + y * 151) % 9; if (v > 1 || S.tileAt(s, x, y) !== 'turf') continue; const b = Math.sin(t * 1.7 + x * 2.3 + y); if (b < .1) continue; const a = X(x + .5) + Math.round(Math.sin(t * .8 + y) * 7), c = Y(y + .2) + Math.round(Math.cos(t * .6 + x) * 6); g.fillStyle = `rgba(225,255,140,${b * n * .3})`; g.fillRect(a - 1, c - 1, 3, 3); g.fillStyle = `rgba(250,255,190,${b * n})`; g.fillRect(a, c, 1, 1); }
   }
   light(s, g, X, Y, t) {
@@ -360,8 +366,7 @@ export class View {
       g.drawImage(this.dark, 0, 0);
       const n = Math.floor(r * .5); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + t * .01, x = Math.round(bx + Math.cos(a) * (r + 5)), y = Math.round(by + Math.sin(a) * (r + 5)); if (x < 0 || y < 0 || x > this.w || y > this.h) continue; const v = Math.sin(t * 2 + i * 1.7); g.fillStyle = v > .3 ? '#ffcf6b' : '#d9743f'; if (v > -.6) g.fillRect(x, y + Math.round(v), 2, 2); }
     }
-    g.globalCompositeOperation = 'lighter';
-    const glow = (x, y, r, c, a) => { if (x < -r || y < -r || x > this.w + r || y > this.h + r) return; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, 'transparent'); g.globalAlpha = a; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
+    const glow = (x, y, r, c, a) => this.back.light(x, y, r, c, a); // light is a layer of its own, added to the world and the sky
     const fl = 1 + Math.sin(t * 9) * .05 + Math.sin(t * 23) * .04; glow(X(BEACON.x + .5), Y(BEACON.y) + (s.stage ? -44 : -10), (s.stage ? s.stage * 45 : 34) * fl, '#ff9a4a', s.stage > 1 ? .7 : .5);
     for (const m of Object.values(s.machines)) if (m.kind === 'lava') glow(X(m.x + .5), Y(m.y + .5), 26 * fl, '#ff7a32', .45); else if (S.cooks(m) && m.queue) glow(X(m.x + .5), Y(m.y + .6), 30 * fl, '#ff7a32', .5);
     for (const q of Object.values(s.players)) { const dim = S.tileAt(s, Math.floor(q.x), Math.floor(q.y)) === 'gloom'; glow(X(q.x), Y(q.y) - 8, dim ? 58 * fl : 26, '#ffc46b', dim ? .4 : .22); }
@@ -373,8 +378,8 @@ export class View {
     if (!this.cave) for (const id in s.secrets) { const [a, b] = S.SECRET_AT[id]; glow(X(a + .5), Y(b + .6), 20 * fl, '#ffcf6b', .4); }
     for (const id in S.SHRINE_AT) if (s.shrines[id]) { const [a, b] = S.SHRINE_AT[id]; glow(X(a + .5), Y(b) - 8, 14 + s.shrines[id] * 10 * fl, R.SHRINES[id].gem, .45); }
     for (const o of s.drops) if (/spark|amber|core|petal|fallen/.test(o.item)) glow(X(o.x), Y(o.y) - 6, 18, '#ffb347', .6); for (const m of Object.values(s.machines)) if (m.kind === 'petallamp') glow(X(m.x + .5), Y(m.y) - 6, 86 * fl, '#c9b0ff', .5); else if (m.kind === 'stormjar') glow(X(m.x + .5), Y(m.y + .4), 26 * fl, '#8fa0ee', .4); else if (m.kind === 'stonelamp') glow(X(m.x + .5), Y(m.y) - 2, 40 * fl, '#ffc46b', .45); else if (m.kind === 'campfire') glow(X(m.x + .5), Y(m.y + .4), 44 * fl, '#ff8a3c', .42); else if (m.kind === 'starlamp') glow(X(m.x + .5), Y(m.y) - 6, 40 * fl, '#8fb4ff', .32); else if (m.kind === 'lamp') glow(X(m.x + .5), Y(m.y) - 4, 54 * fl, '#ffc46b', .5); else if (m.kind === 'bulb') { if (m.lit) glow(X(m.x + .5), Y(m.y) - 12, 58, '#ffe2a0', .5); } else if (m.kind === 'dawnheart') glow(X(m.x + .5), Y(m.y) - 6, 70 * fl, '#ffc46b', .55); else if (m.kind === 'moon') { if (!S.sunUp(s)) glow(X(m.x + .5), Y(m.y) - 8, 40, '#c3bff0', .45); } else if (m.kind === 'gate') glow(X(m.x + .5), Y(m.y) - 4, 34 * fl, '#ffb347', .5);
-    if (this.dawn > .02) { const cx = X(BEACON.x + .5), cy = Y(BEACON.y) - 44; for (const o of [0, Math.PI]) { const a = t * .35 + o, L = 700; const q = g.createRadialGradient(cx, cy, 4, cx, cy, L); q.addColorStop(0, 'rgba(255,220,140,.75)'); q.addColorStop(1, 'transparent'); g.globalAlpha = this.dawn * .45; g.fillStyle = q; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a - .13) * L, cy + Math.sin(a - .13) * L); g.lineTo(cx + Math.cos(a + .13) * L, cy + Math.sin(a + .13) * L); g.fill(); } g.globalAlpha = 1; }
-    g.globalCompositeOperation = 'source-over';
+    if (this.dawn > .02) { const cx = X(BEACON.x + .5), cy = Y(BEACON.y) - 44; for (const o of [0, Math.PI]) { this.back.beam(cx, cy, t * .35 + o, .13, 700, '#ffdc8c', this.dawn * .45 * .75); } }
+    this.back.draw(this.cx, this.cy, this.dawn, this.cave, this.warm, this.cave ? 0 : this.night);
   }
   // Where the chosen piece can go. Recomputed a few times a second.
   spots(s, p, b) {
@@ -400,7 +405,7 @@ export class View {
 
   // Crisp layer: numbers, the joystick and the pointer to your next goal.
   top(s, p, dt, ui) {
-    const f = this.f, D = this.dpr; f.setTransform(D, 0, 0, D, 0, 0); f.clearRect(0, 0, this.sw, this.sh); f.imageSmoothingEnabled = false; f.textBaseline = 'middle'; f.lineJoin = 'round';
+    const f = this.f, D = this.dpr; f.setTransform(D, 0, 0, D, 0, 0); if (this.inked) { f.clearRect(0, 0, this.sw, this.sh); this.inked = false; } f.imageSmoothingEnabled = false; f.textBaseline = 'middle'; f.lineJoin = 'round';
     f.font = '400 24px "Jersey 15", ui-rounded, sans-serif';
     if (Lines.beneath(ui) && !this.cave) Lines.names(this, f, s, p);
     { const ps = Object.values(s.players); if (ps.length > 1) { f.save(); f.textAlign = 'center'; f.textBaseline = 'alphabetic'; f.font = '400 20px "Jersey 15", ui-rounded, sans-serif'; f.lineWidth = 4; f.lineJoin = 'round'; f.strokeStyle = A.INK; f.fillStyle = '#fff6da'; for (const q of ps) if (q.name && !q.ride) { const [x, y] = this.toScreen(q.x, q.y - 1.95); f.strokeText(q.name, x, y); f.fillText(q.name, x, y); } f.restore(); } }

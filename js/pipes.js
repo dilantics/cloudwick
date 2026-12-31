@@ -1,3 +1,4 @@
+import * as Mk from './makers.js';
 // Pipes. They lie on a layer of their own, s.tubes (tile -> { sides }), so anything can stand on top of them and a cable can share the tile.
 // A line is every pipe joined to another, and whatever its open sides touch. Each side has a setting, by direction (0 right, 1 left, 2 down, 3 up, 4 the machine standing on it):
 // auto = joined, and goods go whichever way they are needed (how every pipe worked before). in = only into the pipe. out = only out of the pipe. off = closed.
@@ -27,6 +28,7 @@ export function flow(s, ev, { loaded, given }) {
       if (!gives.has(m)) continue;
       if (S.cooks(m) && m.auto && !m.next?.length && loaded(m) < 3) { const r = R.RECIPES[m.recipe]; if (r && S.unlocked(s, r) && S.mixes(m, r) && (!r.hot || S.powerOf(s, m).volts) && count(chests, r.out) < R.PIPE_KEEP && Object.keys(r.in).every(k => count(from, k) >= r.in[k])) { for (const k in r.in) take(k, r.in[k]); m.queue++; moved = true; } }
       if (m.kind === 'dynamo' && (m.fuel || 0) < 10 && held('coal')) { take('coal', 1); m.fuel = (m.fuel || 0) + 1; moved = true; }
+      if (Mk.is(m) && Mk.fromPipes(m, held, take)) moved = true;
     }
     // A chest set to "into the pipe" sends what it holds to the other chests.
     for (const c of chests) { if (!pushes.has(c)) continue; const l = to.filter(o => !pushes.has(o)), i = Object.keys(c.box).find(i => c.box[i] > 0 && room(l, i)); if (!i) continue; const o = room(l, i), n = Math.min(R.PIPE_MOVES, c.box[i]); c.box[i] -= n; if (!c.box[i]) delete c.box[i]; o.box[i] = (o.box[i] || 0) + n; moved = true; }

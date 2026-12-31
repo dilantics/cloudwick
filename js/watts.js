@@ -32,7 +32,7 @@ export const P_UPGRADES = upTo([{}, {
   battery: [{ name: 'Bronze battery', cost: { bronze: 12, rubber: 8, amber: 6 }, needs: 'marsh', plans }, { name: 'Steel battery', cost: { steel: 12, coil: 2, rubber: 10 }, needs: 'bar', plans }, { name: 'Skysteel battery', cost: { skysteel: 12, coil: 4, rubber: 12 }, needs: 'ppit', plans }],
   sun: [{ name: 'Bronze sun panel', cost: { bronze: 12, pane: 6, amber: 6 }, needs: 'marsh', plans: 'swallower' }, { name: 'Steel sun panel', cost: { steel: 12, pane: 8, coil: 3 }, needs: 'bar', plans: 'swallower' }, { name: 'Skysteel sun panel', cost: { skysteel: 12, pane: 10, coil: 4 }, needs: 'ppit', plans: 'swallower' }] }]);
 export const P_CRAFT = upTo([{
-  tap: { in: { plank: 6, bracket: 2 }, n: 1, needs: 'pit', plans }, bare: { in: { copper: 1 }, n: 3, needs: 'pit', plans }, cable: { in: { copper: 2, rubber: 2 }, n: 4, needs: 'pit', plans } }, {
+  tap: { in: { copper: 4, plank: 4 }, n: 1, needs: 'pit', plans }, bare: { in: { copper: 1 }, n: 3, needs: 'pit', plans }, cable: { in: { copper: 2, rubber: 2 }, n: 4, needs: 'pit', plans } }, {
   mill: { in: { copper: 14, gear: 8, bracket: 4, cord: 6 }, n: 1, needs: 'dunes', plans } }, {
   battery: { in: { clay: 8, tin: 8, copper: 8, rubber: 6 }, n: 1, needs: 'marsh', plans }, sun: { in: { copper: 10, tin: 8, pane: 8, amber: 4 }, n: 1, needs: 'marsh', plans: 'swallower' } }, {
   bulb: { in: { pane: 1, copper: 2 }, n: 2, needs: 'dunes', plans }, lightswitch: { in: { copper: 2, plank: 2 }, n: 1, needs: 'dunes', plans } }, {

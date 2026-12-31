@@ -1,5 +1,5 @@
 import { kinSprites } from './kinart.js';
-import { railArt } from './railart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
+import { wildArt } from './wildart.js'; import { railArt } from './railart.js'; import { makerArt } from './makerart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -407,7 +407,7 @@ export function sprites() { const FIRE = FIRE0;
   I.sky_storm = P(16, 16).b(8, 5, 6.5, 4, ['#4a5078', '#6a72a0', '#8d95c0']).l(9, 8, 6, 11, '#ffe08c', 2).l(6, 11, 10, 11, '#ffe08c', 1).l(10, 11, 7, 15, '#fff6d0', 1).o().c(); I.sky_rain = P(16, 16).b(8, 5, 6, 3.6, PUFF).r(3, 10, 1, 4, '#8fd0ee').r(7, 11, 1, 4, '#8fd0ee').r(11, 10, 1, 4, '#8fd0ee').o().c(); I.sky_wind = P(16, 16).r(1, 4, 10, 2, '#ffffff').r(10, 2, 2, 3, '#ffffff').r(3, 8, 11, 2, '#c8f0fb').r(1, 12, 8, 2, '#ffffff').o().c(); I.sky_hum = P(16, 16).b(8, 10, 5, 4, ROCK).r(6, 9, 2, 2, '#ffd166').r(10, 11, 2, 2, '#ffd166').r(3, 2, 2, 3, '#ffd166').r(7, 1, 2, 3, '#ffd166').r(11, 2, 2, 3, '#ffd166').o().c();
   S.cot = P(18, 26).r(1, 2, 16, 22, WOOD[1]).r(1, 2, 16, 3, WOOD[3]).r(2, 6, 14, 16, '#efe2c4').r(4, 6, 10, 5, '#ffffff').r(4, 10, 10, 1, '#d5dde8').r(2, 12, 14, 9, '#3f8f8c').r(2, 12, 14, 2, '#7ac0bb').r(2, 17, 14, 1, '#2d6f70').r(1, 21, 16, 3, WOOD[2]).r(1, 24, 2, 2, WOOD[0]).r(15, 24, 2, 2, WOOD[0]).o().c(); I.cot = S.cot;
   S.kettle = [0, 1].map(on => { const a = P(22, 24); a.r(3, 21, 4, 3, ROCK[1]).r(15, 21, 4, 3, ROCK[1]).r(6, 21, 10, 2, WOOD[1]); if (on) a.r(8, 19, 6, 3, FIRE[1]).r(9, 18, 4, 3, FIRE[3]); a.b(11, 14, 8, 6.5, COPPER, 2).r(4, 8, 14, 2, COPPER[1]).r(4, 8, 14, 1, COPPER[3]).r(9, 5, 4, 3, COPPER[2]).r(10, 4, 2, 1, BRASS[3]).r(17, 11, 4, 2, COPPER[2]).r(19, 9, 2, 3, COPPER[2]).r(4, 3, 1, 6, ROCK[2]).r(17, 3, 1, 6, ROCK[2]).r(4, 2, 14, 1, ROCK[2]).r(6, 11, 2, 4, COPPER[3]); return a.o().c(); }); I.kettle = S.kettle[0];
-  I.lunch = P(16, 16).r(2, 7, 12, 3, '#efe2c4').r(3, 10, 10, 3, '#d8c49a').r(5, 13, 6, 1, '#b08a5a').r(2, 7, 12, 1, '#fffaf0').r(4, 5, 8, 2, '#f0a04a').r(5, 4, 3, 2, '#7fb457').r(9, 4, 2, 2, '#e85b45').r(6, 1, 1, 2, '#ffffff').r(9, 0, 1, 2, '#ffffff').o().c();
+  I.cooking = I.lunch = P(16, 16).r(2, 7, 12, 3, '#efe2c4').r(3, 10, 10, 3, '#d8c49a').r(5, 13, 6, 1, '#b08a5a').r(2, 7, 12, 1, '#fffaf0').r(4, 5, 8, 2, '#f0a04a').r(5, 4, 3, 2, '#7fb457').r(9, 4, 2, 2, '#e85b45').r(6, 1, 1, 2, '#ffffff').r(9, 0, 1, 2, '#ffffff').o().c();
   S.trough = [0, 1].map(f => { const a = P(20, 15); a.r(1, 5, 18, 7, WOOD[1]).r(1, 5, 18, 1, WOOD[3]).r(2, 6, 16, 2, f ? '#e8b34a' : WOOD[0]).r(1, 9, 18, 1, WOOD[2]).r(2, 12, 2, 2, WOOD[0]).r(16, 12, 2, 2, WOOD[0]); if (f) a.r(3, 3, 3, 3, '#f0c257').r(8, 2, 4, 4, '#f0c257').r(14, 3, 3, 3, '#f0c257').r(9, 2, 1, 4, '#ffe79a').p(4, 3, '#ffe79a').p(15, 3, '#ffe79a'); return a.o().c(); });
   const BR = ['#6a6e85', '#868b9f', '#a3a8b8', '#bcc1cc'], CL = ['#8f4f45', '#b56f58', '#c98468', '#dd9f7e'];
   S.floors = { board: (() => { const a = P(16, 16).r(0, 0, 16, 16, '#b8804f'); for (let i = 0; i < 4; i++) a.r(0, i * 4, 16, 1, '#cf9a63').r(0, i * 4 + 3, 16, 1, '#8c5a3e').r([5, 12, 2, 9][i], i * 4, 1, 3, '#8c5a3e'); return a.c(); })(), brick: (() => { const a = P(16, 16).r(0, 0, 16, 16, BR[0]); for (let j = 0; j < 4; j++) for (let i = -1; i < 3; i++) { const x = i * 8 + (j % 2 ? 4 : 0), y = j * 4; a.r(x, y, 7, 3, BR[hash(i + 2, j) < .5 ? 1 : 2]).r(x, y, 7, 1, BR[hash(i + 2, j) < .5 ? 2 : 3]); } return a.c(); })(), claytile: (() => { const a = P(16, 16).r(0, 0, 16, 16, CL[0]); for (const [x, y, c] of [[0, 0, 1], [8, 0, 2], [0, 8, 2], [8, 8, 1]]) a.r(x, y, 7, 7, CL[c]).r(x, y, 7, 1, CL[c + 1]).r(x, y, 1, 7, CL[c + 1]); return a.c(); })() };
@@ -448,6 +448,8 @@ export function sprites() { const FIRE = FIRE0;
   // Upgrade kits: the machine as it will be, with an arrow up.
   wattArt(P, S, I, { WOOD, ROCK, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
   railArt(P, S, I, { WOOD, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
+  wildArt(P, S, I, { WOOD, INK });
+  makerArt(P, S, I, { WOOD, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
   for (const k in KITS) { const { kind, v } = KITS[k], b = [S[kind + (v + 2)] ?? S[kind]].flat()[0], c = canvas(28, 28), g = c.getContext('2d'), z = Math.min(1, 26 / Math.max(b.width, b.height)); g.imageSmoothingEnabled = false; g.drawImage(b, 0, 28 - b.height * z, b.width * z, b.height * z); g.drawImage(P(13, 14).r(6, 2, 1, 1, '#d8ffc4').r(5, 3, 3, 1, '#a9ec86').r(4, 4, 5, 1, '#a9ec86').r(3, 5, 7, 1, '#6fc65a').r(2, 6, 9, 1, '#6fc65a').r(5, 7, 3, 5, '#6fc65a').r(5, 7, 1, 5, '#a9ec86').o().c(), 15, 0); I[k] = c; }
   S.icons = I;
   return S;
@@ -476,7 +478,9 @@ export function paintGround(g, tileAt, natural, x0, y0, x1, y1, W, H, left = 0, 
   x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W - 1, x1); y1 = Math.min(H - 1, y1);
   const w = (x1 - x0 + 1) * 16, h = (y1 - y0 + 1) * 16, im = g.createImageData(w, h), ox = x0 * 16, oy = y0 * 16;
   const n = (a, b) => Math.floor(hash(a >> 1, b) * 2.6);
-  const kindAt = (px, py) => {
+  const askTile = tileAt, tw = x1 - x0 + 7, tiles = new Array(tw * (y1 - y0 + 9)); tileAt = (a, b) => { const i = (b - y0 + 5) * tw + a - x0 + 3; return tiles[i] === undefined ? tiles[i] = askTile(a, b) || null : tiles[i]; };
+  const kw = w + 8, kinds = new Array(kw * (h + 40)), kindAt = (px, py) => { const i = (py - oy + 34) * kw + px - ox + 4; return kinds[i] === undefined ? kinds[i] = findKind(px, py) : kinds[i]; };
+  const findKind = (px, py) => {
     const tx = px >> 4, ty = py >> 4, k = tileAt(tx, ty); if (!k) return null; if (k === 'plank') return k;
     const lx = px & 15, ly = py & 15, L = !tileAt(tx - 1, ty), Rr = !tileAt(tx + 1, ty), T = !tileAt(tx, ty - 1), B = !tileAt(tx, ty + 1);
     if (L && lx < n(py, tx * 7)) return null; if (Rr && 15 - lx < n(py, tx * 7 + 3)) return null; if (T && ly < n(px, ty * 7 + 1)) return null; if (B && 15 - ly < n(px, ty * 7 + 2)) return null;

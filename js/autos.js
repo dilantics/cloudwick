@@ -1,0 +1,97 @@
+// Machines that work for you, one ladder for each skill, and the recycler. All data and numbers; the rules are in makers.js.
+// AUTO_ON says how many pieces are in the game: 1 recycler, junk and drift net. 2 stone hammer and vein drill. 3 sprinkler and farmhand. 4 forester. 5 the gardener, which is both in one.
+export const AUTO_ON = 5;
+const V12 = { needs: 'pit', plans: 'foreman' }, V48 = { needs: 'marsh', plans: 'foreman' }, V120 = { needs: 'flats', plans: 'swallower' };
+// secs = seconds for one job at walking pace. Electricity divides it by up to 1.5, 2, 3 or 4. Without power every tier still works, at 1.
+// cap = how much it holds before it rests. does = the line on its card.
+const LADDER = {
+  recycler: { on: 1, name: 'Recycler', blurb: 'Takes things apart and gives back some of what they were made of.',
+    in: { stone: 40, copper: 10, gear: 5 }, v: [
+    { volts: 0, secs: 30, part: 3, does: 'Gives back a quarter of what something was made of. Slowly.' },
+    { volts: 1, secs: 24, part: 4, does: 'Gives back a third. Takes up to 12 volts.' },
+    { volts: 2, secs: 18, part: 6, does: 'Gives back half. Takes up to 48 volts.' },
+    { volts: 3, secs: 12, part: 9, does: 'Gives back three quarters. Takes up to 120 volts.' },
+    { volts: 4, secs: 8, part: 12, does: 'Gives back everything. Takes up to 480 volts.' }],
+    up: [['Copper recycler', { copper: 14, gear: 6, bracket: 4, core: 2 }, V12], ['Bronze recycler', { bronze: 14, gear: 6, amber: 6 }, V48], ['Steel recycler', { steel: 16, coil: 3, shell: 6 }, V120], ['Skysteel recycler', { skysteel: 20, coil: 6, feather: 10 }, { needs: 'ppit', plans: 'tidecap' }]] },
+  // junk = share of catches that are junk. good = share that is something better. each = whether goods come in their usual number.
+  driftnet: { on: 1, name: 'Drift net', blurb: 'Hangs over an edge, into clouds or a lake, and catches whatever drifts in.',
+    in: { stick: 16, fibre: 40, gear: 4 }, v: [
+    { volts: 0, secs: 75, cap: 12, junk: .65, does: 'One catch in 75 seconds, mostly junk.' },
+    { volts: 1, secs: 45, cap: 24, junk: .45, does: 'A motor winds it in, so less junk gets tangled. Takes up to 12 volts.' },
+    { volts: 2, secs: 36, cap: 48, junk: .3, pearl: .08, does: 'Finer mesh, which holds pearls at the Reef. Takes up to 48 volts.' },
+    { volts: 3, secs: 30, cap: 96, junk: .15, pearl: .12, crab: .12, does: 'Heavy enough to drag a lake bed for crabs. Takes up to 120 volts.' },
+    { volts: 4, secs: 24, cap: 192, junk: .05, pearl: .15, crab: .15, bar: .04, does: 'Hardly any junk, and now and then a sunken metal bar. Takes up to 480 volts.' }],
+    up: [['Copper drift net', { copper: 12, gear: 6, bracket: 3, core: 1 }, V12], ['Bronze drift net', { bronze: 12, cord: 6, amber: 6 }, V48], ['Steel drift net', { steel: 12, coil: 2, shell: 6, pearl: 4 }, V120], ['Skysteel drift net', { skysteel: 14, coil: 4, feather: 8 }, { needs: 'ppit', plans: 'tidecap' }]] },
+  // blocks = how many generator blocks touching it are struck at a time. It takes whatever the block gives, like you do.
+  hammer: { on: 2, name: 'Stone hammer', blurb: 'Breaks the fresh stone of a generator, over and over.',
+    in: { stone: 50, plank: 16, gear: 3 }, v: [
+    { volts: 0, secs: 20, cap: 20, blocks: 1, does: 'Breaks a generator block right beside it every 20 seconds.' },
+    { volts: 1, secs: 14, cap: 40, blocks: 1, does: 'Quicker. Takes up to 12 volts.' },
+    { volts: 2, secs: 12, cap: 80, blocks: 2, does: 'Works two generator blocks that touch it. Takes up to 48 volts.' },
+    { volts: 3, secs: 10, cap: 160, blocks: 3, does: 'Works three generator blocks that touch it. Takes up to 120 volts.' },
+    { volts: 4, secs: 8, cap: 320, blocks: 4, does: 'Works generator blocks on all four sides. Takes up to 480 volts.' }],
+    up: [['Copper hammer', { copper: 10, gear: 4, bracket: 3 }, V12], ['Bronze hammer', { bronze: 10, gear: 6, amber: 4 }, V48], ['Steel hammer', { steel: 10, coil: 2, shell: 4 }, V120], ['Skysteel hammer', { skysteel: 12, coil: 3, feather: 6 }, { needs: 'ppit', plans: 'tidecap' }]] },
+  // tier = the hardest ore it can bite, like a pickaxe. more = ore on top of the 3 a picker gets. The vein is used up and has to grow back.
+  drill: { on: 2, name: 'Vein drill', blurb: 'Digs out ore veins around it, and waits for them to grow back.',
+    in: { stone: 40, copper: 12, plank: 20, gear: 6 }, v: [
+    { volts: 0, secs: 60, cap: 18, tier: 2, range: 1.6, more: 0, does: 'Coal and copper right beside it. A minute for each vein.' },
+    { volts: 1, secs: 40, cap: 40, tier: 3, range: 2.3, more: 1, does: 'Iron too, within 2 tiles, and 1 more ore from each vein. Takes up to 12 volts.' },
+    { volts: 2, secs: 30, cap: 80, tier: 5, range: 3.3, more: 1, does: 'Tin and silver too, within 3 tiles, and 1 more ore from each vein. Takes up to 48 volts.' },
+    { volts: 3, secs: 20, cap: 160, tier: 6, range: 4.3, more: 2, does: 'Stormite too, within 4 tiles, and 2 more ore from each vein. Takes up to 120 volts.' },
+    { volts: 4, secs: 14, cap: 320, tier: 8, range: 5.3, more: 3, does: 'Every ore there is, within 5 tiles, and 3 more from each vein. Takes up to 480 volts.' }],
+    up: [['Copper drill', { copper: 16, gear: 8, bracket: 6, core: 4 }, V12], ['Bronze drill', { bronze: 18, gear: 8, amber: 8 }, V48], ['Steel drill', { steel: 18, coil: 3, shell: 8 }, V120], ['Skysteel drill', { skysteel: 20, coil: 5, feather: 12 }, { needs: 'ppit', plans: 'tidecap' }]] },
+  // wets = beds it waters at a time.
+  sprinkler: { on: 3, name: 'Sprinkler', blurb: 'Waters growing beds around it. A watered bed grows three times as fast for 25 seconds.',
+    in: { copper: 8, plank: 12, gear: 3 }, v: [
+    { volts: 0, secs: 12, wets: 1, range: 1.6, does: 'One bed in 12 seconds, right beside it.' },
+    { volts: 1, secs: 10, wets: 2, range: 2.3, does: 'Two beds at a time, within 2 tiles. Takes up to 12 volts.' },
+    { volts: 2, secs: 9, wets: 3, range: 3.3, does: 'Three beds at a time, within 3 tiles. Takes up to 48 volts.' },
+    { volts: 3, secs: 8, wets: 5, range: 4.3, does: 'Five beds at a time, within 4 tiles. Takes up to 120 volts.' },
+    { volts: 4, secs: 8, wets: 9, range: 5.3, does: 'Nine beds at a time, within 5 tiles. Takes up to 480 volts.' }],
+    up: [['Copper sprinkler', { copper: 12, gear: 3, bracket: 3 }, V12], ['Bronze sprinkler', { bronze: 12, pane: 4, cord: 2 }, V48], ['Steel sprinkler', { steel: 12, coil: 2, pearl: 4 }, V120], ['Skysteel sprinkler', { skysteel: 14, coil: 4, petal: 8 }, { needs: 'garden', plans: 'tidecap' }]] },
+  farmhand: { on: 3, name: 'Farmhand', blurb: 'Picks ripe beds, plants them again, and sows empty ones from its seed pouch.',
+    in: { plank: 20, stick: 20, gear: 4 }, v: [
+    { volts: 0, secs: 25, cap: 16, range: 1.6, does: 'One bed in 25 seconds, right beside it.' },
+    { volts: 1, secs: 16, cap: 32, range: 2.3, does: 'Tends beds within 2 tiles. Takes up to 12 volts.' },
+    { volts: 2, secs: 14, cap: 64, range: 3.3, does: 'Tends beds within 3 tiles. Takes up to 48 volts.' },
+    { volts: 3, secs: 12, cap: 128, range: 4.3, does: 'Tends beds within 4 tiles. Takes up to 120 volts.' },
+    { volts: 4, secs: 8, cap: 256, range: 5.3, does: 'Tends beds within 5 tiles. Takes up to 480 volts.' }],
+    up: [['Copper farmhand', { copper: 12, gear: 6, bracket: 4 }, V12], ['Bronze farmhand', { bronze: 12, gear: 6, amber: 4 }, V48], ['Steel farmhand', { steel: 12, coil: 2, shell: 6 }, V120], ['Skysteel farmhand', { skysteel: 14, coil: 4, petal: 8 }, { needs: 'garden', plans: 'tidecap' }]] },
+  // Its pouch holds saplings. It plants them on grass on every other tile, so there is always room to walk between.
+  forester: { on: 4, name: 'Forester', blurb: 'Chops grown trees, plants each again, and sets out saplings from its pouch.',
+    in: { plank: 30, stone: 10, sapling: 4, gear: 4 }, v: [
+    { volts: 0, secs: 60, cap: 20, range: 2.3, does: 'One tree a minute, within 2 tiles.' },
+    { volts: 1, secs: 36, cap: 60, range: 2.9, does: 'Quicker, and reaches corners. Takes up to 12 volts.' },
+    { volts: 2, secs: 24, cap: 120, range: 4.3, does: 'Tends trees within 4 tiles. Takes up to 48 volts.' },
+    { volts: 3, secs: 16, cap: 240, range: 5, does: 'Tends trees within 5 tiles. Takes up to 120 volts.' },
+    { volts: 4, secs: 10, cap: 480, range: 6.4, does: 'Tends trees within 6 tiles. Takes up to 480 volts.' }],
+    up: [['Copper forester', { copper: 12, gear: 6, bracket: 4 }, V12], ['Bronze forester', { bronze: 12, gear: 6, amber: 4 }, V48], ['Steel forester', { steel: 12, coil: 2, shell: 6 }, V120], ['Skysteel forester', { skysteel: 14, coil: 4, petal: 8 }, { needs: 'garden', plans: 'tidecap' }]] },
+  // Not crafted: a steel (or skysteel) sprinkler and farmhand that stand side by side become one of these.
+  gardener: { on: 5, name: 'Gardener', blurb: 'Waters, picks and plants, all in one.', v: [
+    { volts: 3, secs: 9, cap: 256, range: 5.3, wets: 6, spray: 8, does: 'Waters, picks and plants within 5 tiles. Takes up to 120 volts.' },
+    { volts: 4, secs: 6, cap: 512, range: 6.3, wets: 12, spray: 8, does: 'Waters, picks and plants within 6 tiles, faster. Takes up to 480 volts.' }],
+    up: [['Skysteel gardener', { skysteel: 20, coil: 6, petal: 12 }, { needs: 'garden', plans: 'tidecap' }]] },
+};
+export const JOIN = { steel: 10, coil: 4, gear: 6 }, JOIN_FROM = 3; // what combining costs, and the lowest tier it takes
+export const NET_GAP = 4, POUCH = 24, HOLDS = 50;        // tiles between nets, seeds a farmhand or saplings a forester carries, things a recycler takes at once
+// Share of casts by hand that bring junk, from a fishing level up. Set by the owner. rules.js wins if it has junkAt(level) of its own.
+export const HOOKED = [[0, 1 / 6], [1, 1 / 10], [5, 1 / 15], [10, 1 / 20], [15, 0]];
+export const hooked = level => HOOKED.findLast(([from]) => level >= from)[1];
+// Junk. It has no recipe, so the recycler has a list for it: [item, fewest, most, share]. The shares follow Stardew Valley's.
+// after = the island that has to be reached before it (or that outcome) turns up, so junk never gives something ahead of its time.
+export const JUNK = {
+  clump:   { name: 'Tangled clump',     out: [['stone', 1, 3, .49], ['coal', 1, 3, .3], ['ore', 1, 3, .21]] },
+  snag:    { name: 'Sodden branch',     out: [['wood', 1, 3, .75], ['coal', 1, 3, .25]] },
+  letter:  { name: 'Washed-out letter', out: [['fibre', 3, 3, .9], ['thread', 1, 1, .1, 'dunes']] },
+  shade:   { name: 'Cracked lamp glass', after: 'dunes', out: [['glass', 1, 1, 1]] },
+  bottle:  { name: 'Chipped bottle',    after: 'dunes', out: [['sand', 1, 3, 1]] },
+};
+// ---- the same, in the shapes rules.js spreads into its own tables
+export const AUTOS = Object.fromEntries(Object.entries(LADDER).filter(([, L]) => L.on <= AUTO_ON));
+const map = f => Object.fromEntries(Object.entries(AUTOS).map(f).filter(Boolean));
+export const A_ITEMS = { ...map(([k, L]) => [k, { name: L.name }]), ...Object.fromEntries(Object.entries(JUNK).map(([k, J]) => [k, { name: J.name, junk: true }])) };
+export const A_PLACE = map(([k]) => [k, ['machine', k]]);
+export const A_MACHINES = map(([k, L]) => [k, { cost: { [k]: 1 }, draws: true, blurb: L.blurb, v: L.v }]);
+export const A_UPGRADES = map(([k, L]) => [k, L.up.map(([name, cost, at]) => ({ name, cost, ...at }))]);
+export const A_CRAFT = map(([k, L]) => L.in && [k, { in: L.in, n: 1, needs: 'quarry' }]);
+export const A_WHERE = { ...Object.fromEntries(Object.keys(JUNK).map(k => [k, 'Comes up on a fishing line now and then, or in a drift net. A recycler makes something of it.'])), ...(AUTOS.gardener ? { gardener: 'Stand a steel sprinkler right beside a steel farmhand, then combine them.' } : {}) };

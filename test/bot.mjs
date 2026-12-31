@@ -3,7 +3,7 @@ import * as S from '../js/sim.js'; import * as Z from '../js/puzzles.js'; import
 const s = S.newWorld(+process.argv[2] || 5), p = S.join(s, 'a'), dt = 1 / 20, SLOW = +process.argv[3] || 1, log = [];
 let fixes = 0; const mark = m => log.push(`${(s.time / 60).toFixed(1)}m  ${m}`);
 const go = (evs) => { for (const e of evs) if (e.e === 'found' || e.e === 'gift') mark(e.e + ' ' + (e.isle || e.id)); };
-let look = 0; const step = () => { go(S.tick(s, dt)); if (!(look++ % 40)) { const c = S.goal(s).craft; if (R.CRAFT[c] && !S.unlocked(s, R.CRAFT[c])) throw Error('the goal asks for a hidden recipe: ' + c); } if (s.time > 14400) { console.log(log.join('\n')); throw Error('stuck ' + JSON.stringify({ inv: s.inv, p, goal: S.goal(s) })); } };
+let look = 0; const step = () => { go(S.tick(s, dt)); if (!(look++ % 40)) { const c = S.goal(s).craft; if (R.CRAFT[c] && !S.unlocked(s, R.CRAFT[c])) throw Error('the goal asks for a hidden recipe: ' + c); } if (s.time > 18000) { console.log(log.join('\n')); throw Error('stuck ' + JSON.stringify({ inv: s.inv, p, goal: S.goal(s) })); } };
 const act = a => { const ev = S.act(s, 'a', a); go(ev); return !ev.some(e => e.e === 'no') };
 function path(tx, ty, r = 1) {
   const st = S.key(Math.floor(p.x), Math.floor(p.y)), prev = new Map([[st, -1]]), q = [st];
@@ -37,6 +37,7 @@ const answer = (kind, i) => { const L = LEVELS[kind][i]; return kind === 'pipes'
 function shrine(id) { walk(...S.SHRINE_AT[id], 1.8); for (let i = s.shrines[id] || 0; i < R.ROOMS; i++) { idle(30 * SLOW); act({ t: 'shrine', id, moves: answer(R.SHRINES[id].kind, i) }); } if (!S.blessed(s, id)) throw Error('shrine ' + id); mark(R.SHRINES[id].name + ', lamps ' + S.lamps(s)); }
 function cobb() { const at = S.SPOTS.cobb, ask = give => { walk(at[0], at[1] + 1, 1); act({ t: 'help', id: 'cobb', ...(give ? { give: true } : {}) }); }, ready = () => S.askOf(s, 'cobb')?.ready; ask(); while (!ready()) gather('coal', s.inv.coal + 3); ask(1); if (!ready()) put('furnace', at); ask(1); hunt('pit', ready); ask(1); if (!S.helped(s, 'cobb')) throw Error('cobb ' + JSON.stringify(s.people)); mark('Cobb helped, lamps ' + S.lamps(s)); }
 function gather(item, n) {
+  const lair = { core: 'pit', amber: 'dpit', shell: 'flats', feather: 'ppit', frostcore: 'fpit' }[item]; if (lair && s.inv[item] < n) return hunt(lair, () => s.inv[item] >= n);
   if (item === 'fish') return angle(['reef', 'peaks'].find(k => s.found[k] && [...S.reachSet(s)].some(q => S.isleAt(q % R.W, q / R.W | 0) === k)), n);
   if (crates().some(m => m.box[item]) && fetch(item) && s.inv[item] >= n) return; wants.add(item); store(); wants.delete(item);
   if (s.tool && S.left(s, 'tool') < 8 && act({ t: 'fix', kind: 'tool' })) fixes++;
@@ -90,7 +91,7 @@ function hunt(id, done) {
     const f = s.foes.filter(f => f.isle === id && R.FOES[f.kind].blade <= s.sword && !['under', 'wait', 'sleep'].includes(f.st)).map(f => [Math.hypot(f.x - p.x, f.y - p.y), f]).sort((a, b) => a[0] - b[0])[0], warn = (b => b && { tx: b.x, ty: b.y })((s.blasts || []).find(b => b.t < .8 && Math.hypot(b.x - p.x, b.y - p.y) < b.r + .2)) || (o => o && { tx: o.x, ty: o.y })(s.foes.find(o => o.st === 'wait' && o.t < .6 && Math.hypot(o.x - p.x, o.y - p.y) < 1.4)) || s.foes.find(f => f.st === 'roll' && (p.x - f.x) * f.dx + (p.y - f.y) * f.dy > 0 && Math.abs((p.x - f.x) * f.dy - (p.y - f.y) * f.dx) < 1) || s.foes.find(f => f.st === 'wind' && f.t < .5 * (R.FOES[f.kind].lob ? 1.4 : 1) && (f.tx != null ? Math.hypot(f.tx - p.x, f.ty - p.y) < 1.3 : Math.hypot(f.x - p.x, f.y - p.y) < 3)), d = s.drops.find(d => d.age > 1);
     let dx = 0, dy = 0; if (warn) { dx = warn.tx != null ? (p.x - warn.tx || .3) : -warn.dy; dy = warn.tx != null ? p.y - warn.ty : warn.dx; const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n; if (!S.tileAt(s, Math.floor(p.x + dx), Math.floor(p.y + dy))) { dx = -dx; dy = -dy; } } else if (f && f[0] > 1.2) { dx = (f[1].x - p.x) / f[0]; dy = (f[1].y - p.y) / f[0]; } else if (!f && d) { dx = d.x - p.x; dy = d.y - p.y; }
     if (i.floor === 2 && !warn) { const gx = i.cx + .5, gy = i.cy - 2.3; dx = gx - p.x; dy = gy - p.y; if (Math.hypot(dx, dy) < .3) dx = dy = 0; }
-    S.act(s, 'a', { t: 'move', dx, dy }); for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; if (e.e === 'unseal') mark(R.LOCKS[e.kind].name + ' opens'); } if (s.time > 14400) throw Error('stuck in ' + id + JSON.stringify({ inv: s.inv, foes: s.foes, p }));
+    S.act(s, 'a', { t: 'move', dx, dy }); for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; if (e.e === 'unseal') mark(R.LOCKS[e.kind].name + ' opens'); } if (s.time > 18000) throw Error('stuck in ' + id + JSON.stringify({ inv: s.inv, foes: s.foes, p }));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); idle(1); mark(`${id}: ${s.kills - k0} kills in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
@@ -188,7 +189,7 @@ function longdark() {
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Long Dark falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
 function farm(n) { need({ hoe: 1 }); walk(62, 74, 1); for (let y = 71; y < 77; y++) for (let x = 60; x < 65; x++) if (Object.keys(s.beds).length < 8 && !S.whyNotTill(s, x, y) && Math.hypot(x - p.x, y - p.y) < 3) act({ t: 'till', x, y });
-  while (s.inv.wheat < n) { for (const k in s.beds) { const b = s.beds[k], x = k % R.W, y = k / R.W | 0; if (b.crop && b.t > 0) continue; if (!b.crop) need({ seed: 1 }); walk(x, y, 1); act(b.crop ? { t: 'harvest', x, y } : { t: 'sow', kind: 'wheat', x, y }); } idle(2); if (s.time > 14400) throw Error('farm'); } mark('wheat ' + n); }
+  while (s.inv.wheat < n) { for (const k in s.beds) { const b = s.beds[k], x = k % R.W, y = k / R.W | 0; if (b.crop && b.t > 0) continue; if (!b.crop) need({ seed: 1 }); walk(x, y, 1); act(b.crop ? { t: 'harvest', x, y } : { t: 'sow', kind: 'wheat', x, y }); } idle(2); if (s.time > 18000) throw Error('farm'); } mark('wheat ' + n); }
 const all = process.argv[4] === 'all';const mill = () => { // put it where it reaches the most copper, as a player would
   let best = [0]; for (let y = I.quarry.cy - 7; y < I.quarry.cy + 7; y++) for (let x = I.quarry.cx - 8; x < I.quarry.cx + 8; x++) if (S.isleAt(x, y) === 'quarry' && !s.nodes[S.key(x, y)]) { let c = 0; for (const k in S.MAP.nodes) if (Math.hypot(k % R.W - x, (k / R.W | 0) - y) <= 2.5) c += { ore: 2, coal: 1.5, rock: .5 }[S.MAP.nodes[k]] || 0; if (c > best[0]) best = [c, x, y]; } put('picker', best.slice(1)); };
 blade(); hunt('pit', () => !S.sealed(s, 'ironore') && s.inv.dust >= 2);

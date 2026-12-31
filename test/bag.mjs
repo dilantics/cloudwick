@@ -1,8 +1,8 @@
 // The hotbar, the bag and storage chests, with real taps and drags. Needs a server on 8123.
-import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); import assert from 'assert';
+import { play } from './play.mjs'; import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); import assert from 'assert';
 const b = await chromium.launch(), errs = [];
 for (const [w, h] of [[390, 844], [320, 568]]) {
-  const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => { errs.push(e.message); console.log(e.message); }); await p.goto('http://127.0.0.1:8123/'); await p.tap('#play'); await p.waitForTimeout(500);
+  const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => { errs.push(e.message); console.log(e.message); }); await p.goto('http://127.0.0.1:8123/'); await play(p); await p.waitForTimeout(500);
   const shot = n => p.screenshot({ path: `/tmp/n_${n}${w}.png` }), S = f => p.evaluate(f), wait = (ms = 220) => p.waitForTimeout(ms), cell = i => p.locator(`#sheet .cell[aria-label="${i}"]`);
   await S(() => { const s = game.state, i = s.inv; s.driftIn = 1e9; s.found.quarry = true; Object.assign(i, { plank: 40, stick: 12, stone: 77, wood: 9, coal: 14, ore: 8, copper: 6, bread: 3, sapling: 4, hoe: 1, seed: 11 }); s.tool = 3; s.sword = 1; s.wear.tool2 = 20; s.machines[1] = { id: 1, kind: 'bench', x: 61, y: 74, store: {} }; s.nextId = 2; }); await wait(300);
   assert.equal(await p.locator('#slots .slot').count(), 7); for (const e of await p.locator('#hotbar .slot').all()) { const r = await e.boundingBox(); assert(r.x >= 0 && r.x + r.width <= w && r.width > 30, JSON.stringify(r)); } await shot('bar');

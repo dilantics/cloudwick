@@ -45,7 +45,7 @@ async function put(id = W.current()) { if (!me || !id) return; pushAt = performa
 export function saved() { if (me && !checking && performance.now() - pushAt > EVERY) put(); }
 
 // ---------- the list of worlds
-const mins = n => n < 60 ? `${n} min` : `${Math.floor(n / 60)} h ${n % 60} min`, about = w => `${w.stage || 0} of ${R.REPAIRS.length} repairs, ${mins(w.mins || 0)}`;
+const mins = n => n < 60 ? `${n} min` : `${Math.floor(n / 60)} h ${n % 60} min`, about = w => { if (w.mins == null) try { const s = JSON.parse(W.text(w.id)).s; w.stage = s.stage; w.mins = Math.round(s.time / 60); } catch {} return `${w.stage || 0} of ${R.REPAIRS.length} repairs, ${mins(w.mins || 0)}`; };
 // Opens another world. The one that was open is already written down.
 function open(id, quiet) { if (room) stop(); W.choose(id); m.home(); if (!quiet) { m.close(); m.toast('', W.world(id)?.name || ''); } }
 export function addWorld(state, name, kind) { if (W.all().length >= W.MOST) return false; m.save(); put(); if (room) stop(); W.choose(W.add(null, { name, class: kind || undefined })); m.begin(state); if (kind) m.send({ t: 'class', skill: kind }); m.play(); m.save(); put(); return true; }
@@ -125,7 +125,7 @@ async function enter(c) {
 }
 // Back to the main menu: an open room closes first.
 export function quit() { stop(); if (me) put(); reset(); page = 'home'; }
-function leave(words) { const g = guest; guest = null; if (g) { if (g.done) g.pipe.close(); else g.stop(); } banner(''); m.home(); m.close(); m.toast(words, '', 4); }
+function leave(words) { const g = guest; guest = null; if (g) { if (g.done) g.pipe.close(); else g.stop(); } banner(''); m.home(); m.close(); if (!W.current()) { reset(); page = 'home'; m.lobby(); } m.toast(words, '', 4); }
 
 export function pause(on, secs = 0, closing) { if (guest && m.remote()) return guest.pause(on); if (room) room.pause(on); if (!me) return; if (on) { const id = W.current(); if (!m.started() || !id) return; if (closing) C.pushLast(me.id, id, text()); else put(); } else if (secs > 20) sync().catch(() => { state = 'offline'; }); }
 export function closing() { if (guest && m.remote()) guest.pipe.send({ k: 'bye', from: guest.me }); else if (room) room.pipe.send({ k: 'zz' }); }

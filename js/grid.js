@@ -27,13 +27,13 @@ export function nets(s) {
       for (let i = 0; i < 5; i++) { const m = E[k] & 1 << i && at.get(tileBy(k, i)); if (m && !of.has(m)) { of.set(m, L); L.ms.push(m); for (const o of plugs.get(m)) go(o); } } }
     L.ms.sort((a, b) => a.id - b.id); all.push(L);
   }
-  return s._net = { sig, ms, all, of };
+  return s._net = { sig, ms, all, of, at, dyn: ms.filter(m => m.kind === 'dynamo') };
 }
 // s.ends holds one number for a wire's tile. Bits 0 to 3: plugged into the machine right, left, below, above. Bit 4: into the machine standing on it. Bits 5 to 8: cut from the wire on that side.
 const CUT = 32, tileBy = (k, i) => { if (i === 4) return k; const x = k % R.W + D4[i][0], y = (k / R.W | 0) + D4[i][1]; return x < 0 || x >= R.W || y < 0 ? -1 : S.key(x, y); };
 const bit = (s, k, b, on) => { const v = on ? s.ends[k] | b : s.ends[k] & ~b; if (v) s.ends[k] = v; else delete s.ends[k]; };
 // For the panel: every end of the wire on this tile. dir 4 is the tile itself.
-export function endsOf(s, x, y) { const k = S.key(x, y), W = s.wires ||= {}, E = s.ends ||= {}, l = []; if (!W[k]) return l; for (let dir = 0; dir < 5; dir++) { const t = tileBy(k, dir), m = Object.values(s.machines).find(m => electric(m) && S.key(m.x, m.y) === t); if (m) l.push({ dir, wire: false, id: m.id, name: S.nameOf(m), on: !!(E[k] & 1 << dir) }); if (dir < 4 && W[t]) l.push({ dir, wire: true, name: R.ITEMS[W[t]].name, on: !(E[k] & CUT << dir) && !(E[t] & CUT << (dir ^ 1)) }); } return l; }
+export function endsOf(s, x, y) { const k = S.key(x, y), W = s.wires ||= {}, E = s.ends ||= {}, l = []; if (!W[k]) return l; for (let dir = 0, { at } = nets(s); dir < 5; dir++) { const t = tileBy(k, dir), m = at.get(t); if (m) l.push({ dir, wire: false, id: m.id, name: S.nameOf(m), on: !!(E[k] & 1 << dir) }); if (dir < 4 && W[t]) l.push({ dir, wire: true, name: R.ITEMS[W[t]].name, on: !(E[k] & CUT << dir) && !(E[t] & CUT << (dir ^ 1)) }); } return l; }
 export function setEnd(s, x, y, dir, wire, on) { const Q = endsOf(s, x, y).find(q => q.dir === dir && q.wire === !!wire); if (!Q || Q.on === !!on) return false; const k = S.key(x, y); if (wire) { bit(s, k, CUT << dir, !on); bit(s, tileBy(k, dir), CUT << (dir ^ 1), !on); } else bit(s, k, 1 << dir, on); return true; }
 // The quick way, with a wire in hand: tap a machine to plug it into the wire under or beside it, tap again to unplug it everywhere.
 export const wiresBy = (s, m) => { const l = []; for (const i of [4, 0, 1, 2, 3]) { const k = tileBy(S.key(m.x, m.y), i); if (s.wires?.[k]) l.push({ k, b: i === 4 ? 16 : 1 << (i ^ 1) }); } return l; };
@@ -43,10 +43,10 @@ export function pull(s, k) { s.ends ||= {}; delete s.ends[k]; for (let i = 0; i 
 const sourceVolts = (s, L) => L.ms.reduce((v, m) => FREE[m.kind] && gives(s, m) > 0 ? Math.max(v, voltsOf(m)) : v, 0), charged = L => L.ms.filter(m => m.kind === 'battery' && m.charge > .01), batteryVolts = L => charged(L).reduce((v, b) => Math.max(v, Math.min(b.gives || 1, voltsOf(b))), 0);
 const best = (l, f) => l.reduce((a, b) => (b && (!a || f(b) > f(a)) ? b : a), null);
 function reach(s, m) { // the strongest dynamo that gets to this machine, through the air or along its line
-  const L = nets(s).of.get(m), l = []; for (const id in s.machines) { const d = s.machines[id]; if (d.kind !== 'dynamo' || !live(d)) continue; const V = S.statOf(d); if (Math.hypot(d.x - m.x, d.y - m.y) <= V.range && d.air !== false) l.push({ d, v: V.volts }); else if (L?.ms.includes(d)) l.push({ d, v: Math.min(L.cap, V.volts) }); }
+  const N = nets(s), L = N.of.get(m), l = []; for (const d of N.dyn) { if (!live(d)) continue; const V = S.statOf(d); if (Math.hypot(d.x - m.x, d.y - m.y) <= V.range && d.air !== false) l.push({ d, v: V.volts }); else if (L?.ms.includes(d)) l.push({ d, v: Math.min(L.cap, V.volts) }); }
   return { L, dyn: best(l, o => o.v) };
 }
-const jarBy = (s, m) => Object.values(s.machines).find(o => o.kind === 'stormjar' && Math.hypot(o.x - m.x, o.y - m.y) <= S.statOf(o).range);
+const jarsOf = s => Object.values(s.machines).filter(o => o.kind === 'stormjar'), jarBy = (s, m) => (s._net?.jars || jarsOf(s)).find(o => Math.hypot(o.x - m.x, o.y - m.y) <= S.statOf(o).range);
 // What a machine runs at, for the rules and for the screen. from = the strongest thing feeding it.
 export function powerOf(s, m) {
   const can = voltsOf(m); if (!can || !uses(m)) return { volts: 0, from: null, can, gives: 0 }; const jar = jarBy(s, m); if (jar) return { volts: Math.min(can, 4), from: jar, can, gives: 4 };
@@ -54,7 +54,7 @@ export function powerOf(s, m) {
   return { volts: Math.min(can, v), from: !v ? null : dyn && dyn.v >= free ? dyn.d : best(L.ms.filter(o => (FREE[o.kind] && gives(s, o) > 0) || (o.kind === 'battery' && o.charge > .01)), o => o.kind === 'battery' ? Math.min(o.gives || 1, voltsOf(o)) : voltsOf(o) + .5), can, gives: v };
 }
 // Each tick: begin() counts the free power, feed() hands it to one machine and says how fast that machine works, end() stores what is left.
-export function begin(s, dt) { const N = nets(s); N.busy = true; for (const L of N.all) L.work = L.ms.reduce((n, m) => FREE[m.kind] ? n + gives(s, m) * R.HASTE[Math.min(L.cap, voltsOf(m))] * dt : n, 0); }
+export function begin(s, dt) { const N = nets(s); N.busy = true; N.jars = jarsOf(s); for (const L of N.all) L.work = L.ms.reduce((n, m) => FREE[m.kind] ? n + gives(s, m) * R.HASTE[Math.min(L.cap, voltsOf(m))] * dt : n, 0); }
 export function feed(s, m, dt, hot) {
   const can = voltsOf(m), slow = hot && can ? 0 : 1; m.share = 0; if (!can) return 1; const jar = jarBy(s, m); if (jar) { m.share = 1; return R.HASTE[Math.min(can, 4)]; }
   const Q = powerOf(s, m); if (!Q.volts) return slow; const { L, dyn } = reach(s, m), need = R.HASTE[Q.volts] * dt; let left = need; const use = n => { const k = Math.min(left, n); left -= k; return k; };
@@ -64,7 +64,7 @@ export function feed(s, m, dt, hot) {
 }
 function fill(L, work, volts) { for (const b of L.ms) { if (b.kind !== 'battery' || work <= 0) continue; const k = Math.min(work, holds(b) - (b.charge || 0)); if (k <= 0) continue; b.gives = Math.min(voltsOf(b), L.cap, b.charge > .01 ? Math.max(b.gives || 1, volts) : volts); b.charge = (b.charge || 0) + k; work -= k; } return work; }
 export function end(s, dt, ev, away) {
-  if (s._net) s._net.busy = false;
+  if (s._net) { s._net.busy = false; s._net.jars = null; }
   for (const L of nets(s).all) { if (L.work > 0) fill(L, L.work, sourceVolts(s, L)); L.work = 0; }
   if (away) return; const storm = S.sky(s) === 'storm';
   for (const id in s.machines) { const m = s.machines[id]; if (m.kind !== 'rod480') continue; const every = storm ? P.strike.storm : S.watersAt(s, m.x, m.y).region === 'peaks' ? P.strike.peaks : 0; if (!every) { m.cd = P.strike.storm; continue; } if ((m.cd = Math.min(m.cd, every) - dt) > 0) continue; m.cd = every; const L = nets(s).of.get(m), lost = L ? fill(L, P.strike.work, 4) : P.strike.work; ev.push({ e: 'bolt', x: m.x, y: m.y, id: m.id, kept: P.strike.work - lost }); }

@@ -1,0 +1,2 @@
+// Presses Play. On a browser with no worlds the game asks for a class first, so this picks one and starts.
+export const play = async p => { await p.locator('#play').click(); await p.waitForTimeout(250); const c = p.locator('#menu .classes button'); if (await c.count()) { await c.filter({ hasText: 'Farmer' }).click(); await p.waitForTimeout(150); await p.getByText('Start it', { exact: true }).click(); await p.waitForTimeout(200); } };
