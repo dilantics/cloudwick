@@ -45,7 +45,7 @@ export const SKILLS = {
   cooking: { name: 'Cooking', pace: 1, how: 'Bake bread, cook in a furnace, or mix a meal in a kettle.', each: 'Every level makes the food you eat work 2% longer.', big: [
     ['Good nose', 'Food you eat mends one more heart.'],
     ['Bigger pot', 'A kettle makes four meals instead of three.'],
-    ['Big lunchbox', 'You can pack 18 of each meal instead of 9.'],
+    ['Big portions', 'What a kettle meal gives you lasts half again as long.'],
     ['Second helping', 'Every third dish you take from a furnace comes with one more.'],
     ['Shared table', 'What you eat also works for friends close by.'],
     ['Master cook', 'The kettle needs one of each ingredient instead of two.']] },
@@ -54,7 +54,7 @@ export const SKILLS = {
 export const JUNK_ODDS = [[0, 1 / 6], [1, 1 / 10], [5, 1 / 15], [10, 1 / 20], [15, 0]];
 export const junkAt = level => JUNK_ODDS.findLast(([from]) => level >= from)[1];
 export const SOAK = 24; // seconds of water a seed starts with from Farming 5. A sprinkler or a can gives 25 or more, so they stay worth having
-export const LUNCHES = 18; // the most meals anyone can pack, with Big lunchbox
+export const PORTIONS = 1.5; // how much longer the buffs of a kettle meal last, with Big portions
 // A class is the skill a player leads with, kept on the player as main. It never holds anyone back: every skill stays open to everybody.
 // learn: how much faster it teaches. The rest is one perk only that class has, from the first minute.
 export const MAIN = { learn: 1.25, every: 3, bars: 5, near: 5 };

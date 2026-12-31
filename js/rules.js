@@ -192,7 +192,7 @@ export const USES = { ...T.T_USES, ...Re.V_USES, ...C.CAN_USES, ...L.L_USES, ...
   melon: { cost: { melonseed: 1 }, blurb: 'Tap a garden bed to sow it.' },
   ...Object.fromEntries(['sunroot', 'saltleaf', 'windbean', 'frostberry'].map(k => [k, { cost: { [k]: 1 }, blurb: 'Tap a garden bed to plant it. One gives two or more.' }])),
   homespark: { cost: {}, blurb: 'Takes Wick Home at once.' },
-  bucket: { cost: {}, blurb: 'Tap a lake, a pool or your spring to fill it.' }, water: { cost: { waterbucket: 1 }, blurb: `Tap open ground to pour it. ${POOL.size} tiles together make a pool with fish.` },
+  bucket: { cost: {}, blurb: 'Tap water to fill it. A lake or a pool loses that tile. Your spring never runs dry.' }, water: { cost: { waterbucket: 1 }, blurb: `Tap open ground to pour it, or a gap in a lake to fill it. ${POOL.size} tiles together make a pool with fish.` },
   rod:   { cost: {}, blurb: 'Tap the clouds near the edge, or a lake. When the float dips, tap again!' },
 };
 // Crops grow in garden beds. Water within WET tiles, or they grow at DRY speed. They never die.
@@ -225,7 +225,7 @@ for (const k in DISHES) FOOD[k] = { heal: 3, fed: 120 };
 FOOD.lunch = { heal: 3, fed: 0 };
 // The kettle: any two ingredients make one meal with both effects. Each pair is an item of its own (meals.js).
 // Order decides the name: the first of the two found here is the describing word, the other the dish. as: which dish or effect it counts as.
-export const KETTLE = { each: 2, makes: 3, most: 9, same: 1.5 };
+export const KETTLE = { each: 2, makes: 3, same: 1.5 };
 export const TASTES = {
   sunroot:    { word: 'Sunny',   dish: 'soup',      as: 'soup',  does: 'Cold ground does not slow you.' },
   saltleaf:   { word: 'Salted',  dish: 'salad',     as: 'salad', does: 'You have one extra heart.' },
@@ -625,6 +625,8 @@ export const MOVES = {
   toss: { below: .65, every: 3, lift: .7, r: 1.25, secs: 1.1, dmg: 2, keep: 2, after: .15 },            // the Foreman throws a boulder; where it lands, it stays. after: he charges while it falls
   bite: .9, // its warning in a rematch, as a share of the full one
   eggs: { kind: 'egg', at: [.66, .33], n: 2 }, sink: { r: 1.4, secs: 7 }, slabBack: 7,      // the Dune Swallower
+  // False mounds. below: share of health left, n: how many. off: how far from you each one aims, so they surround you and never stack. again: in a rematch, where they bite too.
+  mounds: { at: [{ below: .85, n: 1 }, { below: .5, n: 3 }], again: 3, from: 3.4, off: 2.3, pace: .85 },
   pearls: { kind: 'tpearl', at: [.66, .33], n: 2 }, bubbles: .75,                           // Old Tidecap; bubbles below this share
   dusk: { at: [.6, .3], again: [.8, .5, .2], r: [2.4, 1.3], secs: 6, near: 1.3, hold: 2.6, grace: 1, stun: 3 }, // the Snuffer
   last: { every: 1.1, rest: 1.3 }, thud: { from: 11, every: 1.5 },
@@ -898,5 +900,7 @@ export const scarfOf = id => SECRETS[id] || (id === 'gulp' ? GULP_SCARF : null) 
 // What counts as an ore seam while the ground hums.
 export const ORES = new Set(['coal', ...Object.values(METALS).map(M => M.ore)].filter(k => NODES[k]));
 // The boss that holds an item, the repair a boss's item is for, and the boss item a repair needs. A repair names that one before anything else.
+// 'an iron blade': the least a creature feels.
+export const bladeFor = k => { const n = SWORDS[FOES[k].blade].name.toLowerCase(); return (/^[aeiou]/.test(n) ? 'an ' : 'a ') + n; };
 export const holderOf = i => Object.keys(BOSSES).find(k => BOSSES[k].piece === i), nextFor = k => REPAIRS.find(r => r.cost[BOSSES[k].piece]), pieceOf = r => r && Object.keys(r.cost).find(holderOf);
 for (const r of REPAIRS) { const i = pieceOf(r); if (i) r.cost = { [i]: r.cost[i], ...r.cost }; }

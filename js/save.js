@@ -1,3 +1,4 @@
+import { cleanDry } from './pools.js';
 import { carries, WIRE_FOR } from './grid.js';
 // Turns a world into text and back. Where the texts are kept is in worlds.js, and the online copies are in cloud.js.
 import * as Ke from './kettle.js';
@@ -9,7 +10,7 @@ import { kept as keptDolly } from './dolly.js';
 import { keep as keepWild } from './green.js';
 import { keep as keepFar } from './places.js';
 import { cleanTube } from './pipes.js'; import { settle, given } from './starters.js'; import { clean as cleanPools } from './pools.js';
-const REV = 19, BACK = 'cloudwick.backup';
+const REV = 20, BACK = 'cloudwick.backup';
 export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: REV, s: { ...s, cableTiers: 1, silverHot: 1, seen: Object.keys(s.seen).map(Number).sort((a, b) => a - b).map((n, i, l) => (n - (l[i - 1] ?? 0)).toString(36)).join('.'), drift: null, _reach: undefined, _loaves: undefined, _net: undefined, spells: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
 
 // Worlds and friends from before hunger: everyone starts full, with bread for the road. The loaves used to wait in the first chest, so a world where nobody opened it gets them too.
@@ -61,7 +62,7 @@ export function unpack(text) {
   for (const id in R.PEOPLE) { const q = o.people?.[id]; if (q) s.people[id] = { step: num(q.step, 0, R.PEOPLE[id].asks.length) | 0, n: num(q.n, 0, 999) | 0 }; }
   for (const id in R.PEOPLE) if (S.helped(s, id) && (!o.boons || o.boons[id])) s.boons[id] = 1; // a world from before creatures gave items keeps the lasting help it earned
   for (const k in o.tiles || {}) if (R.TILES[o.tiles[k]] && +k >= 0 && +k < R.W * R.H && !S.MAP.land[k]) s.tiles[+k] = o.tiles[k];
-  cleanPools(s, o); cleanBridges(s, o);
+  cleanPools(s, o); cleanDry(s, o); cleanBridges(s, o);
   keepFar(s, o, num); // before anything that asks what stands on solid ground
   for (const k in o.floors || {}) if (Object.hasOwn(R.COVERS, o.floors[k]) && S.tileAt(s, k % R.W, k / R.W | 0)) s.floors[+k] = o.floors[k];
   s.tubes = {}; for (const k in o.tubes || {}) if (+k >= 0 && S.tileAt(s, k % R.W, k / R.W | 0)) s.tubes[+k] = cleanTube(o.tubes[k]); for (const m of Object.values(o.machines || {})) if (m?.kind === 'pipe' && S.tileAt(s, m.x | 0, m.y | 0)) { s.tubes[S.key(m.x | 0, m.y | 0)] = {}; (s.had ||= {}).pipe = 1; }

@@ -11,6 +11,19 @@ export const SONGS = [
   { id: 'tide-pools', name: 'Tide Pools', secs: 96, key: 3 },
   { id: 'moonmoss', name: 'Moonmoss', secs: 90, key: -1 },
 ];
+// One song for each boss, by the boss's name in rules.js. It loops for as long as you are in the arena.
+export const BOSS = {
+  foreman: { id: 'boss-kettle', name: 'Boiling Over', secs: 56, key: -5 },
+  swallower: { id: 'boss-sparks', name: 'Flying Sparks', secs: 52, key: 0 },
+  tidecap: { id: 'boss-undertow', name: 'Undertow', secs: 64, key: 5 },
+  snuffer: { id: 'boss-low', name: 'Low Flame', secs: 60, key: 0 },
+  longdark: { id: 'boss-dark', name: 'Almost Out', secs: 72, key: -2 },
+  greenkeeper: { id: 'boss-roots', name: 'Old Roots', secs: 60, key: -3 },
+  keelback: { id: 'boss-broadside', name: 'Broadside', secs: 60, key: 0 },
+  stormcrown: { id: 'boss-thunder', name: 'Thunderhead', secs: 60, key: 2 },
+  twinswan: { id: 'boss-glass', name: 'Broken Waltz', secs: 64, key: 2 },
+  darksun: { id: 'boss-sun', name: 'Every Last Wick', secs: 96, key: 0 },
+};
 const LEAD = .15, TIMES = 2, REST = 5, MUSIC = .55, SOUND = .8;
 const STAMP = '07a83957', SHEETS = ['sfx', 'spells'], sheets = []; // effects, then spells once the effects are in
 // STAMP changes whenever the sheets do, so a browser never pairs an old sheet with new positions.
@@ -36,7 +49,7 @@ function get(u) {
 // Unpacking uses an offline engine: it needs no tap first, and it is not lost when the real one is replaced.
 const decode = raw => new Promise((yes, no) => { setTimeout(no, 30000, new Error('decode took too long')); const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; new C(2, 128, ac?.sampleRate || 48000).decodeAudioData(raw, yes, no)?.then?.(yes, no); });
 const file = n => { const u = new URL(`../audio/${n}.mp3`, import.meta.url).href; return SHEETS.includes(n) ? get(u + '?s=' + STAMP).catch(() => get(u)) : get(u); };
-let ac, music, sound, cur = null, idx = 0, ahead = 1, loading = false, fetching = false, restUntil = 0, retryAt = 0, fetchAt = 0;
+let ac, music, sound, cur = null, idx = 0, ahead = 1, loading = null, fetching = false, restUntil = 0, retryAt = 0, fetchAt = 0;
 const held = new Map(); // songs already downloaded, still compressed, about 1.4 MB each
 let warm = null; // the song being unpacked, or unpacked and waiting for the first tap
 const unpacked = song => { if (warm?.id !== song.id) warm = { id: song.id, p: bytes(song).then(decode) }; return warm.p; };
@@ -92,13 +105,22 @@ const BIG = { repair: 2.4, level: 1.2, found: 1.5 };
 
 /** Jump to a song by number. Without a call, each plays twice through, rests a moment, and hands over to the next. */
 export function song(i) { idx = (i + SONGS.length) % SONGS.length; ahead = after(idx); restUntil = retryAt = 0; kept = null; if (cur) stop(.6); }
-/** Hold the songs back, as in a boss's arena, and let them go on from the same place. Effects keep playing. */
-export function pause(on) { on = !!on; if (on === paused) return; paused = on; if (on && cur) { kept = { song: cur.song, b: cur.src.buffer, at: position(), left: cur.until - ac.currentTime }; stop(1.4); } }
-let paused = false, kept = null; // kept: the song that was playing, and where
+/** Hold the songs back, and let them go on later from the same place. Effects keep playing. */
+export function pause(on) { on = !!on; if (on === paused) return; paused = on; if (on && cur && !duel) { kept = { song: cur.song, at: position(), left: cur.until - ac.currentTime }; stop(1.4); } }
+/** In a boss's arena: on holds the songs back, boss says whose song to play there. Without one it stays quiet. */
+export function arena(on, boss = null) {
+  if (on) pause(true); const d = (on && BOSS[boss]) || null; if (d !== duel) { if (cur && paused && (duel || d)) stop(on ? 2.5 : 1.6); duel = d; if (d) retryAt = 0; } if (!on) pause(false);
+}
+/** The boss whose arena is close, or null. Its song is downloaded then, and no other boss's is kept. */
+export function near(boss) {
+  const d = BOSS[boss] || null; if (d !== close) { close = d; closeAt = 0; for (const b of Object.values(BOSS)) if (b !== d && b !== duel) held.delete(b.id); }
+  if (d && vol.music && !held.has(d.id) && !coming.has(d.id) && Date.now() > closeAt) { closeAt = Date.now() + 8000; bytes(d).catch(() => {}); }
+}
+let paused = false, kept = null, duel = null, close = null, closeAt = 0; // kept: the song that was playing, and where. duel: the boss song wanted now
 /** The song you can hear now, as { id, name, secs }, or null while loading, resting between songs, or off. */
 export function nowPlaying() { return cur?.song ?? null; }
 /** The song that is playing, or the one coming up if none is. */
-export function upNext() { return SONGS[cur ? ahead : idx]; }
+export function upNext() { return duel || SONGS[cur ? ahead : idx]; }
 /** Seconds into the current song, and a way to jump there. The game does not need these; the listening page does. */
 export function position() { return cur ? (ac.currentTime - cur.zero) % cur.song.secs : 0; }
 export function seek(at) { if (!cur) return; const { song, src } = cur, b = src.buffer; stop(.08); begin(song, b, at, .06); }
@@ -108,7 +130,11 @@ function begin(song, b, at, fade) {
 }
 function stop(fade) { const { src, gain } = cur, t = ac.currentTime; cur = null; gain.gain.cancelScheduledValues(t); gain.gain.setTargetAtTime(0, t, fade / 4); src.stop(t + fade * 1.5); src.onended = () => { src.disconnect(); gain.disconnect(); src.buffer = null; }; }
 const after = i => (i + 1) % SONGS.length;
-async function bytes(song) { if (!held.has(song.id)) held.set(song.id, await file(song.id)); return held.get(song.id).slice(0); }
+const coming = new Map(); // downloads on their way, so that nothing is asked for twice
+async function bytes(song) {
+  const id = song.id; if (held.has(id)) return held.get(id).slice(0);
+  if (!coming.has(id)) coming.set(id, file(id).finally(() => coming.delete(id))); const raw = await coming.get(id); held.set(id, raw); return raw.slice(0);
+}
 // While a song plays, the next one is downloaded. If that fails, the one after it is tried, and so on round.
 async function prepare() {
   fetching = true; const want = ahead;
@@ -116,18 +142,23 @@ async function prepare() {
 }
 async function tick() {
   if (ac.state !== 'running') { still = 0; return; } const t = ac.currentTime; still = t === seen ? still + 1 : 0; seen = t;
-  if (!vol.music) { kept = null; if (cur) stop(.5); return; } if (paused) return;
-  if (kept) { const k = kept; kept = null; begin(k.song, k.b, k.at, 2.5); cur.until = t + k.left; return; }
+  if (!vol.music) { kept = null; if (cur) stop(.5); return; }
+  if (paused) { if (duel && !cur && loading !== duel && t >= retryAt) load(duel, b => begin(duel, b, 0, .5)); return; }
+  if (kept) { if (loading !== kept.song && t >= retryAt) load(kept.song, b => { const k = kept; kept = null; begin(k.song, b, k.at, 2.5); cur.until = ac.currentTime + k.left; }); return; }
   if (cur) {
     if (vol.repeat) return; const next = SONGS[ahead];
     if (!held.has(next.id)) { if (!fetching && t > fetchAt) prepare(); if (t > cur.until) cur.until += cur.song.secs; return; } // not here yet: play this one round again
     if (t > cur.until) { stop(5); restUntil = t + 5 + REST; idx = ahead; ahead = after(idx); } return;
   }
-  if (loading || t < restUntil || t < retryAt) return; loading = true; const want = idx, song = SONGS[want];
-  try {
-    const b = await unpacked(song); warm = null; // only one song is held unpacked at a time
-    if (want === idx && vol.music) paused ? kept = { song, b, at: 0, left: song.secs * TIMES - 5 } : begin(song, b, 0, 1.2);
-  } catch { warm = null; held.delete(song.id); retryAt = ac.currentTime + 3; if (want === idx) { idx = after(idx); ahead = after(idx); } } finally { loading = false; } // move on rather than wait in silence
+  if (loading || t < restUntil || t < retryAt) return; load(SONGS[idx], b => begin(SONGS[idx], b, 0, 1.2));
+}
+// The song that should be playing or starting now.
+const wanted = () => !vol.music ? null : paused ? duel : kept ? kept.song : SONGS[idx];
+async function load(song, start) {
+  loading = song;
+  try { const b = await unpacked(song); warm = null; if (song === wanted() && !cur) start(b); } // only one song is held unpacked at a time
+  catch { warm = null; held.delete(song.id); retryAt = ac.currentTime + 3; if (song === kept?.song) kept = null; if (!song.id.startsWith('boss') && song === SONGS[idx]) { idx = after(idx); ahead = after(idx); } } // move on rather than wait in silence
+  finally { if (loading === song) loading = null; }
 }
 // Before the first tap: fetch and unpack the effects, then the first song, so that the tap itself can start the music.
 const first = file('sfx').catch(() => null); loadSheet(0, first);

@@ -13,7 +13,7 @@ export const windAt = (x, y) => P.wind.findLast(b => Math.hypot(x - R.BEACON.x, 
 // What a laid piece is made of, and comes back as.
 export const partsOf = kind => P.wires[kind].core ? [kind, 'cable'] : [kind];
 // How many machines a source keeps running right now.
-export const gives = (s, m) => m.kind === 'mill' ? windAt(m.x, m.y).n * (S.sky(s) === 'wind' ? P.tailwind : 1) : m.kind === 'sun' ? (sunUp(s) ? P.sun : 0) : m.kind === 'moon' ? (sunUp(s) ? 0 : P.moon) : m.kind === 'tide' ? P.tide : m.kind === 'dawnheart' ? 1e6 : 0;
+export const gives = (s, m) => m.kind === 'mill' ? windAt(m.x, m.y).n * (S.sky(s) === 'wind' ? P.tailwind : 1) : m.kind === 'sun' ? (sunUp(s) ? P.sun : 0) : m.kind === 'moon' ? (sunUp(s) ? 0 : P.moon) : m.kind === 'tide' ? (S.tideStuck(s, m) ? 0 : P.tide) : m.kind === 'dawnheart' ? 1e6 : 0;
 export const holds = m => P.store[m.v | 0];
 
 // The lines as they stand. Kept until something is built or taken away.
