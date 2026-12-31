@@ -24,6 +24,9 @@ export const blast = (s, ok, x, y, r, t, look, more) => { if (ok(x, y)) (s.blast
 export const clear = (s, look) => { s.blasts = (s.blasts || []).filter(b => b.look !== look); };
 // A slam around a boss, for everyone standing in it.
 export const slam = (s, f, here, r, ev, L, n) => { ev.push({ e: 'slam', x: f.x, y: f.y }); for (const [id, q] of here) if (Math.hypot(q.x - f.x, q.y - f.y) < r) L.harm(s, q, id, n ?? R.FOES[f.kind].dmg, ev); };
+// An attack in steps: f.move names it, f.k counts. M.lay(k) lays one step and says how long until the next; false means it is over.
+export const start = (s, f, move, L) => { f.st = 'more'; f.move = move; f.k = 0; f.t = .35; f.way = L.rand(s) < .5 ? 1 : -1; f.a = L.rand(s) * 6.283; f.hole = 0; };
+export const more = (f, lay, over) => { if (f.t > 0) return; const t = lay(f.k++); if (t) f.t = t; else over(); };
 export const stalk = (f, p, d, near, v, dt, ok) => { if (d <= near) return; const x = f.x + (p.x - f.x) / d * v * dt, y = f.y + (p.y - f.y) / d * v * dt; if (ok(x, y)) { f.x = x; f.y = y; } };
 // Steps back from p, sideways if there is no room.
 export const back = ({ f, F, p, d, dt, go, ok }, near) => { if (d > near) return false; const a = Math.atan2(f.y - p.y, f.x - p.x); for (const o of [0, .9, -.9, 1.7, -1.7]) { const x = Math.cos(a + o), y = Math.sin(a + o); if (ok(f.x + x * .6, f.y + y * .6)) { go(x * F.speed * dt, y * F.speed * dt); break; } } return true; };

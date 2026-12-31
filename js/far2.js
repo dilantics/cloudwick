@@ -11,9 +11,11 @@ export const X_SETS = { pearlsteel: { name: 'Pearlsteel', needs: 'fhold', drop: 
 export const X_LOCKS = { pearlore: { isle: 'fhold', foe: 'moorling', n: 6, name: 'The wrecks', what: 'moorlings', done: 'The wrecks can be mined now.' } };
 export const X_LAMPS = { keelback: 17 };
 export const X_BOSSES = { keelback: { isle: 'flagship', piece: 'shiplamp', tag: 'Strike the shot that does not go off, and it flies back', armour: .06, open: 7.5, warn: 1, ring: 2.6, full: ['open'], need: 2,
-  shot: { n: 3, mad: 5, gap: .5, secs: 1, r: .95 }, dud: { r: 2.1, from: 1.6, to: 2.6 }, calm: 1, madcalm: .6 } };
+  shot: { n: 3, mad: 5, gap: .5, secs: 1, r: .95 }, dud: { r: 2.1, from: 1.6, to: 2.6 }, calm: 1, madcalm: .6,
+  haul: { at: [1.5, 2.9, 4.3, 5.7], r: .8, secs: 1.05, turn: .5, every: .32, n: 13 }, // the anchor, swung round on its chain
+  side: { r: .95, gap: 1.4, secs: 2.5, then: 2 } } }; // every gun at half the deck, then the other half
 export const X_FOES = {
-  keelback: { name: 'Old Keelback', blade: 7, hp: 3300, speed: 1.1, dmg: 2, big: true, boss: true, size: 1.1, drop: ['shiplamp', 1], xp: 300 },
+  keelback: { name: 'Old Keelback', blade: 7, hp: 5400, speed: 1.1, dmg: 2, big: true, boss: true, size: 1.1, drop: ['shiplamp', 1], xp: 300 },
   // A shot whose fuse is still burning. Hit it and it goes back where it came from.
   dud: { name: 'Burning shot', blade: 1, hp: 4, speed: 0, dmg: 0, still: true, big: true, drop: ['tarrope', 1], xp: 0, hatch: 6 },
   // Throws its anchor, then drags itself after it.
@@ -48,4 +50,4 @@ export const X_FOUND = { fleet: 'Three wrecks float at a time. Empty one and it 
 export const X_RAISED = { 7: 'Its light now reaches the Sunken Fleet, past the Greenwild.' };
 export const X_STEPS = [{ stage: 7, part: 'lens', main: 'fleet', isle: 'fleet', den: 'fhold', lock: 'pearlore', metal: 'pearlsteel', drop: 'tarrope', tool: 10, sword: 7, boss: 'keelback', lair: 'flagship', who: 'ripple', name: 'The Sunken Fleet',
   raise: 'Fit the living lenses to the beacon', cross: 'Cross to the Sunken Fleet, east of the Greenwild', hold: 'Cross to the Flooded Hold, north-east of the big ship', face: 'Face Old Keelback, on the ship south of the fleet', mine: 'Break hull plates on the wrecks, then smelt them', beat: 'Beat creatures in the Flooded Hold', after: 'The fleet lies still.',
-  book: { part: 'Made at a workbench from leafgold and emberite.', raise: 'It looks back at you a little.', isle: 'East of the Greenwild. Ships lie scattered over the clouds, and only three of the small ones stay up at a time.', metal: 'in the Flooded Hold, then break the plates on the wrecks. Build a way to each one. An empty wreck sinks, and another comes up.', drop: 'The rope comes from creatures in the Flooded Hold.', boss: 'On the ship south of the fleet. Every volley leaves one shot that does not go off at once. Strike it and it flies back. Two of those crack the hull open.' } }];
+  book: { part: 'Made at a workbench from leafgold and emberite.', raise: 'It looks back at you a little.', isle: 'East of the Greenwild. Ships lie scattered over the clouds, and only three of the small ones stay up at a time.', metal: 'in the Flooded Hold, then break the plates on the wrecks. Build a way to each one. An empty wreck sinks, and another comes up.', drop: 'The rope comes from creatures in the Flooded Hold.', boss: 'On the ship south of the fleet. Every volley leaves one shot that does not go off at once. Strike it and it flies back. Two of those crack the hull open, three when furious. Step through behind its anchor.' } }];

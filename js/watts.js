@@ -5,7 +5,7 @@ const upTo = l => Object.assign({}, ...l.slice(0, POWER_ON)), lists = l => l.sli
 // n = how many machines a source keeps running at once. Energy is counted in work: one machine at 12 volts uses 1.5 a second, at 480 volts 4 (HASTE).
 export const POWER = {
   wires: { bare: { volts: 1 }, cable: { volts: 4 } }, // the most each can carry. One bare piece holds a whole line to 12 volts
-  sap: { every: 30, cap: 24 },                        // seconds for one sap from the tree the tap hangs on
+  sap: { every: 120, cap: 24 },                        // seconds for one sap from the tree the tap hangs on
   wind: [ // by tiles from the beacon: how many machines a windmill runs there
     { from: 0, n: .5, name: 'Still air' }, { from: 15, n: 1, name: 'A breeze' }, { from: 40, n: 2, name: 'Good wind' }, { from: 90, n: 3, name: 'A gale' }],
   lamp: { draw: .1, near: 6 },                        // a lamp uses a tenth of a machine. near = how far a switch reaches when it is not in a room

@@ -1,0 +1,18 @@
+// Every new attack of the three late bosses can be walked out of, from anywhere on the island, at plain walking speed and with time to react.
+import * as T from './far/tools.mjs'; import { LOOKS as _ } from '../js/fleetart.js'; void _;
+const { S, R, I, ok, inside, go, at, boss } = T, PACE = 3.6, SEE = .4, DT = .1, G = .2;
+// Which starting tiles have a way through a list of hits [{ x, y, r, seen, at }]?
+const ways = (isle, hits, until, WALK) => {
+  const C = I[isle], pts = new Map(), id = (i, j) => i * 200 + j; for (let i = -45; i <= 45; i++) for (let j = -45; j <= 45; j++) { const x = C.cx + .5 + i * G, y = C.cy + .5 + j * G; if (S.isleAt(Math.floor(x), Math.floor(y)) === isle) pts.set(id(i, j), [x, y]); }
+  const near = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (Math.hypot(i, j) * G <= WALK * DT + 1e-9) near.push(id(i, j)); const n = Math.ceil(until / DT);
+  // Backwards: from which spots can the rest be survived? Until SEE has passed the player stands still.
+  let good = new Set(pts.keys()); for (let k = n; k >= 0; k--) { const t0 = k * DT, l = hits.filter(h => h.at > t0 - 1e-6 && h.at <= t0 + DT - 1e-6), next = new Set(); for (const p of pts.keys()) { const [x, y] = pts.get(p); if (l.some(h => Math.hypot(h.x - x, h.y - y) < h.r)) continue; if (t0 < SEE ? good.has(p) : near.some(d => good.has(p + d))) next.add(p); } good = next; }
+  return [good.size / pts.size, pts, good]; };
+const cases = [['fleet', 'haul'], ['fleet', 'side'], ['storm', 'sheet'], ['storm', 'eye'], ['mirror', 'row'], ['mirror', 'wings']];
+for (const [isle, move] of cases) for (const mad of [false, true]) { const Q = R.STEPS.find(q => q.isle === isle); let worst = 1, still = 0, runs = 0, secs = 0;
+  for (const [dx, dy] of [[0, 3], [3.5, 0], [-3.5, 1], [2, -3], [-2, 4]]) { const { s, p } = inside(Q); s.seed = (s.seed || 1) + dx * 7 + dy; const f = boss(s, Q), L = I[Q.lair]; at(p, L.cx + .5 + dx, L.cy + .5 + dy); f.max = 1e6; f.hp = mad ? 4e5 : 7e5; f.mad = mad; s.blasts = []; s.foes = [f]; f.duds = []; f.due = null; f.st = 'more'; f.move = move; f.k = 0; f.t = .05; f.way = dx < 0 ? -1 : 1; f.a = (dx * 3 + dy + 20) % 6.283; f.hole = 0;
+    const hits = [], had = new Set(); let t = 0, end = 0; for (; t < 20; t += .05) { const ev = []; at(p, L.cx + .5 + dx, L.cy + .5 + dy); p.safe = 9; go(s, .04, ev); if (f.st === 'slam' && !had.has('slam')) { had.add('slam'); hits.push({ x: f.x, y: f.y, r: R.BOSSES[f.kind].ring, seen: t, at: t + f.t }); } for (const b of s.blasts) if (!had.has(b)) { had.add(b); hits.push({ x: b.x, y: b.y, r: b.r, seen: t, at: t + b.t }); } if (f.st !== 'more' && f.st !== 'slam') { end = t; break; } }
+    ok(end && hits.length, `${move}: it starts and ends`); worst = Math.min(worst, ways(Q.lair, hits, end + .5, PACE)[0]); still += ways(Q.lair, hits, end + .5, 0)[0]; runs++; secs = Math.max(secs, end); }
+  if (process.env.SHOW) console.log(isle, move, mad ? 'furious' : '', 'worst', worst.toFixed(2), 'standing still', (still / runs).toFixed(2), secs.toFixed(1) + ' s'); else ok(worst > .97 && still / runs < .9, `${move}${mad ? ', furious' : ''}: a way out from everywhere (${worst.toFixed(2)})`); }
+for (const isle of ['fleet', 'storm', 'mirror']) { const Q = R.STEPS.find(q => q.isle === isle), { s } = inside(Q), f = boss(s, Q), seen = new Set(); f.max = 1e6; for (const hp of [9e5, 7e5, 4e5]) { f.hp = hp; seen.clear(); for (let i = 0; i < 1600; i++) { go(s, .05); f.hp = hp; if (f.st === 'more') seen.add(f.move); } ok(seen.size === (hp > 7.5e5 ? 0 : hp > 5e5 ? 1 : 2), `${Q.boss} at ${hp / 1e4} percent: ${[...seen]}`); } }
+if (!process.env.SHOW) console.log('the tougher bosses are fair');
