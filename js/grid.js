@@ -11,7 +11,11 @@ const voltsOf = m => S.statOf(m).volts | 0, live = Fu.live;
 export const sunUp = s => { const h = S.hour(s); return h < R.DAY.night || h >= R.DAY.dawn; };
 export const windAt = (x, y) => P.wind.findLast(b => Math.hypot(x - R.BEACON.x, y - R.BEACON.y) >= b.from);
 // What a laid piece is made of, and comes back as.
-export const partsOf = kind => P.wires[kind].core ? [kind, 'cable'] : [kind];
+export const wholeOf = kind => P.wires[kind].whole || kind, partsOf = kind => [wholeOf(kind)];
+// What a wire from the bag is once it lies there. Bronze cable and bronze wire in a copper cable are the same piece.
+export const laidAs = kind => P.wires[kind]?.as || kind;
+// Bare wire bites while its line has power, whether or not anything is using it.
+export function shocks(s, x, y) { const k = S.key(x, y); if (s.wires?.[k] !== 'bare') return false; const L = nets(s).all.find(L => L.tiles.has(k)); return !!L && carries(s, L).volts > 0; }
 // How many machines a source keeps running right now.
 export const gives = (s, m) => m.kind === 'mill' ? windAt(m.x, m.y).n * (S.sky(s) === 'wind' ? P.tailwind : 1) : m.kind === 'sun' ? (sunUp(s) ? P.sun : 0) : m.kind === 'moon' ? (sunUp(s) ? 0 : P.moon) : m.kind === 'tide' ? (S.tideStuck(s, m) ? 0 : P.tide) : m.kind === 'dawnheart' ? 1e6 : 0;
 export const holds = m => P.store[m.v | 0];
@@ -36,7 +40,7 @@ export function nets(s) {
 const CUT = 32, tileBy = (k, i) => { if (i === 4) return k; const x = k % R.W + D4[i][0], y = (k / R.W | 0) + D4[i][1]; return x < 0 || x >= R.W || y < 0 ? -1 : S.key(x, y); };
 const bit = (s, k, b, on) => { const v = on ? s.ends[k] | b : s.ends[k] & ~b; if (v) s.ends[k] = v; else delete s.ends[k]; };
 // For the panel: every end of the wire on this tile. dir 4 is the tile itself.
-export function endsOf(s, x, y) { const k = S.key(x, y), W = s.wires ||= {}, E = s.ends ||= {}, l = []; if (!W[k]) return l; for (let dir = 0, { at } = nets(s); dir < 5; dir++) { const t = tileBy(k, dir), m = at.get(t); if (m) l.push({ dir, wire: false, id: m.id, name: S.nameOf(m), on: !!(E[k] & 1 << dir) }); if (dir < 4 && W[t]) l.push({ dir, wire: true, name: R.ITEMS[W[t]].name, on: !(E[k] & CUT << dir) && !(E[t] & CUT << (dir ^ 1)) }); } return l; }
+export function endsOf(s, x, y) { const k = S.key(x, y), W = s.wires ||= {}, E = s.ends ||= {}, l = []; if (!W[k]) return l; for (let dir = 0, { at } = nets(s); dir < 5; dir++) { const t = tileBy(k, dir), m = at.get(t); if (m) l.push({ dir, wire: false, id: m.id, name: S.nameOf(m), on: !!(E[k] & 1 << dir) }); if (dir < 4 && W[t]) l.push({ dir, wire: true, name: laidName(W[t]), on: !(E[k] & CUT << dir) && !(E[t] & CUT << (dir ^ 1)) }); } return l; }
 export function setEnd(s, x, y, dir, wire, on) { const Q = endsOf(s, x, y).find(q => q.dir === dir && q.wire === !!wire); if (!Q || Q.on === !!on) return false; const k = S.key(x, y); if (wire) { bit(s, k, CUT << dir, !on); bit(s, tileBy(k, dir), CUT << (dir ^ 1), !on); } else bit(s, k, 1 << dir, on); return true; }
 // The quick way, with a wire in hand: tap a machine to plug it into the wire under or beside it, tap again to unplug it everywhere.
 export const wiresBy = (s, m) => { const l = []; for (const i of [4, 0, 1, 2, 3]) { const k = tileBy(S.key(m.x, m.y), i); if (s.wires?.[k]) l.push({ k, b: i === 4 ? 16 : 1 << (i ^ 1) }); } return l; };
@@ -49,7 +53,7 @@ export function carries(s, L) { const dyn = L.ms.reduce((v, m) => m.kind === 'dy
 // How hard a source pushes right now. More than its line can carry burns out the piece it is plugged into, and only that one.
 const push = (s, m) => m.kind === 'dynamo' ? (live(m) ? voltsOf(m) : 0) : m.kind === 'battery' ? (m.charge > .01 ? Math.min(m.gives || 1, voltsOf(m)) : 0) : FREE[m.kind] && gives(s, m) > 0 ? voltsOf(m) : 0;
 function burnOut(s, L, m, volts, ev) { for (const { k, b } of wiresBy(s, m)) { if (!((s.ends?.[k] | 0) & b)) continue; const kind = s.wires[k]; delete s.wires[k]; pull(s, k); ev.push({ e: 'burn', x: k % R.W, y: k / R.W | 0, kind, id: m.id, volts, cap: L.cap }); } }
-export const WIRE_FOR = ['bare', 'cable', 'bronzewire', 'steelwire', 'skywire'], laidName = kind => P.wires[kind].laid || R.ITEMS[kind].name;
+export const WIRE_FOR = ['bare', 'cable', 'bronzewire', 'steelwire', 'skywire'], laidName = kind => R.ITEMS[wholeOf(kind)].name;
 const best = (l, f) => l.reduce((a, b) => (b && (!a || f(b) > f(a)) ? b : a), null);
 function reach(s, m) { // the strongest dynamo that gets to this machine, through the air or along its line
   const N = nets(s), L = N.of.get(m), l = []; for (const d of N.dyn) { if (!live(d)) continue; const V = S.statOf(d); if (Math.hypot(d.x - m.x, d.y - m.y) <= V.range && d.air !== false) l.push({ d, v: V.volts }); else if (L?.ms.includes(d)) l.push({ d, v: Math.min(L.cap, V.volts) }); }
@@ -109,24 +113,24 @@ export function drip(s, m, dt, away) { const n = treesBy(s, m); if (!n || S.stor
 // Laying wire. Wires are their own layer under everything (s.wires, tile -> kind), so a cable can run beneath machines, floors, pipes and grass.
 export const whyNot = (s, kind, x, y) => kind === 'tap' ? noTap(s, x, y) : kind === 'tide' && !D4.some(([a, b]) => S.lakeAt(s, x + a, y + b)) ? 'It needs a lake right beside it' : null;
 export function whyNotWire(s, kind, x, y) {
-  const I = R.ISLANDS[S.isleAt(x, y)], k = S.key(x, y); if (I?.floor || I?.boss) return 'Not here'; if (!S.tileAt(s, x, y)) return 'Wires need land under them'; if ((s.wires ||= {})[k] === kind && !P.wires[kind].core) return 'It is here already';
+  const I = R.ISLANDS[S.isleAt(x, y)], k = S.key(x, y); if (I?.floor || I?.boss) return 'Not here'; if (!S.tileAt(s, x, y)) return 'Wires need land under them'; if ((s.wires ||= {})[k] === laidAs(kind) && !P.wires[kind].core) return 'It is here already';
   if (kind === 'bare') { const n = s.nodes[k]; if (s.floors[k] || s.beds[k] || machineAt(s, x, y) || (n?.k && (n.t <= 0 || n.nat || n.planted))) return 'Bare wire needs open ground. A covered cable can run underneath'; }
-  const was = s.wires[k], T = P.wires[kind], low = R.ITEMS[kind].name.toLowerCase(); if (was && !T.core && P.wires[was].core) return 'A better cable is here already. The toolkit takes it up';
-  if (!(s.inv[kind] > 0)) return 'Not enough ' + low; if (T.core && (!was || was === 'bare') && !(s.inv.cable > 0)) return 'It also needs a copper cable here, for the rubber'; if (T.core && was && !weak(s, kind, k).length) return 'This whole line carries that much already';
+  const was = s.wires[k], T = P.wires[kind], low = R.ITEMS[kind].name.toLowerCase(); if (was && !T.core && P.wires[was].core && P.wires[was].volts > T.volts) return 'A better cable is here already. The toolkit takes it up';
+  if (!(s.inv[kind] > 0)) return 'Not enough ' + low; if (T.core && (!was || was === 'bare') && !(s.inv.cable > 0)) return `It also needs a copper cable here, for the rubber. ${R.ITEMS[T.whole].name} needs nothing else`; if (T.core && was && !weak(s, kind, k).length) return 'This whole line carries that much already';
   return null;
 }
 // The pieces of a line that a better wire would improve, nearest to where you tap first.
 function weak(s, kind, k0) { const L = nets(s).all.find(L => L.tiles.has(k0)), d = k => Math.hypot(k % R.W - k0 % R.W, (k / R.W | 0) - (k0 / R.W | 0)); return L ? [...L.tiles].filter(k => P.wires[s.wires[k]].volts < P.wires[kind].volts).sort((a, b) => d(a) - d(b)) : []; }
-// One better wire goes into one piece. The rubber stays, an older metal wire comes back, and bare wire makes way for a copper cable from the bag.
-function improve(s, kind, k, back) { const was = s.wires[k]; if (!(s.inv[kind] > 0)) return false; if (!was || was === 'bare') { if (!(s.inv.cable > 0)) return false; s.inv.cable--; } s.inv[kind]--; if (was && was !== 'cable') back[was] = (back[was] || 0) + 1; s.wires[k] = kind; return true; }
+// One better wire goes into one piece. The rubber stays, an older metal wire comes back, and bare wire makes way for a copper cable from the bag. A covered cable takes the whole place of what was there, and that comes back.
+function improve(s, kind, k, back) { const was = s.wires[k]; if (!(s.inv[kind] > 0)) return false; if (P.wires[kind].as) { s.inv[kind]--; if (was) back[wholeOf(was)] = (back[wholeOf(was)] || 0) + 1; s.wires[k] = laidAs(kind); return true; } if (!was || was === 'bare') { if (!(s.inv.cable > 0)) return false; s.inv.cable--; } s.inv[kind]--; if (was && was !== 'cable') back[was] = (back[was] || 0) + 1; s.wires[k] = kind; return true; }
 // off: take this piece up. A better wire on a laid line upgrades all of it, as far as the wire goes.
 export function lay(s, kind, x, y, give, ev, { off, one } = {}) {
   const k = S.key(x, y), was = s.wires[k], T = P.wires[kind]; let on = true, n = 0, left = 0;
-  if (off || (was === kind && !T.core)) { delete s.wires[k]; pull(s, k); on = false; for (const i of partsOf(was)) give(i); }
-  else if (T.core) { const back = {}, l = was && !one ? weak(s, kind, k) : [k]; for (const q of l) improve(s, kind, q, back) ? n++ : left++; for (const i in back) give(i, back[i]); if (!was) n = 0; }
+  if (off || (was === laidAs(kind) && !T.core)) { delete s.wires[k]; pull(s, k); on = false; for (const i of partsOf(was)) give(i); }
+  else if (T.core || T.as) { const back = {}, l = was && !one ? weak(s, kind, k) : [k]; for (const q of l) improve(s, kind, q, back) ? n++ : left++; for (const i in back) give(i, back[i]); if (!was) n = 0; }
   else { s.inv[kind]--; s.wires[k] = kind; if (was) give(was); }
   const by = on && endsOf(s, x, y).find(q => !q.wire && !q.on && !plugged(s, s.machines[q.id])); ev.push({ e: 'wire', x, y, kind, on, ...(n ? { n, left } : {}), ...(by ? { by: by.id } : {}) });
 }
 // Laying while walking: hold the wire, turn it on, and it goes down under your feet until you stop or run out.
-export function unroll(s, p, pid, give, ev) { if (!p.lay || p.ride) return; if (p.lay === 'pipe') return; if (!(s.inv[p.lay] > 0)) { ev.push({ e: 'no', pid, why: 'Out of ' + R.ITEMS[p.lay].name.toLowerCase() }); p.lay = null; return; } const x = Math.floor(p.x), y = Math.floor(p.y); const was = (s.wires ||= {})[S.key(x, y)], T = P.wires[p.lay]; if ((!was || (T.core ? P.wires[was].volts < T.volts : was === 'bare')) && !whyNotWire(s, p.lay, x, y)) lay(s, p.lay, x, y, give, ev, { one: true }); }
+export function unroll(s, p, pid, give, ev) { if (!p.lay || p.ride) return; if (p.lay === 'pipe') return; if (!(s.inv[p.lay] > 0)) { ev.push({ e: 'no', pid, why: 'Out of ' + R.ITEMS[p.lay].name.toLowerCase() }); p.lay = null; return; } const x = Math.floor(p.x), y = Math.floor(p.y); const was = (s.wires ||= {})[S.key(x, y)], T = P.wires[p.lay]; if ((!was || (T.core || T.as ? P.wires[was].volts < T.volts : was === 'bare')) && !whyNotWire(s, p.lay, x, y)) lay(s, p.lay, x, y, give, ev, { one: true }); }
 export const lineAt = (s, m) => nets(s).of.get(m) || null;

@@ -10,7 +10,7 @@ import { kept as keptDolly } from './dolly.js';
 import { keep as keepWild } from './green.js';
 import { keep as keepFar } from './places.js';
 import { cleanTube } from './pipes.js'; import { settle, given } from './starters.js'; import { clean as cleanPools } from './pools.js';
-const REV = 21, BACK = 'cloudwick.backup';
+const REV = 22, BACK = 'cloudwick.backup';
 export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: REV, s: { ...s, cableTiers: 1, silverHot: 1, seen: Object.keys(s.seen).map(Number).sort((a, b) => a - b).map((n, i, l) => (n - (l[i - 1] ?? 0)).toString(36)).join('.'), drift: null, _reach: undefined, _loaves: undefined, _net: undefined, spells: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
 
 // Worlds and friends from before hunger: everyone starts full, with bread for the road. The loaves used to wait in the first chest, so a world where nobody opened it gets them too.

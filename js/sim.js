@@ -4,7 +4,7 @@ import * as We from './wellspring.js';
 // sound or storage. Every change comes in through act(), so a second player's
 // actions can arrive over a network later and go through exactly the same door.
 import * as Ke from './kettle.js';
-import * as R from './rules.js'; import * as V from './moves.js'; import * as Mg from './magic.js'; import * as G from './grid.js'; export { nets, stoker, windAt, sunUp, gives as sourceGives, holds, treesBy, whyNotWire, lineAt, endsOf, plugged, wiresBy, lampsBy } from './grid.js'; import * as T from './pipes.js'; import * as Tp from './taps.js'; export { tapOn } from './taps.js'; export { lines, lineOf, sidesOf, whyNotPipe } from './pipes.js'; import * as K from './kinds.js'; import * as Echo from './haunt.js'; import * as Rail from './rails.js';
+import * as R from './rules.js'; import * as V from './moves.js'; import * as Mg from './magic.js'; import * as G from './grid.js'; export { nets, stoker, windAt, sunUp, gives as sourceGives, holds, treesBy, whyNotWire, lineAt, endsOf, plugged, wiresBy, lampsBy, laidAs, shocks } from './grid.js'; import * as T from './pipes.js'; import * as Tp from './taps.js'; export { tapOn } from './taps.js'; export { lines, lineOf, sidesOf, whyNotPipe } from './pipes.js'; import * as K from './kinds.js'; import * as Echo from './haunt.js'; import * as Rail from './rails.js';
 import * as Wc from './watering.js'; export { thirsty, source as waterFor, pick as canOf, water as canLeft } from './watering.js';
 import * as Mk from './makers.js'; import { settle, firstIsle, STARTERS } from './starters.js';
 import * as Br from './bridges.js'; export { bridgeAt, laidAt, covered, buried } from './bridges.js';
@@ -426,7 +426,7 @@ function doAct(s, pid, a, ev) {
     }
     case 'wire': { // the same kind again takes it back up; the other kind swaps places with it
       if (!R.POWER.wires[a.kind] || !Number.isInteger(a.x) || !Number.isInteger(a.y)) break; if (!near(a.x, a.y)) { no('Walk closer to build there'); break; }
-      const here = (s.wires ||= {})[key(a.x, a.y)], off = a.off === true && !!here; if (a.off === true && !here) break; const why = off || (here === a.kind && !R.POWER.wires[a.kind].core) ? null : G.whyNotWire(s, a.kind, a.x, a.y); if (why) { no(why); break; } G.lay(s, a.kind, a.x, a.y, (i, n = 1) => give(s, i, n, p.x, p.y, ev, pid), ev, { off }); break;
+      const here = (s.wires ||= {})[key(a.x, a.y)], off = a.off === true && !!here; if (a.off === true && !here) break; const why = off || (here === G.laidAs(a.kind) && !R.POWER.wires[a.kind].core) ? null : G.whyNotWire(s, a.kind, a.x, a.y); if (why) { no(why); break; } G.lay(s, a.kind, a.x, a.y, (i, n = 1) => give(s, i, n, p.x, p.y, ev, pid), ev, { off }); break;
     }
     case 'plug': { // { id } plugs a machine in or out; { x, y, dir, wire, on } sets one end of one wire
       const m = s.machines[a.id]; if (m) { if (!near(m.x, m.y)) { no('Walk closer to the machine'); break; } const on = G.plug(s, m, typeof a.on === 'boolean' ? a.on : undefined); if (on === null) no('Lay a wire to it first'); else ev.push({ e: 'plug', x: m.x, y: m.y, id: m.id, on }); break; }
@@ -852,7 +852,7 @@ function turn(s, dt, ev, away) {
   s.time += dt; s._reach = null; tidyAll(s);
   for (const k in s.slick) if ((s.slick[k] -= dt) <= 0) delete s.slick[k];
   noteDown(s, ev); if (!away) { const h = hour(s), was = h - dt / R.DAY.secs; if (h >= R.DAY.dusk && was < R.DAY.dusk) { s.nights = (s.nights || 0) + 1; ev.push({ e: 'dusk', n: s.nights }); } Gulp.step(s, ev, rand); stepSky(s, ev); Echo.step(s, ev, give); }
-  if (!away) { for (const id in s.players) as(s, id, () => { stepPlayer(s, s.players[id], id, dt, ev); G.unroll(s, s.players[id], id, i => give(s, i, 1, s.players[id].x, s.players[id].y, ev, id), ev); T.unroll(s, s.players[id], id, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); }); stepDrops(s, dt, ev); Pk.step(s, dt, ev); Dl.step(s, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
+  if (!away) { for (const id in s.players) as(s, id, () => { stepPlayer(s, s.players[id], id, dt, ev); G.unroll(s, s.players[id], id, i => give(s, i, 1, s.players[id].x, s.players[id].y, ev, id), ev); T.unroll(s, s.players[id], id, ev); shock(s, s.players[id], id, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); }); stepDrops(s, dt, ev); Pk.step(s, dt, ev); Dl.step(s, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
   if (!away) Rail.watch(s, dt); if (!away && Math.floor(s.time) !== Math.floor(s.time - dt)) T.flow(s, ev, { loaded, given });
   const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt, rain = (x, y) => { let v = 1; for (const j of jars) { const J = statOf(j); if (J.speed > v && Math.hypot(j.x - x, j.y - y) <= J.range) v = J.speed; } return v; };
   const base = dt * (s.gifts.seeds ? 2 : 1);
@@ -1101,8 +1101,12 @@ function win(s, o, pid, ev) {
   const B = R.BOSSES[o.kind]; s.beaten[o.kind] = true; (s.met ||= {})[o.kind] = 1; for (const f of s.foes) if (f.minion && f.isle === o.isle) f.hp = 0; s.kills++; if (!total(s, B.piece)) { const q = s.players[pid] || Object.values(s.players)[0]; give(s, B.piece, 1, q.x, q.y, ev, pid); } learn(s, pid, 'combat', R.FOES[o.kind].xp, 5, ev, o.kind);
   for (const q of Object.values(s.players)) { q.hp = heartsOf(s, q); if (q.foe === o.id) q.foe = null; } ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }, { e: 'won', kind: o.kind, x: o.x, y: o.y, item: B.piece, pid });
 }
-function harm(s, p, pid, n, ev) {
-  if (p.safe > 0 || p.ride || Mg.under(s, p) || safeAt(s, p.x, p.y)) return;
+function shock(s, p, pid, ev) {
+  const x = Math.floor(p.x), y = Math.floor(p.y), k = key(x, y); if (p.lay || p.ride || !G.shocks(s, x, y)) { delete p.zap; return; } if (p.zap === k || p.safe > 0) return;
+  const n = ev.length; p.zap = k; harm(s, p, pid, R.POWER.shock, ev, true); const h = ev.slice(n).find(e => e.e === 'hurt' && e.pid === pid); if (h) h.by = 'wire';
+}
+function harm(s, p, pid, n, ev, home) { // home: the light of a camp keeps creatures away, but not this
+  if (p.safe > 0 || p.ride || Mg.under(s, p) || (!home && safeAt(s, p.x, p.y))) return;
   if (guarding(s, p)) { // a raised buckler: early enough and nothing gets through
     const Q = R.SHIELD, perfect = s.time - p.guardAt < (pid.startsWith('g_') ? Q.late : Q.perfect); n = perfect ? 0 : n - Q.less;
     if (perfect) { for (const f of s.foes) if (!R.FOES[f.kind].boss && !hidden(f) && gapTo(p, f) < 2) { f.st = 'rest'; f.t = Q.stun; } if (has(s, p, 'moonsilver') && !(s.time < p.moon) && p.hp < heartsOf(s, p)) { p.hp++; p.moon = s.time + R.SETS.moonsilver.every; ev.push({ e: 'heal', pid }); } }
