@@ -15,11 +15,11 @@ export const IN_GRASS = 8;   // every eighth tall grass cut by hand hides some, 
 // The five vines, weakest first. Clingvine is found in grass. Each later one starts as the one before it, grafted at a workbench with
 // something from its place, and then grows in beds like any crop: one gives two. from = the graft, at = the place, also = what else it is good for.
 export const VINES = {
-  cling:     { name: 'Clingvine', secs: 300, xp: 10, also: 'Four twist into a cord.' },
-  shellvine: { name: 'Shellvine', secs: 420, xp: 16, at: 'flats',  from: { cling: 4, shell: 2 },          also: 'Two weave into sailcloth.', say: 'Clingvine that learned to hold on in salt water.' },
-  moonvine:  { name: 'Moonvine',  secs: 540, xp: 20, at: 'garden', from: { shellvine: 4, petal: 3 },      also: 'Pressed, one gives three glow drops.', say: 'It only opens in the dark, and shines a little.' },
-  goldvine:  { name: 'Goldvine',  secs: 630, xp: 24, at: 'gpit',   from: { moonvine: 4, leafgold: 1 },    also: 'One makes three fertilizer.', say: 'Its leaves are thin gold, and the ground loves them.' },
-  twinvine:  { name: 'Twinvine',  secs: 720, xp: 28, at: 'mden',   from: { goldvine: 4, twinsilver: 1 },  also: 'Two make a night mirror.', say: 'Both ends are the same end.' } };
+  cling:     { name: 'Clingvine', secs: 375, xp: 10, also: 'Four twist into a cord.' },
+  shellvine: { name: 'Shellvine', secs: 525, xp: 16, at: 'flats',  from: { cling: 4, shell: 2 },          also: 'Two weave into sailcloth.', say: 'Clingvine that learned to hold on in salt water.' },
+  moonvine:  { name: 'Moonvine',  secs: 675, xp: 20, at: 'garden', from: { shellvine: 4, petal: 3 },      also: 'Pressed, one gives three glow drops.', say: 'It only opens in the dark, and shines a little.' },
+  goldvine:  { name: 'Goldvine',  secs: 788, xp: 24, at: 'gpit',   from: { moonvine: 4, leafgold: 1 },    also: 'One makes three fertilizer.', say: 'Its leaves are thin gold, and the ground loves them.' },
+  twinvine:  { name: 'Twinvine',  secs: 900, xp: 28, at: 'mden',   from: { goldvine: 4, twinsilver: 1 },  also: 'Two make a night mirror.', say: 'Both ends are the same end.' } };
 const each = f => Object.fromEntries(Object.entries(VINES).map(([k, V]) => [k, f(k, V)])), grafts = Object.keys(VINES).filter(k => VINES[k].from);
 export const span = n => n >= ANY ? 'anywhere' : `within ${n} tiles`;
 const feeds = k => REACHES.filter(T => T.cost?.[k]).map(T => span(T.reach)).join(', then ');

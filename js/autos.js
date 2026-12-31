@@ -41,7 +41,7 @@ const LADDER = {
     { volts: 4, secs: 9, cap: 480, tier: 8, range: 6.6, more: 2, does: 'Every ore there is, within 6 tiles, and 2 more from each vein. Takes up to 480 volts.' }],
     up: [['Copper drill', { copper: 16, gear: 8, bracket: 6, core: 4 }, V12], ['Bronze drill', { bronze: 18, gear: 8, amber: 8 }, V48], ['Steel drill', { steel: 18, coil: 3, shell: 8 }, V120], ['Skysteel drill', { skysteel: 20, coil: 5, feather: 12 }, { needs: 'ppit', plans: 'tidecap' }]] },
   // wets = beds it waters at a time.
-  sprinkler: { on: 3, name: 'Sprinkler', blurb: 'Waters growing beds around it. A watered bed grows three times as fast for 25 seconds.',
+  sprinkler: { on: 3, name: 'Sprinkler', blurb: 'Waters growing beds around it. A watered bed grows twice as fast for 25 seconds.',
     in: { copper: 8, plank: 12, gear: 3 }, v: [
     { volts: 0, secs: 12, wets: 1, range: 1.6, does: 'One bed in 12 seconds, right beside it.' },
     { volts: 1, secs: 10, wets: 2, range: 2.3, does: 'Two beds at a time, within 2 tiles. Takes up to 12 volts.' },

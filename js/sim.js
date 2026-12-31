@@ -1,3 +1,4 @@
+import { WATERED_PACE } from './growth.js';
 import * as We from './wellspring.js';
 // The whole game world as plain data plus rules. Nothing here touches the screen,
 // sound or storage. Every change comes in through act(), so a second player's
@@ -868,7 +869,7 @@ function turn(s, dt, ev, away) {
   }
   if (!away) Gr.spread(s, dt, ev, rand); Gr.creep(s, dt, ev, rand); Far.step(s, dt, ev, away, { rand, drop, harm, shove, give, cut });
   for (const k in s.beds) {
-    const b = s.beds[k]; if (!b.crop || b.t <= 0) continue; const x = k % W, y = k / W | 0; let v = base * (wet(s, x, y) ? 1 : R.DRY); if (b.wet > 0) { b.wet -= dt; v = base * 3; } else if (!away && sky(s) === 'rain') v = base * 3; v *= rain(x, y); if (boon(s, 'fen')) v *= 1.5; if (b.rich) v *= R.RICH.speed;
+    const b = s.beds[k]; if (!b.crop || b.t <= 0) continue; const x = k % W, y = k / W | 0; let v = base * (wet(s, x, y) ? 1 : R.DRY); if (b.wet > 0) { b.wet -= dt; v = base * WATERED_PACE; } else if (!away && sky(s) === 'rain') v = base * WATERED_PACE; v *= rain(x, y); if (boon(s, 'fen')) v *= 1.5; if (b.rich) v *= R.RICH.speed;
     if ((b.t -= v) > 0) continue; b.t = 0;
     if (b.crop !== 'ember' && best(s, 'farming') >= 10 && D4.some(([c, d]) => { const o = s.beds[key(x + c, y + d)]; return o?.crop && o.crop !== b.crop && o.crop !== 'ember'; }) && rand(s) < R.CROSS) b.crop = 'ember';
     ev.push({ e: 'ripe', x, y, kind: b.crop });

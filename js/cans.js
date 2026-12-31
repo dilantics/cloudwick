@@ -1,5 +1,5 @@
 // Watering cans: data and numbers only. What they do is in watering.js.
-// wet = seconds a watered bed stays wet (it grows three times as fast meanwhile). reach = beds around the one you tap. holds = pours before it is empty.
+// wet = seconds a watered bed stays wet (it grows twice as fast meanwhile). reach = beds around the one you tap. holds = pours before it is empty.
 const RANKS = [
   { name: 'Wooden', tone: null, in: { plank: 4, stick: 1 }, at: { needsTool: 1 }, wet: 40, reach: 0, holds: 8, covers: 'one bed' },
   { name: 'Copper', tone: 'copper', in: { copper: 5 }, at: { needs: 'quarry' }, wet: 55, reach: 1, holds: 12, covers: 'a bed and the four beside it' },
@@ -16,4 +16,4 @@ export const CAN_PLACE = map((_, n) => ['water', 'can' + (n + 1)]);
 export const CAN_USES = map(C => ({ cost: {}, blurb: `Tap a growing crop to water ${C.covers}. Tap a lake or your spring to fill it.` }));
 export const CAN_CRAFT = map(C => ({ in: C.in, n: 1, once: true, ...C.at }));
 export const CAN_GEAR = map(C => ({ name: C.name + ' watering can', uses: C.holds, water: true })); // its bar is the water left
-export const CAN_WHERE = map(C => `Waters ${C.covers} for ${C.wet} seconds, ${C.holds} times. Crops grow three times as fast while wet. Fill it at a lake or your spring.`);
+export const CAN_WHERE = map(C => `Waters ${C.covers} for ${C.wet} seconds, ${C.holds} times. Crops grow twice as fast while wet. Fill it at a lake or your spring.`);

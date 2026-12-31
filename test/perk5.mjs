@@ -4,6 +4,6 @@ const at = n => R.LEVELS[n - 1], K = S.key(64, 74), plant = lv => { const s = S.
 const time = lv => { const [s] = plant(lv); let t = 0; while (s.beds[K].t > 0 && t < 2000) { S.tick(s, .05, []); t += .05; } return t; };
 assert.equal(plant(4)[0].beds[K].wet, 0); assert.equal(plant(5)[0].beds[K].wet, R.SOAK);
 for (const lv of [4, 5]) { const [s, p] = plant(lv); s.beds[K].t = 0; s.beds[K].wet = 0; p.skills.farming = at(lv); S.act(s, 'a', { t: 'harvest', x: 64, y: 74 }, []); assert(s.beds[K].t > 0, 'replanted'); assert.equal(s.beds[K].wet, lv < 5 ? 0 : R.SOAK); }
-const [a, b] = [time(4), time(5)]; console.log(`wheat: ${a.toFixed(0)} s at Farming 4, ${b.toFixed(0)} s at Farming 5`); assert(b < a * .85 && b > a * .6, 'a help, not a leap'); assert(R.SOAK < R.WATERED);
+const [a, b] = [time(4), time(5)]; console.log(`wheat: ${a.toFixed(0)} s at Farming 4, ${b.toFixed(0)} s at Farming 5`); assert(b < a * .93 && b > a * .6, 'a help, not a leap'); assert(R.SOAK < R.WATERED);
 { const [s] = plant(5); assert.equal(Object.values(Pages.WAYS).reduce((n, W) => n + W.list.length, 0), S.LAMPS_ALL); for (const W of Object.values(Pages.WAYS)) for (const k of W.list) { assert(R.ISLANDS[W.at(k)], k); assert(!/undefined|NaN/.test(W.text(s, k, { opens: () => 'x' }) + W.name(k)), k); } assert(!Pages.full(s, 'lamps') && !Pages.full(s, 'pictures')); for (const t in Pages.TABS) assert(!(t in R.PAGES)); }
 console.log('watered at planting, and the book tabs, ok');
