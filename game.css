@@ -240,3 +240,6 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .meal2 { padding-left: 8px; min-height: 84px; align-content: center; } #sheet .meal2 b { display: block; font: 400 24px/1 "Jersey 15", sans-serif; } #sheet .meal2 small { display: block; margin-top: 3px; }
 #sheet .grid.tastes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } #sheet .tastes .cell { width: auto; height: 56px; }
 #sheet .tastes .shade img { filter: brightness(0); opacity: .35; }
+#sheet .petc { margin: 8px 0 14px; } #sheet .petc .part img { width: 40px; height: 40px; object-fit: contain; }
+#sheet .petc .meter { height: 6px; background: rgba(0, 0, 0, .16); margin-top: 6px; } #sheet .petc .meter i { display: block; height: 100%; background: var(--gold); }
+#sheet .learn { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; } #sheet .learn .pick { display: block; text-align: left; padding: 8px 10px; height: auto; } #sheet .learn .pick b, #sheet .learn .pick small { display: block; } #sheet .learn .pick small { margin-top: 2px; line-height: 1.25; } #sheet .learn .pick.on { box-shadow: inset 0 0 0 4px var(--gold); }
