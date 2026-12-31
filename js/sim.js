@@ -1,10 +1,11 @@
 // The whole game world as plain data plus rules. Nothing here touches the screen,
 // sound or storage. Every change comes in through act(), so a second player's
 // actions can arrive over a network later and go through exactly the same door.
-import * as R from './rules.js'; import * as V from './moves.js'; import * as Mg from './magic.js'; import * as G from './grid.js'; export { nets, windAt, sunUp, gives as sourceGives, holds, treesBy, whyNotWire, lineAt, endsOf, plugged, wiresBy, lampsBy } from './grid.js'; import * as T from './pipes.js'; export { lines, lineOf, sidesOf, whyNotPipe } from './pipes.js'; import * as K from './kinds.js'; import * as Rail from './rails.js';
+import * as R from './rules.js'; import * as V from './moves.js'; import * as Mg from './magic.js'; import * as G from './grid.js'; export { nets, windAt, sunUp, gives as sourceGives, holds, treesBy, whyNotWire, lineAt, endsOf, plugged, wiresBy, lampsBy } from './grid.js'; import * as T from './pipes.js'; export { lines, lineOf, sidesOf, whyNotPipe } from './pipes.js'; import * as K from './kinds.js'; import * as Echo from './haunt.js'; import * as Rail from './rails.js';
 import * as Mk from './makers.js';
 import * as Wild from './forage.js'; export { wilds, marked as markedFinds, findText } from './forage.js';
 import * as Hu from './hunger.js';
+import * as Pk from './packs.js';
 import { solved } from './puzzles.js';
 const { W, H, TILES, NODES, MACHINES, RECIPES, TOOLS, ISLANDS, ISLETS, BEACON, SPAWN, HOME } = R;
 
@@ -107,7 +108,7 @@ export function as(s, id, fn) {
   try { return fn(); } finally { for (const k of PACK) { o[k] = s[k]; if (was[k] === undefined) delete s[k]; else s[k] = was[k]; } }
 }
 const sharing = s => Object.values(s.players).filter(p => p.own ? p.own.inv === s.inv : !Object.values(s.players).some(q => q.own && q.own.inv === s.inv)); // the players whose things are in s.inv right now
-const everyones = (s, i) => total(s, i) + Object.values(s.players).reduce((n, p) => n + (p.own && p.own.inv !== s.inv ? p.own.inv[i] || 0 : 0), 0);
+const everyones = (s, i) => total(s, i) + Pk.inPacks(s, i, true) + Object.values(s.players).reduce((n, p) => n + (p.own && p.own.inv !== s.inv ? p.own.inv[i] || 0 : 0), 0);
 // Things there is only one of, that the world needs to go on. They stay behind when a friend leaves.
 export const ONE = i => /^(nap\w+|dawnkey)$/.test(i) || Object.hasOwn(R.TEMPERS, i) || Object.values(R.BOSSES).some(B => B.piece === i);
 export function handBack(s, p) { if (p?.own) for (const i in p.own.inv) if (p.own.inv[i] > 0 && ONE(i)) { s.inv[i] = (s.inv[i] || 0) + p.own.inv[i]; p.own.inv[i] = 0; } }
@@ -180,7 +181,7 @@ export const cratesBy = (s, p) => p ? Object.values(s.machines).filter(m => m.bo
 // What a tap on Put away would move, and into which chest: the nearest one that has some.
 export const toPutAway = (s, p) => { const l = cratesBy(s, p).sort((a, b) => Math.hypot(a.x + .5 - p.x, a.y + .5 - p.y) - Math.hypot(b.x + .5 - p.x, b.y + .5 - p.y)), hot = new Set((s.bag || []).slice(0, R.HOT)), on = wornBy(s); return l.length ? Object.keys(s.inv).filter(i => s.inv[i] > 0 && !hot.has(i) && !on.has(i) && !R.ITEMS[i]?.gear).map(i => [i, l.find(m => m.box[i] > 0)]).filter(x => x[1]) : []; };
 export const have = (s, i, p) => cratesBy(s, p).reduce((a, m) => a + (m.box[i] || 0), s.inv[i] || 0);
-export const total = (s, i) => Object.values(s.machines).reduce((a, m) => a + (m.box?.[i] || 0), s.inv[i] || 0);
+export const total = (s, i) => Object.values(s.machines).reduce((a, m) => a + (m.box?.[i] || 0), s.inv[i] || 0) + Pk.inPacks(s, i); // a dropped backpack is still yours
 export const canPay = (s, cost, p) => Object.keys(cost).every(i => have(s, i, p) >= cost[i]);
 function pay(s, cost, p, m = 1) { for (const i in cost) { let n = cost[i] * m; const a = Math.min(n, s.inv[i]); s.inv[i] -= a; n -= a; for (const c of n > 0 ? cratesBy(s, p) : []) { const b = Math.min(n, c.box[i] || 0); if (b) { c.box[i] -= b; if (!c.box[i]) delete c.box[i]; n -= b; } } } }
 const machineAt = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y);
@@ -509,6 +510,7 @@ function doAct(s, pid, a, ev) {
       if (a.id != null) { const m = s.machines[a.id]; if (m?.box) m.sorted = !!a.on; break; }
       tidy(s); const l = s.bag.slice(R.HOT).filter(Boolean).sort(R.byKind); for (let n = R.HOT; n < roomIn(s); n++) s.bag[n] = l[n - R.HOT] ?? null; break;
     }
+    case 'lug': Pk.lug(s, p, pid, ev); break; // a friend's backpack, up or down
     case 'swap': { const ok = n => Number.isInteger(n) && n >= 0 && n < roomIn(s); if (ok(a.a) && ok(a.b)) { tidy(s); const b = s.bag; [b[a.a], b[a.b]] = [b[a.b], b[a.a]]; } break; }
     case 'stow': {
       const m = s.machines[a.id], i = a.item; if (!m?.box || !Object.hasOwn(R.ITEMS, i) || (!a.out && wornBy(s).has(i))) break; if (i === 'lunch') { no('Meals stay with you'); break; } if (!near(m.x, m.y) && !Mg.pocketOpen(s, p)) { no('Walk closer to the chest'); break; }
@@ -536,7 +538,7 @@ function doAct(s, pid, a, ev) {
       if (!Object.hasOwn(R.CLASSES, a.skill) || p.main === a.skill) break; const K = a.skill, first = !p.main;
       if (!first) { if (Math.hypot(p.x - R.BEACON.x - .5, p.y - R.BEACON.y - .5) > R.MAIN.near) { no('Stand by the beacon to change your class'); break; } const c = classCost(s); if (!canPay(s, c, p)) { no('Not enough ' + missing(s, c, p)); break; } pay(s, c, p); }
       p.main = K; if (p.skills[K] < R.LEVELS[0]) { p.skills[K] = R.LEVELS[0]; ev.push({ e: 'level', skill: K, level: 1, pid }); }
-      if (first && s.time < 60 && !p.own) { if (K === 'mining' && !s.tool) { s.tool = 1; tidy(s); } if (K === 'combat' && !s.sword) { s.sword = 1; tidy(s); p.blade = 1; } if (K === 'farming') { s.inv.hoe ||= 1; s.inv.seed += 3; tidy(s); } if (K === 'fishing') { s.inv.rod ||= 1; tidy(s); } }
+      if (first && (p.own || s.time < 60)) { if (K === 'mining' && !p.own && !s.tool) { s.tool = 1; tidy(s); } if (K === 'combat' && !p.own && !s.sword) { s.sword = 1; tidy(s); p.blade = 1; } if (K === 'farming') { s.inv.hoe ||= 1; s.inv.seed += 3; tidy(s); } if (K === 'fishing') { s.inv.rod ||= 1; tidy(s); } }
       ev.push({ e: 'class', skill: K, first, pid }); break;
     }
     case 'brew': { // two of each into the kettle, three meals out. A different meal takes the place of whatever was packed.
@@ -744,8 +746,8 @@ export function tick(s, dt, ev = [], away = false) { const n = ev.length; turn(s
 function turn(s, dt, ev, away) {
   s.time += dt; s._reach = null; tidyAll(s);
   for (const k in s.slick) if ((s.slick[k] -= dt) <= 0) delete s.slick[k];
-  noteDown(s, ev); if (!away) { const h = hour(s), was = h - dt / R.DAY.secs; if (h >= R.DAY.dusk && was < R.DAY.dusk) { s.nights = (s.nights || 0) + 1; ev.push({ e: 'dusk', n: s.nights }); } stepSky(s, ev); }
-  if (!away) { for (const id in s.players) as(s, id, () => { stepPlayer(s, s.players[id], id, dt, ev); G.unroll(s, s.players[id], id, i => give(s, i, 1, s.players[id].x, s.players[id].y, ev, id), ev); T.unroll(s, s.players[id], id, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); }); stepDrops(s, dt, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
+  noteDown(s, ev); if (!away) { const h = hour(s), was = h - dt / R.DAY.secs; if (h >= R.DAY.dusk && was < R.DAY.dusk) { s.nights = (s.nights || 0) + 1; ev.push({ e: 'dusk', n: s.nights }); } stepSky(s, ev); Echo.step(s, ev, give); }
+  if (!away) { for (const id in s.players) as(s, id, () => { stepPlayer(s, s.players[id], id, dt, ev); G.unroll(s, s.players[id], id, i => give(s, i, 1, s.players[id].x, s.players[id].y, ev, id), ev); T.unroll(s, s.players[id], id, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); }); stepDrops(s, dt, ev); Pk.step(s, dt, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
   if (!away) Rail.watch(s, dt); if (!away && Math.floor(s.time) !== Math.floor(s.time - dt)) T.flow(s, ev, { loaded, given });
   const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt, rain = (x, y) => { let v = 1; for (const j of jars) { const J = statOf(j); if (J.speed > v && Math.hypot(j.x - x, j.y - y) <= J.range) v = J.speed; } return v; };
   const base = dt * (s.gifts.seeds ? 2 : 1);
@@ -1001,11 +1003,11 @@ function harm(s, p, pid, n, ev) {
   const boss = s.foes.find(f => R.FOES[f.kind].boss && f.isle === isleAt(Math.floor(p.x), Math.floor(p.y))); if (boss && !boss.again) s.tries[boss.kind] = Math.min(5, (s.tries[boss.kind] || 0) + 1);
   faint(s, p, pid, ev);
 }
-function faint(s, p, pid, ev) { Hu.wake(p);
-  // Out of light: Wick wakes by the nearest workbench outside the dark, or at Home, and loses nothing.
+function faint(s, p, pid, ev) { const pack = !!Pk.fall(s, p, pid, ev); Hu.wake(p);
+  // Out of light: Wick wakes by the nearest workbench outside the dark, or at Home. The bag stays where Wick fell.
   const b = Object.values(s.machines).filter(m => m.kind === 'bench' && !ISLANDS[isleAt(m.x, m.y)]?.foes).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], q = b && D4.map(([x, y]) => [b.x + x, b.y + y]).find(([x, y]) => tileAt(s, x, y) && !machineAt(s, x, y));
-  const F = floorOf(p); if (F) { const h = HATCH[F.mine]; p.x = h[0] + .5; p.y = h[1] + 1.4; if (!tileAt(s, h[0], Math.floor(p.y))) p.y = h[1] + .5; p.hp = heartsOf(s, p); p.safe = 2; p.mine = p.foe = null; ev.push({ e: 'out', pid }); return; }
-  p.x = q ? q[0] + .5 : SPAWN.x; p.y = q ? q[1] + .5 : SPAWN.y; p.hp = heartsOf(s, p); p.safe = 2; p.mine = p.foe = null; ev.push({ e: 'out', pid });
+  const F = floorOf(p); if (F) { const h = HATCH[F.mine]; p.x = h[0] + .5; p.y = h[1] + 1.4; if (!tileAt(s, h[0], Math.floor(p.y))) p.y = h[1] + .5; p.hp = heartsOf(s, p); p.safe = 2; p.mine = p.foe = null; ev.push({ e: 'out', pid, pack }); return; }
+  p.x = q ? q[0] + .5 : SPAWN.x; p.y = q ? q[1] + .5 : SPAWN.y; p.hp = heartsOf(s, p); p.safe = 2; p.mine = p.foe = null; ev.push({ e: 'out', pid, pack });
 }
 const PITS = Object.keys(ISLANDS).filter(id => ISLANDS[id].foes);
 export const shove = (p, dx, dy, n) => { const l = Math.hypot(dx, dy) || 1; p.sx = dx / l; p.sy = dy / l; p.shove = n / 12; };
@@ -1168,7 +1170,7 @@ function whence(i) {
   return C ? `Make ${C.hand ? 'by hand' : 'at a workbench'} from ${list(C.in)}.${many(C.n)}` : '';
 }
 // ---------- the collection book
-export const inBook = (s, page, k) => !!(page === 'wild' ? s.finds?.[k] : page === 'meals' ? s.tried?.[k] : page === 'creatures' ? s.met?.[k] : page === 'places' ? s.found[k] : page === 'sky' ? s.skies?.[k] : page === 'clouds' || page === 'lakes' ? s.fish?.[k] : page === 'friends' ? (Object.hasOwn(R.PEOPLE, k) ? helped(s, k) : s.pets?.[k]) : s.had?.[k]);
+export const inBook = (s, page, k) => !!(page === 'wild' ? s.finds?.[k] : page === 'meals' ? s.tried?.[k] : page === 'creatures' ? s.met?.[k] : page === 'places' ? s.found[k] : page === 'sky' ? s.skies?.[k] : page === 'echoes' ? Echo.atRest(s, k) : page === 'clouds' || page === 'lakes' ? s.fish?.[k] : page === 'friends' ? (Object.hasOwn(R.PEOPLE, k) ? helped(s, k) : s.pets?.[k]) : s.had?.[k]);
 export const pageOf = (s, page) => R.PAGES[page].list.filter(k => inBook(s, page, k)).length;
 // What an unfinished world must already have come across, for worlds that began before the book.
 export function recollect(s) {
@@ -1197,7 +1199,7 @@ const NULL = { push() {} };
 Mg.wire({ cut, reap, give, wornBy });
 
 // ---------- what to do next
-export function goal(s) {
+export function goal(s, who) { const lost = Pk.packGoal(s, who ?? Object.keys(s.players)[0]); if (lost) return lost;
   const bench = () => { const p = Object.values(s.players)[0], l = Object.values(s.machines).filter(m => m.kind === 'bench'); return l.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; };
   const ms = Object.values(s.machines), has = k => ms.some(m => m.kind === k), i = { ...s.inv }; for (const m of ms) if (m.box) for (const k in m.box) if (k in i) i[k] += m.box[k]; const isl = ISLANDS, can = c => Object.keys(c).every(k => i[k] >= c[k]); // what lies in chests counts too
   const chest = { x: HOME.chest[0], y: HOME.chest[1] }, to = k => ({ x: isl[k].cx, y: isl[k].cy });

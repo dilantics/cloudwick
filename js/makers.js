@@ -95,6 +95,7 @@ export function yields(i, part, w, v = 0) {
   const [cost, n] = madeOf(i), c = { ...cost }, F = fresh(i); if (F && w != null && w < F.uses && c[F.fix]) c[F.fix]--; for (const U of (R.UPGRADES[i] || []).slice(0, v)) for (const j in U.cost) c[j] = (c[j] || 0) + U.cost[j] * n;
   const o = {}; for (const j in c) if (c[j] > 0) o[j] = c[j] * part * UNIT / n; return o;
 }
+import * as Pk from './packs.js';
 export const WHOLE = 12 * UNIT;
 export function scrap(s, m, i, n, ev, no) {
   const on = Object.hasOwn(R.ITEMS, i) && whyKeep(s, i); if (!Object.hasOwn(R.ITEMS, i) || !(s.inv[i] > 0)) return; if (on) return no(on); const one = R.ITEMS[i].gear || R.GEAR[i]; n = Math.min(Math.floor(n) || 0, one ? 1 : 1e9, s.inv[i], HOLDS - loadOf(m)); if (n < 1) return no('It is full');
@@ -104,7 +105,7 @@ export function scrap(s, m, i, n, ev, no) {
 export function unscrap(s, m, give) { for (const o of m.line || []) { if (/^(tool|sword)/.test(o.i) && s.scrapped) delete s.scrapped[o.i]; give(o.i, o.n); if (o.w != null) s.wear[o.i] = o.w; } m.line = []; m.left = 0; }
 // Better machines you picked up share one item, and s.spare remembers how good each of them is. Taking one apart uses up the plainest.
 function plainest(s, i) {
-  const l = s.spare?.[i]; if (!l?.length) return 0; let n = s.inv[i] || 0; for (const p of [...Object.values(s.players), ...Object.values(s.guests || {})]) if (p.own && p.own.inv !== s.inv) n += p.own.inv[i] || 0; for (const d of s.drops) if (d.item === i) n += d.n;
+  const l = s.spare?.[i]; if (!l?.length) return 0; let n = (s.inv[i] || 0) + Pk.spareIn(s, i); for (const p of [...Object.values(s.players), ...Object.values(s.guests || {})]) if (p.own && p.own.inv !== s.inv) n += p.own.inv[i] || 0; for (const d of s.drops) if (d.item === i) n += d.n;
   for (const m of Object.values(s.machines)) { n += m.box?.[i] || 0; for (const o of m.line || []) if (o.i === i) n += o.n; } return l.length >= n ? l.sort((a, b) => a - b).shift() : 0;
 }
 function grind(s, m, dt, away, ev, io) {

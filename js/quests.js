@@ -1,0 +1,204 @@
+// The questbook: what is in it, what shows, and what is ticked. No screen in here; that is questui.js.
+// Nothing is saved for it. Every tick is read from the world as it stands, so older worlds open with their finished steps ticked.
+// A tab is { name, icon, parts, open(s, p) }, a part is { name, rows, nodes }. rows place the nodes on a grid five wide, '.' is an empty spot.
+// A node: icon, name, text, done(s, p), after = [ids], open(s, p) = more it needs before it shows, cost, big, tag = a word on its corner, note = something to read, never ticked.
+// It shows once it is done, or once everything before it is done and open() agrees. A tab or a part with nothing to show stays away.
+import * as R from './rules.js'; import * as S from './sim.js'; import * as M from './magic.js'; import { AUTOS } from './autos.js';
+const had = (...l) => s => l.some(i => s.had?.[i] || s.inv[i] > 0), found = k => s => !!s.found[k], beat = k => s => !!s.beaten[k], tool = n => s => s.tool >= n, blade = n => s => s.sword >= n, stage = n => s => s.stage >= n;
+const low = t => t[0].toLowerCase() + t.slice(1), the = t => t.replace('The ', 'the '), item = i => R.ITEMS[i].name, clear = (lock, after) => s => !S.sealed(s, lock) || had(after)(s);
+// The eight who want a hand: sky creatures once skyfolk.js is in, people before that.
+const KIND = R.wishOf ? ['Every creature', 'Sky creatures', P => (/^[aeiou]/.test(P.job) ? 'an ' : 'a ') + P.job, 'wants three things', 'Go and greet it.'] : ['Every person', 'People', P => P.job, 'has three things to ask', 'Go and say hello.'];
+const lamps = k => ({ icon: 'lamp', name: `${R.LAMPS[k]} lamps lit`, text: s => `${R.FOES[k].name} only wakes for ${R.LAMPS[k]} lamps, and you have lit ${S.lamps(s)}. ${KIND[0]} helped, shrine finished and mine cleared lights one. Any mix counts. See the Lamps tab.`, done: s => S.lamps(s) >= R.LAMPS[k] || !!s.beaten[k] });
+const boss = (k, text) => ({ icon: k, name: R.FOES[k].name, text, done: beat(k), big: true });
+const pick = (n, text) => ({ icon: 'tool' + n, name: R.TOOLS[n].name, text: `${text ? text + ' ' : ''}${R.TOOLS[n].blurb}`, done: tool(n), cost: R.TOOLS[n].cost }), sword = (n, text) => ({ icon: 'sword' + n, name: R.SWORDS[n].name, text: `${text ? text + ' ' : ''}${R.SWORDS[n].blurb}`, done: blade(n), cost: R.SWORDS[n].cost });
+const repair = (n, text) => ({ icon: 'flame', name: R.REPAIRS[n].name, text: `${R.REPAIRS[n].blurb} ${text}`, done: stage(n + 1), cost: R.REPAIRS[n].cost, big: true }), isle = (k, text) => ({ icon: 'isle_' + k, name: R.ISLANDS[k].name, text, done: found(k), big: true });
+
+// ---------- the main line. Only what finishing the game asks for: test/quests.mjs keeps machines that work for you out of it.
+const SOURCES = ['dynamo', ...Object.keys(R.MACHINES).filter(k => R.MACHINES[k].source), 'stormjar'];
+const MAIN = [
+  { name: 'Home', rows: ['wood plank bench tool1 chest', 'sapling . beacon tool2 gen'], nodes: {
+    wood: { icon: 'wood', name: 'Chop the tree', text: 'Tap the tree until it falls. Logs become planks, and saplings become new trees.', done: s => had('wood')(s) || s.tool > 0 },
+    sapling: { icon: 'sapling', name: 'Plant a sapling', side: true, text: `Set a sapling down on grass. After ${R.AUTO_REPLANT}, chopped trees replant themselves.`, after: ['wood'], done: s => s.planted > 0 },
+    plank: { icon: 'plank', name: 'Planks', text: 'Open your bag and turn logs into planks, then planks into sticks.', after: ['wood'], done: s => had('plank')(s) || s.tool > 0 },
+    bench: { icon: 'bench', name: 'Workbench', text: 'Make it in your bag and set it down. Everything bigger is made here.', after: ['plank'], done: s => had('bench')(s) || s.tool > 0, cost: R.CRAFT.bench.in },
+    tool1: { ...pick(1), after: ['bench'] },
+    chest: { icon: 'crate', name: 'The old chest', text: 'It stands at the end of your island. Lava and ice are inside.', after: ['tool1'], done: s => !!s.gifts.start || s.made },
+    gen: { icon: 'lava', name: 'Stone generator', text: 'Put lava and ice down with exactly one empty tile between them. Where they meet, stone grows back forever.', after: ['chest'], done: s => s.made || s.tool > 1, big: true },
+    tool2: { ...pick(2), after: ['gen'] },
+    beacon: { icon: 'isle_beacon', name: 'Build to the beacon', text: 'Place stone out over the clouds, north from Home. You can only build where the beacon\u2019s light reaches.', after: ['tool2'], done: found('beacon'), big: true } } },
+  { name: 'The Quarry', rows: ['. furnace quarry . .', '. . copper sword1 pit', '. parts . tool3 seam', 'repair1 foreman sword2 iron .'], nodes: {
+    quarry: { ...isle('quarry', 'Build on across the clouds, north of the beacon. This is where copper and coal come from.'), after: ['beacon'] },
+    furnace: { icon: 'furnace', name: 'Furnace', text: 'Turns ore into bars and logs into coal. Choose what to smelt, load it, and come back to collect.', after: ['quarry'], done: had('furnace', 'copper'), cost: R.CRAFT.furnace.in },
+    copper: { icon: 'copper', name: 'Copper', text: 'Mine copper ore at the Quarry and smelt it. Almost everything from here on uses some.', after: ['quarry', 'furnace'], done: had('copper'), cost: R.RECIPES.copper.in },
+    sword1: { ...sword(1), after: ['copper'] },
+    pit: { icon: 'isle_pit', name: 'The Dark End', text: 'Shades live at the dark end of the Quarry. When one shakes, step aside, then hit back. They leave dust.', after: ['sword1'], done: found('pit') },
+    tool3: { ...pick(3, 'The dust comes from shades.'), after: ['copper', 'pit'] },
+    seam: { icon: 'ironore', name: 'Open the iron seam', text: s => `Beat ${R.LOCKS.ironore.n} shades in the Dark End and the gloom lets go of the iron. ${Math.min(s.locks.ironore || 0, R.LOCKS.ironore.n)} so far.`, after: ['pit'], done: clear('ironore', 'iron') },
+    iron: { icon: 'iron', name: 'Iron', text: 'Mine iron ore in the Dark End and smelt it.', after: ['seam', 'tool3'], done: had('iron') },
+    parts: { icon: 'gear', name: 'Gears and brackets', text: 'Parts for the beacon, made at a workbench. Gears are copper, brackets are iron and planks.', after: ['copper', 'iron'], done: s => had('gear')(s) && had('bracket')(s) || s.stage > 0 },
+    sword2: { ...sword(2), after: ['iron'] },
+    foreman: { ...boss('foreman', `North of the Quarry. It turns to follow you until it charges, so stand behind a boulder and let it run in. It holds the ${low(item('pin'))}.`), after: ['sword2'] },
+    repair1: { ...repair(0, 'Bring everything to the beacon.'), after: ['foreman', 'parts'] } } },
+  { name: 'The Dunes', rows: ['brute . dunes . glass', 'tool4 . dpit . .', '. tin . lamps2 .', '. . . swallower panes', '. . repair2 . .'], nodes: {
+    brute: { icon: 'brute', name: 'Beat the brute', text: 'It lives in the Dark End behind a shield. An iron blade breaks it. It leaves cores.', after: ['repair1'], done: had('core') },
+    tool4: { ...pick(4, 'The cores come from brutes.'), after: ['brute'] },
+    dunes: { ...isle('dunes', 'North-west of the Quarry, now that the light reaches it. Sand and cacti.'), after: ['repair1'] },
+    dpit: { icon: 'isle_dpit', name: 'The Dune Hollow', text: s => `Spitters aim at where you stand, so keep moving. They leave amber. Beat ${R.LOCKS.tinore.n} and the tin is yours to mine: ${Math.min(s.locks.tinore || 0, R.LOCKS.tinore.n)} so far.`, after: ['dunes'], done: clear('tinore', 'tin') },
+    tin: { icon: 'tin', name: 'Tin', text: 'Mine tin ore in the Dune Hollow and smelt it.', after: ['tool4', 'dpit'], done: had('tin') },
+    glass: { icon: 'glass', name: 'Glass', text: 'Dig sand and smelt it. Cacti give thread while you are there.', after: ['dunes'], done: had('glass'), cost: R.RECIPES.glass.in },
+    panes: { icon: 'pane', name: 'Panes and cords', text: 'Parts for the lens, made at a workbench. Panes are glass, cords are thread.', after: ['glass'], done: s => had('pane')(s) && had('cord')(s) || s.stage > 1 },
+    lamps2: { ...lamps('swallower'), after: ['dunes'] },
+    swallower: { ...boss('swallower', `North of the Dunes. Lead it under a stone slab and hit it while it is stuck. It holds the ${low(item('eye'))}.`), after: ['lamps2'] },
+    repair2: { ...repair(1, 'Fit it at the beacon.'), after: ['swallower', 'panes', 'tin'] } } },
+  { name: 'The Marsh', rows: ['marsh pot bronze tool5 silver', 'rod . hotpot . sword3', 'oil power . . shells', '. . steel . wreck', 'lamps5 . coil . sail', 'tidecap . repair3 . .'], nodes: {
+    marsh: { ...isle('marsh', 'South-east of Home, far to the east of the Reef. Clay and reeds, and nothing to fight.'), after: ['repair2'] },
+    pot: { icon: 'pot', name: 'Mixing pot', text: 'Melts two metals into a new one. The clay is from the Marsh.', after: ['marsh'], done: had('pot'), cost: R.CRAFT.pot.in },
+    bronze: { icon: 'bronze', name: 'Bronze', text: 'Mix copper and tin in the pot.', after: ['pot'], done: had('bronze'), cost: R.RECIPES.bronze.in },
+    tool5: { ...pick(5, 'The amber comes from spitters.'), after: ['bronze'] },
+    silver: { icon: 'silver', name: 'Silver', text: 'The Silver Bar lies west of the Reef. Mine silver there and smelt it.', after: ['tool5'], done: had('silver') },
+    sword3: { ...sword(3), after: ['silver'] },
+    shells: { icon: 'isle_flats', name: 'The Shell Flats', text: 'East of the Reef. Shellbacks stay shut until they have lunged. Hit them right after. They leave shells.', after: ['sword3'], done: had('shell') },
+    wreck: { icon: 'cloth', name: 'The wreck', text: s => `Beat ${R.LOCKS.wreck.n} shellbacks and the old wreck is safe to pick apart for sailcloth. ${Math.min(s.locks.wreck || 0, R.LOCKS.wreck.n)} so far.`, after: ['shells'], done: had('cloth') },
+    sail: { icon: 'sail', name: 'Sails', text: 'Made at a workbench from sailcloth and reeds.', after: ['wreck'], done: s => had('sail')(s) || s.stage > 2, cost: R.CRAFT.sail.in },
+    rod: { icon: 'rod', name: 'Go fishing', text: 'Make a rod, tap the clouds or a lake to cast, and tap again when the float dips.', after: ['repair2'], done: had('fish', 'cooked', 'oil', 'steel'), cost: R.CRAFT.rod.in },
+    oil: { icon: 'oil', name: 'Fish oil', text: 'Press fish in a furnace. Steel needs it.', after: ['rod'], open: found('marsh'), done: had('oil', 'steel'), cost: R.RECIPES.oil.in },
+    power: { icon: 'dynamo', name: 'Power for the pot', text: `Steel is the first thing here that needs electricity. A dynamo within ${Math.floor(R.MACHINES.dynamo.v[0].range)} tiles of the pot, with coal in it, is enough. The Electricity tab has the rest.`, after: ['repair2'], done: had(...SOURCES, 'steel'), cost: R.CRAFT.dynamo.in },
+    hotpot: { icon: 'kitpot1', name: 'A hotter pot', text: `Make a ${low(item('kitpot1'))} at a workbench, then use it on your mixing pot. That makes it hot enough for steel, while power reaches it.`, after: ['bronze'], done: had('kitpot1', 'steel'), cost: R.UPGRADES.pot[0].cost },
+    steel: { icon: 'steel', name: 'Steel', text: 'Mix iron, coal and fish oil in the electric pot. It needs power the whole time it melts.', after: ['hotpot', 'power', 'oil'], done: had('steel'), cost: R.RECIPES.steel.in },
+    coil: { icon: 'coil', name: 'Coils', text: 'Made at a workbench from steel and silver.', after: ['steel', 'silver'], done: s => had('coil')(s) || s.stage > 2, cost: R.CRAFT.coil.in },
+    lamps5: { ...lamps('tidecap'), after: ['repair2'] },
+    tidecap: { ...boss('tidecap', `On the Shoal, south of the Reef. Dodge the claw, then strike. It holds the ${low(item('bell'))}. Bring a silver blade.`), after: ['lamps5'], open: blade(3) },
+    repair3: { ...repair(2, 'Fit it at the beacon.'), after: ['tidecap', 'coil', 'sail'] } } },
+  { name: 'The Night Garden', rows: ['tool6 ledge . garden .', 'hotpot2 storm . moonsilver court', '. skysteel . sword4 lamps8', '. . mirrors . snuffer', '. . repair4 . .'], nodes: {
+    tool6: { ...pick(6, 'The shells come from shellbacks.'), after: ['repair3'] },
+    ledge: { icon: 'isle_ppit', name: 'The Storm Ledge', text: s => `By the Windy Peaks, far to the south-west. Beat ${R.LOCKS.stormore.n} gale moths to reach the stormite: ${Math.min(s.locks.stormore || 0, R.LOCKS.stormore.n)} so far. They leave feathers.`, after: ['repair3'], done: clear('stormore', 'stormite'), big: true },
+    storm: { icon: 'stormite', name: 'Stormite', text: 'Mine it on the Storm Ledge and smelt it.', after: ['tool6', 'ledge'], done: had('stormite') },
+    hotpot2: { icon: 'kitpot2', name: 'Hotter still', text: `Skysteel wants a steel pot. Make a ${low(item('kitpot2'))} and use it on yours. It runs on the same power.`, after: ['repair3'], done: had('kitpot2', 'skysteel'), cost: R.UPGRADES.pot[1].cost },
+    skysteel: { icon: 'skysteel', name: 'Skysteel', text: 'Mix iron and stormite in the steel pot, with power reaching it.', after: ['storm', 'hotpot2'], done: had('skysteel'), cost: R.RECIPES.skysteel.in },
+    garden: { ...isle('garden', 'South of the Hollow. Night shades lunge twice. Pick the nightbuds, and stand by a lamp to keep the shades off.'), after: ['repair3'] },
+    moonsilver: { icon: 'moonsilver', name: 'Moonsilver', text: 'Mix silver and petals in any pot. No power needed.', after: ['garden'], done: had('moonsilver'), cost: R.RECIPES.moonsilver.in },
+    sword4: { ...sword(4), after: ['moonsilver'] },
+    court: { icon: 'nshade', name: 'Quiet the garden', text: s => `Beat ${R.LOCKS.court.n} night shades and the Lamp Court wakes up. ${Math.min(s.locks.court || 0, R.LOCKS.court.n)} so far.`, after: ['garden'], done: s => !S.sealed(s, 'court') || !!s.beaten.snuffer },
+    lamps8: { ...lamps('snuffer'), after: ['court'] },
+    snuffer: { ...boss('snuffer', `In the Lamp Court. Keep its lamps lit: the more that burn, the more your hits count. It holds the ${low(item('nheart'))}.`), after: ['lamps8', 'sword4'] },
+    mirrors: { icon: 'mirror', name: 'Mirrors and petal lamps', text: 'Made at a workbench. Mirrors take skysteel and moonsilver, petal lamps take petals and moonsilver.', after: ['skysteel', 'moonsilver'], done: s => had('mirror')(s) && had('petallamp')(s) || s.stage > 3 },
+    repair4: { ...repair(3, 'Set it in the beacon.'), after: ['snuffer', 'mirrors'] } } },
+  { name: 'The last dark', rows: ['tool7 rime tool8 . ember', 'frost . . emberite .', '. dawnmetal crucible sword5 .', 'lamps14 dawnkey . harvest .', '. longdark . repair5 .'], nodes: {
+    tool7: { ...pick(7, 'The feathers come from gale moths.'), after: ['repair4'] },
+    frost: { ...isle('frost', 'South of the Peaks. The cold slows you down after a while. A lamp or a furnace keeps it off.'), after: ['repair4'] },
+    rime: { icon: 'rime', name: 'Rime', text: s => `Beat ${R.LOCKS.rimeore.n} icebound in the Ice Hollow, then mine rime there and smelt it. ${Math.min(s.locks.rimeore || 0, R.LOCKS.rimeore.n)} so far.`, after: ['tool7', 'frost'], done: had('rime') },
+    tool8: { ...pick(8, 'The frost cores come from the icebound.'), after: ['rime'] },
+    ember: { ...isle('ember', 'South-east of the Lamp Court. When the ground glows, step away. A lamp keeps the vents shut.'), after: ['repair4'] },
+    emberite: { icon: 'emberite', name: 'Emberite', text: 'Mine it on the Ember and smelt it.', after: ['tool8', 'ember'], done: had('emberite') },
+    sword5: { ...sword(5), after: ['emberite'] },
+    crucible: { icon: 'isle_epit', name: 'Open the Crucible', text: s => `Beat ${R.LOCKS.crucible.n} cinders beside it: ${Math.min(s.locks.crucible || 0, R.LOCKS.crucible.n)} so far. They burst a moment after they fall, so hit and step back.`, after: ['sword5'], done: clear('crucible', 'dawnmetal') },
+    dawnmetal: { icon: 'dawnmetal', name: 'Dawnmetal', text: 'With the Crucible open, any mixing pot can make it.', after: ['crucible', 'rime'], done: had('dawnmetal'), cost: R.RECIPES.dawnmetal.in },
+    dawnkey: { icon: 'dawnkey', name: 'The Dawn key', text: 'The only thing that wakes the Long Dark.', after: ['dawnmetal'], done: s => had('dawnkey')(s) || !!s.beaten.longdark, cost: R.CRAFT.dawnkey.in },
+    lamps14: { ...lamps('longdark'), after: ['repair4'] },
+    longdark: { ...boss('longdark', 'At the far south, past the last light. Everything you have fought so far, one after another. If you fall, you go on from the part you reached.'), after: ['dawnkey', 'lamps14'] },
+    harvest: { icon: 'copper', name: 'Stone and bars', text: `The last repair takes ${R.REPAIRS[4].cost.stone} stone, ${R.REPAIRS[4].cost.copper} copper bars and ${R.REPAIRS[4].cost.iron} iron bars. Machines can gather them while you explore.`, after: ['repair4'], done: s => s.stage > 4 || ['stone', 'copper', 'iron'].every(i => S.total(s, i) >= R.REPAIRS[4].cost[i]) },
+    repair5: { ...repair(4, 'Light it, and every edge of the sky opens.'), after: ['longdark', 'harvest'] } } }];
+
+// A world from before some of this was in the game can be past a repair without having done it. What a finished repair leaves behind counts as done.
+// Pickaxes, blades, metals and locks do not: those are still needed, so they stay honest.
+const BEHIND = [['chest', 1], ['gen', 1], ['beacon', 1], ['quarry', 1], ['pit', 1], ['foreman', 1], ['dunes', 2], ['lamps2', 2], ['swallower', 2], ['marsh', 3], ['lamps5', 3], ['tidecap', 3], ['garden', 4], ['court', 4], ['lamps8', 4], ['snuffer', 4], ['frost', 5], ['ember', 5], ['lamps14', 5], ['longdark', 5]];
+for (const [id, n] of BEHIND) { const N = MAIN.map(P => P.nodes[id]).find(Boolean), was = N.done; N.done = s => s.stage >= n || was(s); }
+
+// ---------- the guides. Each thing shows when its recipe does (S.unlocked), so new recipes need no second set of rules.
+const known = i => s => !!R.CRAFT[i] && S.unlocked(s, R.CRAFT[i]), exists = i => Object.hasOwn(R.ITEMS, i), note = (icon, name, text, open, after) => ({ icon, name, text, open, after, note: true, done: () => false });
+const thing = (i, text, o) => exists(i) && { icon: i, name: item(i), text: text || R.MACHINES[i]?.blurb || (() => S.source(i)), open: known(i), done: had(i), cost: R.CRAFT[i]?.in, ...o };
+// A grid from a plain list, five to a row. flow: what shows closes up, so nothing leaves a hole. A line is only drawn to the one right before.
+const flow = l => { l = l.filter(([, n]) => n); const ids = l.map(([k]) => k), rows = []; for (let n = 0; n < ids.length; n += 5) rows.push(ids.slice(n, n + 5).join(' ')); return { flow: true, rows, nodes: Object.fromEntries(l) }; };
+const grid = (rows, nodes) => ({ rows, nodes: Object.fromEntries(Object.entries(nodes).filter(([, n]) => n)) });
+// A machine and everything it can become, one column for each voltage: none, 12, 48, 120, 480.
+const V = R.VOLTS, kitText = (k, v) => `${R.MACHINES[k].v[v].does} Make it at a workbench, then use it on the machine.`;
+function ladder(k, text) {
+  if (!exists(k)) return null; const row = Array(5).fill('.'), nodes = {}, plugs = R.MACHINES[k].v?.some(q => q.volts), first = R.MACHINES[k].v?.[0], at = v => plugs ? R.MACHINES[k].v[v].volts || 0 : v;
+  const mine = (s, v) => !!s.had?.[R.kitOf(k, v - 1)] || Object.values(s.machines).some(m => m.kind === k && (m.v | 0) >= v);
+  row[at(0)] = k; nodes[k] = thing(k, [R.MACHINES[k].blurb, first?.does].filter(Boolean).join(' '), { ...(first?.volts ? { tag: V[first.volts] + 'V' } : {}), ...text });
+  (R.UPGRADES[k] || []).forEach((U, n) => { const v = n + 1, id = k + v; row[at(v)] = id; nodes[id] = { icon: R.kitOf(k, n), name: U.name, text: kitText(k, v), after: [n ? k + n : k], open: s => S.unlocked(s, U), done: s => mine(s, v), cost: U.cost, ...(plugs ? { tag: V[at(v)] + 'V' } : {}) }; });
+  return { rows: [row.join(' ')], nodes };
+}
+const stack = (name, l) => { l = l.filter(Boolean); return { name, rows: l.flatMap(q => q.rows), nodes: Object.assign({}, ...l.map(q => q.nodes)) }; };
+const elec = s => known('dynamo')(s), anyKit = (...v) => s => Object.keys(R.UPGRADES).some(k => R.UPGRADES[k].some((U, n) => v.includes(R.MACHINES[k].v[n + 1].volts) && S.unlocked(s, U)));
+const POWER = [
+  { name: 'First power', ...grid(['current dynamo toolkit . .', 'tap rubber bare plug .', '. cable . . .'], {
+    current: note('bolt', 'What power does', `Machines that take electricity work faster with it: ${R.HASTE.slice(1).join(', ')} times as fast, by voltage. Without it nearly all of them still work at their old speed. Only steel and skysteel cannot be made without it.`, elec),
+    dynamo: thing('dynamo', `Burns coal and powers what stands within ${Math.floor(R.MACHINES.dynamo.v[0].range)} tiles, no wires needed. One coal lasts ${R.COAL_LASTS} seconds, and it only burns while something works.`, { after: ['current'], big: true }),
+    toolkit: thing('toolkit', 'Hold it to see the pipes and wires that run under everything, and to change where they connect.'),
+    bare: thing('bare', `Carries power farther than a dynamo reaches. Cheap, but one bare piece holds the whole line to ${V[R.POWER.wires.bare.volts]} volts.`, { after: ['dynamo'] }),
+    plug: note('plug', 'Plug things in', 'Lay a wire up to a machine, then plug the machine in. The game offers it when you are close, and the machine\u2019s own window has the switch. A source on the line has to be plugged in too.', known('bare'), ['bare']),
+    tap: thing('tap', null), rubber: exists('rubber') && { icon: 'rubber', name: 'Rubber', text: 'Smelt sap in a furnace. It keeps covered cables from leaking.', after: ['tap'], done: had('rubber'), cost: R.RECIPES.rubber?.in },
+    cable: thing('cable', `Carries up to ${V[R.POWER.wires.cable.volts]} volts, as long as every piece on the line is covered.`, { after: ['rubber', 'bare'] }) }) },
+  { name: 'Wind, sun and batteries', ...flow([['mill', thing('mill')], ['sun', thing('sun')], ['battery', thing('battery', 'Keeps the power nothing is using. Put one on the line with a sun panel and the night is covered.')], ['bulb', thing('bulb')], ['lightswitch', thing('lightswitch')]]) },
+  { name: 'Strong power', ...flow(['tide', 'moon', 'rod480', 'stormjar', 'dawnheart'].map(i => [i, thing(i, i === 'stormjar' ? R.MACHINES.stormjar.v[0].does : null)])) }];
+const voltNote = v => note('bolt', `${V[v]} volts`, `Machines that can take it work ${R.HASTE[v]} times as fast.${v === 1 ? ' Every machine that takes power can use this much.' : ` Things made for less still work here, at their own speed.`}`, v === 1 ? elec : anyKit(v));
+const VOLTS = [
+  { name: 'How it adds up', ...grid(['rule v1 v2 v3 v4'], { rule: note('plug', 'The lowest one wins', 'A machine runs at the lowest of three things: what it can take, what the wire can carry, and what the source gives. To go faster, find which of the three is holding it back.', elec), ...Object.fromEntries([1, 2, 3, 4].map(v => ['v' + v, { ...voltNote(v), tag: V[v] + 'V' }])) }) },
+  stack('What gives power', [ladder('dynamo'), ladder('mill'), ladder('sun'), ladder('battery')]), stack('What takes it', [ladder('furnace', { open: elec }), ladder('pot'), ladder('motor')])];
+const MACHINES = [
+  { name: 'Moving things', ...grid(['pipe pipe2 . . .'], { pipe: thing('pipe', 'Lay pipes from a chest to the machines beside it. Goods flow into the chest, and furnaces, pots and dynamos take what they need.'), pipe2: note('toolkit', 'Pipe ends', `Hold the toolkit and tap where a pipe meets something to make that end put in, take out, or both. Furnaces rest once the chests hold ${R.PIPE_KEEP} of what they make.`, known('pipe'), ['pipe']) }) },
+  stack('Gathering for you', [ladder('kite'), ladder('picker'), ladder('jar')]),
+  stack('Working for you', Object.keys(AUTOS).map(k => R.CRAFT[k] ? ladder(k) : ladder(k, { text: () => S.source(k), open: s => S.unlocked(s, R.UPGRADES.farmhand?.[2] || { needs: '-' }) })))];
+const TRAVEL = [
+  { name: 'By rail', ...grid(['rail erail motor motor1 motor2', '. . . . motor3'], { ...ladder('motor').nodes, rail: thing('rail', 'Lay a line and walk onto it to ride. Walking off the end with rails in hand carries it on.'), erail: thing('erail', 'Faster than plain rail while a motor drives it.', { after: ['rail'] }), motor: { ...ladder('motor').nodes.motor, after: ['erail'] } }) },
+  { name: 'Island to island', ...grid(['post dock gate homespark .'], { post: thing('post'), dock: thing('dock'), gate: thing('gate'), homespark: thing('homespark') }) }];
+const LAMPS = [
+  { name: 'Lamps', ...grid(['how . . . .'], { how: note('lamp', 'Why light lamps', s => { const k = Object.keys(R.LAMPS).find(k => !s.beaten[k]); return `${KIND[0]} helped, shrine finished and mine cleared lights a lamp by the beacon. You have ${S.lamps(s)}.${k && s.stage >= Object.keys(R.BOSSES).indexOf(k) ? ` The next boss wakes for ${R.LAMPS[k]}.` : ''}`; }, found('quarry')) }) },
+  { name: KIND[1], ...flow(Object.entries(R.PEOPLE).map(([k, P]) => [k, { icon: k, name: P.name, text: s => S.helped(s, k) ? P.gift : `${P.name}, ${KIND[2](P)}, is on ${the(R.ISLANDS[P.isle].name)} and ${KIND[3]}. ${s.people[k] ? `${Math.min(s.people[k].step, P.asks.length)} of ${P.asks.length} done.` : KIND[4]}`, open: found(P.isle), done: s => S.helped(s, k) }])) },
+  { name: 'Shrines', ...flow(Object.entries(R.SHRINES).map(([k, H]) => ['shrine_' + k, { icon: 'shrine_' + k, name: H.name, text: s => S.blessed(s, k) ? H.gift : `A puzzle in ${R.ROOMS} rooms on ${the(R.ISLANDS[k].name)}. ${s.shrines[k] | 0} of ${R.ROOMS} done.`, open: found(k), done: s => S.blessed(s, k) }])) },
+  { name: 'Mines', ...flow(Object.entries(R.MINES).map(([k, D]) => ['mine_' + k, { icon: D.mark, name: D.name, text: s => `Three floors down from ${the(R.ISLANDS[D.isle].name)}. ${S.mineOf(s, k).done} of ${R.FLOORS} cleared. The bottom one holds a mark, which opens a new power for your pickaxe and one for your blade.`, open: s => s.found[D.isle] && (D.opens.tool ? s.tool >= D.opens.tool : D.opens.blade ? s.sword >= D.opens.blade : !S.sealed(s, D.opens.lock)), done: s => S.mineOf(s, k).done >= R.FLOORS }])) }];
+const FIGHT = [
+  { name: 'The basics', ...grid(['dodge worn . . .'], { dodge: note('sword1', 'Step aside', 'Creatures shake before they lunge. Step aside, then hit back. Stand still beside one and Wick swings by himself.', found('pit')), worn: note('hammer', 'Worn tools', `A worn-out pickaxe or blade still works, at a third of its speed. Mend it in your bag with one of what it is made of.`, found('pit')) }) },
+  { name: 'From afar, and up close', ...flow([1, 2, 3, 4].map(n => ['sling' + n, thing('sling' + n, R.SLINGS[n]?.blurb + ' Each throw takes a stone.')]).concat([['buckler', thing('buckler', R.OUTFIT.shield.does)]])) },
+  { name: 'Armor', ...flow([['coat', thing('coat', R.OUTFIT.coat.does)], ...Object.entries(R.SETS).map(([k, Z]) => ['set_' + k, { icon: k + 'coat', name: `${Z.name} set`, text: `A cap and a coat. Together, ${Z.power}: ${Z.does}`, open: known(k + 'cap'), done: s => had(k + 'cap')(s) && had(k + 'coat')(s), cost: Object.fromEntries([k + 'cap', k + 'coat'].flatMap(i => Object.entries(R.CRAFT[i].in)).reduce((m, [i, n]) => m.set(i, (m.get(i) || 0) + n), new Map())) }])]) },
+  { name: 'Fights again', ...flow(Object.entries(R.REMATCH).map(([k, Q]) => ['again_' + k, { icon: k, name: `${R.FOES[k].name}, again`, text: s => (s.again?.[k] ? `Its keepsake is yours. ${R.KEEPSAKES[Q.keep].does}` : 'A stone stands where it fell. Leave an offering there and it comes back. Beat it again and it leaves a keepsake.'), open: s => s.beaten[k] && (!Q.won || s.stage >= R.REPAIRS.length), done: s => s.again?.[k] > 0, cost: Q.cost }])) }];
+const cropOpen = C => s => !C.mine || S.mineOf(s, C.mine).done >= 1;
+const FOOD = [
+  { name: 'Growing', ...flow([['hoe', thing('hoe', 'Tap grass with it to make a garden bed, then tap the bed to sow. Tall grass gives wheat seeds.')], ['wheat', { icon: 'wheat', name: 'Wheat', text: 'Sow it, wait, tap it when it is ripe. Bread, animals and the last repair all use it.', after: ['hoe'], done: had('wheat') }],
+    ...Object.entries(R.CROPS).filter(([k, C]) => k !== 'wheat' && exists(k)).map(([k, C]) => [k, { icon: k, name: item(k), text: () => S.source(k), open: C.mine ? cropOpen(C) : had(k, C.seed || k), done: had(k) }]), ['trough', thing('trough')]]) },
+  { name: 'Fishing', ...flow([['rod', thing('rod', 'Tap the clouds or a lake to cast. When the float dips, tap again. Every place has fish of its own.')], ...[1, 2, 3].map(n => ['rod' + n, thing('rod' + n, R.RODS[n]?.does)]), ['net', thing('net', 'Crabs walk the shores of lakes. Tap one to scoop it up.')], ['prize', { icon: 'prize', name: 'Prize fish', text: 'The rarest ones fight. Hold to reel while it rests, and let go while it pulls.', after: ['rod'], done: had('prize') }]]) },
+  { name: 'Cooking', ...flow([['bread', thing('bread', `Heals ${R.FOOD.bread.heal} hearts, and Wick swings faster for a while.`)], ['cooked', { icon: 'cooked', name: 'Cooked fish', text: `Cook a fish in a furnace. It heals ${R.FOOD.cooked.heal} hearts.`, open: had('fish', 'cooked'), done: had('cooked'), cost: R.RECIPES.cooked.in }], ['kettle', thing('kettle', 'Any two ingredients make a meal that does both things. You see what it does before you cook.')], ['cake', thing('cake')], ['nest', thing('nest', `Gather ${R.NEST.gifts} gifts of one kind from your animals and a sleeping bundle comes along. It wakes in a nest beside a furnace or a lamp.`)],
+    ...Object.keys(R.DISHES).map(k => [k, { icon: k, name: R.RECIPES[k].name, text: () => S.source(k), open: s => S.unlocked(s, R.RECIPES[k]), done: had(k), cost: R.RECIPES[k].in }])]) }];
+const magical = s => known('glass1')(s) || !!s.magic?.glass || Object.keys(R.ELEMENTS).some(el => s.magic?.awake?.[el]);
+const MAGIC = [
+  { name: 'Lantern glass', ...flow(R.GLASSES.map((G, n) => G && ['glass' + n, thing('glass' + n, `Holds ${G.mana} mana, and spells hit harder with a better glass. It goes straight into the lantern.`, { after: n > 1 ? ['glass' + (n - 1)] : [], done: s => s.magic?.glass >= n })]).filter(Boolean)) },
+  { name: 'Wild flames', ...flow(Object.entries(R.ELEMENTS).map(([k, E]) => ['el_' + k, { icon: 'el_' + k, name: `${E.name} magic`, text: s => s.magic?.awake?.[k] ? `${R.SPELLS[R.ROOT[k]].name}: ${R.SPELLS[R.ROOT[k]].does} The Magic tree has more.` : E.quest.how, open: s => magical(s) && s.found[E.isle], done: s => !!s.magic?.awake?.[k], big: true }])) },
+  { name: 'Using it', ...grid(['cast points . . .'], { cast: note('mana', 'Casting', `Tap Cast to use a spell, and hold it to change which one. One mana comes back every ${R.MAGIC.every} seconds.`, s => Object.values(s.magic?.awake || {}).some(Boolean)), points: note('star', 'Mastery points', 'Each element has its own list of things that earn points. Spend them in its tree, and take them back for free whenever you like.', s => Object.values(s.magic?.awake || {}).some(Boolean)) }) }];
+// Skills as they are in rules.js: five levels with a gift each, or 25 with a big one at BIG. A new skill joins by itself.
+const perks = K => K.big ? K.big.map((g, n) => [R.BIG[n], g]) : K.gets.map((g, n) => [n + 1, g]);
+const SKILLS = Object.entries(R.SKILLS).map(([k, K]) => ({ name: (s, p) => `${K.name}${S.levelOf(p, k) ? ' ' + S.levelOf(p, k) : ''}`, ...flow(perks(K).map(([l, [name, does]], n) => [k + l, { icon: k, name, tag: String(l), text: (s, p) => `${does}${S.levelOf(p, k) >= l ? '' : ` Comes at ${K.name} ${l}.${n ? '' : ' ' + K.how}`}${K.each ? ' ' + K.each : ''}`, after: n ? [k + perks(K)[n - 1][0]] : [], open: (s, p) => Object.values(p.skills || {}).some(Boolean), done: (s, p) => S.levelOf(p, k) >= l }])) }));
+const WILD = R.FINDS ? [{ name: 'Growing wild', ...grid(['finds night earth rare jar', 'wildseed . . . .'], {
+  finds: note('berries', 'Wild finds', 'Berries, mushrooms and herbs grow on most islands. New ones come up every morning and afternoon, and the old ones go. Tap one to pick it.', found('beacon')), night: note('shroom', 'After dark', 'One kind on every island only shows once it is dark.', s => s.nights > 0), earth: note('hoe', 'Loose earth', 'Dig it with a hoe. It holds a few things you have met before, and now and then a rare find.', had('hoe')),
+  rare: { icon: 'rarefind', name: 'A rare find', text: 'One grows on each island every few days.', open: found('beacon'), done: had('rarefind') }, jar: thing('specimen'), wildseed: thing('wildseed', 'Sow it in a garden bed. You get one of each.') }) }] : [];
+
+export const TABS = {
+  main:     { name: 'The beacon',  icon: 'flame',     main: true, parts: MAIN, about: 'The way to the end, step by step.' },
+  lamps:    { name: 'Lamps',       icon: 'lamp',      parts: LAMPS, about: 'Who and what lights the lamps that bosses wake for.' },
+  fight:    { name: 'Fighting',    icon: 'sword1',    parts: FIGHT, about: 'Weapons, armor and staying lit.' },
+  food:     { name: 'Food',        icon: 'wheat',     parts: FOOD, about: 'Growing, fishing and cooking.' },
+  skills:   { name: 'Skills',      icon: 'star',      parts: SKILLS, about: 'What you get better at by doing.' },
+  wild:     { name: 'Foraging',    icon: 'berries',   parts: WILD, about: 'What grows by itself.' },
+  travel:   { name: 'Travel',      icon: 'rail',      parts: TRAVEL, about: 'Faster ways around.' },
+  power:    { name: 'Electricity', icon: 'dynamo',    parts: POWER, about: 'Where power comes from and how it gets around.' },
+  volts:    { name: 'Voltage',     icon: 'bolt',      parts: VOLTS, open: elec, about: 'One column for each voltage. More volts, more speed.' },
+  machines: { name: 'Machines',    icon: 'gear',      parts: MACHINES, about: 'They work for you. The beacon never asks for one.' },
+  magic:    { name: 'Magic',       icon: 'el_fire',   parts: MAGIC, about: 'Five wild flames. The beacon never asks for them.' },
+};
+for (const t of Object.values(TABS)) for (const P of t.parts) { P.at = {}; P.rows.forEach((r, y) => r.split(' ').forEach((id, x) => { if (id !== '.' && P.nodes[id]) P.at[id] = [x, y]; })); }
+
+const say = (t, s, p) => typeof t === 'function' ? t(s, p) : t;
+// What a tab shows right now: parts with their nodes and the lines between them, with empty rows closed up.
+// state is 'done', 'open' or 'note'. A step that something later has already passed shows too, so there are never holes in the way back.
+export function look(s, p, tab) {
+  const T = TABS[tab], all = Object.assign({}, ...T.parts.map(P => P.nodes)), done = {}, seen = {}, later = {}; for (const id in all) done[id] = !!all[id].done(s, p);
+  for (const id in all) for (const a of all[id].after || []) (later[a] ||= []).push(id); const passed = id => (later[id] || []).some(k => done[k] || passed(k));
+  for (const id in all) { const N = all[id]; seen[id] = done[id] || (T.main && passed(id)) || ((N.after || []).every(a => !all[a] || done[a] || (all[a].note && all[a].open(s, p))) && (!N.open || !!N.open(s, p))); }
+  const parts = []; for (const P of T.parts) { const ids = Object.keys(P.at).filter(id => seen[id]); if (!ids.length) continue; const at = P.flow ? Object.fromEntries(ids.map((id, n) => [id, [n % 5, n / 5 | 0]])) : P.at, ys = [...new Set(ids.map(id => at[id][1]))].sort((a, b) => a - b);
+    parts.push({ name: say(P.name, s, p), rows: ys.length, nodes: ids.map(id => { const N = all[id]; return { id, icon: N.icon, name: N.name, text: say(N.text, s, p), cost: N.cost, tag: N.tag, big: !!N.big, side: !!N.side, state: N.note ? 'note' : done[id] ? 'done' : 'open', x: at[id][0], y: ys.indexOf(at[id][1]) }; }), lines: ids.flatMap(id => (all[id].after || []).filter(a => at[a] && seen[a] && (!P.flow || (at[a][1] === at[id][1] && at[a][0] === at[id][0] - 1))).map(a => ({ from: a, to: id, done: done[id] && (done[a] || !!all[a].note) }))) }); }
+  const nodes = parts.flatMap(q => q.nodes), real = nodes.filter(n => n.state !== 'note'); return { parts, nodes, done: real.filter(n => n.state === 'done').length, open: real.length - real.filter(n => n.state === 'done').length };
+}
+// Which tabs there are. The main one always; a guide once it has something to say.
+export const tabsOf = (s, p) => Object.keys(TABS).filter(k => k === 'main' || ((!TABS[k].open || TABS[k].open(s, p)) && look(s, p, k).parts.length));
+// Where the player is on the main line: the first unfinished step.
+export const nowAt = v => (v.nodes.find(n => n.state === 'open' && !n.side) || v.nodes.at(-1))?.id;

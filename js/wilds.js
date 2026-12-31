@@ -25,7 +25,7 @@ export const WILD = { sets: 2, day: { home: 2 }, usual: 3, rare: 5, earth: 3, ne
 export const EARTH = { n: 3, treasure: 4, home: ['fibre', 'wood', 'seed'], quarry: ['stone', 'coal', 'ore'], dunes: ['sand', 'thread', 'stone'], reef: ['sand', 'pearl', 'stone'], marsh: ['clay', 'reed'], hollow: ['coal', 'stone'], peaks: ['coal', 'stone'], garden: ['petal', 'coal'], frost: ['coal', 'stone'], ember: ['coal', 'stone'] };
 // The Exploring skill. Walking faster is kept tiny on purpose: rails, ferries and magic are how you travel. It never makes a rail or a ride faster.
 export const STRIDE = .002, SIGHT = 14, THIRD = 3, STROLL = 1.5;
-export const EXPLORING = { name: 'Exploring', pace: 1, how: 'Pick wild berries, mushrooms and herbs. New ones come up every morning and afternoon.', each: 'You walk a tiny bit faster, 5% by level 25.', big: [
+export const EXPLORING = { name: 'Exploring', pace: 2, how: 'Pick wild berries, mushrooms and herbs. New ones come up every morning and afternoon.', each: 'You walk a tiny bit faster, 5% by level 25.', big: [
   ['Long light', 'Your lantern uncovers the map from farther away, and finds close by are marked on it.'],
   ['Full hands', 'Every third find gives two.'],
   ['Wild seeds', 'You can make wild seeds, and grow berries, mushrooms and herbs in a garden bed.'],

@@ -1,8 +1,8 @@
 // Skills: 25 levels each. A level adds a little, and levels 1, 5, 10, 15, 20 and 25 each bring a big perk.
 // No perk opens a place, a recipe, a pickaxe or blade tier, a lock or a boss. Skills make work quicker, never shorter routes.
 export const MOST = 25, BIG = [1, 5, 10, 15, 20, 25];
-// Points needed for each level. A step costs 22% more than the one before, and 35% more past level 15.
-export const LEVELS = []; for (let n = 0, sum = 0, step = 25; n < MOST; n++) { LEVELS.push(Math.round(sum += step)); step *= n < 14 ? 1.22 : 1.35; }
+// Points needed for each level. A step costs 22% more than the one before.
+export const LEVELS = []; for (let n = 0, sum = 0, step = 25; n < MOST; n++) { LEVELS.push(Math.round(sum += step)); step *= 1.22; }
 export const FIRST = 10; // bonus the first time you gather something new
 // Where a source stops teaching, by its stage 1 to 5. Stone alone never makes a master.
 export const TEACH = [0, 2, 6, 12, 18, MOST];
@@ -10,7 +10,7 @@ export const TEACH = [0, 2, 6, 12, 18, MOST];
 export const EACH = { mining: .01, farming: .01, fishing: .01, combat: .02, boss: .01, cooking: .02 };
 // pace: how many points one unit of teaching is worth, because a crop or a fish takes longer than a stone.
 export const SKILLS = {
-  mining: { name: 'Mining', pace: 1.5, how: 'Break stone, coal and ore.', each: 'Every level swings your pickaxe 1% faster.', big: [
+  mining: { name: 'Mining', pace: 1, how: 'Break stone, coal and ore.', each: 'Every level swings your pickaxe 1% faster.', big: [
     ['Third strike', 'Every third pickaxe hit counts double.'],
     ['Light hands', 'Your pickaxe wears out half as fast.'],
     ['Rich stone', 'Your generator sometimes makes coal or copper.'],
@@ -31,7 +31,7 @@ export const SKILLS = {
     ['Deep line', 'Now and then a sunken chest comes up, with metal inside.'],
     ['Quick bite', 'Fish bite twice as fast.'],
     ['Trophy water', 'Prize fish come up twice as often.']] },
-  combat: { name: 'Combat', pace: .5, how: 'Make a blade and step into the dark end of the Quarry.', each: 'Every level makes you hit 2% harder, rounded down. Bosses feel half of it.', big: [
+  combat: { name: 'Combat', pace: .35, how: 'Make a blade and step into the dark end of the Quarry.', each: 'Every level makes you hit 2% harder, rounded down. Bosses feel half of it.', big: [
     ['Wide swing', 'Each swing hits every creature around you.'],
     ['Dash', 'Flick the screen to dash. Nothing can touch you mid-dash.'],
     ['Flare', 'Every fifth hit bursts into light and stuns them.'],

@@ -1,5 +1,6 @@
-import { kinSprites } from './kinart.js';
-import { wildArt } from './wildart.js'; import { hungerArt } from './hungerart.js'; import { railArt } from './railart.js'; import { makerArt } from './makerart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
+import { HUES } from './hues.js';
+import { kinSprites } from './kinart.js'; import { skyArt } from './skyart.js';
+import { wildArt } from './wildart.js'; import { questArt } from './questart.js'; import { hungerArt } from './hungerart.js'; import { railArt } from './railart.js'; import { makerArt } from './makerart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -177,17 +178,8 @@ export function sprites() { const FIRE = FIRE0;
     a.b(18, 11, 14, 8, ROCK, 5).r(13, 15, 10, 19, n === 3 ? c : '#2a2f48').b(18, 16, 5, 4, n === 3 ? [c, c] : ['#2a2f48', '#2a2f48']); if (n === 3) a.r(15, 17, 6, 17, '#ffffff'); a.r(5, 8, 5, 1, '#7fae5c').r(25, 15, 4, 1, '#7fae5c').r(7, 9, 2, 2, '#5cab54');
     for (let i = 0; i < 3; i++) a.r(11 + i * 5, 6, 4, 4, INK).r(12 + i * 5, 7, 2, 2, i < n ? c : ROCK[0]); return a.o().c(); });
   S.shrines = {};
-  // The people: small round folk with a hat that says what they do. Frame 1 is a blink.
-  S.people = Object.fromEntries(Object.entries({
-    cobb: [['#7a4a2e', '#a8693c', '#cf8f55'], '#e8c29a', a => a.b(12, 6, 7, 4, ['#8a5a2e', '#e8bb55', '#fbe08c'], 1).r(10, 4, 4, 3, '#fff6d0').b(12, 15, 5, 3.4, ['#6b4634', '#8a5a40'], 2)],
-    sill: [['#2b6a70', '#3f8f8c', '#6bb9a8'], '#c98d68', a => a.r(5, 4, 14, 3, '#efca82').r(6, 1, 12, 4, '#fbe3a8').r(5, 9, 6, 4, '#bfe9f2').r(13, 9, 6, 4, '#bfe9f2')],
-    tully: [['#26345c', '#35497c', '#4b67a3'], '#e0ae84', a => a.r(5, 3, 14, 4, '#26345c').r(4, 7, 16, 1, '#fbe08c').r(10, 4, 4, 2, '#e8bb55').b(12, 16, 5.4, 4, ['#c3c8d2', '#eef2f6'], 1)],
-    fen: [['#3f8a52', '#5cab54', '#8bcf62'], '#a9745a', a => a.b(12, 5, 10, 3, ['#b98450', '#efca82', '#fbe3a8'], 1).b(12, 3, 5, 3, ['#d9a963', '#efca82', '#fbe3a8'], 2).r(17, 3, 3, 3, '#ff9ab0')],
-    wren: [['#a8475a', '#d8687a', '#f49a9a'], '#f0cba6', a => a.b(12, 6, 7, 4, ['#6a3a2e', '#8f5238'], 1).l(17, 6, 21, 1, '#9fb0d0', 2).l(19, 5, 22, 3, '#ffffff')],
-    taper: [['#3b3352', '#5a4c7c', '#8472ac'], '#d8c3b0', a => a.r(7, 0, 10, 6, '#2c2540').r(4, 5, 16, 2, '#2c2540').r(7, 4, 10, 1, '#b48cff').r(20, 12, 2, 13, '#5f3a34').r(19, 8, 4, 5, '#ffb347')],
-    ladle: [['#c9d6de', '#e6eef2', '#ffffff'], '#c98d68', a => a.b(8, 4, 4, 4, ['#d5dde8', '#ffffff'], 1).b(16, 4, 4, 4, ['#d5dde8', '#ffffff'], 2).b(12, 3, 5, 4, ['#e6eef2', '#ffffff'], 3).r(6, 6, 12, 2, '#d5dde8')],
-    tongs: [['#4a343c', '#6c4c4e', '#94706a'], '#a86a4c', a => a.r(6, 5, 12, 2, '#c4423a').r(4, 6, 2, 5, '#c4423a').b(12, 3, 6, 3, ['#2c2028', '#4a343c'], 1).r(8, 20, 8, 7, '#8a5640')],
-  }).map(([id, [C, skin, hat]]) => [id, [0, 1].map(v => { const a = P(24, 30); a.b(12, 21, 7.5, 6.5, C, 1).r(7, 26, 4, 3, '#3a2a30').r(13, 26, 4, 3, '#3a2a30').b(4.6, 20, 2.2, 3.4, [C[0], C[1]]).b(19.4, 20, 2.2, 3.4, [C[0], C[1]]).b(12, 11, 7, 6, [skin, skin], 1).r(8, 10, 2, v ? 1 : 3, INK).r(14, 10, 2, v ? 1 : 3, INK).r(6, 13, 2, 1, '#f08a7a').r(16, 13, 2, 1, '#f08a7a'); hat(a); return a.o().c(); })]));
+  // The sky creatures who want a hand: skyart.js.
+  S.people = skyArt(P, INK);
   S.boulder = (() => { const a = P(34, 32); a.b(12, 19, 11, 10, ROCK, 1).b(22, 20, 10, 9, ROCK, 4).b(17, 12, 11, 9, ROCK, 7).l(14, 9, 19, 17, ROCK[0]).l(19, 17, 16, 23, ROCK[0]).r(8, 8, 4, 1, '#7fae5c'); return a.o().c(); })();
   S.lamp = (() => { const a = P(16, 30); a.r(7, 12, 2, 15, ROCK[1]).r(4, 27, 8, 2, ROCK[2]).r(4, 3, 8, 10, '#2f5268').r(5, 5, 6, 7, FIRE[1]).r(6, 6, 4, 6, FIRE[2]).r(7, 8, 2, 4, FIRE[3]).r(3, 2, 10, 2, '#a9d6d0').r(3, 12, 10, 1, '#74a9ad').r(6, 0, 4, 2, '#e2f7ee'); return a.o().c(); })();
   S.post = (() => { const a = P(20, 36); a.r(8, 5, 4, 29, WOOD[1]).r(8, 5, 1, 29, WOOD[2]).r(5, 31, 10, 3, ROCK[1]).r(5, 31, 10, 1, ROCK[3]).r(4, 7, 12, 3, WOOD[2]).r(4, 7, 12, 1, WOOD[3]).b(10, 5, 4, 4, COPPER).r(9, 4, 2, 2, INK).l(15, 9, 17, 14, LEAF2[2]).l(5, 9, 3, 14, LEAF2[2]); return a.o().c(); })();
@@ -213,9 +205,9 @@ export function sprites() { const FIRE = FIRE0;
 
   // Wick, the hero: a storm lantern carrying the beacon's last ember.
   // The flame grows with every beacon repair (stage 0, 1, 2).
-  const wick = ({ dir = 'front', step = 0, face = 'open', stage = 0, scarf = '', cap = '', coat = '', tint = '' }) => { const FL = ELEMENTS[tint]?.tone, FIRE = FL || FIRE0; // the flame takes the colour of the chosen spell
+  const wick = ({ dir = 'front', step = 0, face = 'open', stage = 0, scarf = '', cap = '', coat = '', tint = '', hue = 0 }) => { const OWN = HUES[hue] || HUES[0]; const FL = ELEMENTS[tint]?.tone || OWN.flame, FIRE = FL || FIRE0; // the flame takes the colour of the chosen spell
    
-    const a = P(28, 33), CO = LOOKS[coat] || ['#26345c', '#35497c', '#4b67a3', '#7d9bcb'], SC = scarfOf(scarf)?.tone || (scarf === 'friend' ? ['#1f6f7a', '#2fa3a8', '#7fd8cf'] : ['#b83a3a', '#e85b45', '#ff8d63']), back = dir === 'back', side = dir === 'side';
+    const a = P(28, 33), CO = LOOKS[coat] || OWN.coat, SC = scarfOf(scarf)?.tone || OWN.scarf, back = dir === 'back', side = dir === 'side';
     const up = step === 1 || step === 3 ? 1 : 0, y0 = up;
     // boots
     const L = step === 1 ? 1 : 0, Rr = step === 3 ? 1 : 0, sx = side ? (step === 1 ? 2 : step === 3 ? -2 : 0) : 0;
@@ -252,7 +244,7 @@ export function sprites() { const FIRE = FIRE0;
     if (LOOKS[cap]) { const q = LOOKS[cap]; a.r(5, 5 + h, 18, 2, q[1]).r(5, 5 + h, 18, 1, q[3]).r(7, 2 + h, 14, 3, q[2]).r(9, 1 + h, 10, 1, q[2]).r(9, 2 + h, 4, 1, q[3]).r(18, 3 + h, 3, 2, q[1]).r(13, h, 2, 2, q[3]); }
     return a.o().c();
   };
-  S.wick = {}; S.hero = (dir, step, face, stage, scarf = '', cap = '', coat = '', tint = '') => { const k = [dir, step, face, stage, scarf, cap, coat, tint].join(); return S.wick[k] ||= wick({ dir, step, face, stage, scarf, cap, coat, tint }); }; // a friend's scarf is teal
+  S.wick = {}; S.hero = (dir, step, face, stage, scarf = '', cap = '', coat = '', tint = '', hue = 0) => { const k = [dir, step, face, stage, scarf, cap, coat, tint, hue].join(); return S.wick[k] ||= wick({ dir, step, face, stage, scarf, cap, coat, tint, hue }); };
   const TM = [null, WOOD, ROCK, COPPER, METALS.iron.tone, ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], ['#343f58', '#54668a', '#8098bc', '#c3d6ee'], ['#2f5a86', '#4c8cc0', '#86c4e8', '#d8f3ff'], METALS.rime.tone];
   S.pick = TM.map(m => m && P(14, 14).l(3, 12, 9, 5, WOOD[2], 2).l(4, 1, 9, 2, m[2], 2).l(9, 2, 12, 8, m[1], 2).p(4, 1, m[3]).o().c());
   S.axe = TM.map(m => m && P(14, 14).l(3, 12, 9, 3, WOOD[2], 2).r(8, 1, 5, 6, m[2]).r(11, 1, 2, 7, m[3]).r(8, 6, 4, 1, m[1]).o().c());
@@ -385,6 +377,7 @@ export function sprites() { const FIRE = FIRE0;
   I.heart = P(16, 16).b(8, 10, 4.5, 4.8, [FIRE[0], FIRE[1], FIRE[1]]).r(7, 2, 2, 5, FIRE[1]).r(5, 5, 6, 4, FIRE[1]).b(8, 11, 2.6, 3, [FIRE[2], FIRE[3]]).o('#7a2f33').c();
   I.star = P(16, 16).r(7, 1, 2, 4, '#ffcf6b').r(1, 6, 14, 2, '#ffcf6b').r(5, 4, 6, 5, '#ffcf6b').r(3, 8, 10, 2, '#e8a23f').r(4, 10, 8, 2, '#e8a23f').r(3, 12, 3, 2, '#e8a23f').r(10, 12, 3, 2, '#e8a23f').r(6, 5, 2, 2, '#fff2c2').o().c();
   I.mining = S.pick[2]; I.farming = I.wheat; I.fishing = I.rod; I.combat = S.sword[2];
+  I.echo = (() => { const c = canvas(22, 20), g = c.getContext('2d'); g.drawImage(S.hero('front', 0, 'open', 0), -3, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .62; g.fillStyle = '#bfe6ff'; g.fillRect(0, 0, 22, 20); return c; })();
   I.wick = (() => { const c = canvas(22, 20); c.getContext('2d').drawImage(S.hero('front', 0, 'happy', 0), -3, 0); return c; })();
   for (const k in SETS) { const c = LOOKS[k]; I[k + 'coat'] = P(16, 16).r(4, 3, 8, 11, c[1]).r(4, 3, 2, 11, c[2]).r(1, 4, 3, 7, c[1]).r(1, 4, 3, 1, c[3]).r(12, 4, 3, 7, c[0]).r(12, 4, 3, 1, c[2]).r(5, 2, 6, 2, '#e85b45').r(8, 5, 1, 9, c[0]).r(5, 5, 2, 2, c[3]).r(4, 13, 8, 1, c[3]).o().c(); I[k + 'cap'] = P(16, 16).r(4, 4, 8, 5, c[2]).r(5, 3, 6, 1, c[2]).r(5, 4, 3, 2, c[3]).r(10, 5, 2, 4, c[1]).r(2, 9, 12, 2, c[1]).r(2, 9, 12, 1, c[3]).r(7, 1, 2, 2, c[3]).o().c(); }
   // Animals, two steps each, facing right.
@@ -447,6 +440,7 @@ export function sprites() { const FIRE = FIRE0;
   magicArt(P, S, I, { INK, WOOD, ROCK, LOOKS });
   // Upgrade kits: the machine as it will be, with an arrow up.
   wattArt(P, S, I, { WOOD, ROCK, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
+  questArt(P, I);
   railArt(P, S, I, { WOOD, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
   wildArt(P, S, I, { WOOD, INK });
   hungerArt(P, I, INK);

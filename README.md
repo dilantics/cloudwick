@@ -1,4 +1,4 @@
-# Cloudwick (working title)
+# Skywick
 A vertical-first island building game for the browser. No build step: serve this folder and open index.html.
 
 - `js/rules.js` all game data and balance numbers
@@ -10,13 +10,17 @@ A vertical-first island building game for the browser. No build step: serve this
 - `js/spells.js` the elements, their trees, spells and lantern glasses, `js/magic.js` how they work, `js/spellbook.js` the Cast button and the tree screen, `js/magicart.js` pictures
 - `js/waters.js` fishing: lakes, the fish of every region, crabs and rods
 - `js/hunger.js` hunger: ten bars, the reserve behind them, and what each food gives; `js/hungerart.js` its pictures
+- `js/packs.js` the backpack Wick drops on falling (`s.packs`): where it lies, who may empty or carry it; `js/packart.js` its picture
 - `js/sim.js` the world and its rules, no screen or storage. Every change goes through `act(state, player, action)`
 - `js/host.js` runs the world for one device. Co-op adds a guest version with the same `send` and `step`
 - `js/online.js` the Online panel, `js/cloud.js` accounts and online saves, `js/coop.js` two players in one world, `js/relay.js` the connection between two players, `relay/` the small Cloudflare worker it goes through (not part of the website), `js/config.js` where both live (each part is hidden while it is empty), `js/vendor/supabase.js` Supabase's own library, unchanged (MIT)
 - `supabase/setup.sql` tables, rooms and their protection; run it in the project's SQL editor
 - `js/save.js` turns a world into text and back, `js/worlds.js` keeps the list of worlds on this device
+- `js/echoes.js` the echoes, one on every main island: what each does and which piece it misses, `js/haunt.js` their rules (`s.echoes`), `js/echoart.js` the ghosts and their pictures for the book
+- `js/quests.js` the questbook: every tab, step and rule for what shows (nothing is saved, ticks are read from the world), `js/questui.js` its screen, `js/questart.js` its pictures
 - `js/world.js`, `js/art.js` drawing and pixel art, made in code; `js/sound.js` plays `audio/`
 - `js/main.js`, `game.css` interface and controls
+- `js/thumbs.js` fingers and the mouse on the world: each finger is followed by itself, so one walks while another builds, and the Build button
 
 Classic start: chop the tree, craft in the bag, workbench, wooden pickaxe, chest (lava and ice), stone generator.
 Blocks are mined by tapping (`mine`), drop items, and are placed from the hotbar (`PLACE` in rules.js). Everything craftable is in `CRAFT`.

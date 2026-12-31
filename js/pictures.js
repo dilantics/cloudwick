@@ -1,7 +1,7 @@
 // Ten wordless pictures, painted by code, that together show how the beacon went out. Drawn at 104 by 72.
 import { canvas, hash } from './art.js';
 const W = 104, H = 72, SKY = { day: ['#5b8fb8', '#8fb6cc', '#f2c7b0'], dusk: ['#2f4a72', '#6a6f9a', '#e8a08a'], dark: ['#171326', '#262042', '#3a3160'], dawn: ['#4a6fa0', '#e8a08a', '#ffe0a8'] };
-const make = (sky, paint) => { const c = canvas(W, H), g = c.getContext('2d'), r = (x, y, w, h, k) => { g.fillStyle = k; g.fillRect(x | 0, y | 0, w | 0, h | 0); }; const S = SKY[sky]; S.forEach((k, i) => r(0, i * 24, W, 24, k)); for (let i = 0; i < W; i += 2) for (const y of [23, 47]) if (hash(i, y) > .5) r(i, y, 2, 2, S[y > 30 ? 2 : 1]); const o = {
+export const make = (sky, paint) => { const c = canvas(W, H), g = c.getContext('2d'), r = (x, y, w, h, k) => { g.fillStyle = k; g.fillRect(x | 0, y | 0, w | 0, h | 0); }; const S = SKY[sky]; S.forEach((k, i) => r(0, i * 24, W, 24, k)); for (let i = 0; i < W; i += 2) for (const y of [23, 47]) if (hash(i, y) > .5) r(i, y, 2, 2, S[y > 30 ? 2 : 1]); const o = {
   r, disc(x, y, a, k, b = a) { for (let v = -b; v <= b; v++) { const w = Math.round(a * Math.sqrt(Math.max(0, 1 - v * v / (b * b)))); r(x - w, y + v, w * 2 + 1, 1, k); } return o; },
   glow(x, y, a, k = '#ffcf6b') { for (const [m, q] of [[1, .14], [.7, .2], [.42, .34]]) { g.globalAlpha = q; o.disc(x, y, a * m, k); } g.globalAlpha = 1; return o; },
   land(x, y, w, k = '#6fae52') { r(x, y, w, 3, k); r(x, y, w, 1, '#a5d46c'); for (let i = 0; i < w; i += 2) r(x + i, y + 3, 2, 3 + hash(i, x) * 9 * Math.sin(Math.PI * (i + 1) / (w + 1)), i % 4 ? '#5f3a34' : '#7d4d3e'); return o; },

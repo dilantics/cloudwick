@@ -1,5 +1,5 @@
 // All game data and balance numbers live here. No logic, no drawing.
-import * as E from './watts.js'; export { POWER, POWER_ON } from './watts.js';
+import * as E from './watts.js'; import { ECHOES } from './echoes.js'; export * from './echoes.js'; export { POWER, POWER_ON } from './watts.js';
 import * as A from './autos.js';
 import * as F from './wilds.js'; export { FINDS, WILD, WILD_REGIONS, EARTH, STRIDE, SIGHT, THIRD, STROLL } from './wilds.js';
 import { SKILLS as ALL_SKILLS } from './skills.js'; ALL_SKILLS.exploring = F.EXPLORING;
@@ -360,7 +360,7 @@ export const CRAFT = { ...F.F_CRAFT, ...A.A_CRAFT, ...E.P_CRAFT,
   homespark: { in: { emberite: 4, embercore: 2, petallamp: 1 }, n: 1, needs: 'epit', once: true },
   petallamp: { in: { petal: 3, moonsilver: 1 }, n: 1, needs: 'garden' },
   mirror:  { in: { skysteel: 2, moonsilver: 1 }, n: 1, needs: 'garden' },
-  stormjar: { in: { stormite: 12, coil: 3, pane: 4, feather: 8 }, n: 1, needs: 'ppit', plans: 'snuffer' },
+  stormjar: { in: { stormite: 20, coil: 6, pane: 4, feather: 12 }, n: 1, needs: 'ppit', plans: 'snuffer' },
   pipe:    { in: { copper: 4, gear: 1 }, n: 4, needs: 'pit', plans: 'foreman' },
   dynamo:  { in: { copper: 16, gear: 6, bracket: 4, core: 2 }, n: 1, needs: 'pit', plans: 'foreman' },
   picker:  { in: { gear: 8, bracket: 6, core: 6, stone: 20 }, n: 1, needs: 'pit', plans: 'foreman' },
@@ -373,7 +373,7 @@ export const CRAFT = { ...F.F_CRAFT, ...A.A_CRAFT, ...E.P_CRAFT,
   motor:   { in: { copper: 12, gear: 6, bracket: 3, core: 2 }, n: 1, needs: 'pit', plans: 'foreman' },
   post:    { in: { cord: 2, bracket: 1 }, n: 1, needs: 'dunes' },
   dock:    { in: { pearl: 1, cord: 1, plank: 8 }, n: 1, needs: 'reef' },
-  gate:    { in: { spark: 3, pane: 1, copper: 2 }, n: 1, needs: 'hollow' },
+  gate:    { in: { spark: 6, pane: 2, silver: 2 }, n: 1, needs: 'hollow' },
   trough:  { in: { plank: 6, wheat: 2 }, n: 1, needsTool: 1 },
   cot:     { in: { plank: 4, wool: 3 }, n: 1, needs: 'quarry' },
   nest:    { in: { stick: 6, fibre: 6 }, n: 1, needs: 'quarry' },
@@ -564,7 +564,7 @@ export const LOCKS = {
 };
 // Bosses. Each sleeps in its own arena until you come near with the right blade, and holds one piece
 // that a beacon repair needs. set: how long before a charge its line is fixed; until then it keeps turning to face you, turn radians a second. crack = the only moments when hits count in full.
-// Every person helped, shrine finished and mine cleared lights a lamp by the beacon, 22 in all. A boss only wakes for so many. Any mix counts.
+// Every creature helped, shrine finished and mine cleared lights a lamp by the beacon, 22 in all. A boss only wakes for so many. Any mix counts.
 export const LAMPS = { swallower: 2, tidecap: 5, snuffer: 8, longdark: 14 };
 // Bosses. Their big blows take FOES[..].dmg hearts, everything else one. Below half they rage: warnings are RAGE times as long, and each has a
 // new trick. Every blow still shows on the ground first.
@@ -607,7 +607,7 @@ export const FOES = {
   icebound: { name: 'Icebound', blade: 4, hp: 45, speed: 1.2, dmg: 1, wind: 1, rest: 1.6, drop: ['frostcore', 1], xp: 20, big: true, ice: { r: 1.7, secs: 4 } },
   // Bursts a second after it falls.
   cinder:  { name: 'Cinder', blade: 5, hp: 52, speed: 1.8, dmg: 1, wind: .9, rest: 1.3, drop: ['embercore', 1], xp: 22, burst: 1.6 },
-  longdark: { name: 'The Long Dark', blade: 5, hp: 1040, speed: 1.7, dmg: 2, big: true, boss: true, size: .9, drop: ['firstlight', 1], xp: 200 },
+  longdark: { name: 'The Long Dark', blade: 5, hp: 1500, speed: 1.7, dmg: 2, big: true, boss: true, size: .9, drop: ['firstlight', 1], xp: 200 },
   snuffer: { name: 'The Snuffer', blade: 4, hp: 630, speed: 1.7, dmg: 2, big: true, boss: true, size: .7, drop: ['nheart', 1], xp: 150 },
   // Things a boss leaves lying about. They never move.
   egg:    { name: 'Sand egg', blade: 1, hp: 8, speed: 0, dmg: 0, still: true, big: true, hatch: 8, into: 'spitter', drop: ['dust', 1], xp: 0 },
@@ -625,9 +625,9 @@ export const LIGHT = [36, 66, 84, 112, 165, 260];
 export const REPAIRS = [
   { name: 'The copper frame', cost: { gear: 4, bracket: 4, stone: 15, pin: 1 }, blurb: 'Sets the beacon upright, so its light reaches the Dunes.' },
   { name: 'The glass lens',   cost: { pane: 4, cord: 3, gear: 2, tin: 2, eye: 1 }, blurb: 'Lets the light through, all the way to the Hollow.' },
-  { name: 'The storm coil',  cost: { coil: 4, sail: 2, shell: 3, bell: 1 }, blurb: 'Turns with the wind and never tires.' },
-  { name: 'The night mirror', cost: { mirror: 4, petallamp: 2, nheart: 1 }, blurb: 'Bends the light around the dark, to the Frost and the Ember.' },
-  { name: 'The dawn flame', cost: { wheat: 12, reed: 6, oil: 4, firstlight: 1 }, blurb: 'Relights the beacon for good.' },
+  { name: 'The storm coil',  cost: { stone: 200, copper: 60, coil: 4, sail: 2, shell: 3, bell: 1 }, blurb: 'Turns with the wind and never tires.' },
+  { name: 'The night mirror', cost: { stone: 300, copper: 80, iron: 60, mirror: 4, petallamp: 2, nheart: 1 }, blurb: 'Bends the light around the dark, to the Frost and the Ember.' },
+  { name: 'The dawn flame', cost: { stone: 400, copper: 120, iron: 120, firstlight: 1 }, blurb: 'Relights the beacon for good.' },
 ];
 
 // The opening follows classic skyblock: an L of grass, one tree, one chest.
@@ -706,43 +706,8 @@ export const SHRINES = {
 };
 export const ROOMS = 3;
 
-// People who want a hand, one island each. They ask for three things, one after another, and never hurry you.
-// bring: handed over. do: [what to count, how many], counted from when they ask. near: [machine or tile, how many, how close to them].
-// Whoever is fully helped changes something for good, and every second one adds a heart.
-export const PEOPLE = {
-  cobb:  { name: 'Cobb', job: 'miner', isle: 'quarry', off: [-2, -1], gift: 'Your picker machines store twice as much before they fill up.', asks: [
-    { say: 'Coal dust in my beard and no coal to show for it. Break six seams with me?', do: ['broke:coal', 6] },
-    { say: 'My hands are cold. Set a furnace down near me and I will mind it.', near: ['furnace', 1, 5] },
-    { say: 'Something took my lunch into the dark end. Five shades fewer would settle it.', do: ['beat:snuff', 5] }], thanks: 'Best shift in years. I showed your pickers how to pack.' },
-  sill:  { name: 'Sill', job: 'glassblower', isle: 'dunes', off: [2, 1], gift: 'Every load of glass makes two.', asks: [
-    { say: 'All this sand, and not one window. Bring me three panes?', bring: { pane: 3 } },
-    { say: 'I work at night, and night keeps winning. Two lamps by my side would do.', near: ['lamp', 2, 5] },
-    { say: 'Amber makes glass sing. Three pieces, please.', bring: { amber: 3 } }], thanks: 'Listen to it ring! I showed your fires how to stretch the sand.' },
-  tully: { name: 'Tully', job: 'ferry keeper', isle: 'reef', off: [-1, 1], gift: 'Ropes and ferries go twice as fast.', asks: [
-    { say: 'The fish laugh at me. Go and catch eight, so they learn some manners.', do: ['catch', 8] },
-    { say: 'A keeper needs a pier. Nine planks out over the clouds, close to me.', near: ['plank', 9, 8] },
-    { say: 'Shellbacks sat on my bell. Move four of them along?', do: ['beat:shellback', 4] }], thanks: 'There she rings. I oiled every rope you own.' },
-  fen:   { name: 'Fen', job: 'gardener', isle: 'marsh', off: [1, -1], gift: 'Crops grow 50% faster.', asks: [
-    { say: 'I am weaving a fence and I am six reeds short.', bring: { reed: 6 } },
-    { say: 'Grow something you can eat. Harvest eight beds of wheat, and tell me how it smelled.', do: ['harvest:wheat', 8] },
-    { say: 'I have never tasted a melon. Three, if you can spare them.', bring: { melon: 3 } }], thanks: 'Sweet as anything. I had a word with your garden.' },
-  wren:  { name: 'Wren', job: 'kite maker', isle: 'peaks', off: [1, 1], gift: 'Gusts and wings can\u2019t push Wick, and Wick walks a little faster.', asks: [
-    { say: 'My best kite is in pieces. Three cords and four sticks would mend it.', bring: { cord: 3, stick: 4 } },
-    { say: 'It wants a line to dance on. Put a rope post up near me.', near: ['post', 1, 6] },
-    { say: 'Now a tail. Four gale feathers, the long ones.', bring: { feather: 4 } }], thanks: 'Look at it go. Lean into the wind like this, see?' },
-  taper: { name: 'Taper', job: 'lamplighter', isle: 'garden', off: [0, -3], gift: 'Lamps keep the dark a tile and a half farther away.', asks: [
-    { say: 'I lit these paths once. Three lamps near me would be a start.', near: ['lamp', 3, 7] },
-    { say: 'The shades follow me home. Beat five, and I might sleep.', do: ['beat:nshade', 5] },
-    { say: 'Petals keep a wick from smoking. Eight will last me the year.', bring: { petal: 8 } }], thanks: 'Goodnight, little lantern. I trimmed your lamps.' },
-  ladle: { name: 'Ladle', job: 'cook', isle: 'frost', off: [-1, 1], gift: 'Food heals one heart more and lasts twice as long.', asks: [
-    { say: 'Stew needs fish. Four cooked ones, still warm if you can.', bring: { cooked: 4 } },
-    { say: 'And a fire! A furnace near me, before my spoon freezes.', near: ['furnace', 1, 5] },
-    { say: 'My pantry is iced shut and the ice has teeth. Beat four icebound.', do: ['beat:icebound', 4] }], thanks: 'Sit. Eat. I wrote the recipe on your lid.' },
-  tongs: { name: 'Tongs', job: 'smith', isle: 'ember', off: [0, 1], gift: 'Mending tools is free.', asks: [
-    { say: 'Let me feel the weight of them. One bar each of bronze, steel, silver and skysteel.', bring: { bronze: 1, steel: 1, silver: 1, skysteel: 1 } },
-    { say: 'Good. Now the hot stuff. Break six veins of emberite.', do: ['broke:emberore', 6] },
-    { say: 'Cinders got into my forge. Put out four.', do: ['beat:cinder', 4] }], thanks: 'Bring me anything bent, any time. No charge.' },
-};
+// Sky creatures who want a hand, one island each: js/skyfolk.js.
+import { PEOPLE } from './skyfolk.js'; export { PEOPLE, wishOf } from './skyfolk.js';
 
 // ---------- mines. Three floors far below an island, past where any light can reach, so nobody can build down there.
 // opens: what the hatch asks for, always from an island after this one. blade: the one its creatures are measured against.
@@ -851,6 +816,7 @@ export const PAGES = {
   wild: F.F_PAGE,
   sky:       { name: 'Sky', title: 'Things in the sky', icon: 'fallen', list: Object.keys(SKIES), scarf: 'Comet', tone: ['#2b3f8c', '#5a7be0', '#fff1a8'] },
   places:    { name: 'Places', title: 'Places', icon: 'map', list: Object.keys(ISLANDS).filter(k => !ISLANDS[k].floor), scarf: 'Sky', tone: ['#2f7fa0', '#62b8d6', '#c8f0fb'] },
+  echoes:    { name: 'Echoes', title: 'Echoes', icon: 'echo', list: Object.keys(ECHOES), scarf: 'Echo', tone: ['#4a6fb0', '#8fc0ee', '#eefaff'] },
   friends:   { name: 'Friends', title: 'Friends and pets', icon: 'heart', list: [...Object.keys(PEOPLE), ...Object.keys(PETS)], scarf: 'Rose', tone: ['#a84a5e', '#e88a98', '#ffd6d8'] },
 };
 export const scarfOf = id => SECRETS[id] || (Object.hasOwn(PAGES, id || '') ? PAGES[id] : undefined);

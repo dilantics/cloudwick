@@ -90,4 +90,17 @@ for (const [lag, rate] of [[.05, 0], [.15, 0], [.12, .08]]) {
   // the page was refreshed right after signing in, before the host noticed
   const y = [...x.said]; x.h.hear({ k: 'hi', from: 'g_account9', was: 'g_account1', v: VERSION }); assert.equal(x.h.guest, 'g_account9'); assert.equal(HG({ ...x, g: { me: 'g_account9' } }).own.inv.coal, 6); for (const was of [5, {}, '__proto__', 'p1', 'g_constructor']) x.h.enter('g_q' + String(was).length + 'aaaa', was); console.log('names ok');
 }
+{ // each friend has a color of their own, kept for next time; a spell's color shows over it for a moment
+  const { hueFor, colorsOf, HUES } = await import('../js/hues.js'), w = world(), meet = me => { const [a, b] = pipes(.05, () => false), h = new CoopHost(w, 'p1', a, () => {}), g = new GuestHost(me, b, () => {}); g.hi(); const x = { h, g, a, b, said: [], he: [], ge: [] }; run(x, 1); return x; }, seen = [];
+  for (const id of ['g_aaaa1', 'g_bbbb1', 'g_cccc1']) { const x = meet(id); seen.push(HG(x).hue); assert.equal(G(x).hue, HG(x).hue); x.g.stop(); run(x, 1); } assert.deepEqual(seen, [1, 2, 3]); const v = unpack(pack(w)).s; assert.equal(v.guests.g_bbbb1.hue, 2); assert.equal(v.players.p1.hue, undefined);
+  const x = meet('g_bbbb1'), p = HG(x), s = x.h.state; assert.equal(p.hue, 2); assert.deepEqual(colorsOf(s, p, 'fire'), ['', 2]); assert.deepEqual(colorsOf(s, s.players.p1, 'fire'), ['', 0]); p.castAt = s.time; p.castEl = 'moon'; run(x, .6); for (const [st, q] of [[s, p], [x.g.state, G(x)]]) assert.deepEqual(colorsOf(st, q, 'fire'), ['moon', 2]); run(x, 6); for (const [st, q] of [[s, p], [x.g.state, G(x)]]) assert.deepEqual(colorsOf(st, q, 'fire'), ['', 2]); x.g.stop(); run(x, 1); assert.deepEqual(colorsOf(s, s.players.p1, 'fire'), ['fire', 0], 'alone, as before');
+  for (let i = 0; i < 30; i++) { s.guests['g_x' + i] = { hue: hueFor(s) }; } assert(Object.values(s.guests).every(q => HUES[q.hue])); console.log('colors ok');
+}
 console.log('coop ok');
+// A visitor who picks a class gets its starting things in their own bag, once, and the host's bag stays as it was.
+{
+  const { newWorld, join, newPack, act } = S, z = newWorld(7); join(z, 'a'); const g = join(z, 'g_kit1'); g.own = newPack(z); z.time = 900;
+  const was = z.inv.seed, ev = []; act(z, 'g_kit1', { t: 'class', skill: 'farming' }, ev);
+  if (g.main !== 'farming' || g.own.inv.hoe !== 1 || g.own.inv.seed !== 3 || z.inv.seed !== was || z.inv.hoe) throw new Error('visitor kit ' + JSON.stringify([g.main, g.own.inv.hoe, g.own.inv.seed, z.inv.hoe, z.inv.seed]));
+}
+console.log('visitor kit ok');

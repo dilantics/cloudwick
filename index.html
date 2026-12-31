@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Cloudwick</title>
-<meta name="claude:search" content="Cloudwick is a playable pixel-art island building game for phones and computers. You play Wick, a small living lantern on a floating island in a sea of clouds. Mine blocks, craft tools, place land to reach new islands, build machines, and repair a beacon to win. A skyblock and Forager style browser game.">
+<title>Skywick</title>
+<meta name="claude:search" content="Skywick is a playable pixel-art island building game for phones and computers. You play Wick, a small living lantern on a floating island in a sea of clouds. Mine blocks, craft tools, place land to reach new islands, build machines, and repair a beacon to win. A skyblock and Forager style browser game.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#33597a">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,6 +15,7 @@
 <canvas id="high" tabindex="0" aria-label="The game world. Drag or use the arrow keys to move."></canvas>
 
 <div id="top">
+  <button id="questb" class="card" aria-label="Questbook"></button>
   <button id="goal" class="card"><span id="pips"></span><span id="goaltext"></span><span id="goalcost" class="cost"></span></button>
   <div id="boss" class="card" hidden></div>
   <button id="skills" class="card" aria-label="Skills" hidden></button>
@@ -32,6 +33,7 @@
   <button id="linesb" class="card" aria-label="See pipes and wires" hidden></button>
   <button id="mapb" class="card" aria-label="Map"></button>
   <button id="guardb" class="card" aria-label="Guard" hidden></button>
+  <button id="buildb" class="card" aria-label="Place what is in hand in front of Wick" hidden></button>
   <button id="castb" aria-label="Cast" hidden></button>
   <div id="spells" hidden></div>
   <div id="use"></div>
@@ -43,7 +45,7 @@
 <section id="sheet" hidden aria-live="polite"></section>
 
 <section id="title">
-  <h1>Cloudwick</h1>
+  <h1>Skywick</h1>
   <div id="menu"></div>
 </section>
 <script type="module" src="js/main.js"></script>

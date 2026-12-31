@@ -125,7 +125,7 @@ export function act(s, p, pid, a, ev, no) {
   if (a.t === 'spell') {
     const k = a.k ?? chosen(s, p); if (!has(k) || !SPELLS[k] || !knows(s, k) || !glassOf(s)) return; if (p.ride || p.line?.fish || s.time - (p.castAt ?? -9) < M.again) return;
     const cost = manaFor(s, k), have = manaOf(s, p); if (have < cost) { no(cost > manaMax(s) ? `This takes ${cost} mana. A better lantern glass would hold it` : 'Not enough mana yet'); return; }
-    const [dx, dy] = aim(p, a), why = CAST[k](s, p, pid, a, ev, dx, dy); if (why === FREE) { p.castAt = s.time; return; } if (why) { no(why); return; } p.castAt = s.time; p.mana = have - cost; if (dx) p.face = Math.sign(dx); ev.push({ e: 'spell', k, el: SPELLS[k].el, x: p.x, y: p.y, pid }); practise(s, SPELLS[k].el, cost, ev);
+    const [dx, dy] = aim(p, a), why = CAST[k](s, p, pid, a, ev, dx, dy); if (why === FREE) { p.castAt = s.time; p.castEl = SPELLS[k].el; return; } if (why) { no(why); return; } p.castAt = s.time; p.castEl = SPELLS[k].el; p.mana = have - cost; if (dx) p.face = Math.sign(dx); ev.push({ e: 'spell', k, el: SPELLS[k].el, x: p.x, y: p.y, pid }); practise(s, SPELLS[k].el, cost, ev);
   } else if (a.t === 'choose') { if (handOf(s, p).includes(a.k)) p.spell = a.k; }
   else if (a.t === 'carry') { if (!has(a.k) || !SPELLS[a.k] || !knows(s, a.k)) return; const l = handOf(s, p).filter(k => k !== a.k); if (a.on) { if (l.length >= M.carry) { no(`You can carry ${M.carry} spells. Put one back first`); return; } l.push(a.k); p.spell = a.k; } p.hand = l; if (!l.includes(p.spell)) p.spell = l[0] || null; }
   else if (a.t === 'learn') { if (has(a.k) && canLearn(s, a.k)) learn(s, a.k, ev, pid); }

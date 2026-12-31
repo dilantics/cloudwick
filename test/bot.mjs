@@ -1,10 +1,10 @@
 // Plays the real rules from start to finish using only the actions a player has.
-import * as S from '../js/sim.js'; import * as Z from '../js/puzzles.js'; import { LEVELS } from '../js/levels.js'; import * as R from '../js/rules.js'; import * as H from '../js/hunger.js';
+import * as S from '../js/sim.js'; import * as Z from '../js/puzzles.js'; import { LEVELS } from '../js/levels.js'; import * as R from '../js/rules.js'; import * as Pk from '../js/packs.js'; import * as H from '../js/hunger.js';
 const s = S.newWorld(+process.argv[2] || 5), p = S.join(s, 'a'), dt = 1 / 20, SLOW = +process.argv[3] || 1, log = [];
 let fixes = 0; const mark = m => log.push(`${(s.time / 60).toFixed(1)}m  ${m}`);
 const go = (evs) => { for (const e of evs) if (e.e === 'found' || e.e === 'gift') mark(e.e + ' ' + (e.isle || e.id)); };
 let look = 0; const meals = () => Object.keys(H.FILLS).filter(i => s.inv[i] > 0 && i !== 'ember').sort((a, b) => H.FILLS[a][0] - H.FILLS[b][0]); let ate = 0, starved = 0;
-const step = () => { if (p.food <= 7 && !p.ride) { const f = meals()[0]; if (f) { act({ t: 'eat', kind: f }); ate++; } } if (p.food <= 0) starved += dt; go(S.tick(s, dt)); if (!(look++ % 40)) { const c = S.goal(s).craft; if (R.CRAFT[c] && !S.unlocked(s, R.CRAFT[c])) throw Error('the goal asks for a hidden recipe: ' + c); } if (s.time > 18000) { console.log(log.join('\n')); throw Error('stuck ' + JSON.stringify({ inv: s.inv, p, goal: S.goal(s) })); } };
+const step = () => { if (p.food <= 7 && !p.ride) { const f = meals()[0]; if (f) { act({ t: 'eat', kind: f }); ate++; } } if (p.food <= 0) starved += dt; { const evs = S.tick(s, dt); go(evs); if (evs.some(e => e.e === 'out')) { falls++; packUp(); } } if (!(look++ % 40)) { const c = S.goal(s).craft; if (R.CRAFT[c] && !S.unlocked(s, R.CRAFT[c])) throw Error('the goal asks for a hidden recipe: ' + c); } if (s.time > 30000) { console.log(log.join('\n')); throw Error('stuck ' + JSON.stringify({ inv: s.inv, p, goal: S.goal(s) })); } };
 const act = a => { const ev = S.act(s, 'a', a); go(ev); return !ev.some(e => e.e === 'no') };
 function path(tx, ty, r = 1) {
   const st = S.key(Math.floor(p.x), Math.floor(p.y)), prev = new Map([[st, -1]]), q = [st];
@@ -13,9 +13,10 @@ function path(tx, ty, r = 1) {
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = S.key(x + a, y + b); if (!prev.has(n) && S.tileAt(s, x + a, y + b) && !S.isBeacon(x + a, y + b)) { prev.set(n, k); q.push(n); } } }
   return null;
 }
+let falls = 0;
 function walk(tx, ty, r = 1) {
-  const o = path(tx, ty, r); if (!o) return false;
-  for (const k of o) { const gx = k % R.W + .5, gy = (k / R.W | 0) + .5; let n = 0; while (Math.hypot(p.x - gx, p.y - gy) > .45 && n++ < 60) { act({ t: 'move', dx: gx - p.x, dy: gy - p.y }); step(); } }
+  const o = path(tx, ty, r), fell = falls; if (!o) return false;
+  for (const k of o) { const gx = k % R.W + .5, gy = (k / R.W | 0) + .5; let n = 0; while (Math.hypot(p.x - gx, p.y - gy) > .45 && n++ < 60) { act({ t: 'move', dx: gx - p.x, dy: gy - p.y }); step(); if (falls !== fell) return walk(tx, ty, r); } }
   act({ t: 'move', dx: 0, dy: 0 }); return true;
 }
 const idle = sec => { for (let t = 0; t < sec; t += dt) step(); };
@@ -46,7 +47,7 @@ function gather(item, n) {
     const pk = Object.values(s.machines).find(m => m.kind === 'picker' && m.store[item] >= 4); if (pk && walk(pk.x, pk.y, 1)) { idle(.1); if (s.inv[item] >= n) break; }
     const got = s.drops.find(d => d.item === item && d.age > 1.5); if (got && walk(Math.floor(got.x), Math.floor(got.y), 1)) idle(.6);
     if (item === 'wood' && s.inv.sapling && Object.values(s.nodes).filter(n => n.planted).length < 4) { walk(62, 74, 2); let done = false; for (let y = 71; y < 77 && !done; y += 2) for (let x = 61; x < 67 && !done; x += 2) if (!S.whyNotPlant(s, x, y)) { walk(x, y, 2); done = act({ t: 'plant', x, y }); } }
-    const c = Object.keys(s.nodes).filter(k => { const N = s.nodes[k]; return N.k && N.t <= 0 && R.NODES[N.k].drop === item && R.NODES[N.k].tool <= s.tool && !S.sealed(s, N.k); })
+    const RS = S.reachSet(s), c = Object.keys(s.nodes).filter(k => { const N = s.nodes[k]; return RS.has(+k) && N.k && N.t <= 0 && R.NODES[N.k].drop === item && R.NODES[N.k].tool <= s.tool && !S.sealed(s, N.k); })
       .map(k => [Math.hypot(k % R.W - p.x, (k / R.W | 0) - p.y), +k]).sort((a, b) => a[0] - b[0]);
     let ok = false;
     for (const [, k] of c.slice(0, 6)) if (walk(k % R.W, k / R.W | 0, 1)) { let t = 0; act({ t: 'mine', x: k % R.W, y: k / R.W | 0 }); while (s.nodes[k]?.t <= 0 && t++ < 400) step(); idle(.9); ok = true; break; }
@@ -84,6 +85,10 @@ need(R.TOOLS[2].cost); tool(); mark('stone tools');
 bridge(64, 67); walk(64, 67, .5); bridge(I.quarry.cx, I.quarry.cy); walk(I.quarry.cx, I.quarry.cy, 1);
 put('furnace', [I.quarry.cx, I.quarry.cy]); put('bench', [I.quarry.cx, I.quarry.cy]);
 const blade = () => { need(R.SWORDS[s.sword + 1].cost); toBench(); if (!act({ t: 'sword' })) throw Error('blade'); mark(R.SWORDS[s.sword].name); };
+// After a fall: back to where it happened, as often as it takes.
+let fetching = false;
+function packUp() { if (fetching) return; fetching = true; for (let n = 0, k; (k = Pk.packsOf(s, 'a')[0]); n++) { if (n > 30) throw Error('backpack out of reach ' + JSON.stringify(k)); const F = R.ISLANDS[S.isleAt(k.x, k.y)]; if (F?.floor && S.floorOf(p) !== F) into(F.mine, F.floor); walk(k.x, k.y, .5); idle(.1); }
+  if (!S.floorOf(p)) { toBench(); act({ t: 'fix', kind: 'sword' }); } fetching = false; mark('got the backpack back'); } // and out of there, before anything else
 let hits = 0, outs = 0;
 // Fights in a patch until done() is true, stepping aside from every warning a little late, as a person would.
 function hunt(id, done) {
@@ -93,7 +98,7 @@ function hunt(id, done) {
     const f = s.foes.filter(f => f.isle === id && R.FOES[f.kind].blade <= s.sword && !['under', 'wait', 'sleep'].includes(f.st)).map(f => [Math.hypot(f.x - p.x, f.y - p.y), f]).sort((a, b) => a[0] - b[0])[0], warn = (b => b && { tx: b.x, ty: b.y })((s.blasts || []).find(b => b.t < .8 && Math.hypot(b.x - p.x, b.y - p.y) < b.r + .2)) || (o => o && { tx: o.x, ty: o.y })(s.foes.find(o => o.st === 'wait' && o.t < .6 && Math.hypot(o.x - p.x, o.y - p.y) < 1.4)) || s.foes.find(f => f.st === 'roll' && (p.x - f.x) * f.dx + (p.y - f.y) * f.dy > 0 && Math.abs((p.x - f.x) * f.dy - (p.y - f.y) * f.dx) < 1) || s.foes.find(f => f.st === 'wind' && f.t < .5 * (R.FOES[f.kind].lob ? 1.4 : 1) && (f.tx != null ? Math.hypot(f.tx - p.x, f.ty - p.y) < 1.3 : Math.hypot(f.x - p.x, f.y - p.y) < 3)), d = s.drops.find(d => d.age > 1);
     let dx = 0, dy = 0; if (warn) { dx = warn.tx != null ? (p.x - warn.tx || .3) : -warn.dy; dy = warn.tx != null ? p.y - warn.ty : warn.dx; const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n; if (!S.tileAt(s, Math.floor(p.x + dx), Math.floor(p.y + dy))) { dx = -dx; dy = -dy; } } else if (f && f[0] > 1.2) { dx = (f[1].x - p.x) / f[0]; dy = (f[1].y - p.y) / f[0]; } else if (!f && d) { dx = d.x - p.x; dy = d.y - p.y; }
     if (i.floor === 2 && !warn) { const gx = i.cx + .5, gy = i.cy - 2.3; dx = gx - p.x; dy = gy - p.y; if (Math.hypot(dx, dy) < .3) dx = dy = 0; }
-    S.act(s, 'a', { t: 'move', dx, dy }); for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; if (e.e === 'unseal') mark(R.LOCKS[e.kind].name + ' opens'); } if (s.time > 18000) throw Error('stuck in ' + id + JSON.stringify({ inv: s.inv, foes: s.foes, p }));
+    S.act(s, 'a', { t: 'move', dx, dy }); for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } if (e.e === 'unseal') mark(R.LOCKS[e.kind].name + ' opens'); } if (s.time > 30000) throw Error('stuck in ' + id + JSON.stringify({ inv: s.inv, foes: s.foes, p }));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); idle(1); mark(`${id}: ${s.kills - k0} kills in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
@@ -133,7 +138,7 @@ function foreman() {
     const f = s.foes.find(f => f.kind === 'foreman'); let gx = p.x, gy = p.y;
     [gx, gy] = deeper(brains.foreman(f, B, 'yard', gx, gy), f, B, 'yard');
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
-    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; if (e.e === 'crack') mark('  cracked'); } if (s.time - from > 900) throw Error('foreman ' + JSON.stringify(s.foes));
+    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } if (e.e === 'crack') mark('  cracked'); } if (s.time - from > 900) throw Error('foreman ' + JSON.stringify(s.foes));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Foreman falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
@@ -149,7 +154,7 @@ function swallower() {
     else if (f.st === 'spit' && late(f, { warn: B.spit }) && f.shots.some(([a, b]) => Math.hypot(a - p.x, b - p.y) < 1.2)) { const [a, b] = f.shots.find(([a, b]) => Math.hypot(a - p.x, b - p.y) < 1.2); [gx, gy] = away(a, b, 1.5); }
     else if (Math.hypot(p.x - f.x, p.y - f.y) > 1.4) { gx = f.x; gy = f.y; }
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
-    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 900) throw Error('swallower ' + JSON.stringify([s.foes, p]));
+    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('swallower ' + JSON.stringify([s.foes, p]));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Dune Swallower falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
@@ -161,7 +166,7 @@ function tidecap() {
     const f = s.foes.find(f => f.kind === 'tidecap'); let gx = p.x, gy = p.y;
     [gx, gy] = deeper(brains.tidecap(f, B, 'shoal', gx, gy), f, B, 'shoal');
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
-    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 900) throw Error('tidecap ' + JSON.stringify([s.foes, p]));
+    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('tidecap ' + JSON.stringify([s.foes, p]));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`Old Tidecap falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
@@ -175,7 +180,7 @@ function snuffer() {
     if (!inn(p.x, p.y)) { if (S.left(s, 'sword') < 120) { need({ moonsilver: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 3, 1); }
     const f = s.foes.find(f => f.kind === 'snuffer'); let gx = p.x, gy = p.y; [gx, gy] = deeper(brains.snuffer(f, B, 'court', gx, gy), f, B, 'court');
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
-    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 900) throw Error('snuffer ' + JSON.stringify([s.foes, p]));
+    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('snuffer ' + JSON.stringify([s.foes, p]));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Snuffer falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
@@ -186,12 +191,12 @@ function longdark() {
     if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'last') { if (S.left(s, 'sword') < 250) { need({ emberite: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 3, 1); }
     const f = s.foes.find(f => f.kind === 'longdark'), B = S.bossOf(f || { kind: 'longdark' }), [gx, gy] = deeper(brains[B.as](f, B, 'last', p.x, p.y), f, B, 'last'), l = Math.hypot(gx - p.x, gy - p.y); if (f && f.part !== part) { part = f.part; mark('  part ' + (part + 1)); }
     S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
-    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 900) throw Error('longdark ' + JSON.stringify([s.foes, p]));
+    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('longdark ' + JSON.stringify([s.foes, p]));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Long Dark falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
 function farm(n) { need({ hoe: 1 }); walk(62, 74, 1); for (let y = 71; y < 77; y++) for (let x = 60; x < 65; x++) if (Object.keys(s.beds).length < 8 && !S.whyNotTill(s, x, y) && Math.hypot(x - p.x, y - p.y) < 3) act({ t: 'till', x, y });
-  while (s.inv.wheat < n) { for (const k in s.beds) { const b = s.beds[k], x = k % R.W, y = k / R.W | 0; if (b.crop && b.t > 0) continue; if (!b.crop) need({ seed: 1 }); walk(x, y, 1); act(b.crop ? { t: 'harvest', x, y } : { t: 'sow', kind: 'wheat', x, y }); } idle(2); if (s.time > 18000) throw Error('farm'); } mark('wheat ' + n); }
+  while (s.inv.wheat < n) { for (const k in s.beds) { const b = s.beds[k], x = k % R.W, y = k / R.W | 0; if (b.crop && b.t > 0) continue; if (!b.crop) need({ seed: 1 }); walk(x, y, 1); act(b.crop ? { t: 'harvest', x, y } : { t: 'sow', kind: 'wheat', x, y }); } idle(2); if (s.time > 30000) throw Error('farm'); } mark('wheat ' + n); }
 const all = process.argv[4] === 'all';const mill = () => { // put it where it reaches the most copper, as a player would
   let best = [0]; for (let y = I.quarry.cy - 7; y < I.quarry.cy + 7; y++) for (let x = I.quarry.cx - 8; x < I.quarry.cx + 8; x++) if (S.isleAt(x, y) === 'quarry' && !s.nodes[S.key(x, y)]) { let c = 0; for (const k in S.MAP.nodes) if (Math.hypot(k % R.W - x, (k / R.W | 0) - y) <= 2.5) c += { ore: 2, coal: 1.5, rock: .5 }[S.MAP.nodes[k]] || 0; if (c > best[0]) best = [c, x, y]; } put('picker', best.slice(1)); };
 blade(); hunt('pit', () => !S.sealed(s, 'ironore') && s.inv.dust >= 2);
@@ -209,7 +214,7 @@ bridge(I.marsh.cx, I.marsh.cy); walk(I.marsh.cx, I.marsh.cy, 1); mark('marsh'); 
 bridge(I.bar.cx, I.bar.cy); walk(I.bar.cx, I.bar.cy, 1); blade();
 hunt('flats', () => !S.sealed(s, 'wreck') && s.inv.shell >= 3); satchel(); shrine('reef'); shrine('marsh'); cobb(); tidecap(); angle('reef', 8); smelt('oil', 4); need({ coil: 4, sail: 2 }); need(R.REPAIRS[2].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 3');
 if (all) { bridge(I.hollow.cx, I.hollow.cy - 5); hunt('hollow', () => s.inv.spark >= 3); }
-if (s.inv.fish < 10) angle('reef', 12); hunt('flats', () => s.inv.shell >= 2); need(R.TOOLS[6].cost); tool(); mark('steel pickaxe'); if (all) delve('dunes');
+if (s.inv.fish < 10) angle('reef', 12); hunt('flats', () => s.inv.shell >= 8); need(R.TOOLS[6].cost); tool(); mark('steel pickaxe'); if (all) delve('dunes');
 bridge(I.garden.cx, I.garden.cy); hunt('garden', () => !S.sealed(s, 'court')); need({ petal: 6 }); blade(); shrine('garden'); if (S.dim(s, 'snuffer')) { bridge(I.peaks.cx, I.peaks.cy); shrine('peaks'); } snuffer();
 bridge(I.peaks.cx, I.peaks.cy); mark('peaks'); hunt('ppit', () => !S.sealed(s, 'stormore') && s.inv.feather >= 2); need(R.TOOLS[7].cost); tool(); mark('skysteel pickaxe'); if (all) delve('reef');
 need(R.REPAIRS[3].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 4');

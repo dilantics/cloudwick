@@ -101,7 +101,7 @@ export function panel() {
   if (!code && me) kids.push(el('small', 'who', 'Signed in as ' + nameOf(me)), el('div', 'row', btn('act alt', 'Sign out', () => task('out', async () => { await put(); await C.signOut(); me = null; state = 'off'; }), busy), btn('act alt', 'Delete account', b => { if (!sure++) { b.textContent = 'Delete it for good?'; return; } task('out', async () => { await C.removeAccount(me.id); me = null; state = 'off'; said = 'Your account and online saves are gone. Your worlds are still on this device.'; }); }, busy)));
   m.sheet(together() ? 'Play together' : 'Online', '', ...kids);
 }
-async function share() { const url = location.origin + location.pathname + '?join=' + code; try { if (navigator.share) await navigator.share({ title: 'Cloudwick', text: 'Come and build in my world', url }); else { await navigator.clipboard.writeText(url); m.toast('Link copied'); } } catch (e) { if (e?.name !== 'AbortError') say(url); } }
+async function share() { const url = location.origin + location.pathname + '?join=' + code; try { if (navigator.share) await navigator.share({ title: 'Skywick', text: 'Come and build in my world', url }); else { await navigator.clipboard.writeText(url); m.toast('Link copied'); } } catch (e) { if (e?.name !== 'AbortError') say(url); } }
 
 // ---------- hosting
 // main.js asks for a host whenever a world begins, so an open room carries on into it.
