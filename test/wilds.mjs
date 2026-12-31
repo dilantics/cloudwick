@@ -5,7 +5,7 @@ const to = (q, f) => { q.x = f.x; q.y = f.y; }, act = (z, a, id = 'a') => { cons
 // Forty finds, each with its own name, and every one of them turns up on its own ground.
 { const names = Object.values(R.FINDS).map(f => f.name); assert.equal(names.length, 40); assert.equal(new Set(names).size, 40);
   const [z] = world(), met = new Set(); for (let d = 0; d < 40; d++) for (const h of [.2, .55, .8]) { at(z, d, h); const l = S.wilds(z), spots = new Set(l.map(f => f.k)); assert.equal(spots.size, l.length, 'one to a tile');
-    for (const f of l) { if (f.find) met.add(f.find); assert.equal(S.isleAt(Math.floor(f.x), Math.floor(f.y)), f.region); assert(!z.nodes[f.k]?.k && !S.chestAt(Math.floor(f.x), Math.floor(f.y)) && !S.personAt(Math.floor(f.x), Math.floor(f.y))); assert(!f.night || h === .8, 'night finds only in the dark'); } }
+    for (const f of l) { if (f.find) met.add(f.find); assert.equal(S.isleAt(Math.floor(f.x), Math.floor(f.y)), f.isle || f.region); assert(!z.nodes[f.k]?.k && !S.chestAt(Math.floor(f.x), Math.floor(f.y)) && !S.personAt(Math.floor(f.x), Math.floor(f.y))); assert(!f.night || h === .8, 'night finds only in the dark'); } }
   assert.equal(met.size, 40); }
 // A rare one comes to every region in turn, never later than five half-days.
 { const [z] = world(), last = {}; for (let e = 0; e < 60; e++) { z.time = DAY / 2 * (e + .1); for (const f of S.wilds(z)) if (f.rare) { if (last[f.region] != null) assert.equal(e - last[f.region], R.WILD.rare); last[f.region] = e; } } assert.equal(Object.keys(last).length, 10); }

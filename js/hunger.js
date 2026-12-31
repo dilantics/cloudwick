@@ -6,7 +6,7 @@ export const SLOW = { walk: .7, act: .7 };
 export const STARVE = 10, WAKE = 6;      // at no bars, a heart goes every STARVE seconds. Whoever faints wakes with WAKE bars or more
 export const REST = 30;                  // after this long standing about with nothing to do, hunger waits too
 // What a food gives: [bars, reserve]. Better food has more of both, so it lasts longer. A loaf is two minutes in all.
-export const FILLS = { berries: [.5, 0], melon: [.5, 0], bread: [1.5, .5], cooked: [2.5, 1.5], ember: [3, 2], soup: [3, 3], salad: [3, 3], bake: [3, 3], pie: [3, 3], lunch: [4, 4], cake: [5, 5] };
+export const FILLS = { berries: [.5, 0], shroom: [1.5, 0], herb: [.5, 0], rarefind: [2, 1], melon: [.5, 0], bread: [1.5, .5], cooked: [2.5, 1.5], ember: [3, 2], soup: [3, 3], salad: [3, 3], bake: [3, 3], pie: [3, 3], lunch: [4, 4], cake: [5, 5] };
 
 export const start = p => { p.food ??= BARS; p.sated ??= 0; };
 export const mends = p => !(p.food <= MEND), slow = p => p.food <= SLUGGISH;
@@ -30,3 +30,9 @@ export function pass(p, dt, now, tell) {
 export const says = kind => { const F = FILLS[kind]; if (!F) return ''; const m = (F[0] + F[1]) * SECS / 60; return m < 1 ? `Keeps you fed for ${m * 60} seconds.` : `Keeps you fed for ${m} minutes.`; };
 // For the screen: each of the ten as 0 empty, 1 half or 2 whole, and whether there is reserve behind it.
 export const shown = p => Array.from({ length: BARS }, (_, i) => { const at = v => v >= i + .75 ? 2 : v > i ? 1 : 0; return [at(p.food ?? BARS), at(p.sated ?? 0)]; });
+// The card on the bars: how full, how long it lasts, and what happens at 5, 2 and 0. rate is how fast hunger goes, 1 for most.
+export const card = (p, rate = 1) => {
+  const l = shown(p), sum = i => l.reduce((n, a) => n + a[i], 0) / 2, food = p.food ?? BARS, kept = sum(1), m = (food + (p.sated ?? 0)) * SECS / 60 / rate, at = food <= 0 ? 0 : food <= SLUGGISH ? SLUGGISH : food <= MEND ? MEND : null;
+  return { have: `${sum(0)} of ${BARS} bars${kept ? `, ${kept} golden` : ''}`, lasts: food <= 0 ? 'Wick is starving.' : m < 1.5 ? 'Empty in about a minute.' : `Empty in about ${Math.round(m)} minutes.`,
+    steps: [[MEND, 'hearts stop coming back'], [SLUGGISH, 'Wick walks and works slower'], [0, `a heart goes out every ${STARVE} seconds`]].map(([n, t]) => ({ n, text: `At ${n} bars, ${t}.`, on: at !== null && n >= at })) };
+};

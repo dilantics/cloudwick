@@ -20,7 +20,7 @@ const friend = () => m.state().players[room?.guest]?.name || 'Your friend';
 async function identity() { const here = guestId(await L.pass(L.device())), id = saves() && C.userId(); return id ? [guestId(await L.pass('account ' + id)), here] : [here]; }
 
 // ---------- saves
-export async function start() { if (!saves() || !C.hasSession()) return; try { me = await C.user(); if (me) { call(nameOf(me)); await sync(); } } catch { state = 'offline'; } again(); }
+export async function start() { if (!saves() || !C.hasSession()) return; try { me = await C.user(); if (me) { call(nameOf(me)); await sync(); } else state = 'offline'; } catch { state = 'offline'; } again(); }
 // Goes through every world once: sends what is new here, fetches what is new there. One at a time, and never two rounds at once.
 const sync = () => checking ||= round().finally(() => { checking = null; again(); });
 async function round() {
@@ -50,10 +50,11 @@ const mins = n => n < 60 ? `${n} min` : `${Math.floor(n / 60)} h ${n % 60} min`,
 function open(id, quiet) { if (room) stop(); W.choose(id); m.home(); if (!quiet) { m.close(); m.toast('', W.world(id)?.name || ''); } }
 export function addWorld(state, name, kind) { if (W.all().length >= W.MOST) return false; m.save(); put(); if (room) stop(); W.choose(W.add(null, { name, class: kind || undefined })); m.begin(state); if (kind) m.send({ t: 'class', skill: kind }); m.play(); m.save(); put(); return true; }
 function erase(id) { const mine = id === W.current(), was = W.world(id); if (mine && room) stop(); W.bin(id); if (mine) { const next = W.all()[0]; if (next) W.choose(next.id); m.home(); m.save(); } if (me && was.owner === me.id) task('bin', sync); m.toast(`${was.name} is gone`); }
+const account = () => { form = true; said = ''; m.show(panel); if (!me && C.hasSession()) start(); };
 // The title screen: Play carries on where you left off, World select has every world as a card with a new one and the account, Join a world takes a friend's code. Returns true on the first page.
 export function menu(box) {
   const { el, btn, img } = m, l = W.all(), now = W.current(), home = page === 'home', full = l.length >= W.MOST;
-  const sig = ['menu', page, naming, sure, more, pick, busy, state, me?.id, now, JSON.stringify(l.map(w => [w.id, w.name, w.mins, w.stage, w.class, me && w.owner === me.id && !w.dirty]))].join('|'); if (box.dataset.sig === sig) return home; box.dataset.sig = sig;
+  const sig = ['menu', page, naming, sure, more, pick, busy, state, me?.id, C.hasSession(), now, JSON.stringify(l.map(w => [w.id, w.name, w.mins, w.stage, w.class, me && w.owner === me.id && !w.dirty]))].join('|'); if (box.dataset.sig === sig) return home; box.dataset.sig = sig;
   const name = (hint, was, done, label, ...extra) => { const i = document.createElement('input'); i.type = 'text'; i.placeholder = i.ariaLabel = hint; i.maxLength = W.LONG; i.value = typed ?? was; i.autocomplete = 'off'; i.oninput = () => { typed = i.value; }; const f = document.createElement('form'); f.onsubmit = e => { e.preventDefault(); const n = W.clean(i.value); typed = null; done(n); }; f.append(i, ...extra, el('div', 'row', btn('act', label, () => {}), Object.assign(btn('act alt', 'Never mind', () => { reset(); if (!l.length) page = 'home'; }), { type: 'button' }))); return f; };
   const play = (id, word) => { const b = btn('act', word, () => { sure = more = null; if (id !== now) open(id, true); m.play(); }); return b; };
   const card = w => {
@@ -67,15 +68,22 @@ export function menu(box) {
   if (home) {
     const last = l.find(w => w.id === now) || l[0], begin = () => { if (last) { if (last.id !== now) open(last.id, true); m.play(); } else if (R.CLASSES) { page = 'worlds'; naming = 'new'; } else m.play(); };
     const b = Object.assign(btn('big', 'Play', begin), { id: 'play' }); if (l.length > 1) b.append(el('small', '', last.name));
-    box.replaceChildren(el('div', 'home', b, btn('big two', 'World select', () => { reset(); page = 'worlds'; }), together() ? btn('big two', 'Join a world', () => { form = false; said = ''; m.show(panel); }) : null)); return home;
+    const back = !me && C.hasSession() && saves(), who = !saves() ? null : btn(me || back ? 'plain who' : 'big two who', me ? nameOf(me) : back ? (state === 'offline' ? 'Your account' : 'Signing in…') : 'Sign in', account); if (who && (me || back)) who.append(el('small', '', { saved: 'Signed in, worlds saved online', offline: 'Online saves are not reachable right now' }[state] || 'Checking your worlds…'));
+    box.replaceChildren(el('div', 'home', b, btn('big two', 'World select', () => { reset(); page = 'worlds'; }), together() ? btn('big two', 'Join a world', () => { form = false; said = ''; m.show(panel); }) : null, who)); return home;
   }
   const foot = naming === 'new' ? null : el('div', 'foot', btn('act', full ? `${W.MOST} worlds is the most` : 'New world', () => { reset(); naming = 'new'; }, full),
-    el('div', 'row', btn('plain', 'Back', () => { reset(); page = 'home'; }), saves() ? btn('plain', me ? nameOf(me) : 'Sign in', () => { form = !me; said = ''; m.show(panel); }) : null));
+    el('div', 'row', btn('plain', 'Back', () => { reset(); page = 'home'; }), saves() ? btn('plain', me ? nameOf(me) : 'Sign in', account) : null));
   const top = box.querySelector('.list')?.scrollTop || 0, list = el('div', 'list', ...(naming === 'new' ? [make()] : l.length ? [...l].sort((a, b) => (b.id === now) - (a.id === now)).map(card) : [el('p', 'none', 'No worlds here yet.')])); box.replaceChildren(...[list, foot].filter(Boolean)); list.scrollTop = top; return home;
 }
 export const reset = () => { naming = sure = more = typed = pick = null; };
 
 // ---------- the panel
+// Whether the worlds are saved, and the ways out of the account.
+function mine(out) {
+  const { el, btn } = m; let sure = 0; const l = [el('div', 'line', 'Online saves', el('b', '', { saved: 'Saved', saving: 'Saving…', checking: 'Checking…', offline: 'Not reachable' }[state] || ''))];
+  if (out) l.push(el('small', 'who', 'Signed in as ' + nameOf(me)), el('div', 'row', btn('act alt', 'Sign out', () => task('out', async () => { await put(); await C.signOut(); me = null; state = 'off'; }), busy), btn('act alt', 'Delete account', b => { if (!sure++) { b.textContent = 'Delete it for good?'; return; } task('out', async () => { await C.removeAccount(me.id); me = null; state = 'off'; said = 'Your account and online saves are gone. Your worlds are still on this device.'; }); }, busy)));
+  return l;
+}
 export function row() { if (!available()) return ''; const { el, btn } = m; return el('div', 'line', together() ? 'Play together' : 'Online', btn('pick', m.remote() || room ? 'Playing' : 'Open', () => { form = false; m.show(panel); })); }
 export function panel() {
   const { el, btn } = m; if (m.again(['net', me?.id, form, state, said, busy, code, !!room?.guest, m.remote(), !!link].join('|'))) return; const note = said || busy ? el('p', 'net', said || 'One moment…') : null;
@@ -83,11 +91,12 @@ export function panel() {
   const field = (type, hint, auto) => { const i = document.createElement('input'); i.type = type; i.placeholder = i.ariaLabel = hint; i.autocomplete = auto; i.autocapitalize = 'none'; i.spellcheck = false; return i; };
   if (form && !me) {
     const old = m.sheetEl().querySelector('.user')?.value || '', oldPass = m.sheetEl().querySelector('input[type=password]')?.value || '', mail = Object.assign(field('text', 'Username', 'username'), { className: 'user', maxLength: 16 }), pass = field('password', 'Password, 8 or more characters', 'current-password'); mail.value = old; pass.value = oldPass;
-    const go = fn => { const a = mail.value.trim(), b = pass.value; if (!C.okName(a) || b.length < 8) { note2.textContent = !C.okName(a) ? 'A username has 3 to 16 letters, numbers or _.' : 'Use at least 8 characters for the password.'; return; } task('account', async () => { me = await fn(a, b); form = false; pushAt = 0; call(nameOf(me)); await sync(); }); }, note2 = el('p', 'net', said || (busy ? 'One moment…' : ''));
+    const go = fn => { const a = mail.value.trim(), b = pass.value; if (!C.okName(a) || b.length < 8) { note2.textContent = !C.okName(a) ? 'A username has 3 to 16 letters, numbers or _.' : 'Use at least 8 characters for the password.'; return; } task('account', async () => { me = await fn(a, b); form = !m.started(); pushAt = 0; call(nameOf(me)); await sync(); }); }, note2 = el('p', 'net', said || (busy ? 'One moment…' : ''));
     const f = document.createElement('form'); f.append(mail, pass); f.onsubmit = e => { e.preventDefault(); go(C.signIn); };
     f.append(el('div', 'row', btn('act', 'Sign in', () => {}, busy), Object.assign(btn('act alt', 'Make account', () => go(C.signUp), busy), { type: 'button' })));
     return m.sheet('Save online', 'An account saves your worlds online, so you can carry on from any phone or computer. You can always play without one.', f, note2, el('small', '', 'Your friends see your username over your head. Keep your password somewhere safe, because there is no way to reset it.'));
   }
+  if (form && me) return m.sheet('Your account', 'Your worlds are saved online every few minutes while you play. Sign in with the same username on another phone or computer to carry on there.', ...mine(true), note);
   if (!m.started() && !me) {
     const c = field('text', 'Friend’s code', 'off'), i = field('text', 'Your name', 'nickname'); c.maxLength = 8; c.className = 'codein'; c.autocapitalize = 'characters'; i.maxLength = 16; i.className = 'myname'; i.value = W.myName(); i.onchange = () => call(i.value);
     return m.sheet('Join a world', 'Your friend gets a code from “Invite a friend” in their settings. You have your own bag there, and your own worlds stay as they are.', el('div', 'line', 'Your name', i), el('div', 'row', c, btn('act', 'Join', () => c.value.trim() ? task('room', () => enter(c.value)) : c.focus(), busy)), note);
@@ -97,8 +106,7 @@ export function panel() {
   else { const c = field('text', 'Friend’s code', 'off'); c.maxLength = 8; c.className = 'codein'; c.autocapitalize = 'characters'; kids.push(el('p', '', 'Two players share one world. Each has their own bag and skills, and chests are shared. Your friend needs no account, but with one their things follow them to any device.'), el('div', 'row', m.started() ? btn('act', 'Invite a friend', () => task('room', () => host()), busy) : 'To invite a friend, open your world first. The button is in its settings.'), el('div', 'row', c, btn('act alt', 'Join', () => c.value.trim() ? task('room', () => enter(c.value)) : c.focus(), busy))); }
   if (together() && !me) { const i = field('text', 'Your name', 'nickname'); i.maxLength = 16; i.className = 'myname'; i.value = W.myName(); i.onchange = () => call(i.value); kids.unshift(el('div', 'line', 'Your name', i)); }
   const known = Object.values(m.state().guests || {}).map(p => p.name).filter(Boolean); if (known.length) kids.push(el('small', 'who', `This world keeps the bag and skills of ${known.slice(-6).join(', ')} for next time.`));
-  if (note) kids.push(note); let sure = 0; if (me) kids.push(el('div', 'line', 'Online saves', el('b', '', { saved: 'Saved', saving: 'Saving…', checking: 'Checking…', offline: 'Not reachable' }[state] || ''))); else if (!alone && !code) kids.push(el('div', 'line', 'Save your worlds online', btn('pick', 'Sign in', () => { form = true; said = ''; again(); })));
-  if (!code && me) kids.push(el('small', 'who', 'Signed in as ' + nameOf(me)), el('div', 'row', btn('act alt', 'Sign out', () => task('out', async () => { await put(); await C.signOut(); me = null; state = 'off'; }), busy), btn('act alt', 'Delete account', b => { if (!sure++) { b.textContent = 'Delete it for good?'; return; } task('out', async () => { await C.removeAccount(me.id); me = null; state = 'off'; said = 'Your account and online saves are gone. Your worlds are still on this device.'; }); }, busy)));
+  if (note) kids.push(note); if (me) kids.push(...mine(!code)); else if (!alone && !code) kids.push(el('div', 'line', 'Save your worlds online', btn('pick', 'Sign in', () => { form = true; said = ''; again(); })));
   m.sheet(together() ? 'Play together' : 'Online', '', ...kids);
 }
 async function share() { const url = location.origin + location.pathname + '?join=' + code; try { if (navigator.share) await navigator.share({ title: 'Skywick', text: 'Come and build in my world', url }); else { await navigator.clipboard.writeText(url); m.toast('Link copied'); } } catch (e) { if (e?.name !== 'AbortError') say(url); } }

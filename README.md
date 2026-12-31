@@ -9,6 +9,9 @@ A vertical-first island building game for the browser. No build step: serve this
 - `js/rails.js` rails, carts and rail motors, `js/railart.js` their pictures. Riding is a way of walking (`walk` calls `ride`), so nothing about it is saved or sent
 - `js/spells.js` the elements, their trees, spells and lantern glasses, `js/magic.js` how they work, `js/spellbook.js` the Cast button and the tree screen, `js/magicart.js` pictures
 - `js/waters.js` fishing: lakes, the fish of every region, crabs and rods
+- `js/cans.js` watering can numbers, `js/watering.js` what they do, `js/canart.js` their pictures
+- `js/ponds.js` numbers and fish of pools you pour, `js/pools.js` what buckets and pools do
+- `js/larder.js` useful things from crops and fish: flax, scales, glow, fertilizer and bait; `js/larderart.js` its pictures
 - `js/hunger.js` hunger: ten bars, the reserve behind them, and what each food gives; `js/hungerart.js` its pictures
 - `js/packs.js` the backpack Wick drops on falling (`s.packs`): where it lies, who may empty or carry it; `js/packart.js` its picture
 - `js/sim.js` the world and its rules, no screen or storage. Every change goes through `act(state, player, action)`
@@ -19,6 +22,7 @@ A vertical-first island building game for the browser. No build step: serve this
 - `js/echoes.js` the echoes, one on every main island: what each does and which piece it misses, `js/haunt.js` their rules (`s.echoes`), `js/echoart.js` the ghosts and their pictures for the book
 - `js/quests.js` the questbook: every tab, step and rule for what shows (nothing is saved, ticks are read from the world), `js/questui.js` its screen, `js/questart.js` its pictures
 - `js/world.js`, `js/art.js` drawing and pixel art, made in code; `js/sound.js` plays `audio/`
+- `js/pages.js` the Lamps and Pictures tabs of the collection book
 - `js/main.js`, `game.css` interface and controls
 - `js/thumbs.js` fingers and the mouse on the world: each finger is followed by itself, so one walks while another builds, and the Build button
 

@@ -1,15 +1,19 @@
 // Wild finds: where they are and what happens when you pick one. Worked out from the clock, like the crabs, so nothing is
 // stored but which ones were picked (s.wild), which kinds were ever found (s.finds) and how much earth was dug (s.digs).
-import * as R from './rules.js'; import * as S from './sim.js';
+import * as R from './rules.js'; import * as S from './sim.js'; import { NEAR } from './waters.js';
 const { W, FINDS, WILD, WILD_REGIONS } = R, key = (x, y) => y * W + x;
 const hash = (a, b, c) => { let h = Math.imul(a + 11, 374761393) + Math.imul(b + 7, 668265263) + Math.imul(c + 3, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+// The islands around each region's own, and whose finds grow there. Starter islands and later ones join by themselves.
+export const SIDES = Object.keys(R.ISLANDS).filter(k => { const I = R.ISLANDS[k]; return k !== 'beacon' && !I.floor && !I.boss && !WILD_REGIONS.includes(k) && WILD_REGIONS.includes(NEAR[k]); });
 // Open natural ground of each region, worked out once.
-let ground = null; const lands = () => ground ||= Object.fromEntries(WILD_REGIONS.map(r => {
+let ground = null; const lands = () => ground ||= Object.fromEntries([...WILD_REGIONS, ...SIDES].map(r => {
   const no = new Set([...Object.values(S.SPOTS), ...Object.values(S.SHRINE_AT), ...Object.values(S.HATCH), ...Object.values(S.SECRET_AT), ...R.CHESTS.map(c => [c.cx, c.cy]), R.HOME.tree].map(([x, y]) => key(x, y))), all = [];
   for (const [x, y] of Object.values(S.SHRINE_AT)) for (let b = -2; b < 1; b++) for (let a = -1; a < 2; a++) no.add(key(x + a, y + b)); for (const [x, y] of Object.values(S.SPOTS)) no.add(key(x, y - 1)); // nothing hides behind a shrine or a person
   for (const k in S.MAP.land) if (S.MAP.land[k]?.isle === r && !S.MAP.nodes[k] && !no.has(+k)) all.push(+k); return [r, all]; }));
 export const turn = s => Math.floor((s.time + (s.shift || 0)) / (R.DAY.secs / WILD.sets)); // which morning or afternoon this is
 const raws = new WeakMap();
+// Bare ground only: nothing built, planted or standing on it.
+const free = (s, used, k) => !(used.has(k) || s.pools?.[k] || s.floors[k] || s.beds[k] || s.tubes?.[k] || s.nodes[k]?.k || s.nodes[k + W]?.k === 'tree');
 // Everything growing this half-day, picked or not. Taking one never moves the others; building on one moves only that one.
 function growing(s) {
   const e = turn(s), at = Math.floor(s.time * 4), was = raws.get(s); if (was && was.e === e && was.at === at) return was.l;
@@ -17,8 +21,9 @@ function growing(s) {
   WILD_REGIONS.forEach((r, n) => {
     const g = lands()[r], day = WILD.day[r] || WILD.usual, slots = []; for (let i = 0; i < day; i++) slots.push(['' + i, r + (hash(e, n, i + 40) < .5 ? 'a' : 'b')]);
     slots.push(['n', r + 'c']); if ((e + n * 2) % WILD.rare === 0) slots.push(['r', r + 'd']); if ((e + n * 2) % WILD.earth === 1) slots.push(['e', null]);
-    slots.forEach(([slot, find], i) => { const from = Math.floor(hash(e, n, i) * g.length); for (let j = 0; j < g.length; j++) { const k = g[(from + j) % g.length]; if (used.has(k) || s.floors[k] || s.beds[k] || s.tubes?.[k] || s.nodes[k]?.k || s.nodes[k + W]?.k === 'tree') continue; used.add(k); l.push({ id: r + slot, region: r, find, dig: !find, night: slot === 'n', rare: slot === 'r', k, x: k % W + .5, y: (k / W | 0) + .5 }); break; } });
+    slots.forEach(([slot, find], i) => { const from = Math.floor(hash(e, n, i) * g.length); for (let j = 0; j < g.length; j++) { const k = g[(from + j) % g.length]; if (!free(s, used, k)) continue; used.add(k); l.push({ id: r + slot, region: r, find, dig: !find, night: slot === 'n', rare: slot === 'r', k, x: k % W + .5, y: (k / W | 0) + .5 }); break; } });
   });
+  SIDES.forEach((o, n) => { const g = lands()[o], from = Math.floor(hash(e, n, 77) * g.length); for (let j = 0; j < g.length; j++) { const k = g[(from + j) % g.length]; if (!free(s, used, k)) continue; used.add(k); l.push({ id: o + 'x', region: NEAR[o], isle: o, find: NEAR[o] + (hash(e, n, 78) < .5 ? 'a' : 'b'), dig: false, night: false, rare: false, k, x: k % W + .5, y: (k / W | 0) + .5 }); break; } });
   raws.set(s, { e, at, l }); return l;
 }
 export const wilds = s => { const e = turn(s), dark = S.night(s) > WILD.dark; return growing(s).filter(f => s.wild?.[f.id] !== e && (!f.night || dark)); };
@@ -54,7 +59,7 @@ export function stroll(s, p, pid, ev, K) {
 // Keeps only what makes sense from a saved world. Someone who explored before there was a skill for it starts with what that was worth.
 export function clean(s, o, num) {
   for (const k in o.finds || {}) if (Object.hasOwn(FINDS, k) && o.finds[k]) (s.finds ||= {})[k] = 1; if (o.digs > 0) s.digs = num(o.digs, 0, 1e6) | 0;
-  for (const k in o.wild || {}) if (/^[a-z]+[0-9nre]$/.test(k) && WILD_REGIONS.includes(k.slice(0, -1))) (s.wild ||= {})[k] = num(o.wild[k], 0, 1e9) | 0;
+  for (const k in o.wild || {}) if (/^[a-z]+[0-9nre]$/.test(k) && WILD_REGIONS.includes(k.slice(0, -1)) || (k.endsWith('x') && SIDES.includes(k.slice(0, -1)))) (s.wild ||= {})[k] = num(o.wild[k], 0, 1e9) | 0;
   const old = Object.keys(R.ISLANDS).filter(k => k !== 'home' && !R.ISLANDS[k].floor && o.found?.[k]).length * WILD.isle + R.ISLETS.filter(i => o.gifts?.[i.id]).length * WILD.islet + Object.keys(R.SECRETS).filter(k => o.secrets?.[k]).length * WILD.secret;
   if (old) for (const q of [...Object.values(o.players || {}), ...Object.values(o.guests || {})]) if (q?.skills && q.skills.exploring == null) q.skills.exploring = old;
 }

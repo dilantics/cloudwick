@@ -8,7 +8,7 @@ export function chart(s) {
   const cv = canvas(W, SKY), g = cv.getContext('2d'), d = g.createImageData(W, SKY); let x0 = W, y0 = SKY, x1 = 0, y1 = 0;
   for (let y = 0; y < SKY; y++) for (let x = 0; x < W; x++) {
     const k = known(s, x, y); if (k) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    const t = k && S.tileAt(s, x, y), l = k && !t && S.lakeAt(s, x, y), c = l ? lakeColor(l) : t ? landColor(t) : (k ? AIR : CLOUD)[hash(x >> 2, y >> 1, 7) < .22 ? 1 : 0], i = (y * W + x) * 4; d.data.set([c[0], c[1], c[2], 255], i);
+    const t = k && S.tileAt(s, x, y), l = k && !t && (S.poolAt(s, x, y) || S.lakeAt(s, x, y)), c = l ? lakeColor(l) : t ? landColor(t) : (k ? AIR : CLOUD)[hash(x >> 2, y >> 1, 7) < .22 ? 1 : 0], i = (y * W + x) * 4; d.data.set([c[0], c[1], c[2], 255], i);
   }
   g.putImageData(d, 0, 0); x0 = Math.max(0, x0 - 4); y0 = Math.max(0, y0 - 4); x1 = Math.min(W - 1, x1 + 4); y1 = Math.min(SKY - 1, y1 + 4);
   return { cv, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };

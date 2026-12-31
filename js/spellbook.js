@@ -6,8 +6,10 @@ export function setup(o) {
   U = o; const b = $('castb');
   b.addEventListener('pointerdown', e => { if (press || e.button) return; e.preventDefault(); b.setPointerCapture(e.pointerId); press = { id: e.pointerId, x: e.clientX, y: e.clientY, over: null, t: setTimeout(() => open(true), 240) }; });
   b.addEventListener('pointermove', e => { if (press?.id !== e.pointerId) return; if (!fan && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 16) open(true); if (fan) { const l = [...$('spells').children], c = l.find(q => { const r = q.getBoundingClientRect(); return e.clientY >= r.top - 3 && e.clientY <= r.bottom + 3 && e.clientX > r.left - 40; }); press.over = c || null; for (const q of l) q.classList.toggle('over', q === c); } });
-  const up = e => { if (press?.id !== e.pointerId) return; clearTimeout(press.t); const { over } = press; press = null; if (e.type !== 'pointerup') return open(false); if (!fan) return cast(); if (over) { pick(over); open(false); } }; // let go on nothing and the row stays, to be tapped
+  const up = e => { if (press?.id !== e.pointerId) return; clearTimeout(press.t); const { over } = press; press = null; ghost = performance.now() + 500; if (e.type !== 'pointerup') return open(false); if (!fan) return cast(); if (over) { pick(over); open(false); } }; // let go on nothing and the row stays, to be tapped
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cast(); } });
+  // The tap that opens a list must not also press what appears under the finger.
+  let ghost = 0; addEventListener('pointerdown', () => { ghost = 0; }, true); addEventListener('click', e => { if (e.isTrusted && e.detail && performance.now() < ghost && !e.target.closest?.('#castb')) { e.stopPropagation(); e.preventDefault(); } ghost = 0; }, true);
   addEventListener('pointerdown', e => { if (fan && !press && !e.target.closest?.('#spells, #castb')) open(false); }, true);
 }
 const pick = q => { U.tap(); if (q.dataset.k === 'tree') return tree(); U.send({ t: 'choose', k: q.dataset.k }); btnSig = ''; };

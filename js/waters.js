@@ -3,7 +3,9 @@
 // A line: name, length in cm, body (0 plain, 1 long, 2 round, 3 flat, 4 ribbon, 5 finned), colours from dark to light.
 export const ODDS = [.62, .38, .3], KEYS = ['a', 'b', 'c', 'd'];
 export const REGIONS = {
-  home:   { sky: ['Cloudfish', 18, 0, '#5a8fbf #8fc1df #d3f0f7'], sky2: ['Puff minnow', 9, 2, '#b98a9c #e6b9c4 #fff0ee'], sky3: ['Lantern fry', 11, 0, '#8a5a2e #e8a23a #ffe9a0'], sky4: ['Morning koi', 46, 5, '#c9502f #ff9a5c #fff3df'] },
+  home:   { lake: { name: 'The Meadow pond', isle: 'meadow', at: [7, 0], r: [3.3, 2.7], tint: ['#2a7a9a', '#3f9fb8', '#74cbd2', '#e6faf0'], bank: '#6f8a4a' },
+    water: ['Puddle dace', 10, 0, '#4a7f8a #86bcc0 #eaf8ee'], water2: ['Button carp', 24, 2, '#8a5a34 #cf9450 #ffe6b0'], water3: ['Candle loach', 19, 1, '#7a3f2a #d8793c #ffe59a'], water4: ['Old Buttercup', 62, 5, '#b5862a #f4c84a #fff6c8'], crab: ['Meadow crab', '#6a7a35 #a3b554 #e8f0a8'],
+    sky: ['Cloudfish', 18, 0, '#5a8fbf #8fc1df #d3f0f7'], sky2: ['Puff minnow', 9, 2, '#b98a9c #e6b9c4 #fff0ee'], sky3: ['Lantern fry', 11, 0, '#8a5a2e #e8a23a #ffe9a0'], sky4: ['Morning koi', 46, 5, '#c9502f #ff9a5c #fff3df'] },
   quarry: { lake: { name: 'The Quarry pool', at: [-7, 1], r: [3.2, 2.6], tint: ['#2c6d86', '#3a86a0', '#58a8bd', '#c3e8ec'], bank: '#7b8096' },
     sky: ['Gravel dace', 16, 0, '#5d6178 #9ba1b3 #dfe3ea'], sky2: ['Coal darter', 13, 1, '#1f2030 #43465c #8d93ad'], sky3: ['Ore glimmer', 20, 0, '#7a3a26 #c4633f #ffcf9a'], sky4: ['Copperback', 58, 5, '#7a2f22 #d2693c #ffc48f'],
     water: ['Pebble carp', 27, 0, '#4d5a5e #86989a #d2dcd8'], water2: ['Rust perch', 22, 5, '#7a4030 #b86a4a #efb48e'], water3: ['Blind cavefish', 15, 1, '#a58f9a #dcc8cf #fff6f6'], water4: ['Old Grindstone', 74, 2, '#454a5e #7b8096 #c3c8d2'], crab: ['Pebble crab', '#5d6178 #8d93a8 #cfd4de'] },
@@ -31,7 +33,7 @@ export const REGIONS = {
     water: ['Spring dace', 15, 0, '#2f7f70 #5fbfa0 #f6ffe0'], water2: ['Boiled lobsterfish', 30, 1, '#8f2320 #dc4a34 #ffb08a'], water3: ['Obsidian tetra', 10, 3, '#15121c #3a3448 #ff8d63'], water4: ['Magma grouper', 115, 2, '#3a1a1e #7f2f28 #ffb347'], crab: ['Cinder crab', '#6a2420 #c8472c #ffb05c'] },
 };
 // Which region every other place counts as.
-export const NEAR = { beacon: 'home', boots: 'home', reach: 'home', pit: 'quarry', yard: 'quarry', charm: 'quarry', dpit: 'dunes', basin: 'dunes', seeds: 'dunes', bar: 'reef', flats: 'reef', shoal: 'reef', ppit: 'peaks', court: 'garden', fpit: 'frost', epit: 'ember', last: 'hollow' };
+export const NEAR = { meadow: 'home', dusk: 'home', beacon: 'home', boots: 'home', reach: 'home', pit: 'quarry', yard: 'quarry', charm: 'quarry', dpit: 'dunes', basin: 'dunes', seeds: 'dunes', bar: 'reef', flats: 'reef', shoal: 'reef', ppit: 'peaks', court: 'garden', fpit: 'frost', epit: 'ember', last: 'hollow' };
 // What comes up instead of a fish: item, how many, how often. The reef keeps its pearls.
 export const GOODS = {
   home: [['stick', 2, .14], ['fibre', 2, .13], ['seed', 2, .13]], quarry: [['stone', 3, .16], ['coal', 1, .12], ['stick', 2, .08]], dunes: [['sand', 3, .16], ['thread', 1, .1], ['seed', 2, .1]], reef: [['pearl', 1, .3], ['sand', 3, .15]],
@@ -39,9 +41,9 @@ export const GOODS = {
 };
 // All of it as one flat list. An id is the region, then c for clouds or l for lake, then a letter; crabs end in k.
 export const FISHES = {}; export const CRABS = {}; export const LAKES = {};
-for (const r in REGIONS) { const Q = REGIONS[r]; if (Q.lake) LAKES[r] = Q.lake;
-  for (const [w, c] of [['sky', 'c'], ['water', 'l']]) KEYS.forEach((k, n) => { const f = Q[w + (n ? n + 1 : '')]; if (f) FISHES[r + c + k] = { name: f[0], size: f[1], body: f[2], tone: f[3].split(' '), region: r, lake: c === 'l', kind: n }; });
-  if (Q.crab) CRABS[r + 'k'] = { name: Q.crab[0], tone: Q.crab[1].split(' '), region: r }; }
+for (const [r, late] of [...Object.keys(REGIONS).map(r => [r, false]), ['home', true]]) { const Q = REGIONS[r], wet = late || r !== 'home'; if (Q.lake && wet) LAKES[r] = Q.lake;
+  for (const [w, c] of [...(late ? [] : [['sky', 'c']]), ...(wet ? [['water', 'l']] : [])]) KEYS.forEach((k, n) => { const f = Q[w + (n ? n + 1 : '')]; if (f) FISHES[r + c + k] = { name: f[0], size: f[1], body: f[2], tone: f[3].split(' '), region: r, lake: c === 'l', kind: n }; });
+  if (Q.crab && wet) CRABS[r + 'k'] = { name: Q.crab[0], tone: Q.crab[1].split(' '), region: r }; }
 export const PRIZE = { odds: .05, rod: .03, level: .01, pity: 14 }; // a prize is never more than this many catches away
 // The fight with a prize fish. It rests and pulls by turns, shaking first (tell). Holding brings it in while it rests and strains the
 // line while it pulls. The rhythm goes by the shape of the fish, so a shadow says what to expect; each entry is [rest, pull] in seconds.

@@ -1,6 +1,6 @@
 import { HUES } from './hues.js';
 import { kinSprites } from './kinart.js'; import { skyArt } from './skyart.js';
-import { wildArt } from './wildart.js'; import { questArt } from './questart.js'; import { hungerArt } from './hungerart.js'; import { railArt } from './railart.js'; import { makerArt } from './makerart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
+import { canArt } from './canart.js'; import { CANS } from './cans.js'; import { wildArt } from './wildart.js'; import { POND_TINTS } from './ponds.js'; import { questArt } from './questart.js'; import { larderArt } from './larderart.js'; import { hungerArt } from './hungerart.js'; import { railArt } from './railart.js'; import { makerArt } from './makerart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -255,7 +255,7 @@ export function sprites() { const FIRE = FIRE0;
   I.wood = P(16, 16).l(3, 11, 10, 4, WOOD[1], 4).l(3, 10, 10, 3, WOOD[2], 3).b(12, 5, 2.6, 2.6, ['#e9c48c', '#f7deac']).p(11, 5, WOOD[1]).o().c();
   I.sapling = S.sapling[1];
   const bucket = c => P(16, 16).r(3, 5, 10, 9, ROCK[1]).r(3, 5, 2, 9, ROCK[2]).r(4, 13, 8, 1, ROCK[0]).r(3, 3, 10, 3, c[1]).r(5, 3, 4, 1, c[3]).r(3, 6, 10, 1, ROCK[3]).o().c();
-  I.lava = bucket(FIRE); I.ice = P(16, 16).r(3, 3, 10, 10, '#7cc0de').r(3, 3, 10, 4, '#d6f5fb').r(4, 4, 4, 1, '#fff').l(9, 9, 11, 11, '#c4ecf5').o('#2f6d86').c();
+  I.lava = bucket(FIRE); I.waterbucket = bucket(['', '#3f97c4', '', '#b5ecf2']); I.bucket = bucket(['', ROCK[0], '', ROCK[0]]); I.ice = P(16, 16).r(3, 3, 10, 10, '#7cc0de').r(3, 3, 10, 4, '#d6f5fb').r(4, 4, 4, 1, '#fff').l(9, 9, 11, 11, '#c4ecf5').o('#2f6d86').c();
   I.stone = P(16, 16).b(6, 9, 4.5, 4.5, ROCK).b(11, 10, 3.5, 3.5, ROCK, 2).o().c();
   I.fibre = P(16, 16).l(7, 13, 3, 4, LEAF[2], 2).l(7, 13, 7, 2, LEAF[3], 2).l(8, 13, 12, 5, LEAF[1], 2).r(5, 10, 6, 2, '#efca82').o().c();
   I.coal = P(16, 16).b(6, 9, 4.2, 4.2, ['#1e1b2b', '#34314a', '#6a6885']).b(11, 9, 3.2, 3.6, ['#1e1b2b', '#34314a', '#6a6885']).o('#141020').c();
@@ -443,7 +443,9 @@ export function sprites() { const FIRE = FIRE0;
   questArt(P, I);
   railArt(P, S, I, { WOOD, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
   wildArt(P, S, I, { WOOD, INK });
+  canArt(P, I, { WOOD, INK, LOOKS }, CANS);
   hungerArt(P, I, INK);
+  larderArt(P, S, I, { INK, WOOD });
   makerArt(P, S, I, { WOOD, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
   for (const k in KITS) { const { kind, v } = KITS[k], b = [S[kind + (v + 2)] ?? S[kind]].flat()[0], c = canvas(28, 28), g = c.getContext('2d'), z = Math.min(1, 26 / Math.max(b.width, b.height)); g.imageSmoothingEnabled = false; g.drawImage(b, 0, 28 - b.height * z, b.width * z, b.height * z); g.drawImage(P(13, 14).r(6, 2, 1, 1, '#d8ffc4').r(5, 3, 3, 1, '#a9ec86').r(4, 4, 5, 1, '#a9ec86').r(3, 5, 7, 1, '#6fc65a').r(2, 6, 9, 1, '#6fc65a').r(5, 7, 3, 5, '#6fc65a').r(5, 7, 1, 5, '#a9ec86').o().c(), 15, 0); I[k] = c; }
   S.icons = I;
@@ -464,6 +466,7 @@ const G = {
 };
 const rgb = Object.create(null);
 for (const id in LAKES) { const [lo, base, hi, rim] = LAKES[id].tint; G['~' + id] = { base, lo, hi, rim, lip: LAKES[id].bank, water: true }; }
+for (const id in POND_TINTS) { const [lo, base, hi, rim] = POND_TINTS[id].tint; G['~' + id] = { base, lo, hi, rim, lip: POND_TINTS[id].bank, water: true }; }
 export const lakeColor = id => col(G['~' + id].base);
 export const landColor = k => col(k === 'plank' ? '#b98350' : (G[k] || G.rock).base);
 const col = c => rgb[c] ||= [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];

@@ -19,9 +19,9 @@ export const SKILLS = {
     ['Whole vein', 'Breaking an ore takes its neighbours too.'],
     ['Shatter', 'Breaking a rock or an ore breaks every stone around it.'],
     ['Fortune', 'Every ore you break drops one more.']] },
-  farming: { name: 'Farming', pace: 1, how: 'Cut tall grass for seeds, make a hoe, then sow and harvest.', each: 'Every level makes your crops grow 1% faster.', big: [
+  farming: { name: 'Farming', pace: 1, how: 'Cut tall grass for seeds, make a hoe, then sow and harvest. The Meadow near Home has ripe wheat.', each: 'Every level makes your crops grow 1% faster.', big: [
     ['Green mitten', 'Harvesting replants the bed by itself.'],
-    ['Watering can', 'Tap a growing crop to water it and the beds around it.'],
+    ['Wet roots', 'Seeds are watered the moment they are planted, also when a harvest replants the bed.'],
     ['Cross-breeding', 'Two different crops side by side can become an emberbloom.'],
     ['Giant harvest', 'Four ripe beds of one crop in a square give double, all at once.'],
     ['Rainmaker', 'Every garden bed waters itself.'],
@@ -33,7 +33,7 @@ export const SKILLS = {
     ['Deep line', 'Now and then a sunken chest comes up, with metal inside.'],
     ['Quick bite', 'Fish bite twice as fast.'],
     ['Trophy water', 'Prize fish come up twice as often.']] },
-  combat: { name: 'Combat', pace: .35, how: 'Make a blade and step into the dark end of the Quarry.', each: 'Every level makes you hit 2% harder, rounded down. Bosses feel half of it.', big: [
+  combat: { name: 'Combat', pace: .35, how: 'Take a blade to the Dusk Patch near Home, or to the dark end of the Quarry.', each: 'Every level makes you hit 2% harder, rounded down. Bosses feel half of it.', big: [
     ['Wide swing', 'Each swing hits every creature around you.'],
     ['Dash', 'Flick the screen to dash. Nothing can touch you mid-dash.'],
     ['Flare', 'Every fifth hit bursts into light and stuns them.'],
@@ -51,6 +51,7 @@ export const SKILLS = {
 // Junk on a hand rod, by Fishing level: [from this level, share of casts]. Nets have their own.
 export const JUNK_ODDS = [[0, 1 / 6], [1, 1 / 10], [5, 1 / 15], [10, 1 / 20], [15, 0]];
 export const junkAt = level => JUNK_ODDS.findLast(([from]) => level >= from)[1];
+export const SOAK = 10; // seconds of water a seed starts with from Farming 5. A sprinkler or a can gives 25 or more, so they stay worth having
 export const LUNCHES = 18; // the most meals anyone can pack, with Big lunchbox
 // A class is the skill a player leads with, kept on the player as main. It never holds anyone back: every skill stays open to everybody.
 // learn: how much faster it teaches. The rest is one perk only that class has, from the first minute.

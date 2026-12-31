@@ -1,13 +1,15 @@
 // All game data and balance numbers live here. No logic, no drawing.
 import * as E from './watts.js'; import { ECHOES } from './echoes.js'; export * from './echoes.js'; export { POWER, POWER_ON } from './watts.js';
 import * as A from './autos.js';
+import * as L from './larder.js'; export { OIL_BURNS, BAIT, RICH } from './larder.js';
 import * as F from './wilds.js'; export { FINDS, WILD, WILD_REGIONS, EARTH, STRIDE, SIGHT, THIRD, STROLL } from './wilds.js';
 import { SKILLS as ALL_SKILLS } from './skills.js'; ALL_SKILLS.exploring = F.EXPLORING;
+import * as C from './cans.js'; export { CANS, CAN_IDS, CAN_GIFT } from './cans.js';
 import { FISHES, CRABS, LAKES, RODS } from './waters.js';
-export * from './waters.js';
+import { STARTERS } from './starters.js';
+export * from './waters.js'; import { POOL, POND_FISH } from './ponds.js'; export * from './ponds.js';
 import { GLASSES } from './spells.js';
 export * from './spells.js';
-import { LOAVES } from './hunger.js';
 import { KIN, KIN_ON } from './kin.js';
 export const W = 140, H = 354, VERSION = 2;
 
@@ -24,7 +26,7 @@ export const ITEMS = { ...A.A_ITEMS,
   copper: { name: 'Copper bar' },
   sand:   { name: 'Sand' },
   glass:  { name: 'Glass' },
-  thread: { name: 'Cactus thread' },
+  thread: { name: 'Thread' },
   seed:   { name: 'Wheat seeds' },
   wheat:  { name: 'Wheat' },
   bread:  { name: 'Bread' },
@@ -94,7 +96,7 @@ export const ITEMS = { ...A.A_ITEMS,
   banner: { name: 'Banner' },
   stonelamp: { name: 'Stone lantern' },
   // Things you set down whole.
-  lava:    { name: 'Bucket of lava' },
+  lava:    { name: 'Bucket of lava' }, bucket: { name: 'Iron bucket' }, waterbucket: { name: 'Bucket of water' },
   ice:     { name: 'Block of ice' },
   bench:   { name: 'Workbench' },
   furnace: { name: 'Furnace' },
@@ -165,10 +167,11 @@ export const RAILS = { kinds: { rail: 1, erail: 2 }, plain: 9, drive: [9, 13, 16
 // A room is up to ROOM tiles of land shut in by walls, with a door.
 export const ROOM = 49;
 // What each item in the hotbar becomes when you place it.
-Object.assign(ITEMS, E.P_ITEMS);
-export const PLACE = { ...F.F_PLACE, ...A.A_PLACE, ...E.P_PLACE, stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], lunch: ['eat', 'lunch'], kettle: ['machine', 'kettle'], nest: ['machine', 'nest'], path: ['floor', 'path'], table: ['machine', 'table'], chair: ['machine', 'chair'], bookcase: ['machine', 'bookcase'], potplant: ['machine', 'potplant'], clock: ['machine', 'clock'], tank: ['machine', 'tank'], hedge: ['machine', 'hedge'], campfire: ['machine', 'campfire'], pinwheel: ['machine', 'pinwheel'], scarecrow: ['machine', 'scarecrow'], birdbath: ['machine', 'birdbath'], bustforeman: ['machine', 'bustforeman'], bustswallower: ['machine', 'bustswallower'], busttidecap: ['machine', 'busttidecap'], bustsnuffer: ['machine', 'bustsnuffer'], bustlongdark: ['machine', 'bustlongdark'], mount: ['machine', 'mount'], cot: ['machine', 'cot'], starlamp: ['machine', 'starlamp'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], soup: ['eat', 'soup'], salad: ['eat', 'salad'], bake: ['eat', 'bake'], pie: ['eat', 'pie'], sunroot: ['sow', 'sunroot'], saltleaf: ['sow', 'saltleaf'], windbean: ['sow', 'windbean'], frostberry: ['sow', 'frostberry'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], crate: ['machine', 'crate'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], petallamp: ['machine', 'petallamp'], stormjar: ['machine', 'stormjar'], dynamo: ['machine', 'dynamo'], pipe: ['pipe', 'pipe'], toolkit: ['lines', 'toolkit'], rail: ['floor', 'rail'], erail: ['floor', 'erail'], motor: ['machine', 'motor'], homespark: ['home', 'homespark'], trough: ['machine', 'trough'], rug: ['floor', 'rug'], board: ['floor', 'board'], brick: ['floor', 'brick'], claytile: ['floor', 'claytile'], woodwall: ['machine', 'woodwall'], wall: ['machine', 'wall'], window: ['machine', 'window'], door: ['machine', 'door'], cake: ['eat', 'cake'], fence: ['machine', 'fence'], flowers: ['machine', 'flowers'], seat: ['machine', 'seat'], banner: ['machine', 'banner'], stonelamp: ['machine', 'stonelamp'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
+Object.assign(ITEMS, L.L_ITEMS); Object.assign(ITEMS, E.P_ITEMS);
+Object.assign(ITEMS, C.CAN_ITEMS);
+export const PLACE = { ...C.CAN_PLACE, ...L.L_PLACE, ...F.F_PLACE, ...A.A_PLACE, ...E.P_PLACE, stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bucket: ['scoop', 'bucket'], waterbucket: ['pour', 'water'], bread: ['eat', 'bread'], lunch: ['eat', 'lunch'], kettle: ['machine', 'kettle'], nest: ['machine', 'nest'], path: ['floor', 'path'], table: ['machine', 'table'], chair: ['machine', 'chair'], bookcase: ['machine', 'bookcase'], potplant: ['machine', 'potplant'], clock: ['machine', 'clock'], tank: ['machine', 'tank'], hedge: ['machine', 'hedge'], campfire: ['machine', 'campfire'], pinwheel: ['machine', 'pinwheel'], scarecrow: ['machine', 'scarecrow'], birdbath: ['machine', 'birdbath'], bustforeman: ['machine', 'bustforeman'], bustswallower: ['machine', 'bustswallower'], busttidecap: ['machine', 'busttidecap'], bustsnuffer: ['machine', 'bustsnuffer'], bustlongdark: ['machine', 'bustlongdark'], mount: ['machine', 'mount'], cot: ['machine', 'cot'], starlamp: ['machine', 'starlamp'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], soup: ['eat', 'soup'], salad: ['eat', 'salad'], bake: ['eat', 'bake'], pie: ['eat', 'pie'], sunroot: ['sow', 'sunroot'], saltleaf: ['sow', 'saltleaf'], windbean: ['sow', 'windbean'], frostberry: ['sow', 'frostberry'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], crate: ['machine', 'crate'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], petallamp: ['machine', 'petallamp'], stormjar: ['machine', 'stormjar'], dynamo: ['machine', 'dynamo'], pipe: ['pipe', 'pipe'], toolkit: ['lines', 'toolkit'], rail: ['floor', 'rail'], erail: ['floor', 'erail'], motor: ['machine', 'motor'], homespark: ['home', 'homespark'], trough: ['machine', 'trough'], rug: ['floor', 'rug'], board: ['floor', 'board'], brick: ['floor', 'brick'], claytile: ['floor', 'claytile'], woodwall: ['machine', 'woodwall'], wall: ['machine', 'wall'], window: ['machine', 'window'], door: ['machine', 'door'], cake: ['eat', 'cake'], fence: ['machine', 'fence'], flowers: ['machine', 'flowers'], seat: ['machine', 'seat'], banner: ['machine', 'banner'], stonelamp: ['machine', 'stonelamp'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
 // Uses that are not simply setting something down.
-export const USES = { ...F.F_USES,
+export const USES = { ...C.CAN_USES, ...L.L_USES, ...F.F_USES,
   pipe: { cost: { pipe: 1 }, blurb: 'Carries things between chests and machines, under anything. Tap one again to take it up. A toolkit sets which way each side goes.' }, bare: { cost: { bare: 1 }, blurb: 'Carries 12 volts over open ground. Tap it again to take it up.' }, cable: { cost: { cable: 1 }, blurb: 'Carries any power, under anything. Tap it again to take it up.' },
   toolkit: { cost: {}, blurb: 'Shows the pipes and wires under everything. Tap a side to change it, or a machine to plug it in.' },
   bed:   { cost: {}, blurb: 'Tap grass to turn it into a garden bed. Hold an empty bed to undo it.' },
@@ -176,10 +179,11 @@ export const USES = { ...F.F_USES,
   melon: { cost: { melonseed: 1 }, blurb: 'Tap a garden bed to sow it.' },
   ...Object.fromEntries(['sunroot', 'saltleaf', 'windbean', 'frostberry'].map(k => [k, { cost: { [k]: 1 }, blurb: 'Tap a garden bed to plant it. One gives two or more.' }])),
   homespark: { cost: {}, blurb: 'Takes Wick Home at once.' },
+  bucket: { cost: {}, blurb: 'Tap a lake, a pool or your spring to fill it.' }, water: { cost: { waterbucket: 1 }, blurb: `Tap open ground to pour it. ${POOL.size} tiles together make a pool with fish.` },
   rod:   { cost: {}, blurb: 'Tap the clouds near the edge, or a lake. When the float dips, tap again!' },
 };
 // Crops grow in garden beds. Water within WET tiles, or they grow at DRY speed. They never die.
-export const CROPS = { ...F.F_CROPS,
+export const CROPS = { ...L.L_CROPS, ...F.F_CROPS,
   wheat: { name: 'Wheat',  secs: 90,  seed: 'seed',      out: { wheat: 2 }, xp: [4, 5] },
   melon: { name: 'Melon',  secs: 150, seed: 'melonseed', out: { melon: 3 }, xp: [8, 5] },
   // Found on the first floor of a mine. Each is its own seed.
@@ -252,7 +256,7 @@ export const SKIES = { ...E.P_SKIES,
 export const SPROUT = 45; // seconds before new ground starts growing
 
 export const MACHINES = { ...F.F_MACHINES, ...A.A_MACHINES, ...E.P_MACHINES,
-  lava:    { cost: { lava: 1 }, blurb: 'Water beside it, with one empty tile between, makes stone.' },
+  lava:    { cost: { lava: 1 }, blurb: 'Water in line with it, with one tile between, makes stone.' },
   ice:     { cost: { ice: 1 }, blurb: 'Melts into a spring. Leave one empty tile between it and the lava.' },
   bench:   { cost: { bench: 1 }, blurb: 'Opens the bigger recipes.' },
   crate:   { cost: { crate: 1 }, blurb: 'Holds 28 more kinds of things. Crafting close by can use what is inside.' },
@@ -268,6 +272,7 @@ export const MACHINES = { ...F.F_MACHINES, ...A.A_MACHINES, ...E.P_MACHINES,
   kite:    { cost: { kite: 1 }, blurb: 'Carries things to your bag.', v: [
     { range: 8.5, every: 1.5, does: 'Empties machines within 8 tiles and keeps furnaces loaded.' }, { range: 14.5, every: .8, does: 'Empties machines within 14 tiles, almost at once, and keeps furnaces loaded.' }] },
   lamp:    { cost: { lamp: 1 }, safe: 3, blurb: 'Shades and their kin keep 3 tiles away from it.' },
+  ...L.L_MACHINES,
   petallamp: { cost: { petallamp: 1 }, safe: 5, blurb: 'Nothing from the dark comes within 5 tiles of it.' },
   stormjar: { cost: { stormjar: 1 }, blurb: 'A storm that hurries other machines.', v: [{ range: 5.2, speed: 3, volts: 4, does: 'Pickers and kites within 5 tiles work three times as fast. Electric furnaces and pots there run at 480 volts, with no coal.' }] },
   cot:     { cost: { cot: 1 }, blurb: 'Sleep here once it gets dark, and wake up in the morning.' },
@@ -332,13 +337,14 @@ export const KITS = {}; for (const kind in UPGRADES) UPGRADES[kind].forEach((U, 
 // Metal trim: one bar gives these the colours of any metal you can make. Looks only. Fences that touch change together.
 export const TRIMS = ['crate', 'fence', 'seat', 'table', 'chair', 'bookcase', 'banner', 'stonelamp', 'lamp'], LOOKS = Object.fromEntries(Object.keys(METALS).map(k => [k, METALS[k].tone]));
 Object.assign(LOOKS, { bronze: ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], steel: ['#343f58', '#54668a', '#8098bc', '#c3d6ee'], skysteel: ['#2f5a86', '#4c8cc0', '#86c4e8', '#d8f3ff'], moonsilver: ['#5a5590', '#8d88c8', '#c3bff0', '#f4f1ff'], dawnmetal: ['#b0604a', '#f0925c', '#ffc878', '#fff3c4'] });
+Object.defineProperty(LOOKS, 'scale', { value: L.SCALE_TONE }); // for the armor, and no trim for furniture, so it stays out of the list
 MACHINES.lava.name = 'Lava'; MACHINES.ice.name = 'Ice';
 
 // Everything you craft. hand = no workbench needed.
 // Machines that work for you cost a lot, because they are worth it. plans = the boss whose defeat teaches you to build one.
 // Materials become a part, a part goes into a machine or repair: never deeper than that.
 // Recipes appear as you get further: needs = an island reached, plans = a boss beaten, needsTool = a pickaxe made. What is in the bag never hides one.
-export const CRAFT = { ...F.F_CRAFT, ...A.A_CRAFT, ...E.P_CRAFT,
+export const CRAFT = { ...C.CAN_CRAFT, ...L.L_CRAFT, ...F.F_CRAFT, ...A.A_CRAFT, ...E.P_CRAFT,
   toolkit: { in: { copper: 4, stick: 2, bracket: 1 }, n: 1, needs: 'pit', plans: 'foreman', once: true },
   plank:   { in: { wood: 1 }, n: 4, hand: true },
   stick:   { in: { plank: 2 }, n: 4, hand: true },
@@ -348,6 +354,7 @@ export const CRAFT = { ...F.F_CRAFT, ...A.A_CRAFT, ...E.P_CRAFT,
   furnace: { in: { stone: 8 }, n: 1, needsTool: 1 },
   hoe:     { in: { plank: 2, stick: 2 }, n: 1, needsTool: 1, once: true },
   rod:     { in: { stick: 3, fibre: 2 }, n: 1, needsTool: 1, once: true },
+  bucket:  { in: { iron: POOL.iron }, n: 1, needs: 'pit' },
   bread:   { in: { wheat: 3 }, n: 1, needsTool: 1 },
   gear:    { in: { copper: 2 }, n: 1, needs: 'quarry' },
   bracket: { in: { iron: 1, plank: 4 }, n: 1, needs: 'pit' },
@@ -365,7 +372,7 @@ export const CRAFT = { ...F.F_CRAFT, ...A.A_CRAFT, ...E.P_CRAFT,
   dynamo:  { in: { copper: 16, gear: 6, bracket: 4, core: 2 }, n: 1, needs: 'pit', plans: 'foreman' },
   picker:  { in: { gear: 8, bracket: 6, core: 6, stone: 20 }, n: 1, needs: 'pit', plans: 'foreman' },
   pane:    { in: { glass: 3, coal: 1 }, n: 1, needs: 'dunes' },
-  cord:    { in: { thread: 3 }, n: 1, needs: 'dunes' },
+  cord:    { in: { thread: 3 }, or: L.CORD_OR, n: 1, needs: 'dunes' },
   jar:     { in: { pane: 5, cord: 5, tin: 8, amber: 10 }, n: 1, needs: 'dpit', plans: 'swallower' },
   kite:    { in: { cord: 8, bracket: 8, bronze: 8, amber: 8 }, n: 1, needs: 'marsh', plans: 'swallower' },
   rail:    { in: { iron: 1, stick: 2 }, n: 8, needs: 'pit' },
@@ -416,16 +423,17 @@ export const CRAFT = { ...F.F_CRAFT, ...A.A_CRAFT, ...E.P_CRAFT,
 for (const k in KITS) { const U = UPGRADES[KITS[k].kind][KITS[k].v]; CRAFT[k] = { in: U.cost, n: 1, needs: U.needs, plans: U.plans }; }
 // How the bag and chests are sorted: by kind, and the best of each kind first.
 const down = (k, n) => Array.from({ length: n }, (_, i) => k + (n - i));
-export const KINDS = { tools: [...down('tool', 8), 'toolkit', 'hoe', 'rod', 'rod3', 'rod2', 'rod1', 'net', 'glass6', 'glass5', 'glass4', 'glass3', 'glass2', 'glass1'], weapons: [...down('sword', 5), ...down('sling', 4)], ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
+export const KINDS = { tools: [...down('tool', 8), 'toolkit', ...C.CAN_IDS.toReversed(), 'hoe', 'rod', 'rod3', 'rod2', 'rod1', 'net', 'glass6', 'glass5', 'glass4', 'glass3', 'glass2', 'glass1', 'waterbucket', 'bucket'], weapons: [...down('sword', 5), ...down('sling', 4)], ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
   materials: ['fallen', 'embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', ...E.P_MATERIALS, 'sand', 'stone', 'wood', 'fibre'], parts: ['mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['lastember', 'snuffwick', 'barnacle', 'tooth', 'whistle', 'firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', ...['emberite', 'moonsilver', 'stormite', 'silver', 'bronze', 'iron'].flatMap(k => [k + 'coat', k + 'cap']), 'coat', 'buckler', 'pack3', 'pack2', 'pack1', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
   machines: ['stormjar', 'kite', 'jar', 'picker', 'dynamo', ...E.P_KINDS, 'pipe', 'petallamp', 'lamp', 'gate', 'dock', 'post', 'motor', 'erail', 'rail', 'pot', 'furnace', 'bench', ...['dawnmetal', 'emberite', 'rime', 'moonsilver', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper', ''].map(k => k + 'crate'), 'cot', 'trough', 'nest', 'nappip', 'napflutter', 'napbutton', 'kettle', 'lava', 'ice'], kits: Object.keys(KITS).reverse(), food: ['lunch', 'cake', 'pie', 'bake', 'salad', 'soup', 'ember', 'cooked', 'bread', 'melon', 'egg', 'milk', 'prize', 'crab', 'fish', 'wheat'], seeds: ['frostberry', 'windbean', 'saltleaf', 'sunroot', 'melonseed', 'seed', 'sapling'], blocks: ['turf', 'plank', 'mount', 'bustlongdark', 'bustsnuffer', 'busttidecap', 'bustswallower', 'bustforeman', 'birdbath', 'scarecrow', 'pinwheel', 'campfire', 'hedge', 'tank', 'clock', 'potplant', 'bookcase', 'chair', 'table', 'starlamp', 'stonelamp', 'banner', 'seat', 'flowers', 'rug', 'fence', 'door', 'window', 'wall', 'woodwall', 'claytile', 'path', 'brick', 'board'] };
 KINDS.materials.push(...Object.keys(A.JUNK)); KINDS.machines.unshift(...Object.keys(A.AUTOS));
 KINDS.food.push('rarefind', 'berries', 'shroom', 'herb'); KINDS.seeds.unshift('wildseed'); KINDS.blocks.push('specimen');
+KINDS.materials.unshift('glow', 'scale', 'flax'); KINDS.materials.push('compost', 'bait'); KINDS.machines.splice(KINDS.machines.indexOf('lamp'), 0, 'glowlamp'); KINDS.keepsakes.splice(KINDS.keepsakes.indexOf('coat'), 0, 'scalecoat', 'scalecap');
 const RANK = Object.fromEntries(Object.values(KINDS).flat().map((i, n) => [i, n]));
 export const byKind = (a, b) => (RANK[a] ?? 999) - (RANK[b] ?? 999);
 // The workbench is sorted into these. Every recipe sits in exactly one.
 export const SHELVES = {
-  tools:   { name: 'Tools',       icon: 'hammer',  items: ['pack1', 'pack2', 'pack3', 'glass1', 'glass2', 'glass3', 'glass4', 'glass5', 'glass6', 'toolkit', 'hoe', 'rod', 'rod1', 'rod2', 'rod3', 'net'], gear: ['tool', 'hoe', 'rod'], next: 'tool' },
+  tools:   { name: 'Tools',       icon: 'hammer',  items: ['pack1', 'pack2', 'pack3', 'glass1', 'glass2', 'glass3', 'glass4', 'glass5', 'glass6', 'toolkit', 'hoe', ...C.CAN_IDS, 'rod', 'rod1', 'rod2', 'rod3', 'net', 'bucket'], gear: ['tool', 'hoe', 'rod'], next: 'tool' },
   weapons: { name: 'Weapons',     icon: 'sword',   items: ['sling1', 'sling2', 'sling3', 'sling4'], gear: ['sword', 'sling'], next: 'sword', empty: 'New blades come from bars and what creatures drop.' },
   armor:   { name: 'Armor',       icon: 'coat',    items: ['coat', 'buckler', ...['iron', 'bronze', 'silver', 'stormite', 'moonsilver', 'emberite'].flatMap(k => [k + 'cap', k + 'coat'])], empty: 'The Dunes have what armor is made of.' },
   blocks:  { name: 'Blocks',      icon: 'plank',   items: ['plank', 'turf'] },
@@ -440,6 +448,8 @@ export const SHELVES = {
 };
 SHELVES.upgrades.items.push(...UPGRADES.motor.map((_, v) => kitOf('motor', v))); SHELVES.food.items.push('wildseed'); SHELVES.decor.items.push('specimen');
 SHELVES.machines.items.unshift(...Object.keys(A.A_CRAFT)); for (const k in A.A_UPGRADES) SHELVES.upgrades.items.push(...UPGRADES[k].map((_, v) => kitOf(k, v)));
+SHELVES.parts.items.push('cloth', 'scale', 'compost', 'bait'); SHELVES.machines.items.push('glowlamp'); SHELVES.armor.items.splice(1, 0, 'scalecap', 'scalecoat');
+for (const k in F.F_WAYS) CRAFT[k].or = [...(CRAFT[k].or || []), ...F.F_WAYS[k]]; SHELVES.parts.items.push('thread', 'glow');
 // Everything machines can gather while the game is closed, for the whole world.
 export const AWAY_TOTAL = 30;
 
@@ -448,7 +458,7 @@ export const REACH = 2.7; // how far you can mine
 export const PLANT = { name: 'Sapling', cost: { sapling: 1 }, blurb: 'Grows into a tree on grass.' };
 export const AUTO_REPLANT = 3; // after planting this many by hand, Wick replants without being told
 
-export const RECIPES = { ...E.P_RECIPES,
+export const RECIPES = { ...L.L_RECIPES, ...E.P_RECIPES,
   coal:   { name: 'Coal', in: { wood: 2 }, out: 'coal', secs: 4 },
   cooked: { name: 'Fish', in: { fish: 1, wood: 1 }, out: 'cooked', secs: 5 },
   copper: { name: 'Copper bar', in: { ore: 2, coal: 1 }, out: 'copper', secs: 4 },
@@ -505,7 +515,7 @@ export const PACKS = [
 PACKS.forEach((P, n) => { if (n) { ITEMS['pack' + n] = { name: P.name, pack: n }; CRAFT['pack' + n] = { in: P.in, n: 1, needs: P.needs, once: true }; } });
 GLASSES.forEach((P, n) => { if (n) { ITEMS['glass' + n] = { name: P.name, glass: n }; CRAFT['glass' + n] = { in: P.in, n: 1, needs: P.needs, plans: P.plans, once: true }; } }); // js/spells.js
 RODS.forEach((P, n) => { if (n) { ITEMS['rod' + n] = { name: P.name, rod: n }; CRAFT['rod' + n] = { in: P.in, n: 1, needs: P.needs, once: true }; } });
-export const GEAR = { hoe: { name: 'Hoe', uses: 60, fix: 'plank' }, rod: { name: 'Fishing rod', uses: 60, fix: 'plank' } };
+export const GEAR = { ...C.CAN_GEAR, hoe: { name: 'Hoe', uses: 60, fix: 'plank' }, rod: { name: 'Fishing rod', uses: 60, fix: 'plank' } };
 
 // Skills and classes are in skills.js.
 export * from './skills.js';
@@ -527,7 +537,7 @@ export const OUTFIT = {
 };
 export const HEARTS = 5, COAT = 2, CAP = 1; // a coat and a cap add this many, whatever they are made of
 // Armor sets. Better metal never means more hearts, it means another power, and the power works only while cap and coat match.
-export const SETS = {
+export const SETS = { ...L.L_SETS,
   iron:    { name: 'Iron', needs: 'dunes', plans: 'foreman', drop: 'core', power: 'Hold on', does: 'With two hearts or fewer, no hit takes more than one.' },
   bronze:  { name: 'Bronze', needs: 'marsh', drop: 'amber', power: 'Vein fury', does: 'Break an ore, and your next blade hit within 10 seconds lands twice as hard.', secs: 10, times: 2 },
   silver:  { name: 'Silver', needs: 'flats', drop: 'shell', power: 'Cutting dash', does: 'Dashing through a creature strikes it. Dashing takes Combat level 2.', boss: .5 },
@@ -549,6 +559,7 @@ SLINGS.forEach((T, n) => { if (n) { ITEMS['sling' + n] = { name: T.name, gear: '
 export const SHIELD = { up: .6, perfect: .25, late: .35, again: 3.5, less: 1, stun: 2, near: 7 };
 ITEMS.buckler = { name: 'Buckler' }; CRAFT.buckler = { in: { iron: 4, plank: 4, core: 1 }, n: 1, needs: 'dunes', plans: 'foreman', once: true };
 for (const k in SETS) for (const slot of ['cap', 'coat']) { const S = SETS[k], n = slot === 'cap' ? 1 : 2; ARMOR[k + slot] = { slot, set: k }; ITEMS[k + slot] = { name: `${S.name} ${slot}` }; CRAFT[k + slot] = { in: { [k]: n * 2, [S.drop]: n }, n: 1, needs: S.needs, ...(S.plans ? { plans: S.plans } : {}), once: true }; }
+for (const slot in L.SCALES) CRAFT['scale' + slot].in.scale = L.SCALES[slot];
 // blade = the lowest blade tier that hurts it. drop = [item, how many].
 export const WORN = 3; // a worn-out tool or blade takes this many times longer
 // Combat locks: an ore stays sealed until enough of one creature is beaten in its patch. The count never resets.
@@ -632,7 +643,7 @@ export const REPAIRS = [
 
 // The opening follows classic skyblock: an L of grass, one tree, one chest.
 export const SPAWN = { x: 20.5, y: 59.6 };
-export const HOME = { tree: [20, 56], chest: [24, 59], big: 6, saplings: 2, wild: [[19, 60], [22, 58], [19, 55], [24, 58]] };
+export const HOME = { tree: [20, 56], chest: [24, 59], lava: [22, 60], spring: [24, 60], big: 6, saplings: 2, wild: [[19, 60], [22, 58], [19, 55], [24, 58]] };
 export const BEACON = { x: 22, y: 50 };
 export const ISLANDS = {
   home:   { name: 'Home',       cx: 21, cy: 58, rects: [[19, 55, 3, 6], [22, 58, 3, 3]], kind: 'turf', nodes: {} },
@@ -663,8 +674,7 @@ export const ISLANDS = {
 };
 for (const id of KIN_ON) for (const k in KIN[id]) if (KIN[id][k].n) ISLANDS[id].foes[k] = KIN[id][k].n;
 // Chests that hold supplies rather than a lasting gift.
-export const CHESTS = [{ id: 'start', cx: 24, cy: 59, give: { lava: 1, ice: 1 }, name: 'The old chest', blurb: 'A bucket of lava and a block of ice.' }, { id: 'oasis', cx: 16, cy: 13, give: { melonseed: 3 }, name: 'The sand chest', blurb: 'Melon seeds, for your garden.' }];
-if (!CHESTS[0].give.bread) { CHESTS[0].give.bread = LOAVES; CHESTS[0].blurb = CHESTS[0].blurb.replace(/^A /, 'Ten loaves of bread, a '); }
+export const CHESTS = [{ id: 'start', cx: 24, cy: 59, give: { sapling: 2, seed: 3 }, name: 'The old chest', blurb: 'Two saplings and three wheat seeds.' }, { id: 'oasis', cx: 16, cy: 13, give: { melonseed: 3 }, name: 'The sand chest', blurb: 'Melon seeds, for your garden.' }];
 // Off-route islets. Each chest holds one lasting gift.
 export const ISLETS = [
   { id: 'boots', cx: 10, cy: 45, kind: 'turf', gift: 'Cloud boots',   blurb: 'You walk a third faster.' },
@@ -731,6 +741,7 @@ for (const m in MINES) { const M = MINES[m], dmg = SWORDS[M.blade].dmg;
   for (const k of M.foes) FOES[m + '_' + k] = { ...FOES[k], name: 'Deep ' + FOES[k].name.toLowerCase(), base: k, deep: m, hp: dmg * DEEP_HITS, drop: ['shard', 1], blade: 1, xp: FOES[k].xp + 6 };
   FOES[m + '_elite'] = { name: M.elite, deep: m, blade: 1, hp: dmg * FLOOR[3].hits, speed: 1.5, dmg: 1, wind: 1, rest: 1.6, size: .45, ...M.twist, drop: ['shard', 4], xp: 60, big: true, elite: true };
   for (let n = 1; n <= FLOORS; n++) { const x = 2 + (n - 1) * 14, y = 276 + ORDER.indexOf(m) * 13; ISLANDS[floorId(m, n)] = { name: M.name, floor: n, mine: m, cx: x + 5, cy: y + 5, rx: 5.5, ry: 5.5, rects: FLOOR.rects.map(([a, b, w, h]) => [x + a, y + b, w, h]), kind: 'gloom', nodes: FLOOR[n].nodes, late: 2, foes: { [m + '_' + M.foes[0]]: FLOOR[n].pack[0], [m + '_' + M.foes[1]]: FLOOR[n].pack[1] } }; } }
+Object.assign(ISLANDS, STARTERS); // last, so nothing older changes place
 // A mine's mark opens two tempers: a power for the pickaxe and one for the blade. Each holds one at a time. Swapping is free.
 export const TEMPERS = {
   mstone: { bar: 'copper', tool: { name: 'Tremor', does: 'Every fourth block you break shakes loose all the stone and ore within 2 tiles.' }, sword: { name: 'Breaker', does: 'Shields, shells and armour let twice as much through.' } },
@@ -768,16 +779,19 @@ export const chestRoom = m => SLOTS + HOT * (CRATES.indexOf(m?.tier) + 1), chest
 CRATES.forEach(k => { ITEMS[k + 'crate'] = { name: `${ITEMS[k].name.replace(/ bar$/, '')} chest` }; PLACE[k + 'crate'] = ['machine', 'crate', k]; CRAFT[k + 'crate'] = { in: { plank: 8, [k]: CHEST_BARS }, n: 1, needs: RECIPES[k].needs || 'quarry', needsTool: 1 }; });
 // Recipes that share one line at the workbench; tap the picture to choose.
 export const CHOICES = { crate: ['crate', ...CRATES.map(k => k + 'crate')] };
-export const KEEP = i => !!ITEMS[i]?.gear || /^(coat|nap\w+|dawnkey|homespark|lava|ice|hoe|rod|\w*crate)$/.test(i) || !!TEMPERS[i] || !!ARMOR[i] || Object.values(BOSSES).some(B => B.piece === i);
+// Gear people swap and spare: a chest takes and gives these one at a time. ONLY is what one of is enough for a whole world, so it can't be made again.
+export const SINGLE = i => !!ITEMS[i]?.gear || !!ARMOR[i] || Object.hasOwn(GEAR, i) || i === 'net' || i === 'toolkit';
+export const ONLY = i => !!CRAFT[i]?.once && !!(ITEMS[i].pack || ITEMS[i].glass || ITEMS[i].rod || i === 'dawnkey' || i === 'dawnheart');
+export const KEEP = i => !!ITEMS[i]?.gear || /^(coat|nap\w+|dawnkey|homespark|lava|ice|bucket|waterbucket|hoe|rod|\w*crate)$/.test(i) || !!TEMPERS[i] || !!ARMOR[i] || Object.values(BOSSES).some(B => B.piece === i);
 
 // Where each thing comes from, for the pop-up on a material. Things made from others describe themselves.
-export const WHERE = { ...F.F_WHERE, ...A.A_WHERE, sap: 'Stand a sap tap right beside trees, and walk by to collect.',
+export const WHERE = { ...C.CAN_WHERE, waterbucket: 'Hold an empty bucket and tap a lake or your spring.', ...L.L_WHERE, ...F.F_WHERE, ...A.A_WHERE, sap: 'Stand a sap tap right beside trees, and walk by to collect.',
   sunroot: 'Creatures on floor 1 of the Glass Mine drop it. Plant one to grow more.', saltleaf: 'Creatures on floor 1 of the Salt Mine drop it. Plant one to grow more.', windbean: 'Creatures on floor 1 of the Thunder Mine drop it. Plant one to grow more.', frostberry: 'Creatures on floor 1 of the Blue Mine drop it. Plant one to grow more.',
   wood: 'Chop trees.', sapling: 'Falls from trees now and then.', stone: 'Mine rocks, or your stone generator.', fibre: 'Cut tall grass and bushes.', coal: 'Mine it at the Quarry with a stone pickaxe, or burn logs in a furnace.',
   ore: 'Mine it at the Quarry with a stone pickaxe.', ironore: 'Mine it in the Dark End of the Quarry with a copper pickaxe.', tinore: 'Mine it in the Dune Hollow with an iron pickaxe.', silverore: 'Mine it on the Silver Bar with a bronze pickaxe.', stormore: 'Mine it on the Storm Ledge with a steel pickaxe.', rimeore: 'Mine it in the Ice Hollow with a skysteel pickaxe.', emberore: 'Mine it on the Ember with a rime pickaxe.',
-  sand: 'Dig sand mounds at the Dunes.', thread: 'Cut cacti at the Dunes with a stone pickaxe.', clay: 'Dig clay banks at the Marsh.', reed: 'Cut reeds at the Marsh.', petal: 'Pick nightbuds in the Night Garden.', cloth: 'Salvage it from the wreck on the Shell Flats.',
+  sand: 'Dig sand mounds at the Dunes.', thread: 'Cut cacti at the Dunes with a stone pickaxe, or twist it from wild herbs.', clay: 'Dig clay banks at the Marsh.', reed: 'Cut reeds at the Marsh.', petal: 'Pick nightbuds in the Night Garden.', cloth: 'Salvage it from the wreck on the Shell Flats.',
   fallen: 'Falls on some nights, close to where you stand.', egg: 'Keep cloud hens beside a feeding trough.', wool: 'Keep woollies beside a feeding trough.', milk: 'Keep bell goats beside a feeding trough.',
-  seed: 'Cut tall grass.', wheat: 'Grow wheat seeds in a garden bed.', melon: 'Grow melon seeds in a garden bed.', ember: 'Grow wheat and melon side by side. Now and then one becomes an emberbloom.', fish: 'Fish from any edge with a rod, or in a lake.', prize: 'The rarest fish of any water. Keep casting, and it will come.', crab: 'Scoop one up beside a lake with a crab net.', pearl: 'Fish at the Reef.',
+  seed: 'Cut tall grass.', wheat: 'Grow wheat seeds in a garden bed.', melon: 'Grow melon seeds in a garden bed.', ember: 'Grow wheat and melon side by side. Now and then one becomes an emberbloom.', fish: 'Fish from any edge with a rod, or in a lake or a pool.', prize: 'The rarest fish of any water. Keep casting, and it will come.', crab: 'Scoop one up beside a lake with a crab net.', pearl: 'Fish at the Reef.',
   dust: 'Beat shades in the Dark End of the Quarry. You need a copper blade.', core: 'Beat the brute in the Dark End of the Quarry. An iron blade breaks its shield.', spark: 'Beat shades in the Hollow.', amber: 'Beat spitters in the Dune Hollow.', shell: 'Beat shellbacks on the Shell Flats.', feather: 'Beat gale moths on the Storm Ledge.', frostcore: 'Beat the icebound in the Ice Hollow.', embercore: 'Beat cinders by the crucible.', shard: 'Break geodes and beat creatures in the mines.',
   pin: 'Beat the Foreman, north of the Quarry.', eye: 'Beat the Dune Swallower, north of the Dunes.', bell: 'Beat Old Tidecap, on the Shoal.', nheart: 'Beat the Snuffer, in the Lamp Court.', firstlight: 'Beat the Long Dark, far to the south.',
 };
@@ -797,7 +811,7 @@ export const MOVE = {};
 { const B = { x: 64, y: 66 }, by = (id, l) => { for (const q of l || []) { q[0] += MOVE[id][0]; q[1] += MOVE[id][1]; } };
   for (const [id, I] of [...Object.entries(ISLANDS), ...ISLETS.map(I => [I.id, I])]) { const f = FROM_BEACON[id], m = MOVE[id] = f ? [B.x + f[0] - I.cx, B.y + f[1] - I.cy] : [0, 0]; I.cx += m[0]; I.cy += m[1]; by(id, I.rects); }
   for (const c of CHESTS) { const m = MOVE[c.id === 'start' ? 'home' : 'dunes']; c.cx += m[0]; c.cy += m[1]; }
-  SPAWN.x += MOVE.home[0]; SPAWN.y += MOVE.home[1]; by('home', [HOME.tree, HOME.chest, ...HOME.wild]); Object.assign(BEACON, B);
+  SPAWN.x += MOVE.home[0]; SPAWN.y += MOVE.home[1]; by('home', [HOME.tree, HOME.chest, HOME.lava, HOME.spring, ...HOME.wild]); Object.assign(BEACON, B);
   for (const b of Object.values(BOSSES)) for (const q of [b, ...(b.parts || [])]) for (const l of [q.rocks, q.slabs, q.lamps]) by(b.isle, l); }
 
 // The collection book. Every page lists things to find; a finished page brings a scarf colour, and nothing you need.
@@ -809,10 +823,10 @@ export const PAGES = {
   food:      { name: 'Food', title: 'Food and seeds', icon: 'bread', list: [...KINDS.food.filter(i => i !== 'lunch').reverse(), ...KINDS.seeds.slice().reverse()], scarf: 'Wheat', tone: ['#a87b2e', '#e2b85a', '#fff0b0'] },
   meals:     { name: 'Meals', title: 'Meals', icon: 'lunch', list: T10.flatMap((a, i) => T10.slice(i).map(b => a + '+' + b)), scarf: 'Berry', tone: ['#6e2347', '#b04276', '#f093b8'] },
   creatures: { name: 'Beasts', title: 'Creatures and bosses', icon: 'dust', list: [...plainFoes, ...elites, ...bosses], scarf: 'Night', tone: ['#1c1830', '#332c52', '#7a6fb0'] },
-  gear:      { name: 'Gear', title: 'Tools, gear and keepsakes', icon: 'sword2', list: [...KINDS.tools.slice(0, 8).reverse(), 'toolkit', 'hoe', 'rod', 'rod1', 'rod2', 'rod3', 'net', ...['glass1', 'glass2', 'glass3', 'glass4', 'glass5', 'glass6'], ...KINDS.weapons.slice(0, 5).reverse(), ...KINDS.weapons.slice(5).reverse(), ...KINDS.keepsakes.slice().reverse()], scarf: 'Steel', tone: ['#5a6472', '#93a0ae', '#e2eaf0'] },
+  gear:      { name: 'Gear', title: 'Tools, gear and keepsakes', icon: 'sword2', list: [...KINDS.tools.slice(0, 8).reverse(), 'toolkit', 'hoe', ...C.CAN_IDS, 'rod', 'rod1', 'rod2', 'rod3', 'net', 'bucket', 'waterbucket', ...['glass1', 'glass2', 'glass3', 'glass4', 'glass5', 'glass6'], ...KINDS.weapons.slice(0, 5).reverse(), ...KINDS.weapons.slice(5).reverse(), ...KINDS.keepsakes.slice().reverse()], scarf: 'Steel', tone: ['#5a6472', '#93a0ae', '#e2eaf0'] },
   built:     { name: 'Built', title: 'Things you make', icon: 'bench', list: [...KINDS.machines.filter(i => !/^nap/.test(i) && (i === 'crate' || !/crate$/.test(i))).reverse(), ...KINDS.blocks.slice().reverse()], scarf: 'Brick', tone: ['#7a3226', '#b5523d', '#f0957a'] },
   clouds:    { name: 'Clouds', title: 'Fish of the clouds', icon: 'fish', list: Object.keys(FISHES).filter(k => !FISHES[k].lake), scarf: 'Mist', tone: ['#6f8fa8', '#b4d0de', '#ffffff'] },
-  lakes:     { name: 'Lakes', title: 'Fish and crabs of the lakes', icon: 'crab', list: Object.keys(LAKES).flatMap(r => [...Object.keys(FISHES).filter(k => FISHES[k].lake && FISHES[k].region === r), r + 'k']), scarf: 'Lagoon', tone: ['#1c7a86', '#3fc0b4', '#d8f7e6'] },
+  lakes:     { name: 'Lakes', title: 'Fish and crabs of lakes and pools', icon: 'crab', list: Object.keys(LAKES).flatMap(r => [...Object.keys(FISHES).filter(k => FISHES[k].lake && FISHES[k].region === r), r + 'k']).concat(POND_FISH), scarf: 'Lagoon', tone: ['#1c7a86', '#3fc0b4', '#d8f7e6'] },
   wild: F.F_PAGE,
   sky:       { name: 'Sky', title: 'Things in the sky', icon: 'fallen', list: Object.keys(SKIES), scarf: 'Comet', tone: ['#2b3f8c', '#5a7be0', '#fff1a8'] },
   places:    { name: 'Places', title: 'Places', icon: 'map', list: Object.keys(ISLANDS).filter(k => !ISLANDS[k].floor), scarf: 'Sky', tone: ['#2f7fa0', '#62b8d6', '#c8f0fb'] },

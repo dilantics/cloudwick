@@ -22,23 +22,23 @@ const LADDER = {
     { volts: 3, secs: 30, cap: 96, junk: .15, pearl: .12, crab: .12, does: 'Heavy enough to drag a lake bed for crabs. Takes up to 120 volts.' },
     { volts: 4, secs: 24, cap: 192, junk: .05, pearl: .15, crab: .15, bar: .04, does: 'Hardly any junk, and now and then a sunken metal bar. Takes up to 480 volts.' }],
     up: [['Copper drift net', { copper: 12, gear: 6, bracket: 3, core: 1 }, V12], ['Bronze drift net', { bronze: 12, cord: 6, amber: 6 }, V48], ['Steel drift net', { steel: 12, coil: 2, shell: 6, pearl: 4 }, V120], ['Skysteel drift net', { skysteel: 14, coil: 4, feather: 8 }, { needs: 'ppit', plans: 'tidecap' }]] },
-  // blocks = how many generator blocks touching it are struck at a time. It takes whatever the block gives, like you do.
+  // blocks = how many generator blocks touching it are struck at a time. It takes whatever the block gives, and more on top.
   hammer: { on: 2, name: 'Stone hammer', blurb: 'Breaks the fresh stone of a generator, over and over.',
     in: { stone: 50, plank: 16, gear: 3 }, v: [
-    { volts: 0, secs: 20, cap: 20, blocks: 1, does: 'Breaks a generator block right beside it every 20 seconds.' },
-    { volts: 1, secs: 14, cap: 40, blocks: 1, does: 'Quicker. Takes up to 12 volts.' },
-    { volts: 2, secs: 12, cap: 80, blocks: 2, does: 'Works two generator blocks that touch it. Takes up to 48 volts.' },
-    { volts: 3, secs: 10, cap: 160, blocks: 3, does: 'Works three generator blocks that touch it. Takes up to 120 volts.' },
-    { volts: 4, secs: 8, cap: 320, blocks: 4, does: 'Works generator blocks on all four sides. Takes up to 480 volts.' }],
+    { volts: 0, secs: 10, cap: 20, blocks: 1, does: 'Breaks a generator block right beside it every 10 seconds.' },
+    { volts: 1, secs: 3, cap: 60, more: 1, blocks: 1, does: 'Much quicker, and gets twice as much from the block. Takes up to 12 volts.' },
+    { volts: 2, secs: 3.4, cap: 120, more: 1, blocks: 2, does: 'Works two generator blocks that touch it. Takes up to 48 volts.' },
+    { volts: 3, secs: 3.6, cap: 240, more: 1, blocks: 2, does: 'Quicker still, on two generator blocks that touch it. Takes up to 120 volts.' },
+    { volts: 4, secs: 4, cap: 480, more: 1, blocks: 3, does: 'Works three generator blocks that touch it. Takes up to 480 volts.' }],
     up: [['Copper hammer', { copper: 10, gear: 4, bracket: 3 }, V12], ['Bronze hammer', { bronze: 10, gear: 6, amber: 4 }, V48], ['Steel hammer', { steel: 10, coil: 2, shell: 4 }, V120], ['Skysteel hammer', { skysteel: 12, coil: 3, feather: 6 }, { needs: 'ppit', plans: 'tidecap' }]] },
-  // tier = the hardest ore it can bite, like a pickaxe. more = ore on top of the 3 a picker gets. The vein is used up and has to grow back.
+  // tier = the hardest ore it can bite, like a pickaxe. more = ore on top of the 3 a picker gets, which is why a picker may leave it a vein (claimed in makers.js).
   drill: { on: 2, name: 'Vein drill', blurb: 'Digs out ore veins around it, and waits for them to grow back.',
     in: { stone: 40, copper: 12, plank: 20, gear: 6 }, v: [
-    { volts: 0, secs: 60, cap: 18, tier: 2, range: 1.6, more: 0, does: 'Coal and copper right beside it. A minute for each vein.' },
-    { volts: 1, secs: 40, cap: 40, tier: 3, range: 2.3, more: 1, does: 'Iron too, within 2 tiles, and 1 more ore from each vein. Takes up to 12 volts.' },
-    { volts: 2, secs: 30, cap: 80, tier: 5, range: 3.3, more: 1, does: 'Tin and silver too, within 3 tiles, and 1 more ore from each vein. Takes up to 48 volts.' },
-    { volts: 3, secs: 20, cap: 160, tier: 6, range: 4.3, more: 2, does: 'Stormite too, within 4 tiles, and 2 more ore from each vein. Takes up to 120 volts.' },
-    { volts: 4, secs: 14, cap: 320, tier: 8, range: 5.3, more: 3, does: 'Every ore there is, within 5 tiles, and 3 more from each vein. Takes up to 480 volts.' }],
+    { volts: 0, secs: 30, cap: 18, tier: 2, range: 1.6, more: 0, does: 'Coal and copper right beside it. Half a minute for each vein.' },
+    { volts: 1, secs: 8, cap: 60, tier: 3, range: 3.6, more: 1, does: 'Iron too, within 3 tiles, and 1 more ore from each vein. Takes up to 12 volts.' },
+    { volts: 2, secs: 8, cap: 120, tier: 5, range: 4.6, more: 1, does: 'Tin and silver too, within 4 tiles. Takes up to 48 volts.' },
+    { volts: 3, secs: 9, cap: 240, tier: 6, range: 5.6, more: 2, does: 'Stormite too, within 5 tiles, and 2 more ore from each vein. Takes up to 120 volts.' },
+    { volts: 4, secs: 9, cap: 480, tier: 8, range: 6.6, more: 2, does: 'Every ore there is, within 6 tiles, and 2 more from each vein. Takes up to 480 volts.' }],
     up: [['Copper drill', { copper: 16, gear: 8, bracket: 6, core: 4 }, V12], ['Bronze drill', { bronze: 18, gear: 8, amber: 8 }, V48], ['Steel drill', { steel: 18, coil: 3, shell: 8 }, V120], ['Skysteel drill', { skysteel: 20, coil: 5, feather: 12 }, { needs: 'ppit', plans: 'tidecap' }]] },
   // wets = beds it waters at a time.
   sprinkler: { on: 3, name: 'Sprinkler', blurb: 'Waters growing beds around it. A watered bed grows three times as fast for 25 seconds.',

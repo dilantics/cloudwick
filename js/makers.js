@@ -1,19 +1,19 @@
 // What the machines in autos.js do. sim.js calls step() once a tick for each of them and passes in what it keeps to itself.
 import * as R from './rules.js'; import * as S from './sim.js';
-import { AUTOS, JUNK, JOIN, JOIN_FROM, NET_GAP, POUCH, HOLDS, hooked } from './autos.js';
+import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, NET_GAP, POUCH, HOLDS, hooked } from './autos.js';
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], { W } = R, UNIT = 24; // recyclers count in 1/288ths, so thirds and quarters of a third all come out even
 export const is = m => Object.hasOwn(AUTOS, m?.kind ?? '');
 const at = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y), has = o => Object.hasOwn(JUNK, o);
 
 // ---------- where they may stand. null, or why not
 export function whyNot(s, kind, x, y) {
-  if (kind === 'driftnet') { if (!water({ x, y }, s)) return 'Put it at an edge, right beside clouds or a lake'; if (Object.values(s.machines).some(m => m.kind === kind && Math.hypot(m.x - x, m.y - y) < NET_GAP)) return 'Too close to another net. They need 4 tiles'; }
+  if (kind === 'driftnet') { if (!water({ x, y }, s)) return D4.some(([a, b]) => Pl.poured(s, x + a, y + b)) ? `This pool is too small for fish. It needs ${R.POOL.size} tiles` : 'Put it at an edge, right beside clouds, a lake or a pool'; if (Object.values(s.machines).some(m => m.kind === kind && Math.hypot(m.x - x, m.y - y) < NET_GAP)) return 'Too close to another net. They need 4 tiles'; }
   if (kind === 'hammer' && !D4.some(([a, b]) => s.nodes[S.key(x + a, y + b)]?.gen)) return 'Put it right beside the fresh stone of your generator';
   if (kind === 'drill' && !spots(s, { x, y }, AUTOS.drill.v[0].range).some(o => isVein(o.n))) return 'Put it right beside an ore vein';
   return null;
 }
 // ---------- finding work
-const water = (m, s) => { const l = D4.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => !S.tileAt(s, x, y)); return l.find(([x, y]) => S.lakeAt(s, x, y)) || l[0] || null; };
+const water = (m, s) => { const l = D4.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => !S.tileAt(s, x, y)); return l.find(([x, y]) => S.lakeAt(s, x, y)) || l.find(([x, y]) => !Pl.poured(s, x, y)) || l.find(([x, y]) => Pl.fishy(s, x, y)) || null; };
 // Every tile with a node within reach, nearest first.
 const spots = (s, m, range) => { const l = [], r = Math.ceil(range); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y), k = S.key(m.x + x, m.y + y), n = d <= range && s.nodes[k]; if (n) l.push({ n, k, d }); } return l.sort((a, b) => a.d - b.d); };
 const isVein = n => R.ORES.has(n.k) && !n.gen, up = n => !(n.t > 0);
@@ -27,16 +27,17 @@ const trees = (s, m, V) => spots(s, m, V.range).filter(o => o.n.k === 'tree' && 
 // Every other tile of open grass, counted from the machine.
 const plots = (s, m, V) => { const l = [], r = Math.floor(V.range); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if ((x || y) && !(x % 2) && !(y % 2) && Math.hypot(x, y) <= V.range && !S.whyNotPlant({ ...s, inv: { ...s.inv, sapling: 1 } }, m.x + x, m.y + y)) l.push({ plot: S.key(m.x + x, m.y + y) }); return l; };
 const chop = (s, m, V) => (m.seeds > 0 && plots(s, m, V)[0]) || (room(s, m) && trees(s, m, V).find(o => up(o.n))) || null; // saplings first, so a pouch is soon planted
-// Pickers leave a vein or a block of the generator to the machine that is there for it.
-export const claimed = (s, k) => { const n = s.nodes[k]; if (!n || !(n.gen || R.ORES.has(n.k))) return false; return Object.values(s.machines).some(m => { if (m.kind !== (n.gen ? 'hammer' : 'drill')) return false; const V = S.statOf(m), d = Math.hypot(m.x - k % W, m.y - (k / W | 0)); return n.gen ? d <= 1 && blocks(s, m, V).includes(+k) : d <= V.range && mayDrill(s, V, n); }); };
+// A vein grows back in about 30 seconds and gives a picker 3 ore. A drill gets V.more on top, so a vein is worth leaving to it only when it is ready within
+// 9 seconds for each of those. Anything longer and the picker takes it, so putting a drill beside a picker never brings in less.
+const PATIENCE = 9;
+export const claimed = (s, k) => { const n = s.nodes[k]; if (!n || !isVein(n)) return false; return Object.values(s.machines).some(m => { if (m.kind !== 'drill') return false; const V = S.statOf(m); return Math.hypot(m.x - k % W, m.y - (k / W | 0)) <= V.range && (m.left ?? V.secs) <= PATIENCE * V.more && mayDrill(s, V, n) && room(s, m) && veins(s, m, V).find(o => up(o.n))?.k === +k; }); };
 const bedsBy = (s, m, V) => { const l = [], r = Math.ceil(V.range); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y), b = d <= V.range && s.beds[S.key(m.x + x, m.y + y)]; if (b) l.push({ b, k: S.key(m.x + x, m.y + y), d }); } return l.sort((a, b) => a.d - b.d); };
 const room = (s, m) => S.stored(m) < S.statOf(m).cap;
 const dry = (s, m, V) => bedsBy(s, m, V).filter(o => o.b.crop && o.b.t > 0 && !(o.b.wet > 5)).sort((a, b) => (a.b.wet || 0) - (b.b.wet || 0)).slice(0, V.wets);
 const tend = (s, m, V) => { const l = bedsBy(s, m, V); return (room(s, m) && l.find(o => o.b.crop && o.b.t <= 0)) || (m.seeds > 0 && l.find(o => !o.b.crop)) || null; };
+const SEEN = new WeakMap();
 const JOBS = {
   driftnet:  [['left', V => V.secs, (s, m) => room(s, m) && water(m, s), haul]],
-  hammer:    [['left', V => V.secs, (s, m, V) => { const l = room(s, m) && blocks(s, m, V); return l && l.length && l; }, (s, m, V, l, ev, io) => { for (const k of l) if (up(s.nodes[k])) io.hit(s, k, 999, ev, m); }]],
-  drill:     [['left', V => V.secs, (s, m, V) => room(s, m) && veins(s, m, V).find(o => up(o.n)), (s, m, V, { k, n }, ev, io) => { put(m, R.NODES[n.k].drop, V.more); io.hit(s, k, 999, ev, m); }]],
   forester:  [['left', V => V.secs, chop, (s, m, V, o, ev, io) => { if (o.plot != null) { m.seeds--; s.nodes[o.plot] = { k: 'tree', hp: 0, t: R.NODES.tree.regrow, planted: 1 }; ev.push({ e: 'tended', id: m.id, x: m.x, y: m.y, k: o.plot, kind: 'sapling' }); } else io.hit(s, o.k, 999, ev, m); }]],
   sprinkler: [['left', V => V.secs, (s, m, V) => { const l = dry(s, m, V); return l.length && l; }, spray]],
   farmhand:  [['left', V => V.secs, tend, pick]],
@@ -47,28 +48,34 @@ function spray(s, m, V, l, ev) { for (const o of l) o.b.wet = R.WATERED; ev.push
 // A picked bed is planted again with a seed of its own, so a garden never runs out. Emberbloom has no seed, so its bed is left empty.
 function pick(s, m, V, { b, k }, ev) {
   if (!b.crop) { const C = R.CROPS[m.sows]; m.seeds--; s.beds[k] = { crop: m.sows, t: C.secs, wet: 0 }; ev.push({ e: 'tended', id: m.id, x: m.x, y: m.y, k, kind: m.sows }); return; }
-  const kind = b.crop, C = R.CROPS[kind]; for (const i in C.out) put(m, i, C.out[i] - (i === C.seed ? 1 : 0)); s.beds[k] = C.seed ? { crop: kind, t: C.secs, wet: 0 } : { crop: null, t: 0, wet: 0 }; ev.push({ e: 'tended', id: m.id, x: m.x, y: m.y, k, kind, ripe: true });
+  const kind = b.crop, C = R.CROPS[kind]; for (const i in C.out) put(m, i, C.out[i] - (i === C.seed ? 1 : 0) + (b.rich ? R.RICH.more : 0)); s.beds[k] = C.seed ? { crop: kind, t: C.secs, wet: 0 } : { crop: null, t: 0, wet: 0 }; ev.push({ e: 'tended', id: m.id, x: m.x, y: m.y, k, kind, ripe: true });
 }
 const junkNow = s => Object.keys(JUNK).filter(k => !JUNK[k].after || s.found[JUNK[k].after]);
 export const junk = (s, rand) => { const l = junkNow(s); return l[Math.floor(rand(s) * l.length)]; };
 // What a cast by hand brings up instead, now and then. level = fishing level.
 export const snagged = (s, got, rand, level) => rand(s) < (R.junkAt || hooked)(level) ? [junk(s, rand), 1] : got;
 function haul(s, m, V, [x, y], ev, { rand }) {
-  const { region, lake } = S.watersAt(s, x + .5, y + .5); let v = rand(s), i = null, n = 1; const take = (q, item) => { if (!i && item && q && (v -= q) < 0) i = item; };
-  take(V.junk, 'junk'); take(region === 'reef' && V.pearl, 'pearl'); take(lake && R.CRABS[region + 'k'] && V.crab, 'crab');
-  if (V.bar) { const l = R.CHEST.metals.filter(k => s.found[R.METALS[k].needs]); take(V.bar, l[Math.floor(rand(s) * l.length)]); }
+  const { region, lake, pool } = S.watersAt(s, x + .5, y + .5); let v = rand(s), i = null, n = 1; const take = (q, item) => { if (!i && item && q && (v -= q) < 0) i = item; };
+  take(V.junk, 'junk'); take(region === 'reef' && !pool && V.pearl, 'pearl'); take(lake && R.CRABS[region + 'k'] && V.crab, 'crab');
+  if (V.bar && !pool) { const l = R.CHEST.metals.filter(k => s.found[R.METALS[k].needs]); take(V.bar, l[Math.floor(rand(s) * l.length)]); }
   if (i === 'junk') i = junk(s, rand); if (!i) { const l = R.GOODS[region].filter(g => !['pearl', 'petal', 'thread'].includes(g[0])); if (l.length && rand(s) < .45) { const g = l[Math.floor(rand(s) * l.length)]; i = g[0]; n = m.v ? g[1] : 1; } else i = 'fish'; }
   put(m, i, n); ev.push({ e: 'hauled', id: m.id, x: m.x, y: m.y, item: i, n });
 }
+// Hammers and drills wind up first, which takes the power, then strike the moment something is there to hit.
+const REACH = { hammer: (s, m, V) => blocks(s, m, V).map(k => ({ k, n: s.nodes[k] })), drill: veins };
+function strike(s, m, dt, ev, io) {
+  const V = S.statOf(m); if (!room(s, m)) return; let c = SEEN.get(m); if (!c || !(s.time < c.till) || c.till - s.time > 1) SEEN.set(m, c = { till: s.time + .5, at: REACH[m.kind](s, m, V).map(o => o.k) }); if (!c.at.length) return;
+  m.left ??= V.secs; if (m.left > 0 && (m.left -= dt * io.feed(s, m, dt)) > 0) return; m.left = 0; const l = c.at.filter(k => { const n = s.nodes[k]; return n?.k && up(n) && (m.kind === 'hammer' ? n.gen : mayDrill(s, V, n)); }); if (!l.length) return;
+  for (const k of m.kind === 'hammer' ? l : l.slice(0, 1)) { put(m, R.NODES[s.nodes[k].k].drop, V.more || 0); io.hit(s, k, 999, ev, m); } m.left = V.secs;
+}
 // ---------- one tick. io: { rand, feed, hit }. feed is only called while there is work, so nobody burns coal for nothing.
-const SEEN = new WeakMap();
 export function step(s, m, dt, away, ev, io) {
-  if (m.kind === 'recycler') return grind(s, m, dt, away, ev, io); if (away) return; // while the game is closed these rest
+  if (m.kind === 'recycler') return grind(s, m, dt, away, ev, io); if (away) return; /* while the game is closed these rest */ if (REACH[m.kind]) return strike(s, m, dt, ev, io);
   const V = S.statOf(m), J = JOBS[m.kind]; let c = SEEN.get(m), go = 0; if (!c || !(s.time < c.till) || c.till - s.time > 1) SEEN.set(m, c = { till: s.time + .5, jobs: J.map(j => j[2](s, m, V) || null) });
   if (!c.jobs.some(Boolean)) return; go = io.feed(s, m, dt);
   J.forEach(([T, secs, find, work], n) => { if (!c.jobs[n]) return; if (!(m[T] > 0)) m[T] = secs(V); if ((m[T] -= dt * go) > 0) return; const j = c.jobs[n] = find(s, m, V) || null; if (j) { work(s, m, V, j, ev, io); m[T] += secs(V); c.jobs[n] = find(s, m, V) || null; } });
 }
-export const busy = (s, m) => m.kind === 'recycler' ? !!m.line?.length : !!JOBS[m.kind]?.some(j => j[2](s, m, S.statOf(m)));
+export const busy = (s, m) => m.kind === 'recycler' ? !!m.line?.length : REACH[m.kind] ? room(s, m) && !(m.left <= 0) && REACH[m.kind](s, m, S.statOf(m)).length > 0 : !!JOBS[m.kind]?.some(j => j[2](s, m, S.statOf(m)));
 export const waters = (s, m) => { const w = water(m, s); return w && S.watersAt(s, w[0] + .5, w[1] + .5); }, tends = (s, m) => bedsBy(s, m, S.statOf(m)).length;
 // For the screens: how many blocks, veins or trees are in reach, what they are, and how many are grown.
 export const reach = (s, m) => { const V = S.statOf(m), l = m.kind === 'hammer' ? blocks(s, m, V).map(k => ({ n: s.nodes[k], k })) : m.kind === 'drill' ? veins(s, m, V) : trees(s, m, V); return { n: l.length, up: l.filter(o => up(o.n)).length, kinds: [...new Set(l.map(o => R.NODES[o.n.k].drop))], plots: m.kind === 'forester' ? plots(s, m, V).length : 0 }; };
@@ -79,7 +86,7 @@ const gearCost = i => { const I = R.ITEMS[i]; return I.gear === 'tool' ? R.TOOLS
 export function madeOf(i) {
   if (has(i) || !Object.hasOwn(R.ITEMS, i)) return null; const g = gearCost(i); if (g) return [g, 1];
   if (i === 'gardener') { const c = { ...JOIN }; for (const k of ['sprinkler', 'farmhand']) for (const l of [R.CRAFT[k].in, ...R.UPGRADES[k].slice(0, JOIN_FROM).map(U => U.cost)]) for (const j in l) c[j] = (c[j] || 0) + l[j]; return [c, 1]; }
-  const C = R.CRAFT[i]; return C ? [C.in, C.n] : null;
+  const C = R.CRAFT[i]; return C && !C.wild ? [C.in, C.n] : null;
 }
 // null if it can go in, or why not. s.inv is the bag of whoever asks.
 export function whyKeep(s, i) {
@@ -145,6 +152,6 @@ export function act(s, m, a, p, ev, io) {
 // ---------- saves
 export function clean(m, num) {
   const o = {}; if (m.kind === 'recycler') { o.line = []; let n = HOLDS; for (const q of Array.isArray(m.line) ? m.line.slice(0, HOLDS) : []) if (typeof q?.i === 'string' && Object.hasOwn(R.ITEMS, q.i) && (has(q.i) || madeOf(q.i)) && q.n >= 1 && n > 0) { const c = Math.min(n, Math.floor(num(q.n))); n -= c; o.line.push({ i: q.i, n: c, ...(q.w != null ? { w: Math.floor(num(q.w, 0, 1e5)) } : {}) }); } o.bits = {}; for (const i in m.bits || {}) if (Object.hasOwn(R.ITEMS, i)) { const b = Math.floor(num(m.bits[i], 0, WHOLE - 1)); if (b) o.bits[i] = b; } }
-  if (canSow(m, m.sows)) { o.sows = m.sows; o.seeds = num(m.seeds, 0, POUCH) | 0; } o.left = num(m.left, 0, 99); if (m.kind === 'gardener') o.t = num(m.t, 0, 99); return o;
+  if (canSow(m, m.sows)) { o.sows = m.sows; o.seeds = num(m.seeds, 0, POUCH) | 0; } if (m.left != null) o.left = num(m.left, 0, 99); if (m.kind === 'gardener') o.t = num(m.t, 0, 99); return o;
 }
 export const cleanWorld = (s, o) => { for (const i in o.scrapped || {}) if (/^(tool|sword)\d$/.test(i) && Object.hasOwn(R.ITEMS, i)) (s.scrapped ||= {})[i] = 1; };

@@ -34,13 +34,16 @@ export const EXPLORING = { name: 'Exploring', pace: 2, how: 'Pick wild berries, 
   ['Wild harvest', 'Every find gives one more, even the rare ones.']] };
 
 export const F_ITEMS = { berries: { name: 'Wild berries' }, shroom: { name: 'Wild mushroom' }, herb: { name: 'Wild herb' }, rarefind: { name: 'Rare find' }, wildseed: { name: 'Wild seeds' }, specimen: { name: 'Specimen jar' } };
-export const F_PLACE = { berries: ['eat', 'berries'], wildseed: ['sow', 'wild'], specimen: ['machine', 'specimen'] };
+export const F_PLACE = { berries: ['eat', 'berries'], shroom: ['eat', 'shroom'], herb: ['eat', 'herb'], rarefind: ['eat', 'rarefind'], wildseed: ['sow', 'wild'], specimen: ['machine', 'specimen'] };
 export const F_USES = { wild: { cost: { wildseed: 1 }, blurb: 'Tap a garden bed to sow it. You get one of each.' } };
 export const F_CROPS = { wild: { name: 'Wild patch', secs: 120, seed: 'wildseed', out: { berries: 1, shroom: 1, herb: 1 }, xp: [4, 5] } };
-export const F_FOOD = { berries: { heal: 1, fed: 40 } };
+// Eaten as they are, each does one plain thing. How filling they are is in hunger.js.
+export const F_FOOD = { berries: { heal: 1, fed: 40, does: 'Mends a heart.' }, shroom: { heal: 0, fed: 60, does: 'A filling bite.' }, herb: { heal: 2, fed: 0, does: 'Mends two hearts.' }, rarefind: { heal: 99, fed: 120, mana: true, does: 'Mends every heart and fills your mana.' } };
+// Second ways to make what the garden and the fish give, for whoever would rather go walking.
+export const F_WAYS = { bait: [{ berries: 3 }], compost: [{ shroom: 3 }] };
 export const F_MACHINES = { specimen: { cost: { specimen: 1 }, deco: true, blurb: 'Under glass, it never fades.' } };
-export const F_CRAFT = { wildseed: { in: { berries: 1, shroom: 1, herb: 1 }, n: 3, skill: ['exploring', 10] }, specimen: { in: { glass: 2, rarefind: 1 }, n: 1, needs: 'dunes' } };
-export const F_WHERE = { berries: 'They grow wild on most islands. New ones come up every morning and afternoon.', shroom: 'They grow wild on most islands. Some only show after dark.', herb: 'It grows wild on most islands. Some only show after dark.', rarefind: 'One grows on each island every few days. Loose earth holds one now and then.' };
+export const F_CRAFT = { thread: { in: { herb: 1 }, n: 2, needs: 'dunes', seen: 'herb', alt: true, wild: true }, glow: { in: { rarefind: 1 }, n: 3, needs: 'dunes', seen: 'rarefind', alt: true, wild: true }, wildseed: { in: { berries: 1, shroom: 1, herb: 1 }, n: 3, skill: ['exploring', 10] }, specimen: { in: { glass: 2, rarefind: 1 }, n: 1, needs: 'dunes' } };
+export const F_WHERE = { berries: 'They grow wild on most islands. New ones come up every morning and afternoon. Good for bait.', shroom: 'They grow wild on most islands. Some only show after dark. Good for fertilizer.', herb: 'It grows wild on most islands. Some only show after dark. The stems twist into thread.', rarefind: 'One grows on each island every few days. Loose earth holds one now and then. Pressed at a workbench, it gives glow drops.' };
 export const F_TASTES = {
   berries:  { word: 'Tangy',    dish: 'crumble', as: 'sturdy', does: 'Your tools wear out half as fast.' },
   shroom:   { word: 'Earthy',   dish: 'risotto', as: 'crops',  does: 'Every harvest gives one more.' },
