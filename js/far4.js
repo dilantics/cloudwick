@@ -11,7 +11,7 @@ export const X_SETS = { twinsilver: { name: 'Twinsilver', needs: 'mden', drop: '
 export const X_LOCKS = { twinore: { isle: 'mden', foe: 'glimmer', n: 7, name: 'The twin crystals', what: 'glimmers', done: 'The twin crystals can be mined now.' } };
 export const X_LAMPS = { twinswan: 19 };
 export const X_BOSSES = { twinswan: { isle: 'mlake', piece: 'swanplume', tag: 'Stand on the crack when they look at you, then step off', armour: .06, open: 6.5, warn: 1, ring: 2.6, full: ['open'],
-  dive: { look: .85, secs: 1.15, r: 1.15, crack: 1.2 }, comb: { gap: 1.9, r: .72, secs: 1.1, next: .8 }, plume: { n: 5, r: .8, secs: 1.1, gap: .45 }, apart: 2.9, calm: 1, madcalm: .5,
+  dive: { look: .85, secs: 1.15, r: 1.15, crack: 1.2 }, comb: { gap: 1.9, r: .72, secs: 1.1, next: .8 }, apart: 2.9, calm: 1, madcalm: .5,
   row: { r: .8, gap: 1.15, secs: 1, every: .62, n: 3, mad: 5 }, // both of them look along your row
   wings: { at: [6.9, 5.7, 4.5, 3.3, 2.1], r: .82, secs: 1.05, every: .36, last: 1.1 } } }; // light closes in from both sides, then the middle goes
 export const X_FOES = {

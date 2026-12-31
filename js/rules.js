@@ -651,9 +651,9 @@ export const BOSSES = {
   // Everything so far, one after another. Each part borrows an earlier fight; losing keeps the part you reached.
   // It only wakes for the Dawn key. The key is shown, not spent.
   longdark: { isle: 'last', key: 'dawnkey', piece: 'firstlight', tag: '', parts: [
-    { as: 'foreman', tag: 'It hates stone', rocks: [[19, 187], [25, 187], [19, 193], [25, 193]], rockBack: 8, armour: .25, open: 3.5, lane: .9, run: 10.5, ring: 2.4, warn: 1.05, set: .55, turn: 5, full: ['open'] },
-    { as: 'tidecap', tag: 'Dodge, then strike while its heart shows', armour: 0, open: 2.8, warn: 1.05, tide: 7, full: ['open'] },
-    { as: 'snuffer', tag: 'Keep the last lamps lit', lamps: [[19, 187], [25, 187], [19, 193], [25, 193]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: .95, cone: 4.6, wide: .6, lane: .9, run: 10, rest: 1.35, helpers: 0, full: [] },
+    { as: 'foreman', tag: 'It hates stone. Don\u2019t step back where it ran', rocks: [[19, 187], [25, 187], [19, 193], [25, 193]], rockBack: 8, armour: .25, open: 3.5, lane: .9, run: 10.5, ring: 2.4, warn: 1.05, set: .55, turn: 5, full: ['open'] },
+    { as: 'tidecap', tag: 'It strikes from every side. Then its heart shows', armour: 0, open: 2.8, warn: 1.05, tide: 7, full: ['open'] },
+    { as: 'snuffer', tag: 'Keep the last lamps lit. Its copies breathe too', lamps: [[19, 187], [25, 187], [19, 193], [25, 193]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: .95, cone: 4.6, wide: .6, lane: .9, run: 10, rest: 1.35, helpers: 0, full: [] },
     { as: 'last', tag: 'It is almost out. So are you', armour: 1, ring: 2.4, warn: 1.05, full: ['walk', 'cast', 'slam', 'rest'] }] },
 };
 export const FOES = {

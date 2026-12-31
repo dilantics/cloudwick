@@ -45,17 +45,18 @@ export function blow(s, p, pid, f, ev, L) {
   for (const o of l) { ev.push(o === f ? { e: 'zap', x: p.x, y: p.y - .4, tx: o.x, ty: o.y - .4 } : { e: 'zap', x: f.x, y: f.y - .4, tx: o.x, ty: o.y - .4 }); extra(o, B.dmg * A.part); }
 }
 
+import * as Ac from './acts.js';
 // ---------- Stormcrown. Its own lightning is the only thing that brings it down, and it lands where you stood when the crown stopped glowing.
 export const boss = { stormcrown(s, f, B, here, near, dt, ev, ok, L) {
   const A = R.ISLANDS[f.isle], p = near?.[1], d = near?.[0] ?? 99, O = B.own, calm = () => { f.st = 'walk'; f.t = f.mad ? B.madcalm : B.calm; };
-  if (f.st === 'wake') { f.turn = 0; f.slams = 0; f.due = null; f.spec = undefined; if (f.t <= 0) calm(); return; }
+  if (f.st === 'wake') { f.turn = 0; f.slams = 0; f.due = null; f.wind = null; f.spec = undefined; if (f.t <= 0) calm(); return; }
   if (f.due && (f.due.t -= dt) <= 0) { const b = f.due; f.due = null; ev.push({ e: 'thunder', x: b.x, y: b.y }); if (f.st !== 'open' && Math.hypot(b.x - f.x, b.y - f.y) < O.near) { P.clear(s, f.kind); P.clear(s, 'spark'); ev.push({ e: 'crack', x: f.x, y: f.y }); f.st = 'open'; f.t = B.open; return; } }
   if (f.st === 'open') { if (f.t <= 0) { ev.push({ e: 'slam', x: f.x, y: f.y, soft: true }); f.turn = 1; calm(); } return; }
   if (f.st === 'walk') { if (!p) return; P.stalk(f, p, d, 1.9, R.FOES[f.kind].speed * (f.mad ? 1.35 : 1), dt, ok); if (f.t > 0) return; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind });
     const n = f.turn++ % 3; if (n === 0) { f.st = 'call'; f.t = O.aim * (f.mad ? .8 : 1); return; }
     if (n === 1) { const G = B.arms, a = L.rand(s) < .5 ? 0 : Math.PI / 4, laps = f.mad ? 3 : 2; for (let k = 0; k < laps; k++) for (let i = 0; i < 4; i++) G.at.forEach((r, j) => { const w = a + k * Math.PI / 4 + i * Math.PI / 2; P.blast(s, ok, f.x + Math.cos(w) * r, f.y + Math.sin(w) * r, G.r, G.secs + k * G.gap + j * .05, 'spark', { n: 1 }); }); f.st = 'cast'; f.t = G.secs + (laps - 1) * G.gap + .2; return; }
-    if (f.again || f.hp < f.max * .75) { const l = f.mad ? ['eye', 'sheet', 'ring', 'gust'] : ['sheet', 'gust', 'ring'], m = l[(f.spec = (f.spec ?? -1) + 1) % l.length]; if (m === 'ring') { f.st = 'cast'; f.t = V.ring(s, f, p, A, ok, L.rand) + .2; return; } if (m !== 'gust') return P.start(s, f, m, L); }
-    f.st = 'gust'; f.left = B.gust.n + (f.mad ? 2 : 0); f.t = .2; return; }
+    const l = f.mad ? ['eye', 'wind', 'sheet'] : f.hp < f.max * .75 ? ['sheet', 'wind'] : ['wind']; f.wind = null; return P.start(s, f, l[(f.spec = (f.spec ?? -1) + 1) % l.length], L); }
+  if (f.st === 'more' && f.move === 'wind') return Ac.wind(s, f, here, A, ok, dt, ev, L, calm);
   // A wall of sparks from one side to the other. The way through moves a little with every row.
   if (f.st === 'more' && f.move === 'sheet') { const Q = B.sheet; return P.more(f, k => { if (k >= Q.n) return k === Q.n && Q.secs; const v = f.way * (k - (Q.n - 1) / 2) * Q.gap, up = f.a < 3.14; f.hole = Math.max(-3.2, Math.min(3.2, k ? f.hole + (L.rand(s) - .5) * 2 * Q.drift : (L.rand(s) - .5) * 5)); for (let i = -5; i <= 5; i++) { const u = i * Q.gap; if (Math.abs(u - f.hole) > Q.hole) P.blast(s, ok, A.cx + .5 + (up ? u : v), A.cy + .5 + (up ? v : u), Q.r, Q.secs, 'spark', { n: 2 }); } return Q.every; }, calm); }
   // Only the ground right beside it is safe. Then it stamps, so do not stay.
@@ -63,6 +64,5 @@ export const boss = { stormcrown(s, f, B, here, near, dt, ev, ok, L) {
   if (f.st === 'slam') { if (f.t <= 0) { P.slam(s, f, here, B.ring, ev, L); calm(); } return; }
   if (f.st === 'call') { if (f.t > 0) return; if (!p) return calm(); f.due = { x: p.x, y: p.y, t: O.secs * (f.mad ? .9 : 1) }; P.blast(s, ok, p.x, p.y, O.r, f.due.t, 'bolt', { n: 3 }); if (f.mad) { const a = L.rand(s) * 6.283; for (const w of [0, 2.1, 4.2]) P.blast(s, ok, p.x + Math.cos(a + w) * 2.7, p.y + Math.sin(a + w) * 2.7, .8, f.due.t + .25, 'spark', { n: 1 }); } f.st = 'cast'; f.t = f.due.t + .1; return; }
   // Small bolts that follow you across the ground.
-  if (f.st === 'gust') { if (f.t > 0 || !p) return; if (f.left-- <= 0) return calm(); P.blast(s, ok, p.x, p.y, B.gust.r, B.gust.secs * (f.mad ? .85 : 1), 'spark', { n: 1 }); f.t = .42; return; }
   if (f.t <= 0) calm();
 } };

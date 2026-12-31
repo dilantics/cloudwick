@@ -20,7 +20,7 @@ import * as Ti from './tiers.js';
 import * as Fe from './feasts.js';
 import * as La from './larder.js'; import * as Fu from './fuels.js';
 import * as Tw from './towers.js'; export { towers, towersMax } from './towers.js';
-import * as Gr from './green.js'; import * as Far from './places.js'; export * from './farways.js';
+import * as Gr from './green.js'; import * as Far from './places.js'; import * as Ac from './acts.js'; export * from './farways.js';
 import { solved } from './puzzles.js';
 const { W, H, TILES, NODES, MACHINES, RECIPES, TOOLS, ISLANDS, ISLETS, BEACON, SPAWN, HOME } = R;
 
@@ -1067,7 +1067,7 @@ function cut(s, p, pid, struck, ev, flare, onBoss, stone) { // stone = thrown by
     const by = !breaks && K.cover(s, o, p); if (by) { ev.push({ e: 'block', x: o.x, y: o.y, by, pid }); continue; }
     if (F.shell && o.st !== 'rest' && !breaks) { ev.push({ e: 'block', x: o.x, y: o.y, pid }); continue; }
     if (o.shield > 0 && o.st !== 'rest') { o.shield = Math.max(0, o.shield - (breaks ? 2 : 1)); ev.push({ e: 'block', x: o.x, y: o.y, broke: !o.shield, pid }); continue; }
-    if (hidden(o)) continue; const raw = F.boss ? bossShare(o) : F.shell && o.st !== 'rest' ? .5 : 1, share = breaks && F.boss ? Math.min(1, raw * 2) : raw, full = share === 1, dmg = (stone?.pet ? B.dmg : Math.floor(B.dmg * (1 + R.EACH[F.boss ? 'boss' : 'combat'] * levelOf(p, 'combat')) + 1e-9)) * share * times * (F.boss ? onBoss : sneak ? R.KEEPSAKES.tooth.times : 1) * (stone && !stone.pet && o.lamp > s.time ? 1.5 : 1) * (o.bub > s.time ? 2 : 1); if (!dmg) { ev.push({ e: 'block', x: o.x, y: o.y - .6, pid }); continue; } if (o.bub) o.bub = 0; o.full ??= o.hp; o.hp -= dmg; if (!F.boss && !stone?.pet && o.hp < o.full / 4 && levelOf(p, 'combat') >= 25) o.hp = 0; o.hurt = .18; if (fury && !landedOne) { p.vein = 0; ev.push({ e: 'flare', x: o.x, y: o.y }); } landedOne = true; if (F.boss) { ev.push({ e: 'strike', x: o.x, y: o.y - .8, n: dmg, left: o.hp, dull: !full, far: !!stone, pet: !!stone?.pet, pid }); if (nextPart(s, o, ev)) continue; if (o.hp <= 0) win(s, o, pid, ev); continue; } if (!stone?.pet && (!F.big || flare)) { const v = power === 'mtide' && l > 1 ? -5 : 3.2; o.kx = (o.x - p.x) / l * v; o.ky = (o.y - p.y) / l * v; } if (B.snare) o.chill = Math.max(o.chill || 0, B.snare); if (power === 'mfrost') o.chill = 2; if (flare) { o.st = 'rest'; o.t = 2; }
+    if (hidden(o)) continue; const raw = F.boss ? bossShare(o) : F.shell && o.st !== 'rest' ? .5 : 1, share = breaks && F.boss ? Math.min(1, raw * 2) : raw, full = share === 1, dmg = (stone?.pet ? B.dmg : Math.floor(B.dmg * (1 + R.EACH[F.boss ? 'boss' : 'combat'] * levelOf(p, 'combat')) + 1e-9)) * share * times * (F.boss ? onBoss : sneak ? R.KEEPSAKES.tooth.times : 1) * (stone && !stone.pet && o.lamp > s.time ? 1.5 : 1) * (o.bub > s.time ? 2 : 1); if (!dmg) { ev.push({ e: 'block', x: o.x, y: o.y - .6, pid }); continue; } if (o.bub) o.bub = 0; o.full ??= o.hp; o.hp -= dmg; if (!F.boss && !stone?.pet && o.hp < o.full / 4 && levelOf(p, 'combat') >= 25) o.hp = 0; o.hurt = .18; if (fury && !landedOne) { p.vein = 0; ev.push({ e: 'flare', x: o.x, y: o.y }); } landedOne = true; if (F.boss) { ev.push({ e: 'strike', x: o.x, y: o.y - .8, n: dmg, left: o.hp, dull: !full, far: !!stone, pet: !!stone?.pet, pid }); if (nextPart(s, o, ev)) continue; if (o.hp <= 0 && Ac.out(s, o, ev)) continue; if (o.hp <= 0) win(s, o, pid, ev); continue; } if (!stone?.pet && (!F.big || flare)) { const v = power === 'mtide' && l > 1 ? -5 : 3.2; o.kx = (o.x - p.x) / l * v; o.ky = (o.y - p.y) / l * v; } if (B.snare) o.chill = Math.max(o.chill || 0, B.snare); if (power === 'mfrost') o.chill = 2; if (flare) { o.st = 'rest'; o.t = 2; }
     ev.push({ e: 'strike', x: o.x, y: o.y, n: dmg, left: o.hp, far: !!stone, pet: !!stone?.pet, pid }); if (o.hp > 0) continue;
     const [item, n] = ISLANDS[o.isle].drop?.[o.kind] || F.drop; s.kills++; (s.met ||= {})[F.elite ? o.kind : F.base || o.kind] = 1; count(s, 'beat:' + (F.base || o.kind)); delved(s, o, ev, pid); landed(s, o, o.x, o.y, ev); if (o.minion) { ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }); if (p.foe === o.id) p.foe = null; continue; } for (const k in R.LOCKS) { const L = R.LOCKS[k]; if (L.isle === o.isle && L.foe === o.kind && sealed(s, k)) { s.locks[k] = (s.locks[k] || 0) + 1; ev.push({ e: sealed(s, k) ? 'seal' : 'unseal', kind: k, n: s.locks[k], pid }); } } drop(s, item, n + (stone?.pet ? 0 : extra(p, 'combat')) + (dining(s, p, 'loot') ? 1 : 0), o.x, o.y); learn(s, pid, 'combat', F.xp, F.blade > 2 || F.deep ? 5 : 3, ev, F.base || o.kind); ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }); if (levelOf(p, 'combat') >= 20 && p.hp < full) { p.hp++; ev.push({ e: 'heal', pid }); } if (power === 'mfire') { ev.push({ e: 'flare', x: o.x, y: o.y }); for (const q of s.foes) if (q !== o && q.hp > 0 && !hidden(q) && !(q.plate > 0) && Math.hypot(q.x - o.x, q.y - o.y) < 2.5) { q.hp = Math.max(1, q.hp - B.dmg * 2 * (R.FOES[q.kind].boss ? .5 : 1)); q.hurt = .18; } } K.fell(s, o, ev, rand); if (F.burst) (s.blasts ||= []).push({ x: o.x, y: o.y, t: 1, max: 1, r: F.burst }); if (p.foe === o.id) p.foe = null;
   }
@@ -1077,7 +1077,7 @@ function cut(s, p, pid, struck, ev, flare, onBoss, stone) { // stone = thrown by
 // How long this warning lasts; f.w remembers it, for drawing.
 const winds = (f, n) => f.w = f.t = n * (f.mad ? R.RAGE : 1);
 export const bossOf = f => { const B = R.BOSSES[f.kind]; return B.parts ? { ...B, ...B.parts[f.part || 0] } : B; };
-function setPart(f, n) { f.part = n; const B = bossOf(f), I = ISLANDS[f.isle]; f.x = I.cx + .5; f.y = I.cy + .5; f.rocks = (B.rocks || B.slabs || []).map(() => 0); f.loose = []; f.pools = []; f.laid = 0; f.dusk = null; f.dusks = 0; f.casts = 0; f.lit = B.lamps?.map(() => 1); f.warm = null; f.tide = 0; f.slams = 0; f.moves = 0; f.twice = f.both = false; }
+function setPart(f, n) { f.part = n; const B = bossOf(f), I = ISLANDS[f.isle]; f.x = I.cx + .5; f.y = I.cy + .5; f.rocks = (B.rocks || B.slabs || []).map(() => 0); f.loose = []; f.pools = []; f.laid = 0; f.dusk = null; f.dusks = 0; f.casts = 0; f.lit = B.lamps?.map(() => 1); f.warm = null; f.tide = 0; f.slams = 0; f.moves = 0; f.twice = f.both = false; f.ax = 0; f.twins = f.spot = f.wind = f.seq = f.balls = f.spark = null; f.rim = f.given = 0; f.hunts = []; }
 function nextPart(s, f, ev) { const P = R.BOSSES[f.kind].parts, n = P?.length, at = f.part || 0; if (!P || at >= n - 1 || f.hp > f.max * (n - 1 - at) / n) return false; f.hp = f.max * (n - 1 - at) / n; ev.push({ e: 'poof', x: f.x, y: f.y, kind: f.kind }); setPart(f, at + 1); if (!f.again) s.part = at + 1; f.st = 'wake'; f.t = 2; ev.push({ e: 'boss', kind: f.kind, x: f.x, y: f.y, part: at + 1 }); return true; }
 // Anything that glows for a moment and then goes off: vents on the Ember, and what is left of a cinder.
 function stepBlasts(s, dt, ev) {
@@ -1157,10 +1157,10 @@ function stepBoss(s, f, ps, dt, ev) {
   if (as === 'tidecap') return stepCrab(s, f, here, near, dt, ev, ok);
   if (as === 'snuffer') return stepSnuffer(s, f, here, near, dt, ev, ok);
   if (as === 'greenkeeper') return Gr.stepKeeper(s, f, B, here, near, dt, ev, ok, { rand, winds, harm });
-  { const own = Far.boss(as); if (own) return own(s, f, B, here, near, dt, ev, ok, { rand, winds, harm, shove }); }
+  { const own = Far.boss(as); if (own) return own(s, f, B, here, near, dt, ev, ok, { rand, winds, harm, shove, win }); }
   if (as === 'last') return stepLast(s, f, here, near, dt, ev, ok);
   // Whatever it slams into shakes stones loose: one over you, and one or two close by.
-  const rubble = () => { if (!p) return; const a = rand(s) * 6.283; for (const [r, w] of [[0, 0], [2.1, a], ...(f.mad ? [[2.1, a + 2.4]] : [])]) { const x = p.x + Math.cos(w) * r, y = p.y + Math.sin(w) * r; if (ok(x, y)) (s.blasts ||= []).push({ x, y, r: R.RUBBLE.r, t: R.RUBBLE.secs, max: R.RUBBLE.secs, rock: true }); } };
+  const rubble = () => { if (!p || Ac.borrows(f)) return; const a = rand(s) * 6.283; for (const [r, w] of [[0, 0], [2.1, a], ...(f.mad ? [[2.1, a + 2.4]] : [])]) { const x = p.x + Math.cos(w) * r, y = p.y + Math.sin(w) * r; if (ok(x, y)) (s.blasts ||= []).push({ x, y, r: R.RUBBLE.r, t: R.RUBBLE.secs, max: R.RUBBLE.secs, rock: true }); } };
   const aim = () => { const l = d || 1; f.dx = (p.x - f.x) / l; f.dy = (p.y - f.y) / l; f.st = 'aim'; winds(f, B.warn); f.fixed = false; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); };
   if (f.st === 'wake') { if (f.t <= 0) { f.st = 'walk'; f.t = .8; f.twice = 0; } }
   else if (f.st === 'walk') { if (!p) return; if (d > 1.7) { const x = f.x + (p.x - f.x) / d * F.speed * dt, y = f.y + (p.y - f.y) / d * F.speed * dt; if (ok(x, y)) { f.x = x; f.y = y; } }
@@ -1175,7 +1175,7 @@ function stepBoss(s, f, ps, dt, ev) {
     if (i < 0 && j >= 0) { const [a, b] = f.loose.splice(j, 1)[0]; f.st = 'open'; f.t = B.open; f.twice = 0; ev.push({ e: 'crack', x: a, y: b }); return; }
     if (i >= 0) { f.rocks[i] = B.rockBack; f.st = 'open'; f.t = B.open; f.twice = 0; ev.push({ e: 'crack', x: B.rocks[i][0] + .5, y: B.rocks[i][1] + .5 }); }
     else if (!ok(x + f.dx * .6, y + f.dy * .6) || f.t <= 0) { ev.push({ e: 'thud', x: f.x, y: f.y }); if (f.twice && p) { f.twice--; aim(); } else if (f.moves > 1) { rubble(); f.st = 'rest'; f.t = 1; } else { f.st = 'rest'; f.t = 1; } }
-    else { f.x = x; f.y = y; for (const [, q, id] of here.map(([id, q]) => [0, q, id])) if (Math.hypot(q.x - f.x, q.y - f.y) < B.lane) harm(s, q, id, F.dmg, ev); } }
+    else { f.x = x; f.y = y; if (Ac.borrows(f)) Ac.trail(s, f, ok); for (const [, q, id] of here.map(([id, q]) => [0, q, id])) if (Math.hypot(q.x - f.x, q.y - f.y) < B.lane) harm(s, q, id, F.dmg, ev); } }
   else if (f.st === 'slam') { if (f.t <= 0) { ev.push({ e: 'slam', x: f.x, y: f.y }); for (const [id, q] of here) if (Math.hypot(q.x - f.x, q.y - f.y) < B.ring) harm(s, q, id, 1, ev); if (f.mad) rubble(); f.st = 'rest'; f.t = f.mad ? .6 : 1; } }
   else if (f.t <= 0) { f.st = 'walk'; f.t = f.mad ? .5 : 1; }
 }
@@ -1194,13 +1194,13 @@ function stepWorm(s, f, here, near, dt, ev, ok) {
 }
 // Old Tidecap: sweeps the half of the shoal you stand in, often twice and three times in a rage, then lies open. The last sweep goes for you. With the first sweep a stone falls just past the middle, so a short step is not enough. Now and then the tide comes in.
 function stepCrab(s, f, here, near, dt, ev, ok) {
-  const F = R.FOES[f.kind], B = bossOf(f), I = ISLANDS[f.isle], mid = I.cx + .5, p = near?.[1], side = q => q.x < mid ? -1 : 1;
+  const F = R.FOES[f.kind], B = bossOf(f), I = ISLANDS[f.isle], mid = I.cx + .5, p = near?.[1], side = q => f.ax ? q.y < I.cy + .5 ? -1 : 1 : q.x < mid ? -1 : 1;
   if (f.tide > 0) { f.tide -= dt; for (const [, q] of here) if (wading(f, q)) q.slow = .15; }
-  const claw = (w, again) => { f.side = w; f.st = 'claw'; f.w = f.t = B.warn; if (f.turns > 1 && !again && p && ok(mid - w * 1.05, p.y)) (s.blasts ||= []).push({ x: mid - w * 1.05, y: p.y, r: .8, t: f.t + .05, max: f.t + .05, rock: true }); ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); };
-  if (f.st !== 'wake') V.lays(s, f, R.MOVES.pearls, I, ok, rand, ev, p);
+  const claw = (w, again) => { if (Ac.borrows(f)) { f.ax = f.ax ? 0 : 1; if (p) w = side(p); } f.side = w; f.st = 'claw'; f.w = f.t = B.warn * (Ac.borrows(f) ? f.ax ? Ac.A.tall : Ac.A.broad : 1); if (f.turns > 1 && !again && p && !Ac.borrows(f) && ok(mid - w * 1.05, p.y)) (s.blasts ||= []).push({ x: mid - w * 1.05, y: p.y, r: .8, t: f.t + .05, max: f.t + .05, rock: true }); ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); };
+  if (f.st !== 'wake' && !Ac.borrows(f)) V.lays(s, f, R.MOVES.pearls, I, ok, rand, ev, p);
   if (f.st === 'wake') { if (f.t <= 0) { f.st = 'walk'; f.t = 1; f.turns = 0; f.tide = 0; } }
-  else if (f.st === 'walk') { if (p) { const x = f.x + Math.sign(p.x - f.x) * F.speed * dt, y = f.y + Math.sign(p.y - f.y) * F.speed * dt; if (Math.abs(p.x - f.x) > .2 && Math.abs(x - mid) < 1.2) f.x = x; if (Math.abs(p.y - f.y) > 1.2 && Math.abs(y - I.cy - .5) < 2.6) f.y = y; if (f.t <= 0) { if ((f.again || f.hp < f.max * R.MOVES.bubbles) && f.turns % 3 === 2 && f.blown !== f.turns) { f.blown = f.turns; f.st = 'cast'; f.t = V.ring(s, f, p, I, ok, rand) + .25; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); return; } f.both = f.mad ? 2 : f.turns % 2; if (++f.turns % 3 === 0) { f.tide = B.tide; ev.push({ e: 'tide', x: f.x, y: f.y }); } claw(side(p)); } } }
-  else if (f.st === 'claw') { if (f.t <= 0) { ev.push({ e: 'slam', x: mid + f.side * 2.4, y: f.y }); for (const [id, q] of here) if (side(q) === f.side) harm(s, q, id, F.dmg, ev); if (f.both) { f.both--; claw(f.both || !p ? -f.side : side(p), true); } else { f.st = 'open'; f.t = B.open; } } }
+  else if (f.st === 'walk') { if (p) { const x = f.x + Math.sign(p.x - f.x) * F.speed * dt, y = f.y + Math.sign(p.y - f.y) * F.speed * dt; if (Math.abs(p.x - f.x) > .2 && Math.abs(x - mid) < 1.2) f.x = x; if (Math.abs(p.y - f.y) > 1.2 && Math.abs(y - I.cy - .5) < 2.6) f.y = y; if (f.t <= 0) { if (!Ac.borrows(f) && (f.again || f.hp < f.max * R.MOVES.bubbles) && f.turns % 3 === 2 && f.blown !== f.turns) { f.blown = f.turns; f.st = 'cast'; f.t = V.ring(s, f, p, I, ok, rand) + .25; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); return; } f.both = f.mad || Ac.borrows(f) ? 2 : f.turns % 2; if (++f.turns % 3 === 0 && !Ac.borrows(f)) { f.tide = B.tide; ev.push({ e: 'tide', x: f.x, y: f.y }); } claw(side(p)); } } }
+  else if (f.st === 'claw') { if (f.t <= 0) { ev.push(f.ax ? { e: 'slam', x: mid, y: I.cy + .5 + f.side * 2.8 } : { e: 'slam', x: mid + f.side * 2.4, y: f.y }); for (const [id, q] of here) if (side(q) === f.side) harm(s, q, id, F.dmg, ev); if (f.both) { f.both--; claw(f.both || !p ? -f.side : side(p), true); } else { f.st = 'open'; f.t = B.open; } } }
   else if (f.t <= 0) { f.st = 'walk'; f.t = 1; }
 }
 export const wading = (f, q) => { const I = ISLANDS[f.isle]; return Math.max(Math.abs(q.x - I.cx - .5) / 2.7, Math.abs(q.y - I.cy - .5) / 3.7) > 1; };
@@ -1210,7 +1210,7 @@ function stepSnuffer(s, f, here, near, dt, ev, ok) {
   const F = R.FOES[f.kind], B = bossOf(f), p = near?.[1], d = near?.[0], at = i => [B.lamps[i][0] + .5, B.lamps[i][1] + .5]; f.warm ||= B.lamps.map(() => 0);
   if (f.dusk && V.dusk(s, f, B, here, dt, ev, harm)) return;
   if (!f.dusk) B.lamps.forEach((_, i) => { if (f.lit[i]) return; const [x, y] = at(i); if (here.some(([, q]) => Math.hypot(q.x - x, q.y - y) < 1.25)) { if ((f.warm[i] += dt) >= B.relight) { f.lit[i] = 1; f.warm[i] = 0; ev.push({ e: 'relit', x, y }); } } else f.warm[i] = 0; });
-  const face = (x, y) => { const l = Math.hypot(x - f.x, y - f.y) || 1; f.dx = (x - f.x) / l; f.dy = (y - f.y) / l; }, walk = (x, y) => { face(x, y); const a = f.x + f.dx * F.speed * dt, b = f.y + f.dy * F.speed * dt; if (ok(a, b)) { f.x = a; f.y = b; } }, ready = st => { f.st = st; winds(f, B.warn); ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); };
+  const face = (x, y) => { const l = Math.hypot(x - f.x, y - f.y) || 1; f.dx = (x - f.x) / l; f.dy = (y - f.y) / l; }, walk = (x, y) => { face(x, y); const a = f.x + f.dx * F.speed * dt, b = f.y + f.dy * F.speed * dt; if (ok(a, b)) { f.x = a; f.y = b; } }, ready = st => { f.st = st; f.twins = null; if (st === 'breath' && Ac.borrows(f)) Ac.copies(f, p, ok); winds(f, B.warn * (f.twins ? Ac.A.breath : 1)); ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); };
   if (f.st === 'wake') { if (f.t <= 0) { f.st = 'walk'; f.t = 1; f.turn = 0; f.helped = !B.helpers; } return; }
   if (f.st === 'walk') { if (!p) return; const turn = f.turn % 3, lit = B.lamps.map((_, i) => i).filter(i => f.lit[i]).sort((a, b) => Math.hypot(at(a)[0] - f.x, at(a)[1] - f.y) - Math.hypot(at(b)[0] - f.x, at(b)[1] - f.y))[0];
     if (!f.helped && f.hp < f.max / 2) { f.helped = true; for (let i = 0; i < B.helpers; i++) s.foes.push({ id: s.nextId++, isle: f.isle, kind: 'nshade', minion: true, x: f.x + (i ? 1.5 : -1.5), y: f.y, hp: R.FOES.nshade.hp, shield: 0, st: 'rest', t: 1.5, dx: 0, dy: 0, kx: 0, ky: 0, hurt: 0 }); ev.push({ e: 'boss', kind: f.kind, x: f.x, y: f.y, again: true }); }
@@ -1218,7 +1218,7 @@ function stepSnuffer(s, f, here, near, dt, ev, ok) {
     if (f.dusk) { if (f.t <= 0) { face(p.x, p.y); ready('aim'); } return; }
     if (turn === 2 && lit != null) { const [x, y] = at(lit); if (Math.hypot(x - f.x, y - f.y) > 3) return walk(x, y); if (f.t <= 0) { face(x, y); f.turn++; ready('breath'); } return; }
     if (d > 2) walk(p.x, p.y); if (f.t <= 0) { face(p.x, p.y); f.turn++; ready(turn === 1 ? 'aim' : 'breath'); } }
-  else if (f.st === 'breath') { if (f.t <= 0) { ev.push({ e: 'breath', x: f.x, y: f.y, dx: f.dx, dy: f.dy }); B.lamps.forEach((_, i) => { const [x, y] = at(i); if (f.lit[i] && inCone(f, x, y)) { f.lit[i] = 0; ev.push({ e: 'snuffed', x, y }); } }); for (const [id, q] of here) if (inCone(f, q.x, q.y)) harm(s, q, id, F.dmg, ev); f.st = 'rest'; f.t = B.rest; } }
+  else if (f.st === 'breath') { if (f.t <= 0) { ev.push({ e: 'breath', x: f.x, y: f.y, dx: f.dx, dy: f.dy }); B.lamps.forEach((_, i) => { const [x, y] = at(i); if (f.lit[i] && inCone(f, x, y)) { f.lit[i] = 0; ev.push({ e: 'snuffed', x, y }); } }); for (const [id, q] of here) if (inCone(f, q.x, q.y) || f.twins?.some(o => inCone(o, q.x, q.y))) harm(s, q, id, F.dmg, ev); f.st = 'rest'; f.t = B.rest; } }
   else if (f.st === 'aim') { if (f.t <= 0) { f.st = 'run'; f.t = .6; } }
   else if (f.st === 'run') { const x = f.x + f.dx * B.run * dt, y = f.y + f.dy * B.run * dt; if (ok(x + f.dx * .6, y + f.dy * .6) && f.t > 0) { f.x = x; f.y = y; for (const [id, q] of here) if (Math.hypot(q.x - f.x, q.y - f.y) < B.lane) harm(s, q, id, F.dmg, ev); } else if (f.mad && p && !f.dusk) { face(p.x, p.y); ready('breath'); } else { f.st = 'rest'; f.t = B.rest; } }
   else if (f.t <= 0) { f.st = 'walk'; f.t = .8; }
@@ -1228,13 +1228,14 @@ function stepLast(s, f, here, near, dt, ev, ok) {
   const F = R.FOES[f.kind], B = bossOf(f), I = ISLANDS[f.isle], L = R.MOVES.last, p = near?.[1], d = near?.[0];
   if (f.st === 'wake') { if (f.t <= 0) { f.st = 'walk'; f.t = .8; f.casts = 0; } }
   else if (f.st === 'walk') { if (!p) return; if (d > 1.7) { const x = f.x + (p.x - f.x) / d * F.speed * dt, y = f.y + (p.y - f.y) / d * F.speed * dt; if (ok(x, y)) { f.x = x; f.y = y; } }
-    if (f.t <= 0) { const n = f.casts++ % 3; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); if (n === 2 || n === 0 && d < 1.2) { f.st = 'slam'; winds(f, B.warn); } else { f.st = 'cast'; f.t = (n ? V.rows : V.ring)(s, f, p, I, ok, rand) + .2; } } }
+    if (f.t <= 0) { const n = f.casts++ % 3; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); if (n === 2) { f.st = 'slam'; winds(f, B.warn); } else if (n === 0) { f.st = 'more'; f.spot = null; f.t = 0; } else { f.st = 'cast'; f.t = V.ring(s, f, p, I, ok, rand) + .2; } } }
+  else if (f.st === 'more') Ac.spot(s, f, here, p, ok, ev, { rand, harm }, () => { f.st = 'rest'; f.t = L.rest; });
   else if (f.st === 'slam') { if (f.t <= 0) { ev.push({ e: 'slam', x: f.x, y: f.y }); for (const [id, q] of here) if (Math.hypot(q.x - f.x, q.y - f.y) < B.ring) harm(s, q, id, F.dmg, ev); f.st = 'rest'; f.t = L.rest; } }
   else if (f.t <= 0) { f.st = 'walk'; f.t = L.every; }
 }
 // One line on what matters right now. Whatever a boss has just left lying about comes before its usual weak spot.
-export const bossTag = (s, f) => (f.dusk ? 'Stay by one lamp until they all come back' : s.foes.some(o => o.isle === f.isle && o.kind === 'tpearl') ? 'Crack the pearls with your pickaxe' : s.foes.some(o => o.isle === f.isle && o.kind === 'egg') ? 'Break the eggs before they hatch' : f.st === 'lift' ? 'It is going to throw that. Move' : bossOf(f).tag);
-export const bossShare = f => { const B = bossOf(f); return B.lamps && f.lit ? B.by[f.lit.reduce((a, b) => a + b, 0)] : B.full.includes(f.st) ? 1 : B.armour; };
+export const bossTag = (s, f) => Ac.tag(s, f) || (f.dusk ? 'Stay by one lamp until they all come back' : s.foes.some(o => o.isle === f.isle && o.kind === 'tpearl') ? 'Crack the pearls with your pickaxe' : s.foes.some(o => o.isle === f.isle && o.kind === 'egg') ? 'Break the eggs before they hatch' : f.st === 'lift' ? 'It is going to throw that. Move' : bossOf(f).tag);
+export const bossShare = f => { if (f.st === 'last') return 0; const B = bossOf(f); return B.lamps && f.lit ? B.by[f.lit.reduce((a, b) => a + b, 0)] : B.full.includes(f.st) ? 1 : B.armour; };
 function stepFoe(s, f, ps, dt, ev, real) {
   if (R.FOES[f.kind].still) return V.still(s, f, real || dt, ev);
   if (f.bub > s.time) { f.t -= dt; f.hurt -= dt; return; } if (f.chill > 0) f.chill -= real; if (f.fast > s.time && f.st !== 'wind') dt *= 1.5;

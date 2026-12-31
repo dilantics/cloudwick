@@ -34,17 +34,18 @@ export function blow(s, p, pid, f, ev, L) { const n = S.held(s, p, 'sword'), B =
 export function spared(s, p, pid, n, ev) { const K = R.SETS.twinsilver; if (S.powers(s, p).includes('twinsilver') && !p.ghost && !(s.time < p.leftAt)) { p.leftAt = s.time + K.every; p.ghost = { x: p.x, y: p.y, t: K.secs }; } return n; }
 export const pace = (s, p) => S.night(s) > 0 && S.wears(s, p, 'keep') === 'halfmoon' ? R.KEEPSAKES.halfmoon.times : 1;
 
+import * as Ac from './acts.js';
 // ---------- Twinswan. f is the bright one; the other is its reflection across the crack, and just as dangerous.
 export const axis = f => R.ISLANDS[f.isle].cx + .5, other = f => 2 * axis(f) - f.x;
 export const boss = { twinswan(s, f, B, here, near, dt, ev, ok, L) {
   const A = R.ISLANDS[f.isle], mid = axis(f), p = near?.[1], D = B.dive, calm = () => { f.st = 'walk'; f.t = f.mad ? B.madcalm : B.calm; }, go = (x, y, v) => { const l = Math.hypot(x - f.x, y - f.y); if (l < .05) return; const w = Math.min(l, v * dt) / l, a = f.x + (x - f.x) * w, b = f.y + (y - f.y) * w; if (ok(a, b)) { f.x = a; f.y = b; } }, both = (x, y, r, t, more) => { P.blast(s, ok, x, y, r, t, 'plume', more); if (Math.abs(x - mid) > .3) P.blast(s, ok, 2 * mid - x, y, r, t, 'plume', more); };
-  if (f.st === 'wake') { f.turn = 0; f.side = -1; f.due = null; f.spec = undefined; go(mid - B.apart, A.cy + .5, 3); if (f.t <= 0) calm(); return; }
+  if (f.st === 'wake') { f.turn = 0; f.side = -1; f.due = null; f.seq = null; f.spec = undefined; go(mid - B.apart, A.cy + .5, 3); if (f.t <= 0) calm(); return; }
   if (f.st === 'open') { if (f.t <= 0) { ev.push({ e: 'slam', x: f.x, y: f.y, soft: true }); f.turn = 1; calm(); } return; }
   if (f.st === 'walk') { if (!p) return; go(mid + (f.side || -1) * B.apart, Math.max(A.cy - 3, Math.min(A.cy + 3.5, p.y)), R.FOES[f.kind].speed * (f.mad ? 1.5 : 1)); if (f.t > 0) return; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind });
     const n = f.turn++ % 3; if (n === 0) { f.st = 'call'; f.t = D.look * (f.mad ? .85 : 1); f.dives = f.mad ? 2 : 1; return; }
     if (n === 1) { const G = B.comb, laps = f.mad ? 3 : 2, y0 = A.cy + .5 + (L.rand(s) < .5 ? 0 : G.gap / 2); for (let k = 0; k < laps; k++) for (let i = -4; i <= 4; i++) { const y = y0 + (i + (k % 2) * .5) * G.gap; for (let x = -7; x <= 7; x += G.r * 1.6) P.blast(s, ok, mid + x, y, G.r, G.secs + k * G.next, 'glint', { a: 0, n: 1 }); } f.st = 'cast'; f.t = G.secs + (laps - 1) * G.next + .15; f.swap = f.hp < f.max * .75 || f.again; return; }
-    if (f.again || f.hp < f.max * .75) { const l = f.mad ? ['wings', 'row', 'ring', 'plume'] : ['row', 'plume', 'ring'], m = l[(f.spec = (f.spec ?? -1) + 1) % l.length]; if (m === 'ring') { f.st = 'cast'; f.t = V.ring(s, f, p, A, ok, L.rand) + .2; return; } if (m !== 'plume') return P.start(s, f, m, L); }
-    f.st = 'plume'; f.left = B.plume.n + (f.mad ? 2 : 0); f.t = .2; return; }
+    const l = f.mad ? ['order', 'wings', 'row'] : f.hp < f.max * .75 ? ['row', 'order'] : ['order']; f.seq = null; return P.start(s, f, l[(f.spec = (f.spec ?? -1) + 1) % l.length], L); }
+  if (f.st === 'more' && f.move === 'order') return Ac.order(s, f, here, A, ev, L, calm);
   // A beam between the two of them, along the row you stand on, again and again.
   if (f.st === 'more' && f.move === 'row') { const Q = B.row, n = f.mad ? Q.mad : Q.n; return P.more(f, k => { if (k >= n || !p) return k === n && Q.secs - Q.every + .1; for (let x = -7; x <= 7; x += Q.gap) P.blast(s, ok, mid + x, p.y, Q.r, Q.secs, 'glint', { a: 0, n: 2 }); return Q.every; }, calm); }
   // Light closes in from both sides. The middle is safe, and then it is not.
@@ -54,6 +55,5 @@ export const boss = { twinswan(s, f, B, here, near, dt, ev, ok, L) {
     if (Math.abs(b.x - mid) < D.crack) { f.x = mid - .8; ev.push({ e: 'crack', x: mid, y: f.y }, { e: 'shatter', x: mid, y: f.y }); P.clear(s, 'glint'); P.clear(s, f.kind); f.st = 'open'; f.t = B.open; return; }
     f.side = f.x < mid ? -1 : 1; if (--f.dives > 0) { f.st = 'call'; f.t = D.look * .7; return; } f.st = 'cast'; f.t = .5; return; }
   // Feathers that fall where you are, and where your reflection is.
-  if (f.st === 'plume') { if (f.t > 0 || !p) return; if (f.left-- <= 0) return calm(); both(p.x, p.y, B.plume.r, B.plume.secs * (f.mad ? .85 : 1), { n: 1 }); f.t = B.plume.gap; return; }
   if (f.t <= 0) { if (f.swap) { f.swap = false; f.x = other(f); f.side = -(f.side || -1); ev.push({ e: 'swapped', x: f.x, y: f.y, tx: other(f) }); } calm(); }
 } };

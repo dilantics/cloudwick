@@ -58,6 +58,7 @@ export const TRICKS = {
 const small = (s, isle, kind, x, y, t) => s.foes.push({ id: s.nextId++, isle, kind, minion: true, x, y, hp: R.FOES[kind].hp, shield: 0, st: 'rest', t, dx: 0, dy: 0, kx: 0, ky: 0, hurt: 0 });
 const pod = (s, f, x, y, ev) => { small(s, f.isle, 'pod', x, y, R.FOES.pod.hatch); ev.push({ e: 'laid', kind: 'pod', x, y }); };
 
+import * as Ac from './acts.js';
 // ---------- the Greenkeeper. It stands rooted in the middle of its grove. Four roots feed it, and while one is left nothing gets through.
 export const roots = (s, f) => s.foes.filter(o => o.isle === f.isle && o.kind === 'kroot' && o.hp > 0);
 export function stepKeeper(s, f, B, here, near, dt, ev, ok, L) {
@@ -67,8 +68,9 @@ export function stepKeeper(s, f, B, here, near, dt, ev, ok, L) {
   if (!roots(s, f).length) { f.st = 'open'; f.t = B.open; s.blasts = (s.blasts || []).filter(b => b.look !== 'thorn' && b.look !== f.kind); ev.push({ e: 'crack', x: f.x, y: f.y }); return; }
   if (f.st === 'walk') { if (!p || f.t > 0) return; const n = f.casts++, wild = f.again || f.hp < f.max * .8; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind });
     if (d < B.ring && f.slams < 1) { f.slams++; f.st = 'slam'; L.winds(f, B.warn); return; } f.slams = 0; f.st = 'cast';
-    if (wild && n % 4 === 3) { f.t = (f.mad && n % 8 === 7 ? V.rows : V.ring)(s, f, p, A, ok, L.rand) + .2; return; }
+    if (wild && n % 4 === 3) { f.st = 'more'; f.move = 'grasp'; f.k = 0; f.t = .05; return; }
     const Q = B.line, a = Math.atan2(p.y - f.y, p.x - f.x), t = Q.secs * (f.mad ? R.RAGE : 1); line(s, f, ok, Q, a, t); if (f.mad) for (const w of [-Q.fan, Q.fan]) line(s, f, ok, Q, a + w, t); f.t = t; return; }
+  if (f.st === 'more') { if (f.t > 0) return; const t = Ac.grasp(s, f, ok, roots(s, f), p); if (t) f.t = t; else calm(); return; }
   if (f.st === 'slam') { if (f.t <= 0) { ev.push({ e: 'slam', x: f.x, y: f.y }); for (const [id, q] of here) if (Math.hypot(q.x - f.x, q.y - f.y) < B.ring) L.harm(s, q, id, R.FOES[f.kind].dmg, ev); calm(); } return; }
   if (f.t <= 0) calm();
 }

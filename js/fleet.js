@@ -51,20 +51,22 @@ export function blow(s, p, pid, f, ev, L) {
   const struck = s.foes.filter(o => { const u = (o.x - p.x) * dx + (o.y - p.y) * dy, v = Math.abs((o.x - p.x) * dy - (o.y - p.y) * dx); return u > 0 && u < w.long && v < w.wide + (R.FOES[o.kind].size || 0) && !S.hidden(o); }); if (struck.length) L.cut(s, p, pid, struck, ev, false, 1, { tier: n, dmg: B.dmg * w.part, pet: true });
 }
 
+import * as Ac from './acts.js';
 // ---------- Old Keelback. It fires at you in volleys, and the last shot of each one lies there burning. Struck, it flies back and cracks the hull.
 export const boss = { keelback(s, f, B, here, near, dt, ev, ok, L) {
   const A = R.ISLANDS[f.isle], p = near?.[1], d = near?.[0] ?? 99, calm = () => { f.st = 'walk'; f.t = f.mad ? B.madcalm : B.calm; }, T = B.shot;
   if (f.st === 'wake') { f.duds = []; f.cracks = 0; f.volley = 0; f.slams = 0; f.spec = undefined; if (f.t <= 0) calm(); return; }
   for (const o of [...f.duds]) { const b = s.foes.find(q => q.id === o.id);
-    if (!b || b.hp <= 0) { f.duds.splice(f.duds.indexOf(o), 1); f.hurt = .18; ev.push({ e: 'sentback', x: o.x, y: o.y, tx: f.x, ty: f.y - 1 }, { e: 'crack', x: f.x, y: f.y }); if (f.st !== 'open' && ++f.cracks >= B.need + (f.mad ? 1 : 0)) { f.cracks = 0; f.st = 'open'; f.t = B.open; f.fire = 0; P.clear(s, 'ball'); P.clear(s, f.kind); for (const q of f.duds) { const z = s.foes.find(w => w.id === q.id); if (z) z.hp = 0; } f.duds = []; s.foes = s.foes.filter(q => q.hp > 0); return; } }
+    if (!b || b.hp <= 0) { f.duds.splice(f.duds.indexOf(o), 1); f.hurt = .18; ev.push({ e: 'sentback', x: o.x, y: o.y, tx: f.x, ty: f.y - 1 }, { e: 'crack', x: f.x, y: f.y }); if (f.st !== 'open' && ++f.cracks >= B.need + (f.mad ? 1 : 0)) { f.cracks = 0; f.st = 'open'; f.t = B.open; f.fire = 0; for (const l of ['ball', 'barrel', 'haul', f.kind]) P.clear(s, l); for (const q of f.duds) { const z = s.foes.find(w => w.id === q.id); if (z) z.hp = 0; } f.duds = []; s.foes = s.foes.filter(q => q.hp > 0); return; } }
     else if (b.t <= dt * 2 + .02) { f.duds.splice(f.duds.indexOf(o), 1); b.hp = 0; s.foes = s.foes.filter(q => q !== b); P.blast(s, ok, o.x, o.y, B.dud.r, .05, 'ball', { n: 2 }); } }
   if (f.st === 'open') { if (f.t <= 0) { ev.push({ e: 'slam', x: f.x, y: f.y, soft: true }); calm(); } return; }
   if (f.st === 'walk') { if (!p) return; P.stalk(f, p, d, 3, R.FOES[f.kind].speed * (f.mad ? 1.4 : 1), dt, ok); if (f.t > 0) return; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind });
     if (d < B.ring && f.slams < 1) { f.slams++; f.st = 'slam'; L.winds(f, B.warn); return; } f.slams = 0; f.volley++;
-    if ((f.again || f.hp < f.max * .75) && f.volley % 2 === 0) { const l = f.mad ? ['side', 'haul', 'rows'] : ['haul', 'rows'], m = l[(f.spec = (f.spec || 0) + 1) % l.length]; if (m !== 'rows') return P.start(s, f, m, L); f.st = 'cast'; f.t = V.rows(s, f, p, A, ok, L.rand) + .2; return; }
+    if ((f.again || f.hp < f.max * .75) && f.volley % 2 === 0) { const l = f.mad ? ['side', 'haul', 'roll'] : ['haul', 'roll'], m = l[(f.spec = (f.spec || 0) + 1) % l.length]; return P.start(s, f, m, L); }
     f.st = 'fire'; f.fire = f.mad ? T.mad : T.n; f.t = .5; return; }
   // The anchor goes round. Walk through behind it, or keep ahead of it.
   if (f.st === 'more' && f.move === 'haul') { const Q = B.haul; return P.more(f, k => { if (k >= Q.n) return k === Q.n && Q.secs; for (let i = 0; i < (f.mad ? 2 : 1); i++) { const w = f.a + f.way * k * Q.turn + i * Math.PI; for (const r of Q.at) P.blast(s, ok, f.x + Math.cos(w) * r, f.y + Math.sin(w) * r, Q.r, Q.secs, 'haul', { n: 2, w, way: f.way, arm: i }); } return Q.every; }, calm); }
+  if (f.st === 'more' && f.move === 'roll') { if (f.t > 0) return; const t = Ac.roll(s, f, ok, L); if (t) f.t = t; else calm(); return; }
   // Every gun at one half of the deck, then at the other.
   if (f.st === 'more') { const Q = B.side, n = f.mad ? 3 : 2; return P.more(f, k => { if (k >= n) return false; const t = k ? Q.then : Q.secs; const w = k % 2 ? -f.way : f.way; for (let x = Q.gap * .55; x < 8; x += Q.gap) for (let y = -7; y <= 7; y += Q.gap) P.blast(s, ok, A.cx + .5 + w * x, A.cy + .5 + y, Q.r, t, 'ball', { n: 2 }); ev.push({ e: 'spit', x: f.x, y: f.y }); return t + .05; }, calm); }
   if (f.st === 'fire') { if (f.t > 0 || !p) return;
