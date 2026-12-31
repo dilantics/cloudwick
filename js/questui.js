@@ -13,7 +13,7 @@ const word = { done: 'Done', open: 'To do', note: 'Good to know' };
 function draw() {
   const s = st(), p = me(), now = Q.tabsOf(s, p), v = Q.look(s, p, tab), T = Q.TABS[tab], next = T.main ? Q.nowAt(v) : null; fresh.delete(tab); $('questb').classList.toggle('dot', fresh.size > 0);
   let id = sel[tab]; if (!v.nodes.some(n => n.id === id)) id = sel[tab] = next || (v.nodes.find(n => n.state === 'open') || v.nodes[0]).id; const N = v.nodes.find(n => n.id === id);
-  if (U.again('quest' + tab + id + now + [...fresh] + JSON.stringify([v.nodes.map(n => n.id + n.state), N.text, N.state === 'open' && N.cost && Object.keys(N.cost).map(i => U.have(i))]))) return;
+  if (U.again('quest' + tab + id + now + [...fresh] + JSON.stringify([v.nodes.map(n => n.id + n.state), N.text, N.state === 'open' && N.cost && Object.keys({ ...N.cost, ...R.EITHER.get(N.cost) }).map(i => U.have(i))]))) return;
   const was = $('sheet').querySelector('.qmap'), first = top[tab] == null; if (was?.dataset.tab === tab && !first) top[tab] = was.scrollTop;
   const side = U.el('div', 'qtabs', ...now.map(k => { const b = U.btn('qtab' + (fresh.has(k) ? ' dot' : ''), '', () => { const m = $('sheet').querySelector('.qmap'); top[tab] = m.scrollTop; tab = k; U.redo(); }); b.append(pic(Q.TABS[k].icon)); b.ariaLabel = Q.TABS[k].name; b.title = Q.TABS[k].name; b.ariaPressed = k === tab; b.dataset.tab = k; return b; }));
   const map = U.el('div', 'qmap'), box = U.el('div', 'qbox'), svg = document.createElementNS(SVG, 'svg'); map.dataset.tab = tab; let y = 0; const at = {}; box.append(svg);

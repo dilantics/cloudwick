@@ -38,6 +38,7 @@ img.i { object-fit: contain; image-rendering: pixelated; width: 24px; height: 24
 .cost span { display: flex; align-items: center; gap: 4px; }
 .cost .lack { color: #b32f24; }
 .cost .ok { color: #2f6b3c; }
+.cost .or { font-style: normal; align-self: center; margin: 0 -4px; } .cost .spare { opacity: .6; } #tip .takes .or { margin: 0 0 0 30px; }
 #skills { width: 48px; height: 54px; padding: 0 0 4px; display: grid; place-content: center; }
 #skills img { width: 32px; height: 32px; image-rendering: pixelated; }
 #gear { grid-column: 4; grid-row: 1; height: 54px; padding: 0 0 4px; display: grid; place-content: center; gap: 5px; }

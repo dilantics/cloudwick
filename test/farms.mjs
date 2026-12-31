@@ -1,5 +1,6 @@
 // node test/farms.mjs: one source gives a little, many add up, and nothing runs for free
 import assert from 'assert'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import * as G from '../js/grid.js'; import { pack, unpack } from '../js/save.js';
+R.POWER.wires.cable.volts = 4; // cables.mjs checks what each cable carries
 const near = (a, b, e = .06) => assert(Math.abs(a - b) <= Math.max(.02, b * e), `${a} is not about ${b}`), P = R.POWER;
 const world = (list, night, x0 = 62) => { const z = S.newWorld(3), q = S.join(z, 'a'), ms = []; z.driftIn = z.skyNext = 1e9; z.machines = {}; z.wires = {}; z.shift = ((night ? .71 : .3) * R.DAY.secs - z.time % R.DAY.secs + R.DAY.secs) % R.DAY.secs; q.x = 64.5; q.y = 84.5; for (let y = 78; y < 86; y++) for (let x = 56; x < 90; x++) z.tiles[S.key(x, y)] = 'rock'; let id = 1, x = x0;
   for (const [kind, n, o] of list) for (let i = 0; i < n; i++) { ms.push(z.machines[id] = { id: id++, kind, x: x++, y: 80, store: {}, cd: 0, ...(kind === 'furnace' ? { recipe: 'copper', queue: 0, left: 0, auto: false } : kind === 'dynamo' ? { fuel: 50, burn: 0, air: false } : {}), ...o }); } for (let i = 56; i < 90; i++) z.wires[S.key(i, 80)] = 'cable'; for (const m of ms) if (m.kind !== 'stormjar') G.plug(z, m, true);

@@ -4,7 +4,7 @@
 import { hueFor, okHue } from './hues.js';
 import * as S from './sim.js'; import * as R from './rules.js'; import * as Mg from './magic.js'; import { LocalHost } from './host.js'; import { nameOf } from './worlds.js'; import * as Pk from './packs.js'; import { LOAVES } from './hunger.js';
 const EVERY = .2, BEAT = 8, GONE = 25;
-export const VERSION = [26, R.VERSION, R.W, R.H, Object.keys(R.ITEMS).length, Object.keys(R.NODES).length, Object.keys(R.MACHINES).length, Object.keys(R.ISLANDS).length].join('.');
+export const VERSION = [27, R.VERSION, R.W, R.H, Object.keys(R.ITEMS).length, Object.keys(R.NODES).length, Object.keys(R.MACHINES).length, Object.keys(R.ISLANDS).length].join('.');
 export const guestId = account => 'g_' + account.replace(/[^a-z0-9]/g, '').slice(0, 12);
 
 // ---------- the world as plain data, and the difference between two moments of it

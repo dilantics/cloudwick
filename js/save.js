@@ -1,3 +1,4 @@
+import { carries, WIRE_FOR } from './grid.js';
 // Turns a world into text and back. Where the texts are kept is in worlds.js, and the online copies are in cloud.js.
 import * as Ke from './kettle.js';
 import { unlump } from './meals.js';
@@ -8,8 +9,8 @@ import { kept as keptDolly } from './dolly.js';
 import { keep as keepWild } from './green.js';
 import { keep as keepFar } from './places.js';
 import { cleanTube } from './pipes.js'; import { settle, given } from './starters.js'; import { clean as cleanPools } from './pools.js';
-const REV = 18, BACK = 'cloudwick.backup';
-export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: REV, s: { ...s, silverHot: 1, seen: Object.keys(s.seen).map(Number).sort((a, b) => a - b).map((n, i, l) => (n - (l[i - 1] ?? 0)).toString(36)).join('.'), drift: null, _reach: undefined, _loaves: undefined, _net: undefined, spells: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
+const REV = 19, BACK = 'cloudwick.backup';
+export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: REV, s: { ...s, cableTiers: 1, silverHot: 1, seen: Object.keys(s.seen).map(Number).sort((a, b) => a - b).map((n, i, l) => (n - (l[i - 1] ?? 0)).toString(36)).join('.'), drift: null, _reach: undefined, _loaves: undefined, _net: undefined, spells: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
 
 // Worlds and friends from before hunger: everyone starts full, with bread for the road. The loaves used to wait in the first chest, so a world where nobody opened it gets them too.
 function loaves(s, id, p) {
@@ -95,7 +96,7 @@ export function unpack(text) {
   giveCan(s, o);
   for (const id in s.players) if (id.startsWith('g_')) { (s.guests ||= {})[id] = s.players[id]; delete s.players[id]; } // friends who have visited, kept for next time
   Pk.restore(s, o, num);
-  S.recollect(s); Fb.restore(s, o); return { s, at: num(d.at, 0, 1e15) };
+  S.recollect(s); Fb.restore(s, o); if (!o.cableTiers) fitCables(s); return { s, at: num(d.at, 0, 1e15) };
 }
 // Worlds from before the skyblock opening don't fit the new map. Keep a copy, then start fresh.
 export let retired = false;
@@ -107,3 +108,6 @@ export const local = {
   },
   save(s) { const id = W.current() || W.add(null, { name: W.fresh() }); if (W.current() !== id) W.choose(id); return W.write(id, pack(s), s); },
 };
+
+// Cable used to carry any power. A line laid back then becomes as strong as the strongest source on it.
+function fitCables(s) { for (const L of [...S.nets(s).all]) { const top = Math.max(carries(s, L).could, ...L.ms.filter(m => m.kind === 'battery').map(m => S.statOf(m).volts | 0)); if (top > 1) for (const k of L.tiles) s.wires[k] = WIRE_FOR[top]; } }

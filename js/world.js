@@ -106,7 +106,7 @@ export class View {
       else if (farEvent(this, e)) continue;
       else if (e.e === 'coil') { this.zaps.push({ ...e, l: .22 }); if (e.done) this.burst(e.tx, e.ty, ['#434b78', '#6a75a6', '#c46ad0'], 18); } else if (e.e === 'zap') this.zaps.push({ ...e, l: .22 }); else if (e.e === 'bolt') { this.bolts.push({ ...e, l: .5 }); this.burst(e.x + .5, e.y - .9, ['#fff', '#ffe08c', '#a9c8ff'], 12); }
       else if (e.e === 'quake') { this.shake = Math.max(this.shake, .16); }
-      else if (e.e === 'flow') (this.flowing ||= []).push(e.k); else if (['pipe', 'side', 'plug', 'wire', 'machine', 'unmachine', 'glow'].includes(e.e)) this.lineAt = 0;
+      else if (e.e === 'burn') { this.lineAt = 0; this.burst(e.x + .5, e.y + .5, ['#ffe08c', '#ff9468', '#ef6a4c', '#3a3648'], 26); for (let i = 0; i < 9; i++) this.parts.push({ x: (e.x + .2 + Math.random() * .6) * T, y: (e.y + .4) * T, vx: (Math.random() - .5) * 8, vy: -12 - Math.random() * 14, l: .8 + Math.random() * .8, c: i % 2 ? '#5a5468' : '#8c869c', g: 0, s: 2 }); } else if (e.e === 'flow') (this.flowing ||= []).push(e.k); else if (['pipe', 'side', 'plug', 'wire', 'machine', 'unmachine', 'glow'].includes(e.e)) this.lineAt = 0;
       else if (e.e === 'kite') this.kites.push({ ...e, t: 0 });
       else if (e.e === 'tool') this.burst(e.x, e.y - .8, ['#ffe08c', '#fff', '#93d6da'], 24);
       else if (e.e === 'repair') { this.shake = .9; for (let i = 0; i < 4; i++) this.burst(BEACON.x + .5, BEACON.y - 2.5, ['#ffe08c', '#ff9468', '#fff'], 22, 1.6); }
@@ -301,7 +301,7 @@ export class View {
     for (const q of this.parts) { q.l -= dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; g.fillStyle = q.c; g.fillRect(Math.round(q.x) - ix, Math.round(q.y) - iy, q.s, q.s); } this.parts = this.parts.filter(q => q.l > 0);
 
     for (const f of this.flares) { f.l -= dt; g.strokeStyle = '#ffe9a6'; g.lineWidth = 2; g.beginPath(); g.arc(X(f.x), Y(f.y) - 6, (1 - f.l / .4) * 48, 0, 7); g.stroke(); } this.flares = this.flares.filter(f => f.l > 0);
-    this.light(s, g, X, Y, t); if (under) { Lines.over(this, g, s, see, X, Y); for (const l of front) l[1](); } if (ui.build) this.buildOverlay(s, g, ui, X, Y, t);
+    this.light(s, g, X, Y, t); this.capView = ui.build?.cat === 'wire'; if (under) { Lines.over(this, g, s, see, X, Y); for (const l of front) l[1](); } if (ui.build) this.buildOverlay(s, g, ui, X, Y, t);
     if (p.mine != null && (p.dig || !(s.nodes[p.mine]?.k && s.nodes[p.mine].t <= 0)) && S.laidAt(s, p.mine) && p.floor < 3) g.drawImage(this.cracks(Math.min(3, Math.ceil(3 - p.floor) + 1)), X(p.mine % W), Y(p.mine / W | 0));
     if (!cave && !ui.title) this.weather(s, g, X, Y, t);
     const aim = p.mine != null ? [p.mine % W, p.mine / W | 0] : ui.path?.aim || (!ui.build && ui.hover && this.hot(s, ...ui.hover, ui)); if (aim) this.brackets(g, s, X(aim[0]), Y(aim[1]), s.nodes[S.key(...aim)], t); this.top(s, p, dt, ui);
