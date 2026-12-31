@@ -1,8 +1,10 @@
 // Skills: 25 levels each. A level adds a little, and levels 1, 5, 10, 15, 20 and 25 each bring a big perk.
 // No perk opens a place, a recipe, a pickaxe or blade tier, a lock or a boss. Skills make work quicker, never shorter routes.
 export const MOST = 25, BIG = [1, 5, 10, 15, 20, 25];
-// Points needed for each level. A step costs 22% more than the one before.
-export const LEVELS = []; for (let n = 0, sum = 0, step = 25; n < MOST; n++) { LEVELS.push(Math.round(sum += step)); step *= 1.22; }
+// Points needed for each level. A step costs 22% more than the one before. SLOW makes them all take longer.
+// Players carry curve: SLOW. js/save.js multiplies the points of players saved without it, so everyone keeps their levels.
+export const SLOW = 4;
+export const LEVELS = []; for (let n = 0, sum = 0, step = 25; n < MOST; n++) { LEVELS.push(Math.round(sum += step) * SLOW); step *= 1.22; }
 export const FIRST = 10; // bonus the first time you gather something new
 // Where a source stops teaching, by its stage 1 to 5. Stone alone never makes a master.
 export const TEACH = [0, 2, 6, 12, 18, MOST];

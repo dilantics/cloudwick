@@ -86,7 +86,7 @@ export function newWorld(seed = Date.now() | 0) {
   for (const [i, c] of HOME.wild.entries()) s.nodes[key(...c)] = { k: null, hp: 0, t: 40 + i * 25 };
   return s;
 }
-export function join(s, id) { s.players[id] ||= { x: SPAWN.x, y: SPAWN.y, dx: 0, dy: 0, cd: 0, face: 1, target: null, mine: null, swing: 0, skills: Object.fromEntries(Object.keys(R.SKILLS).map(k => [k, 0])), lv: R.MOST, known: {}, hp: R.HEARTS, safe: 0, heal: 0, fed: 0, ride: null, foe: null, hits: 0, line: null, dash: 0, dashIn: 0 }; Hu.start(s.players[id]); return s.players[id]; }
+export function join(s, id) { s.players[id] ||= { x: SPAWN.x, y: SPAWN.y, dx: 0, dy: 0, cd: 0, face: 1, target: null, mine: null, swing: 0, skills: Object.fromEntries(Object.keys(R.SKILLS).map(k => [k, 0])), lv: R.MOST, curve: R.SLOW, known: {}, hp: R.HEARTS, safe: 0, heal: 0, fed: 0, ride: null, foe: null, hits: 0, line: null, dash: 0, dashIn: 0 }; Hu.start(s.players[id]); return s.players[id]; }
 
 // ---------- questions about the world
 export const tileAt = (s, x, y) => x < 0 || y < 0 || x >= W || y >= H ? null : (MAP.land[key(x, y)]?.kind || s.tiles[key(x, y)] || null);
