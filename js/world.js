@@ -1,6 +1,6 @@
 // Draws the world. Reads the state, never changes it.
 import * as R from './rules.js';
-import * as Rail from './rails.js'; import * as Lines from './lines.js'; import * as S from './sim.js';
+import * as Rail from './rails.js'; import * as Mg from './magic.js'; import { drawMagic, magicEvent, magicGlow } from './magicart.js'; import * as Lines from './lines.js'; import * as S from './sim.js';
 import * as A from './art.js';
 import { duskR } from './moves.js';
 import { kinUnder, kinOver } from './kinart.js';
@@ -48,7 +48,7 @@ export class View {
   events(evs) {
     const FX = { wood: ['#b57c4e', '#8bcf62', '#5cab54'], leaf: ['#8bcf62', '#b3dd6c', '#5cab54'], stone: ['#9ba1b3', '#c3c8d2', '#7b8096'], sand: ['#efca82', '#fbe3a8', '#d9a963'] };
     for (const e of evs) {
-      if (e.e === 'hit') { this.shakes[S.key(e.x, e.y)] = .2; this.burst(e.x + .5, e.y + .3, FX[R.NODES[e.kind].fx], 3); }
+      magicEvent(this, e); if (e.e === 'hit') { this.shakes[S.key(e.x, e.y)] = .2; this.burst(e.x + .5, e.y + .3, FX[R.NODES[e.kind].fx], 3); }
       else if (e.e === 'broke') this.burst(e.x + .5, e.y + .3, FX[R.NODES[e.kind].fx], 12);
       else if (e.e === 'harvest' || e.e === 'till' || e.e === 'sow') { this.burst(e.x + .5, e.y + .5, e.e === 'harvest' ? ['#f0c257', '#8bcf62', '#fff'] : ['#7a4c3e', '#a9745a'], 9, .7); if (e.e === 'sow') this.pops['b' + S.key(e.x, e.y)] = .3; }
       else if (e.e === 'herd') this.burst(e.x + .5, e.y + .8, ['#fff', '#ffe08c'], 14);
@@ -143,7 +143,7 @@ export class View {
   }
   // A boss turns see-through while Wick is behind it, and only pales when hit, so a big one never flashes the whole screen.
   // What a player has on, as metal colours: cap, then coat.
-  dress(s, q) { return ['cap', 'coat'].map(k => R.ARMOR[S.wears(s, q, k)]?.set || ''); }
+  dress(s, q) { return [...['cap', 'coat'].map(k => R.ARMOR[S.wears(s, q, k)]?.set || ''), Mg.tintOf(s, q)]; }
   big(g, f, im, c, x, y) { if (f.mad && f.st !== 'open') { const r = im.width * .8, cx = x + im.width / 2, cy = y + im.height * .55, q = g.createRadialGradient(cx, cy, 4, cx, cy, r); q.addColorStop(0, `rgba(255,60,40,${.42 + Math.sin(this.t * 9) * .12})`); q.addColorStop(1, 'rgba(255,60,40,0)'); g.fillStyle = q; g.fillRect(cx - r, cy - r, r * 2, r * 2); if (Math.random() < this.dt * 9) this.parts.push({ x: (f.x + (Math.random() - .5) * 1.6) * T, y: (f.y - Math.random()) * T, vx: 0, vy: -26, l: .7, c: Math.random() < .5 ? '#ef4a3c' : '#ffb347', g: 0, s: 2 }); }
     const p = this.me, a = p && Math.abs(p.x - f.x) < im.width / T / 2 && p.y < f.y + .7 && p.y > f.y - im.height / T + .6 ? .5 : 1; g.globalAlpha = a; g.drawImage(im, x, y); if (c !== im) { g.globalAlpha = a * .4; g.drawImage(c, x, y); } g.globalAlpha = 1; }
   laneLen(s, f) { let l = 0; while (l < 14 && S.isleAt(Math.floor(f.x + f.dx * (l + .6)), Math.floor(f.y + f.dy * (l + .6))) === f.isle && !S.bossOf(f).rocks.some(([a, b], i) => f.rocks[i] <= 0 && Math.hypot(a + .5 - f.x - f.dx * l, b + .5 - f.y - f.dy * l) < 1.15 && (a + .5 - f.x) * f.dx + (b + .5 - f.y) * f.dy > 0)) l += .25; return l; }
@@ -260,7 +260,7 @@ export class View {
       if (Math.abs(q.dx) > .2) o.side = Math.sign(q.dx); const dt = this.dt || 0; if (o.go && (o.go.t -= dt) <= 0) o.go = null; const T = o.go || { x: q.x - o.side * .85, y: q.y + .25 }, dx = T.x - o.x, dy = T.y - o.y, d = Math.hypot(dx, dy), move = d > (o.go ? .15 : .35); if (move) { const v = Math.min(d, (o.go ? 11 : Math.max(2.5, d * 4)) * dt); o.x += dx / d * v; o.y += dy / d * v; if (Math.abs(dx) > .05) o.left = dx < 0; } o.still = move ? 0 : o.still + dt; o.love = Math.max(0, o.love - dt);
       if (q.ride) continue; list.push([o.y + .2, () => { const fly = k === 'flutter', f = fly ? (t * (move ? 14 : 8) | 0) % 2 : move ? (t * 9 | 0) % 2 : 0, c = A_.pets[k][f], x = X(o.x), y = Y(o.y + .3) - (fly ? 10 + Math.round(Math.sin(t * 3) * 2) : move ? f : o.still > 8 ? 0 : (t * 1.5 | 0) % 2 ? 1 : 0) - (o.love > 0 ? Math.round(Math.abs(Math.sin(o.love * 9)) * 4) : 0); sh(x, Y(o.y + .3), fly ? 4 : 5); g.save(); g.translate(x, y); if (o.left) g.scale(-1, 1); g.drawImage(c, -(c.width >> 1), -c.height); g.restore(); if (o.love > 0) g.drawImage(this.art.icons.heart, x - 6, y - c.height - 12 - Math.round((1.2 - o.love) * 6), 12, 12); }]); }
     for (const id in s.players) { const q = s.players[id]; (under ? front : list).push([q.y + .25, () => { if (q.safe > 0 && q.hp < S.heartsOf(s, q) && !q.ride && Math.floor(t * 14) % 2) return; const lift = q.ride ? Math.round(Math.sin(Math.min(1, q.ride.t / q.ride.d) * Math.PI) * (q.ride.kind === 'dock' ? 14 : 5)) : 0; if (q.ride?.kind === 'gate') return; if (q.ride?.kind === 'dock') g.drawImage(A_.ferry, X(q.x) - 17, Y(q.y) - 44 - lift + 9); const way = !q.ride && this.rolling(s, q), tub = way && A_.cart[way[0] ? 0 : 1], cx = X(q.x), cy = Y(q.y + .3), jig = way && (t * 16 | 0) % 2; if (tub) g.drawImage(tub[0], cx - (tub[0].width >> 1), cy - 12 - jig); this.keeper(g, s, q, cx, cy - lift - (q.ride ? 4 : tub ? 5 + jig : 0), t, sh, id, !!tub); if (tub) { g.drawImage(tub[1], cx - (tub[1].width >> 1), cy - 9 - jig); if (way[2] && Math.random() < dt * 26) this.parts.push({ x: (q.x - way[0] * .5 + (Math.random() - .5) * .5) * T, y: (q.y + .4 - way[1] * .4) * T, vx: -way[0] * 20, vy: -way[1] * 20 - 8, l: .3, c: Math.random() < .5 ? '#fff6c0' : '#ffb347', g: 60, s: 1 }); } }]); if (q.line) list.push([999, () => this.float(g, s, q, X, Y, t)]); }
-    list.sort((a, b) => a[0] - b[0]); for (const l of list) l[1]();
+    drawMagic(this, s, g, list, X, Y, t, dt); list.sort((a, b) => a[0] - b[0]); for (const l of list) l[1]();
     if (s.drift) { const d = s.drift; g.fillStyle = 'rgba(32,24,48,.2)'; g.fillRect(X(d.x) - 5, Y(d.y + .5), 10, 2); g.drawImage(A_.drift, X(d.x) - 11, Y(d.y) - 26 + Math.round(Math.sin(t * 2) * 2)); }
     for (const q of this.kites) { q.t += dt * 1.1; const u = q.t < .5 ? q.t * 2 : 2 - q.t * 2, a = q.x + (q.tx - q.x) * u, b = q.y + (q.ty - q.y) * u; g.drawImage(A_.flykite, X(a + .5) - 8, Y(b - 1.2 - Math.sin(u * 3) * .5)); } this.kites = this.kites.filter(q => q.t < 1);
     for (const q of this.parts) { q.l -= dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; g.fillStyle = q.c; g.fillRect(Math.round(q.x) - ix, Math.round(q.y) - iy, q.s, q.s); } this.parts = this.parts.filter(q => q.l > 0);
@@ -366,7 +366,7 @@ export class View {
     for (const m of Object.values(s.machines)) if (m.kind === 'lava') glow(X(m.x + .5), Y(m.y + .5), 26 * fl, '#ff7a32', .45); else if (S.cooks(m) && m.queue) glow(X(m.x + .5), Y(m.y + .6), 30 * fl, '#ff7a32', .5);
     for (const q of Object.values(s.players)) { const dim = S.tileAt(s, Math.floor(q.x), Math.floor(q.y)) === 'gloom'; glow(X(q.x), Y(q.y) - 8, dim ? 58 * fl : 26, '#ffc46b', dim ? .4 : .22); }
     for (const f of s.foes) if ((R.FOES[f.kind].base || f.kind) === 'cinder') glow(X(f.x), Y(f.y) - 6, 26 * fl, '#ff7a32', .5); else if (f.kind === 'longdark') glow(X(f.x), Y(f.y) - 14, (f.st === 'open' ? 70 : 26) * fl, '#ffc46b', f.st === 'open' ? .7 : .3);
-    for (const k of S.recalls(s)) { const [a, b] = S.recallAt(k); glow(X(a + .5), Y(b) - 4, 44 * fl, '#ff8a4a', .5); }
+    magicGlow(s, glow, X, Y, fl); for (const k of S.recalls(s)) { const [a, b] = S.recallAt(k); glow(X(a + .5), Y(b) - 4, 44 * fl, '#ff8a4a', .5); }
     if (!S.sealed(s, 'crucible')) glow(X(R.ISLANDS.epit.cx + .5), Y(R.ISLANDS.epit.cy) - 8, 60 * fl, '#ff9a4a', .6);
     // One small light by the beacon for every lamp lit.
     if (!this.cave) for (let i = 0, n = S.lamps(s); i < n; i++) { const a = i / S.LAMPS_ALL * 6.283 - 1.57 + t * .05, x = bx + Math.cos(a) * 34, y = by - 16 + Math.sin(a) * 22; glow(x, y, 9 * fl, '#ffcf6b', .55); }

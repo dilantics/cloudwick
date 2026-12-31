@@ -1,6 +1,6 @@
 // The Online panel: accounts, online saves and playing with a friend. main.js hands over what it needs in setup().
 import * as C from './cloud.js'; import * as W from './worlds.js'; import * as L from './relay.js'; import * as S from './sim.js'; import * as R from './rules.js'; import { CLOUD } from './config.js'; import { LocalHost } from './host.js'; import { CoopHost, GuestHost, guestId } from './coop.js';
-let m, me = null, state = 'off', said = '', busy = '', pushAt = 0, form = false, naming = null, sure = null, more = null, typed = null, pick = null, checking = null, room = null, code = '', link = null, invited = '', bannerSig = '';
+let m, me = null, state = 'off', said = '', busy = '', pushAt = 0, form = false, naming = null, sure = null, more = null, typed = null, pick = null, page = 'home', checking = null, room = null, code = '', link = null, invited = '', bannerSig = '';
 const here = () => !CLOUD.sites || CLOUD.sites.includes(location.hostname), saves = () => C.online() && here(), together = () => !!CLOUD.relay && here();
 export const available = () => saves() || together();
 // Things both players should hear about, whoever did them.
@@ -50,12 +50,12 @@ const mins = n => n < 60 ? `${n} min` : `${Math.floor(n / 60)} h ${n % 60} min`,
 function open(id, quiet) { if (room) stop(); W.choose(id); m.home(); if (!quiet) { m.close(); m.toast('', W.world(id)?.name || ''); } }
 export function addWorld(state, name, kind) { if (W.all().length >= W.MOST) return false; m.save(); put(); if (room) stop(); W.choose(W.add(null, { name, class: kind || undefined })); m.begin(state); if (kind) m.send({ t: 'class', skill: kind }); m.play(); m.save(); put(); return true; }
 function erase(id) { const mine = id === W.current(), was = W.world(id); if (mine && room) stop(); W.bin(id); if (mine) { const next = W.all()[0]; if (next) W.choose(next.id); m.home(); m.save(); } if (me && was.owner === me.id) task('bin', sync); m.toast(`${was.name} is gone`); }
-// The main menu lives on the title screen: every world as a card, a new world, and the account. fresh is true on a device with no worlds yet.
+// The title screen: Play carries on where you left off, World select has every world as a card with a new one and the account, Join a world takes a friend's code. Returns true on the first page.
 export function menu(box) {
-  const { el, btn, img } = m, l = W.all(), now = W.current(), fresh = !l.length && naming !== 'new', full = l.length >= W.MOST;
-  const sig = ['menu', naming, sure, more, pick, busy, state, me?.id, now, JSON.stringify(l.map(w => [w.id, w.name, w.mins, w.stage, w.class, me && w.owner === me.id && !w.dirty]))].join('|'); if (box.dataset.sig === sig) return fresh; box.dataset.sig = sig;
-  const name = (hint, was, done, label, ...extra) => { const i = document.createElement('input'); i.type = 'text'; i.placeholder = i.ariaLabel = hint; i.maxLength = W.LONG; i.value = typed ?? was; i.autocomplete = 'off'; i.oninput = () => { typed = i.value; }; const f = document.createElement('form'); f.onsubmit = e => { e.preventDefault(); const n = W.clean(i.value); typed = null; done(n); }; f.append(i, ...extra, el('div', 'row', btn('act', label, () => {}), Object.assign(btn('act alt', 'Never mind', reset), { type: 'button' }))); return f; };
-  const play = (id, word) => { const b = btn('act', word, () => { sure = more = null; if (id !== now) open(id, true); m.play(); }); if (id === now) b.id = 'play'; return b; };
+  const { el, btn, img } = m, l = W.all(), now = W.current(), home = page === 'home', full = l.length >= W.MOST;
+  const sig = ['menu', page, naming, sure, more, pick, busy, state, me?.id, now, JSON.stringify(l.map(w => [w.id, w.name, w.mins, w.stage, w.class, me && w.owner === me.id && !w.dirty]))].join('|'); if (box.dataset.sig === sig) return home; box.dataset.sig = sig;
+  const name = (hint, was, done, label, ...extra) => { const i = document.createElement('input'); i.type = 'text'; i.placeholder = i.ariaLabel = hint; i.maxLength = W.LONG; i.value = typed ?? was; i.autocomplete = 'off'; i.oninput = () => { typed = i.value; }; const f = document.createElement('form'); f.onsubmit = e => { e.preventDefault(); const n = W.clean(i.value); typed = null; done(n); }; f.append(i, ...extra, el('div', 'row', btn('act', label, () => {}), Object.assign(btn('act alt', 'Never mind', () => { reset(); if (!l.length) page = 'home'; }), { type: 'button' }))); return f; };
+  const play = (id, word) => { const b = btn('act', word, () => { sure = more = null; if (id !== now) open(id, true); m.play(); }); return b; };
   const card = w => {
     if (naming === w.id) return el('div', 'world card', name('Name', w.name, n => { if (n && n !== w.name) { W.mark(w.id, { name: n, dirty: true, later: true }); if (me) put(w.id); } reset(); }, 'Save'));
     const on = w.id === now, far = w.owner && w.owner !== me?.id, C = R.CLASSES?.[w.class], dots = btn('dots', '⋯', () => { more = more === w.id ? null : w.id; sure = null; }); dots.ariaLabel = `Rename or delete ${w.name}`; dots.ariaExpanded = more === w.id;
@@ -64,9 +64,14 @@ export function menu(box) {
   const make = () => {
     const picks = R.CLASSES ? [el('p', '', 'What does Wick do best?'), el('div', 'classes', ...Object.entries(R.CLASSES).map(([k, C]) => { const b = btn('pick', '', () => { pick = k; }); b.type = 'button'; b.ariaPressed = pick === k; b.append(img(k), el('b', '', C.name)); return b; })), el('small', 'does', pick ? `${R.CLASSES[pick].line} Starts with: ${R.CLASSES[pick].start.toLowerCase()}.` : 'Pick one. You can still learn everything else.')] : [];
     return el('div', 'world card new', el('h2', '', 'New world'), name('Name of the new world', W.fresh(), n => { if (R.CLASSES && !pick) { typed = n; delete box.dataset.sig; return; } const c = pick; reset(); addWorld(S.newWorld(), n, c); }, 'Start it', ...picks)); };
-  const foot = el('div', 'foot', naming === 'new' ? null : fresh ? Object.assign(btn('big', 'Play', () => { if (R.CLASSES) naming = 'new'; else m.play(); }), { id: 'play' }) : btn('act alt', full ? `${W.MOST} worlds is the most` : 'New world', () => { reset(); naming = 'new'; }, full),
-    available() && naming !== 'new' ? el('div', 'row', btn('plain', me ? nameOf(me) : saves() ? 'Sign in' : '', () => { form = !me; said = ''; m.show(panel); }), together() ? btn('plain', 'Join a friend', () => { form = false; said = ''; m.show(panel); }) : null) : null);
-  foot.querySelectorAll('.plain').forEach(b => b.textContent || b.remove()); const top = box.querySelector('.list')?.scrollTop || 0, list = el('div', 'list', ...(naming === 'new' ? [make()] : [...l].sort((a, b) => (b.id === now) - (a.id === now)).map(card))); box.replaceChildren(list, foot); list.scrollTop = top; return fresh;
+  if (home) {
+    const last = l.find(w => w.id === now) || l[0], begin = () => { if (last) { if (last.id !== now) open(last.id, true); m.play(); } else if (R.CLASSES) { page = 'worlds'; naming = 'new'; } else m.play(); };
+    const b = Object.assign(btn('big', 'Play', begin), { id: 'play' }); if (l.length > 1) b.append(el('small', '', last.name));
+    box.replaceChildren(el('div', 'home', b, btn('big two', 'World select', () => { reset(); page = 'worlds'; }), together() ? btn('big two', 'Join a world', () => { form = false; said = ''; m.show(panel); }) : null)); return home;
+  }
+  const foot = naming === 'new' ? null : el('div', 'foot', btn('act', full ? `${W.MOST} worlds is the most` : 'New world', () => { reset(); naming = 'new'; }, full),
+    el('div', 'row', btn('plain', 'Back', () => { reset(); page = 'home'; }), saves() ? btn('plain', me ? nameOf(me) : 'Sign in', () => { form = !me; said = ''; m.show(panel); }) : null));
+  const top = box.querySelector('.list')?.scrollTop || 0, list = el('div', 'list', ...(naming === 'new' ? [make()] : l.length ? [...l].sort((a, b) => (b.id === now) - (a.id === now)).map(card) : [el('p', 'none', 'No worlds here yet.')])); box.replaceChildren(...[list, foot].filter(Boolean)); list.scrollTop = top; return home;
 }
 export const reset = () => { naming = sure = more = typed = pick = null; };
 
@@ -82,6 +87,10 @@ export function panel() {
     const f = document.createElement('form'); f.append(mail, pass); f.onsubmit = e => { e.preventDefault(); go(C.signIn); };
     f.append(el('div', 'row', btn('act', 'Sign in', () => {}, busy), Object.assign(btn('act alt', 'Make account', () => go(C.signUp), busy), { type: 'button' })));
     return m.sheet('Save online', 'An account saves your worlds online, so you can carry on from any phone or computer. You can always play without one.', f, note2, el('small', '', 'Your friends see your username over your head. Keep your password somewhere safe, because there is no way to reset it.'));
+  }
+  if (!m.started() && !me) {
+    const c = field('text', 'Friend’s code', 'off'), i = field('text', 'Your name', 'nickname'); c.maxLength = 8; c.className = 'codein'; c.autocapitalize = 'characters'; i.maxLength = 16; i.className = 'myname'; i.value = W.myName(); i.onchange = () => call(i.value);
+    return m.sheet('Join a world', 'Your friend gets a code from “Invite a friend” in their settings. You have your own bag there, and your own worlds stay as they are.', el('div', 'line', 'Your name', i), el('div', 'row', c, btn('act', 'Join', () => c.value.trim() ? task('room', () => enter(c.value)) : c.focus(), busy)), note);
   }
   const kids = [], alone = !saves();
   if (!together()) ; else if (code) kids.push(el('p', '', room?.guest ? friend() + ' is here.' : 'Send your friend this link, or tell them the code. Keep your game open.'), el('div', 'code', code), el('div', 'row', btn('act', navigator.share ? 'Send the link' : 'Copy the link', share), btn('act alt', 'Stop', () => { stop(); m.toast('You are playing on your own again'); again(); })), el('div', 'row', btn('act alt', 'Use a new code', () => task('room', async () => { stop(); await host(true); }), busy)));
@@ -115,7 +124,7 @@ async function enter(c) {
   p.onstate = up => { if (up) g.hi(); else banner('Reconnecting…'); }; p.onend = why => leave(why === 'gone' ? 'Lost touch with your friend, so you are back home' : 'You joined from another tab'); m.begin(g.state, g); m.play(); m.close(); m.toast('You are in your friend’s world', '', 3);
 }
 // Back to the main menu: an open room closes first.
-export function quit() { stop(); if (me) put(); reset(); }
+export function quit() { stop(); if (me) put(); reset(); page = 'home'; }
 function leave(words) { const g = guest; guest = null; if (g) { if (g.done) g.pipe.close(); else g.stop(); } banner(''); m.home(); m.close(); m.toast(words, '', 4); }
 
 export function pause(on, secs = 0, closing) { if (guest && m.remote()) return guest.pause(on); if (room) room.pause(on); if (!me) return; if (on) { const id = W.current(); if (!m.started() || !id) return; if (closing) C.pushLast(me.id, id, text()); else put(); } else if (secs > 20) sync().catch(() => { state = 'offline'; }); }

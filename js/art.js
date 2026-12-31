@@ -1,5 +1,5 @@
 import { kinSprites } from './kinart.js';
-import { railArt } from './railart.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
+import { railArt } from './railart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -29,9 +29,9 @@ const LEAF = ['#2f6b4f', '#3f8a52', '#5cab54', '#8bcf62'], LEAF2 = ['#3a7a48', '
 const ROCK = ['#5d6178', '#7b8096', '#9ba1b3', '#c3c8d2'], WOOD = ['#5f3a34', '#8a5640', '#b57c4e', '#d6a266'];
 const BRASS = ['#8a5a2e', '#c08a3a', '#e8bb55', '#fbe08c'], COPPER = ['#8c4035', '#c4633f', '#e68e55', '#f8bd84'];
 const SAND = ['#b98450', '#d9a963', '#efca82', '#fbe3a8'], TEAL = ['#1c4a55', '#2b6a70', '#3f8f8c', '#6bb9a8'];
-const FIRE = ['#d9482f', '#f47b34', '#ffb347', '#fff0a8'];
+const FIRE0 = ['#d9482f', '#f47b34', '#ffb347', '#fff0a8'];
 
-export function sprites() {
+export function sprites() { const FIRE = FIRE0;
   const S = {};
   S.tree = [0, 1].map(v => { const a = P(26, 34); a.r(11, 23, 4, 9, WOOD[1]).r(11, 23, 1, 9, WOOD[2]).r(14, 24, 1, 8, WOOD[0]).r(9, 31, 8, 1, WOOD[0]); a.b(13, 20, 10.5, 6.5, LEAF, v).b(12.5, 13.5, 9, 6.5, LEAF, v + 1).b(13, 7.5, 6.5, 6, LEAF, v + 2); if (v) for (const [x, y] of [[7, 19], [17, 14], [11, 9], [18, 21]]) a.r(x, y, 2, 2, '#f07a4a').p(x, y, '#ffb27a'); return a.o().c(); });
   S.bush = [0, 1].map(v => { const a = P(20, 16); a.b(6.5, 9.5, 5, 5, LEAF2, v).b(13.5, 9.5, 5, 5, LEAF2, v + 4).b(10, 7, 6, 5.5, LEAF2, v + 8); for (const [x, y] of v ? [[5, 8], [12, 5], [14, 10]] : [[7, 5], [13, 8], [4, 10]]) a.p(x, y, '#fff3d6').p(x + 1, y, '#ffd2c2'); return a.o().c(); });
@@ -213,7 +213,8 @@ export function sprites() {
 
   // Wick, the hero: a storm lantern carrying the beacon's last ember.
   // The flame grows with every beacon repair (stage 0, 1, 2).
-  const wick = ({ dir = 'front', step = 0, face = 'open', stage = 0, scarf = '', cap = '', coat = '' }) => {
+  const wick = ({ dir = 'front', step = 0, face = 'open', stage = 0, scarf = '', cap = '', coat = '', tint = '' }) => { const FL = ELEMENTS[tint]?.tone, FIRE = FL || FIRE0; // the flame takes the colour of the chosen spell
+   
     const a = P(28, 33), CO = LOOKS[coat] || ['#26345c', '#35497c', '#4b67a3', '#7d9bcb'], SC = scarfOf(scarf)?.tone || (scarf === 'friend' ? ['#1f6f7a', '#2fa3a8', '#7fd8cf'] : ['#b83a3a', '#e85b45', '#ff8d63']), back = dir === 'back', side = dir === 'side';
     const up = step === 1 || step === 3 ? 1 : 0, y0 = up;
     // boots
@@ -233,7 +234,7 @@ export function sprites() {
     // the lamp: dark glass in a brass frame, and Wick is the flame inside it
     const h = y0, GL = ['#22384f', '#2f5268', '#4d7f90']; for (let y = 0; y < 11; y++) { const w = [6, 7, 8, 8, 8, 8, 8, 8, 8, 7, 6][y]; a.r(14 - w, 6 + y + h, w * 2, 1, GL[1]); a.r(14 + w - 2, 6 + y + h, 2, 1, GL[0]); }
     const shape = [[1, 2, 4, 5, 5, 5, 5, 4], [1, 1, 2, 3, 4, 5, 5, 5, 4], [1, 2, 3, 4, 5, 6, 6, 6, 6, 6, 5]][stage], n = shape.length, sh = side ? 1 : 0, sway = step === 1 || step === 2 ? -1 : 0;
-    shape.forEach((w, y) => { const yy = 17 - n + y + h, tip = y < n / 3 ? sway : 0, x = 14 + sh + tip; a.r(x - w, yy, w * 2, 1, FIRE[1]); if (w > 1) a.r(x - w + 1, yy, w * 2 - 2, 1, FIRE[2]); if (w > 2 && y > 1) a.r(x - w + 2, yy, w * 2 - 4, 1, back ? FIRE[2] : '#ffeba0'); if (back && w > 3) a.r(x - w + 3, yy, w * 2 - 6, 1, '#ffd373'); });
+    shape.forEach((w, y) => { const yy = 17 - n + y + h, tip = y < n / 3 ? sway : 0, x = 14 + sh + tip; a.r(x - w, yy, w * 2, 1, FIRE[1]); if (w > 1) a.r(x - w + 1, yy, w * 2 - 2, 1, FIRE[2]); if (w > 2 && y > 1) a.r(x - w + 2, yy, w * 2 - 4, 1, back ? FIRE[2] : FL?.[3] || '#ffeba0'); if (back && w > 3) a.r(x - w + 3, yy, w * 2 - 6, 1, FL?.[3] || '#ffd373'); });
     a.r(7, 8 + h, 1, 4, '#bfe6e4').r(8, 7 + h, 2, 1, '#bfe6e4'); a.r(5, 8 + h, 1, 9, BRASS[2]).r(22, 8 + h, 1, 9, BRASS[0]);
     if (!back) {
       const e = side ? [13, 17] : [10, 16], Y = 11 + h; if (!side) { e[0] = 11; e[1] = 15; }
@@ -251,7 +252,7 @@ export function sprites() {
     if (LOOKS[cap]) { const q = LOOKS[cap]; a.r(5, 5 + h, 18, 2, q[1]).r(5, 5 + h, 18, 1, q[3]).r(7, 2 + h, 14, 3, q[2]).r(9, 1 + h, 10, 1, q[2]).r(9, 2 + h, 4, 1, q[3]).r(18, 3 + h, 3, 2, q[1]).r(13, h, 2, 2, q[3]); }
     return a.o().c();
   };
-  S.wick = {}; S.hero = (dir, step, face, stage, scarf = '', cap = '', coat = '') => { const k = [dir, step, face, stage, scarf, cap, coat].join(); return S.wick[k] ||= wick({ dir, step, face, stage, scarf, cap, coat }); }; // a friend's scarf is teal
+  S.wick = {}; S.hero = (dir, step, face, stage, scarf = '', cap = '', coat = '', tint = '') => { const k = [dir, step, face, stage, scarf, cap, coat, tint].join(); return S.wick[k] ||= wick({ dir, step, face, stage, scarf, cap, coat, tint }); }; // a friend's scarf is teal
   const TM = [null, WOOD, ROCK, COPPER, METALS.iron.tone, ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], ['#343f58', '#54668a', '#8098bc', '#c3d6ee'], ['#2f5a86', '#4c8cc0', '#86c4e8', '#d8f3ff'], METALS.rime.tone];
   S.pick = TM.map(m => m && P(14, 14).l(3, 12, 9, 5, WOOD[2], 2).l(4, 1, 9, 2, m[2], 2).l(9, 2, 12, 8, m[1], 2).p(4, 1, m[3]).o().c());
   S.axe = TM.map(m => m && P(14, 14).l(3, 12, 9, 3, WOOD[2], 2).r(8, 1, 5, 6, m[2]).r(11, 1, 2, 7, m[3]).r(8, 6, 4, 1, m[1]).o().c());
@@ -443,6 +444,7 @@ export function sprites() {
   S.birdbath = P(20, 24).r(5, 20, 10, 3, ROCK[1]).r(5, 20, 10, 1, ROCK[2]).r(8, 11, 4, 9, ROCK[1]).r(8, 11, 1, 9, ROCK[3]).b(10, 8, 8.6, 3.8, ROCK).b(10, 7, 6.6, 2.2, ['#3f8fae', '#7cc4da', '#d6f2f4']).o().c();
   for (const k of ['foreman', 'swallower', 'tidecap', 'snuffer', 'longdark']) { const c = canvas(24, 40), g = c.getContext('2d'), b = S[k][0], z = Math.min(24 / b.width, 28 / b.height); g.imageSmoothingEnabled = false; g.drawImage(P(22, 12).r(2, 3, 18, 8, ROCK[1]).r(2, 3, 18, 1, ROCK[3]).r(0, 1, 22, 3, ROCK[2]).r(0, 1, 22, 1, ROCK[3]).r(7, 6, 8, 3, BRASS[2]).r(7, 6, 8, 1, BRASS[3]).o().c(), 0, 27); const w = Math.round(b.width * z), h = Math.round(b.height * z); g.drawImage(b, 12 - (w >> 1), 30 - h, w, h); S['bust' + k] = c; I['bust' + k] = c; }
   for (const k of ['table', 'chair', 'bookcase', 'potplant', 'clock', 'tank', 'hedge', 'campfire', 'pinwheel', 'scarecrow', 'birdbath']) I[k] = [S[k]].flat()[0];
+  magicArt(P, S, I, { INK, WOOD, ROCK, LOOKS });
   // Upgrade kits: the machine as it will be, with an arrow up.
   wattArt(P, S, I, { WOOD, ROCK, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
   railArt(P, S, I, { WOOD, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });

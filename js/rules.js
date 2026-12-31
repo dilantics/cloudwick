@@ -2,6 +2,8 @@
 import * as E from './watts.js'; export { POWER, POWER_ON } from './watts.js';
 import { FISHES, CRABS, LAKES, RODS } from './waters.js';
 export * from './waters.js';
+import { GLASSES } from './spells.js';
+export * from './spells.js';
 import { KIN, KIN_ON } from './kin.js';
 export const W = 140, H = 354, VERSION = 2;
 
@@ -408,14 +410,14 @@ export const CRAFT = { ...E.P_CRAFT,
 for (const k in KITS) { const U = UPGRADES[KITS[k].kind][KITS[k].v]; CRAFT[k] = { in: U.cost, n: 1, needs: U.needs, plans: U.plans }; }
 // How the bag and chests are sorted: by kind, and the best of each kind first.
 const down = (k, n) => Array.from({ length: n }, (_, i) => k + (n - i));
-export const KINDS = { tools: [...down('tool', 8), 'toolkit', 'hoe', 'rod', 'rod3', 'rod2', 'rod1', 'net'], weapons: [...down('sword', 5), ...down('sling', 4)], ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
+export const KINDS = { tools: [...down('tool', 8), 'toolkit', 'hoe', 'rod', 'rod3', 'rod2', 'rod1', 'net', 'glass6', 'glass5', 'glass4', 'glass3', 'glass2', 'glass1'], weapons: [...down('sword', 5), ...down('sling', 4)], ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
   materials: ['fallen', 'embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', ...E.P_MATERIALS, 'sand', 'stone', 'wood', 'fibre'], parts: ['mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['lastember', 'snuffwick', 'barnacle', 'tooth', 'whistle', 'firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', ...['emberite', 'moonsilver', 'stormite', 'silver', 'bronze', 'iron'].flatMap(k => [k + 'coat', k + 'cap']), 'coat', 'buckler', 'pack3', 'pack2', 'pack1', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
   machines: ['stormjar', 'kite', 'jar', 'picker', 'dynamo', ...E.P_KINDS, 'pipe', 'petallamp', 'lamp', 'gate', 'dock', 'post', 'motor', 'erail', 'rail', 'pot', 'furnace', 'bench', ...['dawnmetal', 'emberite', 'rime', 'moonsilver', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper', ''].map(k => k + 'crate'), 'cot', 'trough', 'nest', 'nappip', 'napflutter', 'napbutton', 'kettle', 'lava', 'ice'], kits: Object.keys(KITS).reverse(), food: ['lunch', 'cake', 'pie', 'bake', 'salad', 'soup', 'ember', 'cooked', 'bread', 'melon', 'egg', 'milk', 'prize', 'crab', 'fish', 'wheat'], seeds: ['frostberry', 'windbean', 'saltleaf', 'sunroot', 'melonseed', 'seed', 'sapling'], blocks: ['turf', 'plank', 'mount', 'bustlongdark', 'bustsnuffer', 'busttidecap', 'bustswallower', 'bustforeman', 'birdbath', 'scarecrow', 'pinwheel', 'campfire', 'hedge', 'tank', 'clock', 'potplant', 'bookcase', 'chair', 'table', 'starlamp', 'stonelamp', 'banner', 'seat', 'flowers', 'rug', 'fence', 'door', 'window', 'wall', 'woodwall', 'claytile', 'path', 'brick', 'board'] };
 const RANK = Object.fromEntries(Object.values(KINDS).flat().map((i, n) => [i, n]));
 export const byKind = (a, b) => (RANK[a] ?? 999) - (RANK[b] ?? 999);
 // The workbench is sorted into these. Every recipe sits in exactly one.
 export const SHELVES = {
-  tools:   { name: 'Tools',       icon: 'hammer',  items: ['pack1', 'pack2', 'pack3', 'toolkit', 'hoe', 'rod', 'rod1', 'rod2', 'rod3', 'net'], gear: ['tool', 'hoe', 'rod'], next: 'tool' },
+  tools:   { name: 'Tools',       icon: 'hammer',  items: ['pack1', 'pack2', 'pack3', 'glass1', 'glass2', 'glass3', 'glass4', 'glass5', 'glass6', 'toolkit', 'hoe', 'rod', 'rod1', 'rod2', 'rod3', 'net'], gear: ['tool', 'hoe', 'rod'], next: 'tool' },
   weapons: { name: 'Weapons',     icon: 'sword',   items: ['sling1', 'sling2', 'sling3', 'sling4'], gear: ['sword', 'sling'], next: 'sword', empty: 'New blades come from bars and what creatures drop.' },
   armor:   { name: 'Armor',       icon: 'coat',    items: ['coat', 'buckler', ...['iron', 'bronze', 'silver', 'stormite', 'moonsilver', 'emberite'].flatMap(k => [k + 'cap', k + 'coat'])], empty: 'The Dunes have what armor is made of.' },
   blocks:  { name: 'Blocks',      icon: 'plank',   items: ['plank', 'turf'] },
@@ -492,6 +494,7 @@ export const PACKS = [
   { name: 'Corded backpack', slots: HOT * 5, in: { cord: 4, tin: 6 }, needs: 'dunes' },
   { name: 'Sailcloth backpack', slots: HOT * 6, in: { cloth: 4, silver: 6 }, needs: 'bar' }];
 PACKS.forEach((P, n) => { if (n) { ITEMS['pack' + n] = { name: P.name, pack: n }; CRAFT['pack' + n] = { in: P.in, n: 1, needs: P.needs, once: true }; } });
+GLASSES.forEach((P, n) => { if (n) { ITEMS['glass' + n] = { name: P.name, glass: n }; CRAFT['glass' + n] = { in: P.in, n: 1, needs: P.needs, plans: P.plans, once: true }; } }); // js/spells.js
 RODS.forEach((P, n) => { if (n) { ITEMS['rod' + n] = { name: P.name, rod: n }; CRAFT['rod' + n] = { in: P.in, n: 1, needs: P.needs, once: true }; } });
 export const GEAR = { hoe: { name: 'Hoe', uses: 60, fix: 'plank' }, rod: { name: 'Fishing rod', uses: 60, fix: 'plank' } };
 
@@ -838,7 +841,7 @@ export const PAGES = {
   food:      { name: 'Food', title: 'Food and seeds', icon: 'bread', list: [...KINDS.food.filter(i => i !== 'lunch').reverse(), ...KINDS.seeds.slice().reverse()], scarf: 'Wheat', tone: ['#a87b2e', '#e2b85a', '#fff0b0'] },
   meals:     { name: 'Meals', title: 'Meals', icon: 'lunch', list: T10.flatMap((a, i) => T10.slice(i).map(b => a + '+' + b)), scarf: 'Berry', tone: ['#6e2347', '#b04276', '#f093b8'] },
   creatures: { name: 'Beasts', title: 'Creatures and bosses', icon: 'dust', list: [...plainFoes, ...elites, ...bosses], scarf: 'Night', tone: ['#1c1830', '#332c52', '#7a6fb0'] },
-  gear:      { name: 'Gear', title: 'Tools, gear and keepsakes', icon: 'sword2', list: [...KINDS.tools.slice(0, 8).reverse(), 'toolkit', 'hoe', 'rod', 'rod1', 'rod2', 'rod3', 'net', ...KINDS.weapons.slice(0, 5).reverse(), ...KINDS.weapons.slice(5).reverse(), ...KINDS.keepsakes.slice().reverse()], scarf: 'Steel', tone: ['#5a6472', '#93a0ae', '#e2eaf0'] },
+  gear:      { name: 'Gear', title: 'Tools, gear and keepsakes', icon: 'sword2', list: [...KINDS.tools.slice(0, 8).reverse(), 'toolkit', 'hoe', 'rod', 'rod1', 'rod2', 'rod3', 'net', ...['glass1', 'glass2', 'glass3', 'glass4', 'glass5', 'glass6'], ...KINDS.weapons.slice(0, 5).reverse(), ...KINDS.weapons.slice(5).reverse(), ...KINDS.keepsakes.slice().reverse()], scarf: 'Steel', tone: ['#5a6472', '#93a0ae', '#e2eaf0'] },
   built:     { name: 'Built', title: 'Things you make', icon: 'bench', list: [...KINDS.machines.filter(i => !/^nap/.test(i) && (i === 'crate' || !/crate$/.test(i))).reverse(), ...KINDS.blocks.slice().reverse()], scarf: 'Brick', tone: ['#7a3226', '#b5523d', '#f0957a'] },
   clouds:    { name: 'Clouds', title: 'Fish of the clouds', icon: 'fish', list: Object.keys(FISHES).filter(k => !FISHES[k].lake), scarf: 'Mist', tone: ['#6f8fa8', '#b4d0de', '#ffffff'] },
   lakes:     { name: 'Lakes', title: 'Fish and crabs of the lakes', icon: 'crab', list: Object.keys(LAKES).flatMap(r => [...Object.keys(FISHES).filter(k => FISHES[k].lake && FISHES[k].region === r), r + 'k']), scarf: 'Lagoon', tone: ['#1c7a86', '#3fc0b4', '#d8f7e6'] },

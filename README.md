@@ -7,6 +7,7 @@ A vertical-first island building game for the browser. No build step: serve this
 - `js/pipes.js` pipes, `js/grid.js` power lines, `js/watts.js` their numbers (`POWER_ON` is how many pieces are switched on). Both lie on layers under everything: `s.tubes`, `s.wires` and `s.ends`
 - `js/lines.js` draws them, `js/toolkit.js` their panels, `js/wattart.js` the pictures
 - `js/rails.js` rails, carts and rail motors, `js/railart.js` their pictures. Riding is a way of walking (`walk` calls `ride`), so nothing about it is saved or sent
+- `js/spells.js` the elements, their trees, spells and lantern glasses, `js/magic.js` how they work, `js/spellbook.js` the Cast button and the tree screen, `js/magicart.js` pictures
 - `js/waters.js` fishing: lakes, the fish of every region, crabs and rods
 - `js/sim.js` the world and its rules, no screen or storage. Every change goes through `act(state, player, action)`
 - `js/host.js` runs the world for one device. Co-op adds a guest version with the same `send` and `step`
