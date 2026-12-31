@@ -13,5 +13,7 @@ export function chart(s) {
   g.putImageData(d, 0, 0); x0 = Math.max(0, x0 - 4); y0 = Math.max(0, y0 - 4); x1 = Math.min(W - 1, x1 + 4); y1 = Math.min(SKY - 1, y1 + 4);
   return { cv, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
+// Coal and ores that grow on an island.
+export const ores = id => Object.keys(R.ISLANDS[id].nodes).filter(k => R.NODES[k].vein && R.ITEMS[k]);
 // The islands to write on the map, main ones first. One the light shows but nobody has reached yet is a question mark.
-export const places = s => Object.entries(R.ISLANDS).filter(([id, I]) => !I.floor && (s.found[id] || known(s, I.cx, I.cy))).map(([id, I]) => ({ id, x: I.cx + .5, y: I.cy + .5, main: !I.boss && I.kind !== 'gloom', name: s.found[id] || id === 'beacon' ? I.name.replace(/^The (.)/, (_, c) => c.toUpperCase()) : '?', known: !!s.found[id] || id === 'beacon' })).sort((a, b) => b.known - a.known || b.main - a.main);
+export const places = s => Object.entries(R.ISLANDS).filter(([id, I]) => !I.floor && (s.found[id] || known(s, I.cx, I.cy))).map(([id, I]) => ({ id, x: I.cx + .5, y: I.cy + .5, ores: s.found[id] ? ores(id) : [], main: !I.boss && I.kind !== 'gloom', name: s.found[id] || id === 'beacon' ? I.name.replace(/^The (.)/, (_, c) => c.toUpperCase()) : '?', known: !!s.found[id] || id === 'beacon' })).sort((a, b) => b.known - a.known || b.main - a.main);

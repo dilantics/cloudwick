@@ -158,10 +158,13 @@ export class View {
         if (p.target == k && n.hp < R.NODES[n.k].hp) { const a = X(x + .5), b = Y(y + .95) + 2, q = n.hp / R.NODES[n.k].hp; g.fillStyle = A.INK; g.fillRect(a - 7, b, 14, 4); g.fillStyle = '#ffb347'; g.fillRect(a - 6, b + 1, Math.ceil(12 * q), 2); } }]);
     }
     const posts = Object.values(s.machines).filter(m => m.kind === 'post'); for (const [i, a] of posts.entries()) for (const b of posts.slice(i + 1)) if (Math.hypot(a.x - b.x, a.y - b.y) <= R.MACHINES.post.travel.range) list.push([998, () => { g.fillStyle = '#7fae5c'; const n = Math.ceil(Math.hypot(a.x - b.x, a.y - b.y) * 8); for (let q = 0; q <= n; q++) { const u = q / n, x = X(a.x + .5 + (b.x - a.x) * u), y = Y(a.y + 1 + (b.y - a.y) * u) - 28 + Math.round(Math.sin(u * Math.PI) * 6); if (x > -2 && x < this.w && y > -2 && y < this.h) g.fillRect(x, y, 2, 1); } }]);
+    // Copper wire sags from each dynamo to what it can power. It brightens while current runs.
+    const runs = new Set(); for (const m of Object.values(s.machines)) { if (!R.MACHINES[m.kind].v?.[m.v | 0]?.volts || !S.cooks(m)) continue; const P = S.powerOf(s, m), o = P.from || Object.values(s.machines).find(o => o.kind === 'dynamo' && Math.hypot(o.x - m.x, o.y - m.y) <= S.statOf(o).range); if (!o) continue; const on = P.volts && m.queue > 0; if (on) runs.add(o.id); if (!see(m.x, m.y) && !see(o.x, o.y)) continue;
+      list.push([Math.max(m.y, o.y) + .8, () => { const n = Math.ceil(Math.hypot(o.x - m.x, o.y - m.y) * 14), at = Math.floor(t * 20) % 12; for (let q = 0; q <= n; q++) { const u = q / n; g.fillStyle = on && (q + 12 - at) % 12 < 3 ? '#fff6d0' : '#c4633f'; g.fillRect(X(o.x + .5 + (m.x - o.x) * u), Y(o.y + .3 + (m.y - o.y) * u) + Math.round(Math.sin(u * Math.PI) * 5), 1, 1); } }]); }
     for (const m of Object.values(s.machines)) {
       if (!see(m.x, m.y)) continue; const pk = 'm' + m.id; if (this.pops[pk] > 0) this.pops[pk] -= dt;
       let c = A_[m.kind + (m.v ? m.v + 1 : '')]; if (m.kind === 'lava' || (m.kind === 'ice' && m.left <= 0)) { const f = (m.kind === 'lava' ? A_.lava : A_.water)[Math.floor(t * (m.kind === 'lava' ? 1.4 : 2.4) + m.x) % 2]; list.push([m.y - 1, () => g.drawImage(f, X(m.x) - 1, Y(m.y) - 1)]); if (Math.random() < dt * 2) this.parts.push({ x: (m.x + .2 + Math.random() * .6) * T, y: (m.y + .4) * T, vx: 0, vy: m.kind === 'lava' ? -22 : -8, l: .7, c: m.kind === 'lava' ? '#ffb347' : '#d3f3ea', g: 0, s: 1 }); continue; }
-      if (Array.isArray(c)) c = m.kind === 'ice' ? c[m.left < R.MELT / 2 ? 1 : 0] : S.cooks(m) ? c[m.queue > 0 ? 1 : 0] : c[S.stored(m) < S.capOf(s, m) && m.cd > 1.15 ? 1 : 0];
+      if (Array.isArray(c)) c = m.kind === 'ice' ? c[m.left < R.MELT / 2 ? 1 : 0] : S.cooks(m) ? c[m.queue > 0 ? 1 : 0] : m.kind === 'dynamo' ? c[runs.has(m.id) ? (t * 6 | 0) % 2 : 0] : c[S.stored(m) < S.capOf(s, m) && m.cd > 1.15 ? 1 : 0];
       list.push([m.y + .85, () => { sh(X(m.x + .5), Y(m.y + .9), 9); const q = this.pops[pk] > 0 ? 1 + Math.sin(this.pops[pk] / .3 * Math.PI) * .18 : 1, h = Math.round(c.height * q); g.drawImage(c, X(m.x + .5) - (c.width >> 1), Y(m.y + 1) - h, c.width, h);
         if (S.cooks(m) && m.queue > 0 && Math.random() < dt * 6) this.parts.push({ x: (m.x + .5) * T, y: m.y * T - 10, vx: 4 + Math.random() * 5, vy: -14, l: 1.2, c: '#c8c3cc', g: -4, s: 2 });
         if (m.kind === 'jar' && Math.random() < dt * 8) { const a = Math.random() * 6.3, r = Math.random() * S.statOf(m).range * .9; this.parts.push({ x: (m.x + .5 + Math.cos(a) * r) * T, y: (m.y + .3 + Math.sin(a) * r) * T - 12, vx: 0, vy: 40, l: .4, c: '#bfeef2', g: 0, s: 1 }); }
@@ -270,8 +273,8 @@ export class View {
     if (b.cat === 'till' || b.cat === 'sow') for (const m of Object.values(s.machines)) if (m.kind === 'ice') this.ring(g, X(m.x + .5), Y(m.y + .5), (R.WET + .5) * T);
     if (def?.safe) { this.ring(g, X(p.x), Y(p.y), S.safeOf(s, b.kind) * T); for (const m of Object.values(s.machines)) if (R.MACHINES[m.kind].safe) this.ring(g, X(m.x + .5), Y(m.y + .5), S.safeOf(s, m.kind) * T); }
     if (b.kind === 'post') for (const m of Object.values(s.machines)) if (m.kind === 'post') this.ring(g, X(m.x + .5), Y(m.y + .5), R.MACHINES.post.travel.range * T);
-    if (def?.v) for (const m of Object.values(s.machines)) if (m.kind === b.kind) this.ring(g, X(m.x + .5), Y(m.y + .5), S.statOf(m).range * T);
-    if (def?.v && ui.hover) this.ring(g, X(Math.floor(ui.hover[0]) + .5), Y(Math.floor(ui.hover[1]) + .5), S.statOf({ kind: b.kind, v: s.spare[b.kind]?.at(-1) }).range * T);
+    if (def?.v?.[0].range) for (const m of Object.values(s.machines)) if (m.kind === b.kind) this.ring(g, X(m.x + .5), Y(m.y + .5), S.statOf(m).range * T);
+    if (def?.v?.[0].range && ui.hover) this.ring(g, X(Math.floor(ui.hover[0]) + .5), Y(Math.floor(ui.hover[1]) + .5), S.statOf({ kind: b.kind, v: s.spare[b.kind]?.at(-1) }).range * T);
   }
   ring(g, x, y, r) { g.fillStyle = '#d3f3ea'; for (let i = 0; i < 64; i++) { const a = i / 64 * 6.283; if (i % 2) g.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 1); } }
 
