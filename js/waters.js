@@ -43,11 +43,11 @@ for (const r in REGIONS) { const Q = REGIONS[r]; if (Q.lake) LAKES[r] = Q.lake;
   for (const [w, c] of [['sky', 'c'], ['water', 'l']]) KEYS.forEach((k, n) => { const f = Q[w + (n ? n + 1 : '')]; if (f) FISHES[r + c + k] = { name: f[0], size: f[1], body: f[2], tone: f[3].split(' '), region: r, lake: c === 'l', kind: n }; });
   if (Q.crab) CRABS[r + 'k'] = { name: Q.crab[0], tone: Q.crab[1].split(' '), region: r }; }
 export const PRIZE = { odds: .05, rod: .03, level: .01, pity: 14 }; // a prize is never more than this many catches away
-// The fight with a rare fish. It rests and pulls by turns, shaking first (tell). Holding brings it in while it rests and strains the
+// The fight with a prize fish. It rests and pulls by turns, shaking first (tell). Holding brings it in while it rests and strains the
 // line while it pulls. The rhythm goes by the shape of the fish, so a shadow says what to expect; each entry is [rest, pull] in seconds.
-export const FIGHT = { from: .25, reel: [.22, .2], held: .05, drift: .06, run: .03, tell: .35, strain: 1.3, rest: .06, ease: [.9, .5], slack: [1, .85, .7, .55], worn: 1.25, back: 4 };
+export const FIGHT = { from: .25, reel: .2, held: .05, drift: .06, run: .03, tell: .35, strain: 1.3, rest: .06, ease: [.9, .5], slack: [1, .85, .7, .55], worn: 1.25, back: 4 };
 export const RHYTHMS = [[[.95, .5]], [[2.1, 1.6]], [[1.4, .5], [.6, .5]], [[1.7, .95]], [[2.3, 1.1], [1.1, .6]], [[1.6, .7], [1.2, 1.35]]];
-Object.values(FISHES).forEach((f, i) => { if (f.kind > 1) f.pace = 1 + (i * 7 % 9 - 4) * .04; }); // no two of a region quite alike
+Object.values(FISHES).forEach((f, i) => { if (f.kind === 3) f.pace = 1 + (i * 7 % 9 - 4) * .04; }); // no two of a region quite alike
 export const CRAB = { each: 2, back: 180, near: 1.9, pace: 1.7, rest: .35 }; // two to a lake, back after three minutes
 // Better rods. Each takes the place of the last one, and costs prize fish.
 export const RODS = [

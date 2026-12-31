@@ -268,7 +268,7 @@ export class View {
   float(g, s, q, X, Y, t) {
     let l = q.line; const x0 = X(q.x) + 10 * q.face, y0 = Y(q.y) - 24;
     if (l.fish) { // a big one comes closer as you reel, and its shadow shows under the float
-      const f = S.tug(l, s.time), u = Math.max(0, f.got - R.FIGHT.from) * .4, sway = f.run ? Math.sin(t * 16) * .35 : f.tell ? Math.sin(t * 44) * .1 : Math.sin(t * 2) * .12; l = { ...l, x: l.x + (q.x - l.x) * u + sway, y: l.y + (q.y - l.y) * u }; const c = this.shade(l.fish), k = R.FISHES[l.fish].kind === 3 ? 2 : 1.5, w = Math.round(c.width * k), h = Math.round(c.height * k), flip = Math.cos(t * (f.run ? 16 : 2)) > 0;
+      const f = S.tug(l, s.time), u = Math.max(0, f.got - R.FIGHT.from) * .4, sway = f.run ? Math.sin(t * 16) * .35 : f.tell ? Math.sin(t * 44) * .1 : Math.sin(t * 2) * .12; l = { ...l, x: l.x + (q.x - l.x) * u + sway, y: l.y + (q.y - l.y) * u }; const c = this.shade(l.fish), k = 2, w = Math.round(c.width * k), h = Math.round(c.height * k), flip = Math.cos(t * (f.run ? 16 : 2)) > 0;
       g.save(); g.globalAlpha *= .5; g.translate(X(l.x), Y(l.y) + 9); g.scale(flip ? -1 : 1, 1); g.drawImage(c, -w >> 1, -h >> 1, w, h); g.restore(); if (f.run) { g.fillStyle = '#eef6f7'; for (let i = 0; i < 6; i++) { const a = i * 1.05 + t * 9, r = 7 + (t * 30 + i * 5) % 7; g.fillRect(Math.round(X(l.x) + Math.cos(a) * r), Math.round(Y(l.y) + 3 + Math.sin(a) * r * .5), 2, 1); } }
     }
     const x1 = X(l.x), y1 = Y(l.y) + (l.fish ? 2 : l.bite ? 3 + Math.round(Math.sin(t * 40)) : Math.round(Math.sin(t * 2.5) * 1.5)); g.fillStyle = '#8a5640'; for (let i = 0; i <= 12; i++) g.fillRect(X(q.x) + Math.round((2 + i * .75) * q.face), Y(q.y) - 8 - Math.round(i * 1.35), 2, 2);
