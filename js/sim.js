@@ -491,7 +491,7 @@ export function act(s, pid, a, ev = []) {
       const l = p.line; if (!l) break; p.line = null; if (!l.bite) { ev.push({ e: 'reel', pid }); break; }
       const reef = isleAt(Math.floor(p.x), Math.floor(p.y)) === 'reef' || Math.hypot(p.x - ISLANDS.reef.cx, p.y - ISLANDS.reef.cy) < 9; let v = rand(s), got = null; for (const o of R.FISH[reef ? 'reef' : 'sky']) if ((v -= o[2]) < 0) { got = o; break; } got ||= ['fish', 1];
       const known = R.CHEST.metals.filter(k => s.found[R.METALS[k].needs]); if (levelOf(p, 'fishing') >= 4 && known.length && rand(s) < R.CHEST.odds) { const item = known[Math.floor(rand(s) * known.length)]; give(s, item, R.CHEST.n, p.x, p.y, ev, pid); ev.push({ e: 'sunken', item, n: R.CHEST.n, pid }, { e: 'gain', item, n: R.CHEST.n, x: p.x, y: p.y - 1.2, pid }); }
-      if (reef) { if (got[0] !== 'pearl' && ++s.noPearl >= R.FISH.pity) got = ['pearl', 1]; if (got[0] === 'pearl') s.noPearl = 0; } const n = got[1] * (levelOf(p, 'fishing') >= 3 ? 2 : 1);
+      if (reef) { if (got[0] !== 'pearl' && ++s.noPearl >= R.FISH.pity) got = ['pearl', 1]; if (got[0] === 'pearl') s.noPearl = 0; } const n = got[1] * (levelOf(p, 'fishing') >= 3 ? 2 : 1) * (sky(s) === 'shoal' ? 2 : 1);
       wearOut(s, 'rod', ev, pid); if (got[0] === 'fish') count(s, 'catch'); give(s, got[0], n, p.x, p.y, ev, pid); learn(s, pid, 'fishing', R.FISH.xp, 5, ev, 'f_' + got[0]); ev.push({ e: 'caught', item: got[0], n, x: l.x, y: l.y, pid }, { e: 'gain', item: got[0], n, x: p.x, y: p.y - .6, pid }); break;
     }
     case 'travel': {
@@ -563,6 +563,20 @@ function drop(s, item, n, x, y) {
 // ---------- day and night, worked out from the clock alone. shift is the time slept away.
 export const hour = s => ((s.time + (s.shift || 0)) % R.DAY.secs) / R.DAY.secs;
 export const night = s => { const h = hour(s), D = R.DAY; return h < D.dusk ? 0 : h < D.night ? (h - D.dusk) / (D.night - D.dusk) : h < D.dawn ? 1 : 1 - (h - D.dawn) / (1 - D.dawn); };
+// ---------- things in the sky. One at a time; skyUntil and skyNext are moments on the clock.
+export const sky = s => s.sky && s.skyUntil > s.time ? s.sky : null;
+export function startSky(s, k, ev) { const E = R.SKIES[k]; s.sky = k; s.skyUntil = s.time + E.secs; s.stars = E.n || 0; (s.skies ||= {})[k] = 1; ev.push({ e: 'sky', kind: k }); }
+function stepSky(s, ev) {
+  const on = sky(s), ps = Object.values(s.players); if (!ps.length) return;
+  if (on === 'stars' && s.stars > 0 && s.time > s.skyUntil - (s.stars * 13)) {
+    s.stars--; const p = ps[Math.floor(rand(s) * ps.length)], spots = []; for (let y = Math.floor(p.y) - 7; y <= p.y + 7; y++) for (let x = Math.floor(p.x) - 5; x <= p.x + 5; x++) if (tileAt(s, x, y) && Math.hypot(x + .5 - p.x, y + .5 - p.y) > 2.6 && !machineAt(s, x, y) && !s.nodes[key(x, y)]?.k && !isBeacon(x, y)) spots.push([x, y]);
+    const [x, y] = spots.length ? spots[Math.floor(rand(s) * spots.length)] : [Math.floor(p.x), Math.floor(p.y)]; drop(s, 'fallen', 1, x + .5, y + .5); ev.push({ e: 'starfall', x: x + .5, y: y + .5 });
+  }
+  if (on) return; if (s.sky) { s.sky = null; const [a, b] = R.SKY_EVERY; s.skyNext = s.time + a + rand(s) * (b - a); ev.push({ e: 'skydone' }); return; }
+  if (!s.found.quarry) return; if (!s.skyNext) { s.skyNext = s.time + 120; return; } if (s.time < s.skyNext || ps.some(p => p.ride || floorOf(p) || bossAt(s, p))) return;
+  const dark = night(s) > .5, l = Object.keys(R.SKIES).filter(k => (!R.SKIES[k].when || (R.SKIES[k].when === 'night') === dark) && k !== s.lastSky && (k !== 'shoal' || s.inv.rod || total(s, 'rod')) && (k !== 'rain' || Object.values(s.beds).some(b => b.crop))); if (!l.length) return;
+  const k = l.find(k => !s.skies?.[k]) || l[Math.floor(rand(s) * l.length)]; s.lastSky = k; startSky(s, k, ev);
+}
 // ---------- pets
 export const petLevel = q => 1 + R.PET_LEVELS.filter(n => (q?.xp || 0) >= n).length;
 const picked = (s, k, lv, n) => petLevel(s.pets?.[k]) >= lv && s.pets[k]['p' + lv] === n;
@@ -636,7 +650,7 @@ function flow(s, ev) {
 export function tick(s, dt, ev = [], away = false) {
   s.time += dt; s._reach = null; tidy(s);
   for (const k in s.slick) if ((s.slick[k] -= dt) <= 0) delete s.slick[k];
-  noteDown(s, ev); if (!away) { const h = hour(s), was = h - dt / R.DAY.secs; if (h >= R.DAY.dusk && was < R.DAY.dusk) { s.nights = (s.nights || 0) + 1; ev.push({ e: 'dusk', n: s.nights }); } }
+  noteDown(s, ev); if (!away) { const h = hour(s), was = h - dt / R.DAY.secs; if (h >= R.DAY.dusk && was < R.DAY.dusk) { s.nights = (s.nights || 0) + 1; ev.push({ e: 'dusk', n: s.nights }); } stepSky(s, ev); }
   if (!away) { for (const id in s.players) { stepPlayer(s, s.players[id], id, dt, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); } stepDrops(s, dt, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
   if (!away && Math.floor(s.time) !== Math.floor(s.time - dt)) flow(s, ev);
   const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt, rain = (x, y) => { let v = 1; for (const j of jars) { const J = statOf(j); if (J.speed > v && Math.hypot(j.x - x, j.y - y) <= J.range) v = J.speed; } return v; };
@@ -656,7 +670,7 @@ export function tick(s, dt, ev = [], away = false) {
     n.t = 0; n.hp = NODES[n.k].hp; ev.push({ e: 'grow', x, y, kind: n.k });
   }
   for (const k in s.beds) {
-    const b = s.beds[k]; if (!b.crop || b.t <= 0) continue; const x = k % W, y = k / W | 0; let v = base * (wet(s, x, y) ? 1 : R.DRY); if (b.wet > 0) { b.wet -= dt; v = base * 3; } v *= rain(x, y); if (helped(s, 'fen')) v *= 1.5;
+    const b = s.beds[k]; if (!b.crop || b.t <= 0) continue; const x = k % W, y = k / W | 0; let v = base * (wet(s, x, y) ? 1 : R.DRY); if (b.wet > 0) { b.wet -= dt; v = base * 3; } else if (!away && sky(s) === 'rain') v = base * 3; v *= rain(x, y); if (helped(s, 'fen')) v *= 1.5;
     if ((b.t -= v) > 0) continue; b.t = 0;
     if (b.crop !== 'ember' && best(s, 'farming') >= 3 && D4.some(([c, d]) => { const o = s.beds[key(x + c, y + d)]; return o?.crop && o.crop !== b.crop && o.crop !== 'ember'; }) && rand(s) < R.CROSS) b.crop = 'ember';
     ev.push({ e: 'ripe', x, y, kind: b.crop });
@@ -711,7 +725,7 @@ function hit(s, k, dmg, ev, m, pid, chained) {
   const n = s.nodes[k]; if (!n?.k || n.t > 0) return; const N = NODES[n.k], x = k % W, y = k / W | 0;
   n.hp -= dmg; ev.push({ e: 'hit', x, y, kind: n.k, dmg, left: Math.max(0, n.hp / N.hp), pid, m: m?.id });
   if (n.hp > 0) return;
-  const c = (n.big ? HOME.big : N.n) + (s.gifts.charm || (m && !n.gen) ? 1 : 0); // a picker's careful work loses nothing
+  const c = (n.big ? HOME.big : N.n) + (s.gifts.charm || (m && !n.gen) ? 1 : 0) + (R.ORES.has(n.k) && !m && sky(s) === 'hum' ? 1 : 0); // a picker's careful work loses nothing
   if (m) m.store[N.drop] = (m.store[N.drop] || 0) + c;
   else { const power = pid && temper(s, 'tool'), bar = power === 'mfire' && Object.keys(R.METALS).find(k => R.METALS[k].ore === N.drop); if (power === 'msand' && /^(sand|stone)$/.test(N.fx) && !N.vein && rand(s) < (n.gen ? .02 : .12)) { const l = Object.keys(R.METALS).filter(k => R.METALS[k].tool <= s.tool && RECIPES[k] && unlocked(s, RECIPES[k])); if (l.length) { drop(s, l[Math.floor(rand(s) * l.length)], 1, x + .5, y + .4); ev.push({ e: 'spark', x: x + .5, y: y + .5 }); } }
     drop(s, bar || N.drop, c, x + .5, y + .6); if (N.extra) drop(s, N.extra, 1, x + .5, y + .8); learn(s, pid, ...N.xp, ev, N.drop); count(s, 'broke:' + n.k); const P = N.vein && s.players[pid]; if (P && has(s, P, 'bronze')) { if (!(P.vein > s.time)) ev.push({ e: 'charge', pid, x: P.x, y: P.y }); P.vein = s.time + R.SETS.bronze.secs; } }
@@ -767,7 +781,7 @@ function stepPlayer(s, p, pid, dt, ev) {
   for (const c of R.CHESTS) if (!s.gifts[c.id] && Math.hypot(c.cx + .5 - p.x, c.cy + .5 - p.y) < 1.15) { s.gifts[c.id] = true; for (const i in c.give) give(s, i, c.give[i], p.x, p.y, ev, pid); ev.push({ e: 'gift', id: c.id, x: c.cx, y: c.cy }); }
   for (const i of ISLETS) if (!s.gifts[i.id] && Math.hypot(i.cx + .5 - p.x, i.cy + .5 - p.y) < 1.1) { s.gifts[i.id] = true; ev.push({ e: 'gift', id: i.id, x: i.cx, y: i.cy }); }
 }
-const speedOf = (s, p) => 3.9 * (s.gifts.boots ? 1.34 : 1) * (helped(s, 'wren') ? 1.12 : 1) * (p.slow > 0 ? R.BOSSES.tidecap.slow : 1) * (chilled(p) ? ISLANDS.frost.cold.slow : 1);
+const speedOf = (s, p) => 3.9 * (sky(s) === 'wind' ? R.SKIES.wind.speed : 1) * (s.gifts.boots ? 1.34 : 1) * (helped(s, 'wren') ? 1.12 : 1) * (p.slow > 0 ? R.BOSSES.tidecap.slow : 1) * (chilled(p) ? ISLANDS.frost.cold.slow : 1);
 // Walking, sliding round things, shoves and dashes. Changes only where p is.
 export function walk(s, p, dt, speed = speedOf(s, p)) {
   const m = .2;
@@ -1018,7 +1032,7 @@ export function source(i) {
   return C ? `Make ${C.hand ? 'by hand' : 'at a workbench'} from ${list(C.in)}.${many(C.n)}` : '';
 }
 // ---------- the collection book
-export const inBook = (s, page, k) => !!(page === 'meals' ? s.tried?.[k] : page === 'creatures' ? s.met?.[k] : page === 'places' ? s.found[k] : page === 'friends' ? (Object.hasOwn(R.PEOPLE, k) ? helped(s, k) : s.pets?.[k]) : s.had?.[k]);
+export const inBook = (s, page, k) => !!(page === 'meals' ? s.tried?.[k] : page === 'creatures' ? s.met?.[k] : page === 'places' ? s.found[k] : page === 'sky' ? s.skies?.[k] : page === 'friends' ? (Object.hasOwn(R.PEOPLE, k) ? helped(s, k) : s.pets?.[k]) : s.had?.[k]);
 export const pageOf = (s, page) => R.PAGES[page].list.filter(k => inBook(s, page, k)).length;
 // What an unfinished world must already have come across, for worlds that began before the book.
 export function recollect(s) {
