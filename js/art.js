@@ -1,4 +1,4 @@
-import { METALS, LOOKS, SHRINES, MINES, SECRETS } from './rules.js';
+import { METALS, LOOKS, SETS, SHRINES, MINES, SECRETS } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -205,8 +205,8 @@ export function sprites() {
 
   // Wick, the hero: a storm lantern carrying the beacon's last ember.
   // The flame grows with every beacon repair (stage 0, 1, 2).
-  const wick = ({ dir = 'front', step = 0, face = 'open', stage = 0, scarf = '' }) => {
-    const a = P(28, 33), CO = ['#26345c', '#35497c', '#4b67a3', '#7d9bcb'], SC = SECRETS[scarf]?.tone || (scarf === 'friend' ? ['#1f6f7a', '#2fa3a8', '#7fd8cf'] : ['#b83a3a', '#e85b45', '#ff8d63']), back = dir === 'back', side = dir === 'side';
+  const wick = ({ dir = 'front', step = 0, face = 'open', stage = 0, scarf = '', cap = '', coat = '' }) => {
+    const a = P(28, 33), CO = LOOKS[coat] || ['#26345c', '#35497c', '#4b67a3', '#7d9bcb'], SC = SECRETS[scarf]?.tone || (scarf === 'friend' ? ['#1f6f7a', '#2fa3a8', '#7fd8cf'] : ['#b83a3a', '#e85b45', '#ff8d63']), back = dir === 'back', side = dir === 'side';
     const up = step === 1 || step === 3 ? 1 : 0, y0 = up;
     // boots
     const L = step === 1 ? 1 : 0, Rr = step === 3 ? 1 : 0, sx = side ? (step === 1 ? 2 : step === 3 ? -2 : 0) : 0;
@@ -239,9 +239,11 @@ export function sprites() {
     // vented brass cap with a carrying ring
     a.r(7, 5 + h, 14, 2, BRASS[1]).r(7, 5 + h, 14, 1, BRASS[2]).r(9, 4 + h, 10, 1, BRASS[2]).r(11, 3 + h, 6, 1, BRASS[3]).r(7, 17 + h, 14, 1, BRASS[1]);
     a.r(12, h, 4, 1, BRASS[2]).p(11, 1 + h, BRASS[2]).p(16, 1 + h, BRASS[1]).p(11, 2 + h, BRASS[2]).p(16, 2 + h, BRASS[1]);
+    // a metal cap over the lantern, with a brim
+    if (LOOKS[cap]) { const q = LOOKS[cap]; a.r(5, 5 + h, 18, 2, q[1]).r(5, 5 + h, 18, 1, q[3]).r(7, 2 + h, 14, 3, q[2]).r(9, 1 + h, 10, 1, q[2]).r(9, 2 + h, 4, 1, q[3]).r(18, 3 + h, 3, 2, q[1]).r(13, h, 2, 2, q[3]); }
     return a.o().c();
   };
-  S.wick = {}; S.hero = (dir, step, face, stage, scarf = '') => { const k = dir + step + face + stage + scarf; return S.wick[k] ||= wick({ dir, step, face, stage, scarf }); }; // a friend's scarf is teal
+  S.wick = {}; S.hero = (dir, step, face, stage, scarf = '', cap = '', coat = '') => { const k = [dir, step, face, stage, scarf, cap, coat].join(); return S.wick[k] ||= wick({ dir, step, face, stage, scarf, cap, coat }); }; // a friend's scarf is teal
   const TM = [null, WOOD, ROCK, COPPER, METALS.iron.tone, ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], ['#343f58', '#54668a', '#8098bc', '#c3d6ee'], ['#2f5a86', '#4c8cc0', '#86c4e8', '#d8f3ff'], METALS.rime.tone];
   S.pick = TM.map(m => m && P(14, 14).l(3, 12, 9, 5, WOOD[2], 2).l(4, 1, 9, 2, m[2], 2).l(9, 2, 12, 8, m[1], 2).p(4, 1, m[3]).o().c());
   S.axe = TM.map(m => m && P(14, 14).l(3, 12, 9, 3, WOOD[2], 2).r(8, 1, 5, 6, m[2]).r(11, 1, 2, 7, m[3]).r(8, 6, 4, 1, m[1]).o().c());
@@ -350,6 +352,7 @@ export function sprites() {
   I.star = P(16, 16).r(7, 1, 2, 4, '#ffcf6b').r(1, 6, 14, 2, '#ffcf6b').r(5, 4, 6, 5, '#ffcf6b').r(3, 8, 10, 2, '#e8a23f').r(4, 10, 8, 2, '#e8a23f').r(3, 12, 3, 2, '#e8a23f').r(10, 12, 3, 2, '#e8a23f').r(6, 5, 2, 2, '#fff2c2').o().c();
   I.mining = S.pick[2]; I.farming = I.wheat; I.fishing = I.rod; I.combat = S.sword[2];
   I.wick = (() => { const c = canvas(22, 20); c.getContext('2d').drawImage(S.hero('front', 0, 'happy', 0), -3, 0); return c; })();
+  for (const k in SETS) { const c = LOOKS[k]; I[k + 'coat'] = P(16, 16).r(4, 3, 8, 11, c[1]).r(4, 3, 2, 11, c[2]).r(1, 4, 3, 7, c[1]).r(1, 4, 3, 1, c[3]).r(12, 4, 3, 7, c[0]).r(12, 4, 3, 1, c[2]).r(5, 2, 6, 2, '#e85b45').r(8, 5, 1, 9, c[0]).r(5, 5, 2, 2, c[3]).r(4, 13, 8, 1, c[3]).o().c(); I[k + 'cap'] = P(16, 16).r(4, 4, 8, 5, c[2]).r(5, 3, 6, 1, c[2]).r(5, 4, 3, 2, c[3]).r(10, 5, 2, 4, c[1]).r(2, 9, 12, 2, c[1]).r(2, 9, 12, 1, c[3]).r(7, 1, 2, 2, c[3]).o().c(); }
   // Animals, two steps each, facing right.
   const PUFF = ['#b9b3c9', '#ded9e6', '#f6f1ee', '#ffffff'], TAN = ['#7d5a48', '#b18460', '#d9b084', '#f3d8ad'];
   S.animals = {

@@ -295,7 +295,7 @@ export const CRAFT = {
 // How the bag and chests are sorted: by kind, and the best of each kind first.
 const down = (k, n) => Array.from({ length: n }, (_, i) => k + (n - i));
 export const KINDS = { tools: [...down('tool', 8), 'hoe', 'rod'], weapons: down('sword', 5), ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
-  materials: ['embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', 'sand', 'stone', 'wood', 'fibre'], parts: ['mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', 'coat', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
+  materials: ['embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', 'sand', 'stone', 'wood', 'fibre'], parts: ['mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', ...['emberite', 'silver', 'bronze', 'iron'].flatMap(k => [k + 'coat', k + 'cap']), 'coat', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
   machines: ['stormjar', 'kite', 'jar', 'picker', 'dynamo', 'pipe', 'petallamp', 'lamp', 'gate', 'dock', 'post', 'pot', 'furnace', 'bench', 'crate', 'trough', 'lava', 'ice'], food: ['cake', 'pie', 'bake', 'salad', 'soup', 'ember', 'cooked', 'bread', 'melon', 'egg', 'milk', 'fish', 'wheat'], seeds: ['frostberry', 'windbean', 'saltleaf', 'sunroot', 'melonseed', 'seed', 'sapling'], blocks: ['turf', 'plank', 'stonelamp', 'banner', 'seat', 'flowers', 'rug', 'fence', 'door', 'window', 'wall', 'woodwall', 'claytile', 'brick', 'board'] };
 const RANK = Object.fromEntries(Object.values(KINDS).flat().map((i, n) => [i, n]));
 export const byKind = (a, b) => (RANK[a] ?? 999) - (RANK[b] ?? 999);
@@ -303,7 +303,7 @@ export const byKind = (a, b) => (RANK[a] ?? 999) - (RANK[b] ?? 999);
 export const SHELVES = {
   tools:   { name: 'Tools',       icon: 'hammer',  items: ['hoe', 'rod'], gear: ['tool', 'hoe', 'rod'], next: 'tool' },
   weapons: { name: 'Weapons',     icon: 'sword',   items: [], gear: ['sword'], next: 'sword', empty: 'New blades come from bars and what creatures drop.' },
-  armor:   { name: 'Armor',       icon: 'coat',    items: ['coat'], empty: 'The Dunes have what armor is made of.' },
+  armor:   { name: 'Armor',       icon: 'coat',    items: ['coat', ...['iron', 'bronze', 'silver', 'emberite'].flatMap(k => [k + 'cap', k + 'coat'])], empty: 'The Dunes have what armor is made of.' },
   blocks:  { name: 'Blocks',      icon: 'plank',   items: ['plank', 'turf'] },
   decor:   { name: 'Decor', icon: 'flowers', items: ['fence', 'seat', 'flowers', 'banner', 'stonelamp'] },
   house:   { name: 'House', icon: 'door', items: ['woodwall', 'wall', 'door', 'window', 'board', 'brick', 'claytile', 'rug'] },
@@ -385,14 +385,25 @@ export const FISH = { xp: 5, wait: [2.5, 6], bite: 1.3, pity: 4,
   sky: [['fish', 1, .6], ['stick', 2, .14], ['fibre', 2, .13], ['seed', 2, .13]], reef: [['fish', 1, .55], ['pearl', 1, .3], ['sand', 3, .15]] };
 // What Wick wears has its own row above the bag and takes up none of its slots. gift: found for good on a small islet, always on.
 export const OUTFIT = {
-  coat:  { name: 'Armor',  item: 'coat', does: 'Two extra hearts.', none: 'Make a Thick coat at a workbench once you reach the Dunes. It adds two hearts.' },
+  cap:   { name: 'Cap', does: 'One extra heart.', none: 'Beat the Foreman and reach the Dunes to learn to make one. It adds a heart.' },
+  coat:  { name: 'Armor', does: 'Two extra hearts.', none: 'Make a Thick coat at a workbench once you reach the Dunes. It adds two hearts.' },
   scarf: { name: 'Scarf', does: 'Just for looks. Hidden places hold more colours.' },
   boots: { name: 'Boots',  gift: 'boots', none: 'Something for your feet waits on a small islet north-west of Home.' },
   reach: { name: 'Gloves', gift: 'reach', none: 'Something for your hands waits on a small islet.' },
   charm: { name: 'Charm',  gift: 'charm', none: 'A small islet up north holds a lucky one.' },
   seeds: { name: 'Pouch',  gift: 'seeds', none: 'A small islet up north holds something for growing things.' },
 };
-export const HEARTS = 5, COAT = 2; // the coat adds this many
+export const HEARTS = 5, COAT = 2, CAP = 1; // a coat and a cap add this many, whatever they are made of
+// Armor sets. Better metal never means more hearts, it means another power, and the power works only while cap and coat match.
+export const SETS = {
+  iron:    { name: 'Iron', needs: 'dunes', plans: 'foreman', drop: 'core', power: 'Hold on', does: 'With two hearts or fewer, no hit takes more than one.' },
+  bronze:  { name: 'Bronze', needs: 'marsh', drop: 'amber', power: 'Vein fury', does: 'Break an ore, and your next blade hit within 10 seconds lands twice as hard.', secs: 10, times: 2 },
+  silver:  { name: 'Silver', needs: 'flats', drop: 'shell', power: 'Cutting dash', does: 'Dashing through a creature strikes it. Dashing takes Combat level 2.', boss: .5 },
+  emberite: { name: 'Emberite', needs: 'epit', drop: 'embercore', power: 'Untouched', does: 'Go 10 seconds without being hit, and your blade lands half again as hard.', secs: 10, times: 1.5 },
+};
+// Everything that goes in a worn slot. In a set's name order, so the last one owned is the newest.
+export const ARMOR = { coat: { slot: 'coat' } };
+for (const k in SETS) for (const slot of ['cap', 'coat']) { const S = SETS[k], n = slot === 'cap' ? 1 : 2; ARMOR[k + slot] = { slot, set: k }; ITEMS[k + slot] = { name: `${S.name} ${slot}` }; CRAFT[k + slot] = { in: { [k]: n * 2, [S.drop]: n }, n: 1, needs: S.needs, ...(S.plans ? { plans: S.plans } : {}), once: true }; }
 // blade = the lowest blade tier that hurts it. drop = [item, how many].
 export const WORN = 3; // a worn-out tool or blade takes this many times longer
 // Combat locks: an ore stays sealed until enough of one creature is beaten in its patch. The count never resets.
@@ -604,7 +615,7 @@ export const SLICK = { tiles: 6, secs: 10 }; // Ice step
 export const TEMPER_COST = m => ({ shard: 4, [TEMPERS[m].bar]: 2 });
 
 // Things that can't be thrown away, because there is only one or the story needs it.
-export const KEEP = i => !!ITEMS[i]?.gear || /^(coat|dawnkey|homespark|lava|ice|hoe|rod|crate)$/.test(i) || !!TEMPERS[i] || Object.values(BOSSES).some(B => B.piece === i);
+export const KEEP = i => !!ITEMS[i]?.gear || /^(coat|dawnkey|homespark|lava|ice|hoe|rod|crate)$/.test(i) || !!TEMPERS[i] || !!ARMOR[i] || Object.values(BOSSES).some(B => B.piece === i);
 
 // Where each thing comes from, for the pop-up on a material. Things made from others describe themselves.
 export const WHERE = {
