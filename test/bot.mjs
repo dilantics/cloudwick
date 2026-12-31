@@ -39,7 +39,7 @@ const answer = (kind, i) => { const L = LEVELS[kind][i]; return kind === 'pipes'
 function shrine(id) { walk(...S.SHRINE_AT[id], 1.8); for (let i = s.shrines[id] || 0; i < R.ROOMS; i++) { idle(30 * SLOW); act({ t: 'shrine', id, moves: answer(R.SHRINES[id].kind, i) }); } if (!S.blessed(s, id)) throw Error('shrine ' + id); mark(R.SHRINES[id].name + ', lamps ' + S.lamps(s)); }
 function cobb() { const at = S.SPOTS.cobb, ask = give => { walk(at[0], at[1] + 1, 1); act({ t: 'help', id: 'cobb', ...(give ? { give: true } : {}) }); }, ready = () => S.askOf(s, 'cobb')?.ready; ask(); while (!ready()) gather('coal', s.inv.coal + 3); ask(1); if (!ready()) put('furnace', at); ask(1); hunt('pit', ready); ask(1); if (!S.helped(s, 'cobb')) throw Error('cobb ' + JSON.stringify(s.people)); mark('Cobb helped, lamps ' + S.lamps(s)); }
 function gather(item, n) {
-  const lair = { core: 'pit', amber: 'dpit', shell: 'flats', feather: 'ppit', frostcore: 'fpit' }[item]; if (lair && s.inv[item] < n) return hunt(lair, () => s.inv[item] >= n);
+  const lair = { core: 'pit', amber: 'dpit', shell: 'flats', feather: 'ppit', frostcore: 'fpit', thorn: 'gpit' }[item]; if (lair && s.inv[item] < n) return hunt(lair, () => s.inv[item] >= n);
   if (item === 'fish') return angle(['reef', 'peaks'].find(k => s.found[k] && [...S.reachSet(s)].some(q => S.isleAt(q % R.W, q / R.W | 0) === k)), n);
   if (crates().some(m => m.box[item]) && fetch(item) && s.inv[item] >= n) return; wants.add(item); store(); wants.delete(item);
   if (s.tool && S.left(s, 'tool') < 8 && act({ t: 'fix', kind: 'tool' })) fixes++;
@@ -50,7 +50,7 @@ function gather(item, n) {
     const RS = S.reachSet(s), c = Object.keys(s.nodes).filter(k => { const N = s.nodes[k]; return RS.has(+k) && N.k && N.t <= 0 && R.NODES[N.k].drop === item && R.NODES[N.k].tool <= s.tool && !S.sealed(s, N.k); })
       .map(k => [Math.hypot(k % R.W - p.x, (k / R.W | 0) - p.y), +k]).sort((a, b) => a[0] - b[0]);
     let ok = false;
-    for (const [, k] of c.slice(0, 6)) if (walk(k % R.W, k / R.W | 0, 1)) { let t = 0; act({ t: 'mine', x: k % R.W, y: k / R.W | 0 }); while (s.nodes[k]?.t <= 0 && t++ < 400 && !hurtHere()) step(); if (hurtHere()) rest(); idle(.9); ok = true; break; }
+    for (const [, k] of c.slice(0, 6)) if (walk(k % R.W, k / R.W | 0, 1)) { const den = S.isleAt(k % R.W, k / R.W | 0), busy = () => s.foes.some(f => f.isle === den && !R.FOES[f.kind].still && !['under', 'wait', 'sleep'].includes(f.st) && R.FOES[f.kind].blade <= s.sword); if (careful && !R.ISLANDS[den]?.boss && busy()) { const t0 = s.time; hunt(den, () => !busy() || s.time - t0 > 20); } if (careful && p.hp < 4) idle(6); if (!walk(k % R.W, k / R.W | 0, 1)) continue; let t = 0; act({ t: 'mine', x: k % R.W, y: k / R.W | 0 }); while (s.nodes[k]?.t <= 0 && t++ < 400 && !hurtHere()) step(); if (hurtHere()) rest(); idle(.9); ok = true; break; }
     if (!ok) idle(1);
   }
 }
@@ -199,6 +199,26 @@ function longdark() {
 }
 function farm(n) { need({ hoe: 1 }); walk(62, 74, 1); for (let y = 71; y < 77; y++) for (let x = 60; x < 65; x++) if (Object.keys(s.beds).length < 8 && !S.whyNotTill(s, x, y) && Math.hypot(x - p.x, y - p.y) < 3) act({ t: 'till', x, y });
   while (s.inv.wheat < n) { for (const k in s.beds) { const b = s.beds[k], x = k % R.W, y = k / R.W | 0; if (b.crop && b.t > 0) continue; if (!b.crop) need({ seed: 1 }); walk(x, y, 1); act(b.crop ? { t: 'harvest', x, y } : { t: 'sow', kind: 'wheat', x, y }); } idle(2); if (s.time > 30000) throw Error('farm'); } mark('wheat ' + n); }
+// ---- the second half. The sixth upgrade, then the Greenwild and its keeper.
+brains.greenkeeper = (f, B, isle, gx, gy) => { const C = I[isle]; if (!f || f.st === 'sleep') return [C.cx + .5, C.cy + 1]; if (f.st === 'open') return Math.hypot(p.x - f.x, p.y - f.y) > 1.6 ? [f.x, f.y] : [gx, gy]; const r = s.foes.filter(o => o.isle === isle && o.kind === 'kroot').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; return r && Math.hypot(r.x - p.x, r.y - p.y) > 1.2 ? [r.x, r.y] : [gx, gy]; };
+function greenkeeper() {
+  const B = R.BOSSES.greenkeeper, i = I.grove, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy - 5);
+  while (!s.beaten.greenkeeper) {
+    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'grove') { if (S.left(s, 'sword') < 250) { need({ leafgold: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 4, 1); }
+    const f = s.foes.find(f => f.kind === 'greenkeeper'); let g = brains.greenkeeper(f, B, 'grove', p.x, p.y); const q = deeper(g, f, B, 'grove'); if (f?.st !== 'open' || (s.blasts || []).length) g = q; const l = Math.hypot(g[0] - p.x, g[1] - p.y);
+    S.act(s, 'a', { t: 'move', dx: l > .15 ? (g[0] - p.x) / l : 0, dy: l > .15 ? (g[1] - p.y) / l : 0 });
+    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 1500) throw Error('greenkeeper ' + JSON.stringify([s.foes, p]));
+  }
+  S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Greenkeeper falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
+}
+function clover() { const at = S.SPOTS.clover, ask = give => { walk(at[0], at[1] + 1, 1.5); act({ t: 'help', id: 'clover', ...(give ? { give: true } : {}) }); }, ready = () => S.askOf(s, 'clover')?.ready; ask(); for (let n = 0; n < R.PEOPLE.clover.asks.length && !S.helped(s, 'clover'); n++) { const w = R.PEOPLE.clover.asks[n]; if (!ready()) { if (w.bring) need(w.bring); else if (w.do[0] === 'broke:thicket') while (!ready()) gather('vine', s.inv.vine + 1); else hunt('gpit', ready); } ask(1); } if (!S.helped(s, 'clover')) throw Error('clover ' + JSON.stringify([s.people, S.askOf(s, 'clover')])); mark('Clover helped, lamps ' + S.lamps(s)); }
+var careful = false, mending = false; // clears a dark place before mining in it, as a person would
+function greenwild() {
+  careful = true;
+  need(R.REPAIRS[5].cost); walk(64, 67, 1); if (!act({ t: 'repair' }) || s.stage !== 6) throw Error('stage 6'); mark('upgrade 6');
+  bridge(I.greenwild.cx - 4, I.greenwild.cy); walk(I.greenwild.cx, I.greenwild.cy, 3); shrine('greenwild'); hunt('gpit', () => !S.sealed(s, 'leafore'));
+  need(R.TOOLS[9].cost); tool(); mark('leafgold pickaxe'); need(R.SWORDS[6].cost); blade(); clover(); if (S.dim(s, 'greenkeeper')) throw Error('lamps ' + S.lamps(s)); greenkeeper(); mark('GREENWILD DONE');
+}
 const all = process.argv[4] === 'all';const mill = () => { // put it where it reaches the most copper, as a player would
   let best = [0]; for (let y = I.quarry.cy - 7; y < I.quarry.cy + 7; y++) for (let x = I.quarry.cx - 8; x < I.quarry.cx + 8; x++) if (S.isleAt(x, y) === 'quarry' && !s.nodes[S.key(x, y)]) { let c = 0; for (const k in S.MAP.nodes) if (Math.hypot(k % R.W - x, (k / R.W | 0) - y) <= 2.5) c += { ore: 2, coal: 1.5, rock: .5 }[S.MAP.nodes[k]] || 0; if (c > best[0]) best = [c, x, y]; } put('picker', best.slice(1)); };
 blade(); hunt('pit', () => !S.sealed(s, 'ironore') && s.inv.dust >= 2);
@@ -221,6 +241,6 @@ bridge(I.garden.cx, I.garden.cy); hunt('garden', () => !S.sealed(s, 'court')); n
 bridge(I.peaks.cx, I.peaks.cy); mark('peaks'); hunt('ppit', () => !S.sealed(s, 'stormore') && s.inv.feather >= 2); need(R.TOOLS[7].cost); tool(); mark('skysteel pickaxe'); if (all) delve('reef');
 need(R.REPAIRS[3].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 4');
 bridge(I.frost.cx, I.frost.cy); hunt('fpit', () => !S.sealed(s, 'rimeore') && s.inv.frostcore >= 2); need(R.TOOLS[8].cost); tool(); mark('rime pickaxe'); if (all) delve('peaks');
-bridge(I.ember.cx, I.ember.cy); { const h = p.hp, o = outs; blade(); mark('hearts on the Ember ' + h + ' to ' + p.hp + ', out ' + (outs - o)); } if (all) delve('frost'); hunt('epit', () => !S.sealed(s, 'crucible')); if (all) delve('ember'); need({ dawnkey: 1 }); mark('dawn key'); farm(12); need({ reed: 6 }); if (s.inv.fish < 8) angle('reef', 8); need({ oil: 4 }); if (!S.blessed(s, 'peaks')) shrine('peaks'); shrine('frost'); shrine('ember'); mark('ready for the last fight, lamps ' + S.lamps(s)); longdark(); need(R.REPAIRS[4].cost); walk(64, 67, 1); act({ t: 'repair' }); if (s.stage !== R.REPAIRS.length) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills));
+bridge(I.ember.cx, I.ember.cy); { const h = p.hp, o = outs; blade(); mark('hearts on the Ember ' + h + ' to ' + p.hp + ', out ' + (outs - o)); } if (all) delve('frost'); hunt('epit', () => !S.sealed(s, 'crucible')); if (all) delve('ember'); need({ dawnkey: 1 }); mark('dawn key'); farm(12); need({ reed: 6 }); if (s.inv.fish < 8) angle('reef', 8); need({ oil: 4 }); if (!S.blessed(s, 'peaks')) shrine('peaks'); shrine('frost'); shrine('ember'); mark('ready for the last fight, lamps ' + S.lamps(s)); longdark(); need(R.REPAIRS[4].cost); walk(64, 67, 1); act({ t: 'repair' }); if (s.stage !== R.WON) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills)); if (process.env.KEEP) (await import('fs')).writeFileSync(process.env.KEEP, (await import('../js/save.js')).pack(s)); if (all) greenwild();
 console.log(log.join('\n')); console.log('meals', ate, 'starved', Math.round(starved), 's'); console.log('chests', crates().length, 'trips', stows, 'mended', fixes, 'placed', s.stats.placed, 'gathered', s.stats.gathered, 'save bytes', JSON.stringify(s).length);
 export { s };

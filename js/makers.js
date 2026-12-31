@@ -21,8 +21,8 @@ const isVein = n => R.ORES.has(n.k) && !n.gen, up = n => !(n.t > 0);
 const blocks = (s, m, V) => D4.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => s.nodes[S.key(x, y)]?.gen && !D4.some(([c, d]) => { const o = at(s, x + c, y + d); return o?.kind === 'hammer' && o.id < m.id; })).slice(0, V.blocks).map(([x, y]) => S.key(x, y));
 const mayDrill = (s, V, n) => isVein(n) && !S.sealed(s, n.k) && R.NODES[n.k].tool <= Math.min(V.tier, s.tool);
 const veins = (s, m, V) => spots(s, m, V.range).filter(o => mayDrill(s, V, o.n));
-// Trees around a sap tap are left standing, because that is where its sap comes from.
-const tapped = (s, k) => Object.values(s.machines).some(o => o.kind === 'tap' && Math.abs(o.x - k % W) < 2 && Math.abs(o.y - (k / W | 0)) < 2);
+// A tree with a sap tap on it is left standing.
+const tapped = (s, k) => !!S.tapOn(s, k);
 const trees = (s, m, V) => spots(s, m, V.range).filter(o => o.n.k === 'tree' && !tapped(s, o.k));
 // Every other tile of open grass, counted from the machine.
 const plots = (s, m, V) => { const l = [], r = Math.floor(V.range); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if ((x || y) && !(x % 2) && !(y % 2) && Math.hypot(x, y) <= V.range && !S.whyNotPlant({ ...s, inv: { ...s.inv, sapling: 1 } }, m.x + x, m.y + y)) l.push({ plot: S.key(m.x + x, m.y + y) }); return l; };

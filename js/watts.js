@@ -5,7 +5,7 @@ const upTo = l => Object.assign({}, ...l.slice(0, POWER_ON)), lists = l => l.sli
 // n = how many machines a source keeps running at once. Energy is counted in work: one machine at 12 volts uses 1.5 a second, at 480 volts 4 (HASTE).
 export const POWER = {
   wires: { bare: { volts: 1 }, cable: { volts: 4 } }, // the most each can carry. One bare piece holds a whole line to 12 volts
-  sap: { every: 45, trees: 3, cap: 24 },              // seconds for one sap from each standing tree that touches the tap
+  sap: { every: 30, cap: 24 },                        // seconds for one sap from the tree the tap hangs on
   wind: [ // by tiles from the beacon: how many machines a windmill runs there
     { from: 0, n: .5, name: 'Still air' }, { from: 15, n: 1, name: 'A breeze' }, { from: 40, n: 2, name: 'Good wind' }, { from: 90, n: 3, name: 'A gale' }],
   lamp: { draw: .1, near: 6 },                        // a lamp uses a tenth of a machine. near = how far a switch reaches when it is not in a room
@@ -16,7 +16,7 @@ export const POWER = {
 export const P_ITEMS = upTo([{ sap: { name: 'Sap' }, rubber: { name: 'Rubber' }, bare: { name: 'Bare wire' }, cable: { name: 'Covered cable' }, tap: { name: 'Sap tap' } }, { mill: { name: 'Copper windmill' } }, { battery: { name: 'Copper battery' }, sun: { name: 'Copper sun panel' } }, { bulb: { name: 'Electric lamp' }, lightswitch: { name: 'Light switch' } }, { tide: { name: 'Tide wheel' }, moon: { name: 'Moon mirror' } }, { rod480: { name: 'Lightning rod' } }, { dawnheart: { name: 'Dawn heart' } }]);
 const tiers = f => [1, 2, 3, 4].map(volts => ({ volts, does: f([12, 48, 120, 480][volts - 1], volts - 1) }));
 export const P_MACHINES = upTo([
-  { tap: { cost: { tap: 1 }, blurb: 'Stand it right beside trees. Each one gives a drop of sap now and then, up to three trees at once.' } },
+  { tap: { cost: { tap: 1 }, blurb: 'Hang it on a tree and it gathers sap, a drop at a time. One tap to a tree. If the tree breaks, the tap drops.' } },
   { mill: { cost: { mill: 1 }, source: true, blurb: 'Turns wind into power. The farther from the beacon, the harder it blows.', v: tiers(v => `Gives ${v} volts, day and night. Near the beacon it barely turns. Far out it runs three machines.`) } },
   { battery: { cost: { battery: 1 }, blurb: 'Keeps the power nothing is using, for later.', v: tiers((v, i) => `Gives up to ${v} volts. Full, it runs one machine for about ${Math.round(POWER.store[i] / [1.5, 2, 3, 4][i] / 60)} minutes.`) },
     sun: { cost: { sun: 1 }, source: true, blurb: 'Turns daylight into power.', v: tiers(v => `Gives ${v} volts by day, enough for two machines. Nothing after dark.`) } },

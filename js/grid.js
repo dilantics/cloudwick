@@ -1,6 +1,7 @@
 // Power lines. Wires join each other by themselves. A machine is on a line only once a wire is plugged into it. Dynamos also keep their old reach through the air, which can be turned off (d.air).
 // The strongest live source sets a line's volts. Free power is used first, then batteries, and coal only covers what is missing.
 import * as R from './rules.js'; import * as S from './sim.js';
+import { standing, whyNot as noTap } from './taps.js';
 const P = R.POWER, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], FREE = { mill: 1, sun: 1, tide: 1, moon: 1, dawnheart: 1 };
 const machineAt = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y);
 // Anything that uses power: furnaces, pots, and any machine marked draws in MACHINES (a rail motor).
@@ -75,11 +76,11 @@ export function shine(s, m, dt, away) { if (away) return; const h = S.hour(s), w
 export function lampsBy(s, m) { const q = S.roomAt(s, m.x, m.y), l = Object.values(s.machines).filter(o => o.kind === 'bulb'); return q ? l.filter(o => q.tiles.some(k => k === S.key(o.x, o.y))) : l.filter(o => Math.hypot(o.x - m.x, o.y - m.y) <= P.lamp.near && !S.roomAt(s, o.x, o.y)); }
 export function flick(s, m, glow) { if (!GLOWS.includes(glow)) return false; for (const o of m.kind === 'bulb' ? [m] : [m, ...lampsBy(s, m)]) if (glow === 'dusk') delete o.glow; else o.glow = glow; return true; }
 // Sap: one drop at a time from each standing tree that touches the tap.
-export const treesBy = (s, m) => { let n = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const o = s.nodes[S.key(m.x + a, m.y + b)]; if (o?.k === 'tree' && o.t <= 0) n++; } return Math.min(n, P.sap.trees); };
+export const treesBy = (s, m) => standing(s, m.x, m.y) ? 1 : 0; // a tap hangs on one tree
 export function drip(s, m, dt, away) { const n = treesBy(s, m); if (!n || S.stored(m) >= P.sap.cap || (away && away.left <= 0)) return; if ((m.t = (m.t ?? P.sap.every) - dt * n) > 0) return; m.t += P.sap.every; m.store.sap = (m.store.sap || 0) + 1; if (away) away.left--; }
 
 // Laying wire. Wires are their own layer under everything (s.wires, tile -> kind), so a cable can run beneath machines, floors, pipes and grass.
-export const whyNot = (s, kind, x, y) => kind === 'tide' && !D4.some(([a, b]) => S.lakeAt(s, x + a, y + b)) ? 'It needs a lake right beside it' : null;
+export const whyNot = (s, kind, x, y) => kind === 'tap' ? noTap(s, x, y) : kind === 'tide' && !D4.some(([a, b]) => S.lakeAt(s, x + a, y + b)) ? 'It needs a lake right beside it' : null;
 export function whyNotWire(s, kind, x, y) {
   const I = R.ISLANDS[S.isleAt(x, y)], k = S.key(x, y); if (I?.floor || I?.boss) return 'Not here'; if (!S.tileAt(s, x, y)) return 'Wires need land under them'; if ((s.wires ||= {})[k] === kind) return 'It is here already';
   if (kind === 'bare') { const n = s.nodes[k]; if (s.floors[k] || s.beds[k] || machineAt(s, x, y) || (n?.k && (n.t <= 0 || n.nat || n.planted))) return 'Bare wire needs open ground. A covered cable can run underneath'; }

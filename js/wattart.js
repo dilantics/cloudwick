@@ -8,7 +8,7 @@ export function wattArt(P, S, I, { WOOD, ROCK, INK, TIERS }) {
   const roll = (a, b, c) => { const q = P(16, 16); for (let i = 0; i < 4; i++) q.r(3, 3 + i * 3, 10, 2, b).r(3, 3 + i * 3, 10, 1, c).r(3, 4 + i * 3, 1, 1, a).r(12, 4 + i * 3, 1, 1, a); return q.r(12, 13, 3, 1, b).o().c(); };
   I.bare = roll('#8c4035', '#e08048', '#ffd0a0'); I.cable = roll('#262132', '#4a4360', '#9a90b8');
   // Machines
-  S.tap = [0, 1].map(f => { const a = P(18, 20); a.r(3, 9, 12, 9, WOOD[1]).r(3, 9, 12, 1, WOOD[3]).r(3, 9, 2, 9, WOOD[2]).r(13, 9, 2, 9, WOOD[0]).r(3, 11, 12, 1, ROCK[2]).r(3, 15, 12, 1, ROCK[1]).r(5, 8, 8, 2, f ? '#f5b445' : '#4a2f33').r(1, 3, 10, 2, ROCK[2]).r(1, 3, 10, 1, ROCK[3]).r(9, 4, 2, 3, ROCK[1]); if (f) a.r(9, 7, 2, 2, '#ffe08c').r(6, 8, 4, 1, '#ffe08c'); return a.o().c(); });
+  S.tap = [0, 1].map(f => { const a = P(12, 14); a.r(5, 1, 2, 4, ROCK[3]).r(5, 4, 3, 1, ROCK[2]).r(2, 6, 8, 6, WOOD[1]).r(2, 6, 8, 1, WOOD[3]).r(2, 6, 1, 6, WOOD[2]).r(9, 6, 1, 6, WOOD[0]).r(2, 10, 8, 1, ROCK[1]).r(4, 6, 4, 1, f ? '#f5b445' : '#4a2f33'); if (f) a.r(6, 5, 1, 1, '#ffe08c'); return a.o().c(); });
   each('mill', M => [0, 1, 2, 3].map(f => { const a = P(34, 46); a.r(15, 17, 4, 26, WOOD[1]).r(15, 17, 1, 26, WOOD[3]).r(18, 17, 1, 26, WOOD[0]).r(11, 40, 12, 4, ROCK[1]).r(11, 40, 12, 1, ROCK[3]).r(13, 30, 8, 2, M[1]).r(13, 30, 8, 1, M[3]);
     for (let i = 0; i < 4; i++) { const r = (i + f / 4) * Math.PI / 2 + .2, c = Math.cos(r), s = Math.sin(r); for (let d = 4; d < 15; d++) for (let w = 0; w < 4; w++) a.p(17 + c * d - s * w, 16 + s * d + c * w, w === 0 ? M[0] : d === 14 ? M[1] : w === 3 ? M[3] : '#fff1d2'); a.l(17, 16, Math.round(17 + c * 15), Math.round(16 + s * 15), WOOD[0]); }
     return a.b(17, 16, 2.8, 2.8, M).o().c(); }));

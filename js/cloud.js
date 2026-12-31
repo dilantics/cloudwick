@@ -57,12 +57,16 @@ export async function pull(id) { const c = await client(), { data, error } = awa
 export const same = (id, owner, d) => W.mark(id, { owner, rev: d.rev, dirty: false, later: false, sent: undefined, was: lineOf(d.info), time: W.world(id)?.t, name: W.clean(d.info?.name) || W.world(id)?.name });
 const row = (m, text, by, was) => ({ data: text, info: { name: m.name, stage: m.stage || 0, mins: m.mins || 0, at: m.at || 0, by, was }, gone: false });
 // The page is closing: one plain request that can outlive it. The answer is worked out next time, in decide().
+let lastAt = 0;
 export function pushLast(owner, id, text) {
+  if (Date.now() - lastAt < 10000 && W.world(id)?.sent) return; // asked just before, and once is enough
   let token; try { token = JSON.parse(get(AUTH)).access_token; } catch {} const m = W.world(id); if (!m || busy.has(id) || !token || m.owner !== owner || !m.rev || !m.dirty) return;
-  const by = rand(), body = JSON.stringify(row(m, text, by, (m.was || []).slice(0, 10))); if (body.length > 60000) return; W.mark(id, { later: false, sent: by });
+  const by = rand(), body = JSON.stringify(row(m, text, by, (m.was || []).slice(0, 10))); if (body.length > 60000) return; lastAt = Date.now(); W.mark(id, { later: false, sent: by });
   fetch(`${CLOUD.url}/rest/v1/worlds?id=eq.${id}&rev=eq.${m.rev}`, { method: 'PATCH', keepalive: true, headers: { apikey: CLOUD.key, authorization: 'Bearer ' + token, 'content-type': 'application/json', prefer: 'return=minimal' }, body }).catch(() => {});
 }
 const busy = new Set();
+// A save went out as the page was closing, and whether it arrived is not known yet. list() and decide() find out.
+export const pending = id => !busy.has(id) && !!W.world(id)?.sent;
 // Saves one world online. Returns false if another device saved it first.
 export async function push(owner, id, text) {
   if (busy.has(id)) return true; busy.add(id);

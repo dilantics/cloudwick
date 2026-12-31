@@ -2,5 +2,5 @@
   "name": "cloudwick",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node test/rules.mjs && node test/start.mjs && node test/coop.mjs && node test/packs.mjs && node test/hunger.mjs && node test/larder.mjs && node test/kinds.mjs && node test/cans.mjs && node test/pools.mjs && node test/echoes.mjs && node test/quests.mjs && node test/skills.mjs && node test/perk5.mjs && node test/rails.mjs && node test/pipes.mjs && node test/power.mjs && node test/magic.mjs && node test/makers.mjs && node test/wilds.mjs && node test/pantry.mjs && node test/starters.mjs && node test/bot.mjs 5 4 all" }
+  "scripts": { "test": "node test/rules.mjs && node test/about.mjs && node test/start.mjs && node test/coop.mjs && node test/towers.mjs && node test/green.mjs && node test/packs.mjs && node test/hunger.mjs && node test/larder.mjs && node test/reach.mjs && node test/kinds.mjs && node test/cans.mjs && node test/pools.mjs && node test/echoes.mjs && node test/quests.mjs && node test/skills.mjs && node test/perk5.mjs && node test/rails.mjs && node test/pipes.mjs && node test/power.mjs && node test/taps.mjs && node test/magic.mjs && node test/makers.mjs && node test/wilds.mjs && node test/pantry.mjs && node test/starters.mjs && node test/bot.mjs 5 4 all" }
 }

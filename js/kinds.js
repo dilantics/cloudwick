@@ -1,6 +1,6 @@
 // What the everyday creatures do beyond "come close and lunge". Numbers are in kin.js.
 // trick() runs instead of the usual step when it returns true. c = { s, f, F, ps, p, d, pid, dt, ev, ok, go, toward, harm, shove, rand }.
-import * as R from './rules.js';
+import { TRICKS } from './green.js'; import * as R from './rules.js';
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), pals = (s, f, k) => s.foes.filter(o => o !== f && o.isle === f.isle && o.hp > 0 && (!k || o.kind === k));
 const rest = (f, t) => { f.st = 'rest'; f.t = t; }, line = (c, st) => { const { f, F, p, d, ev } = c; f.st = st; f.t = F.wind; f.dx = (p.x - f.x) / (d || 1); f.dy = (p.y - f.y) / (d || 1); ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); };
 const to = (c, x, y, v = 1) => { const { f, F, dt, go } = c, l = Math.hypot(x - f.x, y - f.y); if (l > .12) go((x - f.x) / l * F.speed * v * dt, (y - f.y) / l * F.speed * v * dt); };
@@ -53,7 +53,7 @@ const T = {
 // Knocked by another creature. It never dies of that, so every kill stays yours.
 function knock(o, n, kx, ky, ev) { const F = R.FOES[o.kind]; if (F.boss || o.plate > 0) return; o.hp = Math.max(1, o.hp - n); o.hurt = .18; if (!F.big) { o.kx = kx; o.ky = ky; } if (o.st !== 'sleep') { o.st = 'rest'; o.t = Math.max(1.3, F.rest); if (o.tx != null) o.tx = o.ty = null; } ev.push({ e: 'strike', x: o.x, y: o.y, n, left: o.hp, far: true }); }
 const boom = (s, f, t) => { const F = R.FOES[f.kind]; (s.blasts ||= []).push({ x: f.x, y: f.y, r: F.r, t, max: t, rock: true, look: 'kin', foes: F.boom, by: f.id }); };
-export function trick(c) { const { f, F, ps, p } = c; if (!F.trick) return false; if (!p && !['idle', 'under', 'wait', 'roll', 'sleep', 'rest', 'hop'].includes(f.st)) { if (f.arc) f.arc = null; if (!['mimic', 'front'].includes(F.trick)) { if (f.st === 'wind' && F.trick === 'fuse') return T.fuse(c); f.st = 'idle'; f.t = 0; return false; } if (f.st === 'chase') return false; } if (c.d > 8.5 && f.st === 'chase') return false; if (f.st === 'idle' && F.trick !== 'mimic') return false; return !!T[F.trick](c); }
+export function trick(c) { const { f, F, ps, p } = c; if (!F.trick) return false; if (!p && !['idle', 'under', 'wait', 'roll', 'sleep', 'rest', 'hop'].includes(f.st)) { if (f.arc) f.arc = null; if (!['mimic', 'front'].includes(F.trick)) { if (f.st === 'wind' && F.trick === 'fuse') return T.fuse(c); f.st = 'idle'; f.t = 0; return false; } if (f.st === 'chase') return false; } if (c.d > 8.5 && f.st === 'chase') return false; if (f.st === 'idle' && F.trick !== 'mimic') return false; return !!(T[F.trick] || TRICKS[F.trick])(c); }
 // A blast that also catches creatures.
 export function caught(s, b, ev) { if (b.foes) for (const o of s.foes) if (o.id !== b.by && !['under', 'wait'].includes(o.st) && Math.hypot(o.x - b.x, o.y - b.y) < b.r) { const l = Math.hypot(o.x - b.x, o.y - b.y) || 1; knock(o, b.foes, (o.x - b.x) / l * 5, (o.y - b.y) / l * 5, ev); } }
 // What stops a blade from reaching o: a lid over it, or a wall in front of it. Returns the kind that stops it.

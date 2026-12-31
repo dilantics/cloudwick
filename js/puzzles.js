@@ -1,6 +1,6 @@
 // The shrine puzzles. Every one is a small board, a list of whole-number moves, and a check for done.
 // Nothing here knows about the island world, so the same code draws a board, plays it, and proves it was solved.
-import { LEVELS } from './levels.js';
+import { LEVELS } from './levels.js'; import { PLANT } from './plant.js';
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const grid = L => ({ w: L.rows[0].length, h: L.rows.length, c: [...L.rows.join('')] });
 const go = (G, i, d) => { const x = i % G.w + DIR[d][0], y = (i / G.w | 0) + DIR[d][1]; return x < 0 || y < 0 || x >= G.w || y >= G.h || G.c[y * G.w + x] === '#' ? -1 : y * G.w + x; };
@@ -11,7 +11,7 @@ const find = (G, k) => G.c.map((c, i) => c === k ? i : -1).filter(i => i >= 0);
 const ARROW = '^>v<', VANE = 'URDL';
 export const turn = (m, n = 1) => { for (n = (n % 4 + 4) % 4; n--;) m = (m << 1 & 15) | (m >> 3); return m; };
 
-export const KINDS = {
+export const KINDS = { plant: PLANT,
   // Push every stone onto a plate.
   push: {
     say: 'Push each stone onto a plate. Tap the way you want to go.',
@@ -78,4 +78,4 @@ export const begin = (kind, room) => KINDS[kind].start(LEVELS[kind][room]);
 export function play(kind, room, moves) { let s = begin(kind, room); for (const m of moves) { s = Number.isInteger(m) && KINDS[kind].moves(s).includes(m) ? KINDS[kind].move(s, m) : null; if (!s) return null; } return s; }
 export const solved = (kind, room, moves) => { if (!LEVELS[kind]?.[room] || !Array.isArray(moves) || moves.length > 600) return false; const s = play(kind, room, moves); return !!s && KINDS[kind].done(s); };
 // The shortest answer, by trying everything. Only the tests and the level maker use this.
-export function solve(kind, level, max = 2e5) { const K = KINDS[kind], a = K.start(level), seen = new Map([[K.id(a), null]]), q = [a]; if (K.done(a)) return []; for (let h = 0; h < q.length && seen.size < max; h++) { const s = q[h], id = K.id(s); for (const m of K.moves(s)) { const n = K.move(s, m); if (!n) continue; const k = K.id(n); if (seen.has(k)) continue; seen.set(k, [id, m]); if (K.done(n)) { const o = []; for (let c = k; seen.get(c); c = seen.get(c)[0]) o.unshift(seen.get(c)[1]); return o; } q.push(n); } } return null; }
+export function solve(kind, level, max = 2e5) { const K = KINDS[kind]; if (K.solve) return K.solve(level); const a = K.start(level), seen = new Map([[K.id(a), null]]), q = [a]; if (K.done(a)) return []; for (let h = 0; h < q.length && seen.size < max; h++) { const s = q[h], id = K.id(s); for (const m of K.moves(s)) { const n = K.move(s, m); if (!n) continue; const k = K.id(n); if (seen.has(k)) continue; seen.set(k, [id, m]); if (K.done(n)) { const o = []; for (let c = k; seen.get(c); c = seen.get(c)[0]) o.unshift(seen.get(c)[1]); return o; } q.push(n); } } return null; }

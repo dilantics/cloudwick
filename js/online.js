@@ -1,13 +1,13 @@
 // The Online panel: accounts, online saves and playing with a friend. main.js hands over what it needs in setup().
 import * as C from './cloud.js'; import * as W from './worlds.js'; import * as L from './relay.js'; import * as S from './sim.js'; import * as R from './rules.js'; import { CLOUD } from './config.js'; import { LocalHost } from './host.js'; import { CoopHost, GuestHost, guestId } from './coop.js';
-let m, me = null, state = 'off', said = '', busy = '', pushAt = 0, form = false, naming = null, sure = null, more = null, typed = null, pick = null, page = 'home', checking = null, room = null, code = '', link = null, invited = '', bannerSig = '';
+let m, me = null, state = 'off', said = '', busy = '', pushAt = 0, form = false, naming = null, sure = null, more = null, typed = null, pick = null, page = 'home', checking = null, room = null, code = '', link = null, invited = '', bannerSig = '', okAt = 0;
 const here = () => !CLOUD.sites || CLOUD.sites.includes(location.hostname), saves = () => C.online() && here(), together = () => !!CLOUD.relay && here();
 export const available = () => saves() || together();
 // Things both players should hear about, whoever did them.
 export const SHARED = new Set(['repair', 'found', 'gift', 'unseal', 'won', 'gen', 'helped', 'room']);
 export function setup(ctx) { m = ctx; const q = new URLSearchParams(location.search).get('join'); if (q && together()) { invited = q.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); history.replaceState(null, '', location.pathname); } }
 const WHY = { closed: 'No open world has that code. Check it, and ask your friend to keep their game open.', full: 'Someone else is already playing there.', taken: 'Could not open a room. Try again.', unreachable: 'Could not connect. Check your internet and try again.', version: 'One of you has an older version of the game. Refresh both pages.', none: 'Your friend’s game did not answer. Ask them to open it and tap Invite a friend.' };
-const text = () => m.pack(m.state()), textOf = id => id === W.current() && !m.remote() ? text() : W.text(id), EVERY = 3 * 60000;
+const text = () => m.pack(m.state()), textOf = id => id === W.current() && !m.remote() ? text() : W.text(id), EVERY = 60000, IDLE = 5 * 60000; // how often a world goes online, and how often if nobody did anything
 const again = () => m.redraw(), say = t => { said = t; again(); };
 const task = async (name, fn) => { if (busy) return; busy = name; said = ''; again(); try { await fn(); } catch (e) { console.warn('online:', e?.message || e); said = e?.why ? WHY[e.why] : e?.code === 'confirm' ? 'New accounts are not switched on yet. Try again later.' : C.why(e); } busy = ''; again(); };
 
@@ -24,7 +24,7 @@ export async function start() { if (!saves() || !C.hasSession()) return; try { m
 // Goes through every world once: sends what is new here, fetches what is new there. One at a time, and never two rounds at once.
 const sync = () => checking ||= round().finally(() => { checking = null; again(); });
 async function round() {
-  if (!me || m.remote()) return; const owner = me.id, here = () => me?.id === owner && !m.remote(); state = 'checking'; const rows = new Map((await C.list()).map(r => [r.id, r])); let trouble = null, copied = null; if (!here()) return;
+  if (!me || m.remote()) return; const owner = me.id, here = () => me?.id === owner && !m.remote(); state = 'checking'; const l0 = looks(m.state()); const rows = new Map((await C.list()).map(r => [r.id, r])); let trouble = null, copied = null; if (!here()) return;
   const now = W.current(), cur = now && W.world(now), live = [...rows.values()].filter(r => !r.gone && !W.world(r.id)), only = cur && !cur.owner && W.all().length === 1 && live.length && !room && m.state().time < 120 && m.state().stage === 0; // a world that has barely begun on a new device gives way to the ones from the account
   for (const w of W.all(true)) if (w.owner === owner) { await C.remove(w.id); if (!here()) return; W.drop(w.id); rows.delete(w.id); }
   for (const r of live) { const d = await C.pull(r.id); if (!here()) return; if (d.data && !W.world(r.id)) { W.add(d.data, { name: r.info?.name, at: r.info?.at || 0, stage: r.info?.stage, mins: r.info?.mins }, r.id); C.same(r.id, owner, d); } }
@@ -38,14 +38,28 @@ async function round() {
       else if (what === 'drop') W.drop(id); else if (what === 'push') await send(id);
     } catch (e) { trouble = e; } if (!here()) return;
   }
-  pushAt = performance.now(); if (trouble) { state = 'offline'; throw trouble; } state = 'saved'; if (copied) m.toast('This world was also played somewhere else. Both are in your list now.', copied, 5);
+  pushAt = performance.now(); if (trouble) { state = 'offline'; throw trouble; } state = 'saved'; okAt = Date.now(); looked = l0; if (copied) m.toast('This world was also played somewhere else. Both are in your list now.', copied, 5);
 }
 const send = async id => { if (!await C.push(me.id, id, textOf(id))) throw new Error('saved somewhere else at the same moment'); };
-async function put(id = W.current()) { if (!me || !id) return; pushAt = performance.now(); state = 'saving'; try { const ok = await C.push(me.id, id, textOf(id)); state = 'saved'; if (!ok) await sync(); } catch { state = 'offline'; } again(); }
-export function saved() { if (me && !checking && performance.now() - pushAt > EVERY) put(); }
+// What a player would notice: who stands where, what they carry, what stands in the world. Clocks and growing plants alone are no reason to save online.
+let looked = ''; const looks = s => JSON.stringify([W.current(), s.stage, s.tool, s.sword, s.inv, s.stats, Object.keys(s.tiles).length, Object.keys(s.machines).length, Object.values(s.players).map(p => [p.x.toFixed(1), p.y.toFixed(1), p.own?.inv, p.skills])]);
+async function put(id = W.current(), written) { if (!me || !id) return; pushAt = performance.now(); const l = id === W.current() ? looks(m.state()) : ''; state = 'saving'; try { if (C.pending(id)) { await sync(); return again(); } const ok = await C.push(me.id, id, written ?? textOf(id)); state = 'saved'; if (!ok) await sync(); else if (id === W.current() && !W.world(id)?.sent) { okAt = Date.now(); looked = l; } } catch { state = 'offline'; } again(); }
+// The Save now button: true once this world is online as it is now, false if it could not be, null if nobody is signed in.
+const mine1 = () => { const w = W.world(W.current()); return !!me && !m.remote() && !!w && (!w.owner || w.owner === me.id); };
+export async function saveNow() { if (!mine1()) return null; await checking?.catch(() => {}); const t = Date.now(); for (let n = 0; n < 6; n++) { await put(); if (okAt >= t) return true; if (state === 'offline' || !mine1()) return false; await new Promise(r => setTimeout(r, 500)); } return false; }
+// Whether the page may close without asking. What was saved online a few seconds ago is close enough.
+export const unsaved = () => mine1() && Date.now() - okAt > 15000 && looks(m.state()) !== looked;
+export const lastWord = () => { const id = W.current(); if (mine1()) C.pushLast(me.id, id, text()); };
+export const online = () => !saves() ? null : { at: okAt, name: me && nameOf(me), other: !!me && !mine1(), away: state === 'offline' || (!me && C.hasSession()), busy: state === 'saving' || state === 'checking' };
+export const hostName = () => m.state().players.p1?.name || '';
+// Called each time the world is written down on this device. The same text goes online a moment later, so no frame has to do both.
+export function saved(kept) {
+  const now = performance.now(); if (!me || checking || now - pushAt <= EVERY || !mine1()) return; const l = looks(m.state()), id = W.current(); if (l === looked && state === 'saved' && now - pushAt <= IDLE) return; pushAt = now;
+  setTimeout(() => { if (me && !m.remote() && W.current() === id) put(id, kept ? W.text(id) : undefined); }, 300);
+}
 
 // ---------- the list of worlds
-const mins = n => n < 60 ? `${n} min` : `${Math.floor(n / 60)} h ${n % 60} min`, about = w => { if (w.mins == null) try { const s = JSON.parse(W.text(w.id)).s; w.stage = s.stage; w.mins = Math.round(s.time / 60); } catch {} return `${w.stage || 0} of ${R.REPAIRS.length} repairs, ${mins(w.mins || 0)}`; };
+const mins = n => n < 60 ? `${n} min` : `${Math.floor(n / 60)} h ${n % 60} min`, about = w => { if (w.mins == null) try { const s = JSON.parse(W.text(w.id)).s; w.stage = s.stage; w.mins = Math.round(s.time / 60); } catch {} return `${w.stage || 0} of ${w.stage >= R.WON ? R.REPAIRS.length : R.WON} repairs, ${mins(w.mins || 0)}`; };
 // Opens another world. The one that was open is already written down.
 const readable = id => { if (m.reads(W.text(id))) return true; m.toast('It was saved by a newer version of the game. Refresh the page, then open it.', 'Refresh to play this world', 6); return false; };
 function open(id, quiet) { if (room) stop(); W.choose(id); m.home(); if (!quiet) { m.close(); m.toast('', W.world(id)?.name || ''); } }
@@ -97,7 +111,7 @@ export function panel() {
     f.append(el('div', 'row', btn('act', 'Sign in', () => {}, busy), Object.assign(btn('act alt', 'Make account', () => go(C.signUp), busy), { type: 'button' })));
     return m.sheet('Save online', 'An account saves your worlds online, so you can carry on from any phone or computer. You can always play without one.', f, note2, el('small', '', 'Your friends see your username over your head. Keep your password somewhere safe, because there is no way to reset it.'));
   }
-  if (form && me) return m.sheet('Your account', 'Your worlds are saved online every few minutes while you play. Sign in with the same username on another phone or computer to carry on there.', ...mine(true), note);
+  if (form && me) return m.sheet('Your account', 'Your worlds are saved online every minute while you play. Sign in with the same username on another phone or computer to carry on there.', ...mine(true), note);
   if (!m.started() && !me) {
     const c = field('text', 'Friend’s code', 'off'), i = field('text', 'Your name', 'nickname'); c.maxLength = 8; c.className = 'codein'; c.autocapitalize = 'characters'; i.maxLength = 16; i.className = 'myname'; i.value = W.myName(); i.onchange = () => call(i.value);
     return m.sheet('Join a world', 'Your friend gets a code from “Invite a friend” in their settings. You have your own bag there, and your own worlds stay as they are.', el('div', 'line', 'Your name', i), el('div', 'row', c, btn('act', 'Join', () => c.value.trim() ? task('room', () => enter(c.value)) : c.focus(), busy)), note);

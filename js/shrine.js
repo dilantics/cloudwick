@@ -1,11 +1,12 @@
 // Draws the shrine boards and turns taps into moves. The rules of each puzzle are in puzzles.js.
 import { KINDS, DIR, beams, flight, flow } from './puzzles.js';
-import { hash, INK } from './art.js';
+import { crowded, counts } from './plant.js'; import { hash, INK } from './art.js';
 const C = 16, M = 4;
-const FLOOR = { push: ['#8d92a8', '#979cb1'], slide: ['#a9dbe8', '#b9e4ee'], stroke: ['#8a6a4c', '#94734f'], lights: ['#4a4570', '#524c7a'], mirrors: ['#e3bd7a', '#eac888'], vanes: ['#8fb9d6', '#9ac3dd'], pipes: ['#6a4048', '#73474e'] };
-const WALL = { push: ['#4a4e66', '#6b7089', '#878da5'], slide: ['#4c93ad', '#74bcd0', '#e6fbff'], stroke: ['#2f6b4f', '#3f8a52', '#8bcf62'], lights: ['#1f1b38', '#2e2850', '#3f376a'], mirrors: ['#8f6238', '#b98450', '#efca82'], vanes: ['#eef8fb', '#ffffff', '#ffffff'], pipes: ['#2c1a22', '#46282f', '#5d363c'] };
+const FLOOR = { plant: ['#6f9a4a', '#7aa652'], push: ['#8d92a8', '#979cb1'], slide: ['#a9dbe8', '#b9e4ee'], stroke: ['#8a6a4c', '#94734f'], lights: ['#4a4570', '#524c7a'], mirrors: ['#e3bd7a', '#eac888'], vanes: ['#8fb9d6', '#9ac3dd'], pipes: ['#6a4048', '#73474e'] };
+const WALL = { plant: ['#2f5f30', '#4a8436', '#83bb4a'], push: ['#4a4e66', '#6b7089', '#878da5'], slide: ['#4c93ad', '#74bcd0', '#e6fbff'], stroke: ['#2f6b4f', '#3f8a52', '#8bcf62'], lights: ['#1f1b38', '#2e2850', '#3f376a'], mirrors: ['#8f6238', '#b98450', '#efca82'], vanes: ['#eef8fb', '#ffffff', '#ffffff'], pipes: ['#2c1a22', '#46282f', '#5d363c'] };
 const BEAM = '#fff6b8', HOT = ['#c4423a', '#ff9a4c', '#ffe08c'];
-export const sizeOf = (kind, s) => kind === 'pour' ? [s.a.length * 34 + 8, 98] : [s.G.w * C + M * 2, s.G.h * C + M * 2];
+const room = kind => kind === 'plant' ? 10 : 0; // for the numbers along the top and the left
+export const sizeOf = (kind, s) => kind === 'pour' ? [s.a.length * 34 + 8, 98] : [s.G.w * C + M * 2 + room(kind), s.G.h * C + M * 2 + room(kind)];
 
 // Little pieces, each drawn from its top left corner.
 const px = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
@@ -16,10 +17,12 @@ function star(g, x, y, t) { const c = '#ffe08c'; px(g, x + 7, y + 2, 2, 12, c); 
 function arrow(g, cx, cy, d, c, r = 4) { g.fillStyle = c; for (let i = 0; i <= r; i++) { const w = i, a = r - i; for (let k = -w; k <= w; k++) { const [x, y] = [[k, -a + 1], [a - 1, k], [k, a - 1], [-a + 1, k]][d]; g.fillRect(cx + x, cy + y, 1, 1); } } }
 function line(g, pts, c, w) { for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [x, y] = pts[i]; px(g, Math.min(a, x) - (w >> 1), Math.min(b, y) - (w >> 1), Math.abs(a - x) + w, Math.abs(b - y) + w, c); } }
 
+const ROWS = [[7, 5, 5, 5, 7], [2, 6, 2, 2, 7], [7, 1, 7, 4, 7], [7, 1, 3, 1, 7], [5, 5, 7, 1, 1], [7, 4, 7, 1, 7], [7, 4, 7, 5, 7]];
+function digit(g, n, x, y, c) { (ROWS[n] || ROWS[0]).forEach((r, j) => { for (let i = 0; i < 3; i++) if (r >> (2 - i) & 1) px(g, x + i, y + j, 1, 1, c); }); }
 // v is the picture's own memory: where the moving things are drawn right now, and which pool is picked.
 export function draw(g, kind, s, t, dt, v, done) {
   const [w, h] = sizeOf(kind, s); g.imageSmoothingEnabled = false; px(g, 0, 0, w, h, INK); if (kind === 'pour') return pools(g, s, t, dt, v, w, h);
-  const G = s.G, X = i => M + i % G.w * C, Y = i => M + (i / G.w | 0) * C, mid = i => [X(i) + 8, Y(i) + 8], cells = G.c.map((_, i) => i), F = FLOOR[kind], W = WALL[kind];
+  const G = s.G, X = i => M + room(kind) + i % G.w * C, Y = i => M + room(kind) + (i / G.w | 0) * C, mid = i => [X(i) + 8, Y(i) + 8], cells = G.c.map((_, i) => i), F = FLOOR[kind], W = WALL[kind];
   // things slide to where they are, quickly
   const ease = (k, i) => { const p = v[k] ||= [X(i), Y(i)], q = Math.min(1, dt * 22); p[0] += (X(i) - p[0]) * q; p[1] += (Y(i) - p[1]) * q; if (Math.abs(p[0] - X(i)) + Math.abs(p[1] - Y(i)) < .6) { p[0] = X(i); p[1] = Y(i); } return p; };
   for (const i of cells) { const x = X(i), y = Y(i), wall = G.c[i] === '#';
@@ -29,6 +32,9 @@ export function draw(g, kind, s, t, dt, v, done) {
   if (kind === 'slide') { star(g, X(s.goal), Y(s.goal), t); for (const i of s.left) { const b = Math.round(Math.sin(t * 4 + i)); px(g, X(i) + 5, Y(i) + 5 + b, 6, 6, '#c4633f'); px(g, X(i) + 6, Y(i) + 4 + b, 4, 6, '#ffb347'); px(g, X(i) + 7, Y(i) + 6 + b, 2, 3, '#fff6d0'); } }
   if (kind === 'push' || kind === 'slide') { const [x, y] = ease('me', s.me); wick(g, x, y, t); }
   if (kind === 'stroke') { line(g, s.path.map(mid), '#2f6b4f', 10); line(g, s.path.map(mid), '#5cab54', 6); for (const i of s.path) { px(g, X(i) + 5, Y(i) + 5, 6, 6, '#8bcf62'); if (done || hash(i, 8) > .5) { px(g, X(i) + 6, Y(i) + 6, 4, 4, ['#ff9ab0', '#ffe08c', '#ffffff'][i % 3]); } } const e = s.path[s.path.length - 1]; if (!done) { const p = Math.sin(t * 5) > 0 ? 1 : 0; px(g, X(e) + 3 - p, Y(e) + 3 - p, 10 + p * 2, 10 + p * 2, '#ffe08c'); px(g, X(e) + 5, Y(e) + 5, 6, 6, '#5cab54'); } }
+  if (kind === 'plant') { const bad = crowded(s), n = counts(s), side = (have, want, x, y) => digit(g, want, x, y, have > want ? '#ff7f66' : have === want ? '#8bcf62' : '#fff6da');
+    for (const i of cells) { const x = X(i), y = Y(i); if (G.c[i] === 'T') { px(g, x + 7, y + 10, 2, 5, '#5f3a34'); px(g, x + 2, y + 4, 12, 7, '#2f6b4f'); px(g, x + 4, y + 1, 8, 5, '#3f8a52'); px(g, x + 4, y + 5, 4, 2, '#8bcf62'); } else if (s.on[i]) { const c = bad.has(i) ? '#ff7f66' : '#dcc64a', b = done ? Math.round(Math.sin(t * 4 + i)) : 0; px(g, x + 7, y + 7, 2, 7, '#3f8a52'); px(g, x + 3, y + 6 + b, 5, 3, c); px(g, x + 8, y + 4 + b, 5, 3, c); px(g, x + 7, y + 3 + b, 2, 3, '#fff6b0'); } }
+    s.row.forEach((v, r) => side(n.row[r], v, 5, M + room(kind) + r * C + 5)); s.col.forEach((v, c) => side(n.col[c], v, M + room(kind) + c * C + 6, 5)); }
   if (kind === 'lights') for (const i of cells) if (G.c[i] !== '#') { const x = X(i), y = Y(i), on = s.on[i]; if (on) { g.globalAlpha = .35; px(g, x + 1, y + 1, 14, 14, '#ffc46b'); g.globalAlpha = 1; } px(g, x + 4, y + 2, 8, 12, INK); px(g, x + 5, y + 3, 6, 9, on ? '#ffb347' : '#3b3558'); if (on) px(g, x + 6, y + 5, 4, 6, '#fff6d0'); px(g, x + 4, y + 12, 8, 2, '#e8bb55'); px(g, x + 6, y + 1, 4, 2, '#e8bb55'); }
   if (kind === 'mirrors') { const L = beams(s), lit = new Set(L.flat()); g.globalAlpha = .75 + Math.sin(t * 6) * .15; for (const b of L) { line(g, b.map(mid), '#ffc46b', 4); line(g, b.map(mid), BEAM, 2); } g.globalAlpha = 1;
     for (const i of cells) { const c = G.c[i], x = X(i), y = Y(i), d = '^>v<'.indexOf(c); if (d >= 0) { px(g, x + 1, y + 1, 14, 14, INK); px(g, x + 2, y + 2, 12, 12, '#e8bb55'); arrow(g, x + 8, y + 8, d, '#fff6d0', 5); } else if (c === 'T') gem(g, x, y, lit.has(i)); else if (c === '/' || c === '\\') for (let k = 0; k < 11; k++) { const a = x + 2 + k, b = c === '/' ? y + 12 - k : y + 2 + k; px(g, a, b, 3, 3, INK); } if (c === '/' || c === '\\') for (let k = 0; k < 11; k++) px(g, x + 3 + k, c === '/' ? y + 13 - k : y + 3 + k, 1, 1, k % 4 ? '#e2f7ee' : '#8ff0ff'); } }
@@ -47,6 +53,6 @@ function pools(g, s, t, dt, v, w, h) {
 }
 // Where a tap lands on the board. Gives a move, or null. x and y run from 0 to 1.
 export function tapped(kind, s, x, y, v) {
-  const [w, h] = sizeOf(kind, s); if (kind !== 'pour') { const a = Math.floor((x * w - M) / C), b = Math.floor((y * h - M) / C); if (a < 0 || b < 0 || a >= s.G.w || b >= s.G.h) return null; const m = KINDS[kind].tap(s, b * s.G.w + a); return m < 0 ? null : m; }
+  const [w, h] = sizeOf(kind, s); if (kind !== 'pour') { const a = Math.floor((x * w - M - room(kind)) / C), b = Math.floor((y * h - M - room(kind)) / C); if (a < 0 || b < 0 || a >= s.G.w || b >= s.G.h) return null; const m = KINDS[kind].tap(s, b * s.G.w + a); return m < 0 ? null : m; }
   const i = Math.max(0, Math.min(s.a.length - 1, Math.floor((x * w - 4) / 34))); if (v.pick == null) { if (s.a[i] > 0) v.pick = i; return null; } const f = v.pick; v.pick = null; return f === i ? null : f * 8 + i;
 }

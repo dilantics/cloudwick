@@ -1,6 +1,6 @@
 import { HUES } from './hues.js';
 import { kinSprites } from './kinart.js'; import { skyArt } from './skyart.js';
-import { canArt } from './canart.js'; import { CANS } from './cans.js'; import { wildArt } from './wildart.js'; import { POND_TINTS } from './ponds.js'; import { questArt } from './questart.js'; import { larderArt } from './larderart.js'; import { hungerArt } from './hungerart.js'; import { railArt } from './railart.js'; import { makerArt } from './makerart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
+import { canArt } from './canart.js'; import { CANS } from './cans.js'; import { greenArt, MOSS, MOSS_ICON } from './greenart.js'; import { wildArt } from './wildart.js'; import { POND_TINTS } from './ponds.js'; import { questArt } from './questart.js'; import { reachArt } from './reachart.js'; import { larderArt } from './larderart.js'; import { hungerArt } from './hungerart.js'; import { railArt } from './railart.js'; import { makerArt } from './makerart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -245,11 +245,11 @@ export function sprites() { const FIRE = FIRE0;
     return a.o().c();
   };
   S.wick = {}; S.hero = (dir, step, face, stage, scarf = '', cap = '', coat = '', tint = '', hue = 0) => { const k = [dir, step, face, stage, scarf, cap, coat, tint, hue].join(); return S.wick[k] ||= wick({ dir, step, face, stage, scarf, cap, coat, tint, hue }); };
-  const TM = [null, WOOD, ROCK, COPPER, METALS.iron.tone, ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], ['#343f58', '#54668a', '#8098bc', '#c3d6ee'], ['#2f5a86', '#4c8cc0', '#86c4e8', '#d8f3ff'], METALS.rime.tone];
+  const TM = [null, WOOD, ROCK, COPPER, METALS.iron.tone, ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], ['#343f58', '#54668a', '#8098bc', '#c3d6ee'], ['#2f5a86', '#4c8cc0', '#86c4e8', '#d8f3ff'], METALS.rime.tone, METALS.leafgold.tone];
   S.pick = TM.map(m => m && P(14, 14).l(3, 12, 9, 5, WOOD[2], 2).l(4, 1, 9, 2, m[2], 2).l(9, 2, 12, 8, m[1], 2).p(4, 1, m[3]).o().c());
   S.axe = TM.map(m => m && P(14, 14).l(3, 12, 9, 3, WOOD[2], 2).r(8, 1, 5, 6, m[2]).r(11, 1, 2, 7, m[3]).r(8, 6, 4, 1, m[1]).o().c());
 
-  S.sword = [null, COPPER, METALS.iron.tone, METALS.silver.tone, ['#5a5590', '#8d88c8', '#c3bff0', '#f4f1ff'], METALS.emberite.tone].map(m => m && P(16, 16).l(6, 10, 13, 3, m[2], 2).l(7, 10, 13, 4, m[3], 1).l(4, 8, 8, 12, BRASS[2], 2).l(2, 13, 5, 10, WOOD[1], 2).o().c());
+  S.sword = [null, COPPER, METALS.iron.tone, METALS.silver.tone, ['#5a5590', '#8d88c8', '#c3bff0', '#f4f1ff'], METALS.emberite.tone, METALS.leafgold.tone].map(m => m && P(16, 16).l(6, 10, 13, 3, m[2], 2).l(7, 10, 13, 4, m[3], 1).l(4, 8, 8, 12, BRASS[2], 2).l(2, 13, 5, 10, WOOD[1], 2).o().c());
   // Small icons for the interface.
   const I = {};
   I.wood = P(16, 16).l(3, 11, 10, 4, WOOD[1], 4).l(3, 10, 10, 3, WOOD[2], 3).b(12, 5, 2.6, 2.6, ['#e9c48c', '#f7deac']).p(11, 5, WOOD[1]).o().c();
@@ -321,7 +321,7 @@ export function sprites() { const FIRE = FIRE0;
   I.turf = P(16, 16).r(2, 2, 12, 12, '#8a5846').r(2, 2, 12, 5, LEAF2[1]).r(2, 2, 12, 1, LEAF2[3]).r(3, 7, 2, 1, LEAF2[1]).r(7, 7, 3, 1, LEAF2[1]).r(12, 7, 1, 1, LEAF2[1]).r(5, 10, 2, 1, '#6a4038').r(10, 11, 2, 1, '#6a4038').o().c();
   I.hand = P(16, 16).r(4, 6, 8, 8, '#e85b45').r(4, 6, 8, 2, '#ff8d63').r(4, 3, 2, 4, '#ff8d63').r(7, 2, 2, 5, '#ff8d63').r(10, 3, 2, 4, '#ff8d63').r(2, 8, 2, 3, '#e85b45').r(4, 13, 8, 2, '#4b67a3').o().c();
   I.book = P(16, 16).r(2, 2, 12, 12, '#a8452f').r(2, 2, 2, 12, '#7a2f24').r(5, 3, 8, 10, '#c95a3e').r(4, 13, 10, 1, '#fff1c4').r(7, 5, 4, 4, '#ffd166').r(8, 6, 2, 2, '#a8452f').r(11, 1, 2, 5, '#7ac0bb').o().c();
-  const GROUND = { turf: ['#3f7a4a', '#69aa4f', '#a3d468'], rock: ['#4d4a5e', '#77748c', '#a9a6bb'], sand: ['#b98a48', '#e2b86c', '#ffe3a4'], reef: ['#2d7f82', '#56b8ae', '#aeeedd'], gloom: ['#221c36', '#3b3258', '#6a5c94'], marsh: ['#4a5a30', '#76894a', '#b0c070'], peak: ['#59608a', '#8a92bc', '#d6dcf4'], frost: ['#7fb0c4', '#bfe3ee', '#ffffff'], ash: ['#4a2a30', '#7d4038', '#ff8a4c'] };
+  const GROUND = { turf: ['#3f7a4a', '#69aa4f', '#a3d468'], rock: ['#4d4a5e', '#77748c', '#a9a6bb'], sand: ['#b98a48', '#e2b86c', '#ffe3a4'], reef: ['#2d7f82', '#56b8ae', '#aeeedd'], gloom: ['#221c36', '#3b3258', '#6a5c94'], marsh: ['#4a5a30', '#76894a', '#b0c070'], peak: ['#59608a', '#8a92bc', '#d6dcf4'], frost: ['#7fb0c4', '#bfe3ee', '#ffffff'], ash: ['#4a2a30', '#7d4038', '#ff8a4c'], moss: MOSS_ICON };
   for (const k in ISLANDS) if (!ISLANDS[k].floor) { const C = GROUND[ISLANDS[k].kind] || GROUND.turf, a = P(18, 16); a.b(9, 9, 5.5, 5, ['#4a3340', '#6b4a4a', '#8a5f52']).r(1, 5, 16, 4, C[1]).r(2, 4, 14, 1, C[2]).r(1, 8, 16, 1, C[0]).r(5, 6, 3, 1, C[2]).r(11, 7, 3, 1, C[0]); if (ISLANDS[k].boss) a.r(8, 1, 2, 4, '#e85b45').r(6, 1, 6, 1, '#ffd166'); else if (k === 'home') a.r(8, 2, 1, 3, WOOD[1]).b(8.5, 2, 3, 2, ['#2f6b4f', '#5cab54', '#a9e07a']); else if (k === 'beacon') a.r(8, 0, 2, 5, '#c5cad2').r(7, 0, 4, 1, '#ffd166'); I['isle_' + k] = a.o().c(); }
   I.map = P(16, 16).r(2, 3, 12, 10, '#f3dcae').r(2, 3, 12, 1, '#fff1c4').r(6, 3, 1, 10, '#d3ac74').r(10, 3, 1, 10, '#d3ac74').r(3, 6, 3, 2, '#69aa4f').r(4, 8, 1, 1, '#69aa4f').r(8, 9, 2, 1, '#589a4c').r(11, 5, 2, 2, '#e85b45').r(7, 6, 1, 1, '#8a5846').r(8, 5, 1, 1, '#8a5846').o().c();
   [[1, WOOD, BRASS[2]], [2, ['#4d5a3a', '#74834e', '#9aab68', '#c6d393'], '#d9f0ea'], [3, ['#5d6480', '#8d95b3', '#bcc4d8', '#e9edf5'], '#ff9468']].forEach(([n, c, k]) => { const a = P(16, 16).r(3, 5, 10, 9, c[1]).r(3, 5, 3, 9, c[2]).r(6, 1, 4, 1, c[0]).r(5, 2, 1, 3, c[0]).r(10, 2, 1, 3, c[0]).r(3, 4, 10, 4, c[2]).r(3, 4, 10, 1, c[3]).r(7, 7, 2, 2, k).r(5, 10, 6, 3, c[0]).r(5, 10, 6, 1, c[2]); if (n > 1) a.r(1, 8, 2, 5, c[0]).r(13, 8, 2, 5, c[0]); if (n > 2) a.r(4, 1, 8, 2, '#e85b45').r(4, 1, 8, 1, '#ff9468'); I['pack' + n] = a.o().c(); });
@@ -396,6 +396,7 @@ export function sprites() { const FIRE = FIRE0;
   const nest = k => { const a = P(20, 15); a.b(10, 9.5, 8.6, 4.4, WOOD).b(10, 7.5, 6.4, 2.6, ['#4a2f33', '#5a3a3a', '#6b4540']).r(2, 10, 5, 1, WOOD[3]).r(9, 12, 6, 1, WOOD[3]).r(13, 9, 5, 1, WOOD[1]).l(1, 7, 4, 10, WOOD[3]).l(18, 6, 15, 10, WOOD[2]); if (k) a.b(10, 6, 5, 3.6, { pip: PUFF, flutter: ['#c98a3a', '#f0b04a', '#ffe08c'], button: TAN }[k]).r(8, 6, 1, 1, INK).r(11, 6, 1, 1, INK).r(6, 8, 8, 1, '#7ac0bb'); return a.o().c(); }; S.nest = nest(); S.nested = {}; for (const k in S.pets) { S.nested[k] = I['nap' + k] = nest(k); I['pet' + k] = S.pets[k][k === 'flutter' ? 1 : 0]; } I.nest = S.nest;
   I.fallen = P(16, 16).l(8, 1, 8, 14, '#ffe08c', 2).l(1, 8, 14, 8, '#ffe08c', 2).l(4, 4, 12, 12, '#7fb8ff').l(12, 4, 4, 12, '#7fb8ff').b(8, 8, 3.6, 3.6, ['#ffd166', '#fff1a8', '#ffffff']).o('#2b3f8c').c();
   S.starlamp = P(18, 28).r(7, 14, 4, 9, ROCK[2]).r(7, 14, 1, 9, ROCK[3]).r(4, 23, 10, 4, ROCK[1]).r(4, 23, 10, 1, ROCK[3]).r(5, 12, 8, 2, ROCK[3]).l(9, 1, 9, 11, '#ffe08c', 2).l(3, 6, 14, 6, '#ffe08c', 2).b(9, 6.5, 3.6, 3.6, ['#ffd166', '#fff1a8', '#ffffff']).o().c(); I.starlamp = S.starlamp;
+  S.lighttower = P(24, 46).r(4, 40, 16, 5, ROCK[1]).r(4, 40, 16, 1, ROCK[3]).r(7, 20, 10, 20, ROCK[2]).r(7, 20, 2, 20, ROCK[3]).r(15, 20, 2, 20, ROCK[0]).r(9, 26, 6, 1, ROCK[0]).r(9, 33, 6, 1, ROCK[0]).r(4, 17, 16, 3, BRASS[1]).r(4, 17, 16, 1, BRASS[3]).r(5, 7, 14, 10, BRASS[0]).r(6, 8, 12, 9, '#ffb347').r(8, 9, 8, 8, '#ffe79a').r(11, 10, 2, 6, '#ffffff').r(6, 8, 1, 9, BRASS[2]).r(17, 8, 1, 9, BRASS[2]).r(4, 5, 16, 2, BRASS[1]).r(4, 5, 16, 1, BRASS[3]).r(8, 3, 8, 2, BRASS[1]).r(11, 1, 2, 2, BRASS[3]).o().c(); I.lighttower = S.lighttower;
   I.sky_stars = I.fallen; I.sky_shoal = P(16, 16).b(7, 8, 5, 3.4, ['#2d9f96', '#66dccb', '#c8fff4']).r(12, 5, 2, 7, '#66dccb').p(4, 7, INK).r(6, 6, 4, 1, '#ffffff').o('#1c4a5a').c();
   I.sky_storm = P(16, 16).b(8, 5, 6.5, 4, ['#4a5078', '#6a72a0', '#8d95c0']).l(9, 8, 6, 11, '#ffe08c', 2).l(6, 11, 10, 11, '#ffe08c', 1).l(10, 11, 7, 15, '#fff6d0', 1).o().c(); I.sky_rain = P(16, 16).b(8, 5, 6, 3.6, PUFF).r(3, 10, 1, 4, '#8fd0ee').r(7, 11, 1, 4, '#8fd0ee').r(11, 10, 1, 4, '#8fd0ee').o().c(); I.sky_wind = P(16, 16).r(1, 4, 10, 2, '#ffffff').r(10, 2, 2, 3, '#ffffff').r(3, 8, 11, 2, '#c8f0fb').r(1, 12, 8, 2, '#ffffff').o().c(); I.sky_hum = P(16, 16).b(8, 10, 5, 4, ROCK).r(6, 9, 2, 2, '#ffd166').r(10, 11, 2, 2, '#ffd166').r(3, 2, 2, 3, '#ffd166').r(7, 1, 2, 3, '#ffd166').r(11, 2, 2, 3, '#ffd166').o().c();
   S.cot = P(18, 26).r(1, 2, 16, 22, WOOD[1]).r(1, 2, 16, 3, WOOD[3]).r(2, 6, 14, 16, '#efe2c4').r(4, 6, 10, 5, '#ffffff').r(4, 10, 10, 1, '#d5dde8').r(2, 12, 14, 9, '#3f8f8c').r(2, 12, 14, 2, '#7ac0bb').r(2, 17, 14, 1, '#2d6f70').r(1, 21, 16, 3, WOOD[2]).r(1, 24, 2, 2, WOOD[0]).r(15, 24, 2, 2, WOOD[0]).o().c(); I.cot = S.cot;
@@ -446,6 +447,8 @@ export function sprites() { const FIRE = FIRE0;
   canArt(P, I, { WOOD, INK, LOOKS }, CANS);
   hungerArt(P, I, INK);
   larderArt(P, S, I, { INK, WOOD });
+  reachArt(P, S, I);
+  greenArt(P, S, I, { WOOD, BRASS });
   makerArt(P, S, I, { WOOD, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
   for (const k in KITS) { const { kind, v } = KITS[k], b = [S[kind + (v + 2)] ?? S[kind]].flat()[0], c = canvas(28, 28), g = c.getContext('2d'), z = Math.min(1, 26 / Math.max(b.width, b.height)); g.imageSmoothingEnabled = false; g.drawImage(b, 0, 28 - b.height * z, b.width * z, b.height * z); g.drawImage(P(13, 14).r(6, 2, 1, 1, '#d8ffc4').r(5, 3, 3, 1, '#a9ec86').r(4, 4, 5, 1, '#a9ec86').r(3, 5, 7, 1, '#6fc65a').r(2, 6, 9, 1, '#6fc65a').r(5, 7, 3, 5, '#6fc65a').r(5, 7, 1, 5, '#a9ec86').o().c(), 15, 0); I[k] = c; }
   S.icons = I;
@@ -459,6 +462,7 @@ const G = {
   reef: { base: '#e2a58f', lo: '#cf8b7c', hi: '#f3c3a6', rim: '#ffe0c0', lip: '#a65f66', cliff: ['#a86470', '#874c62', '#643a55', '#462c46'] },
   frost: { base: '#d3e6ee', lo: '#bcd6e2', hi: '#eef8fb', rim: '#ffffff', lip: '#86abc4', cliff: ['#8fb4cc', '#6f94b2', '#527296', '#3a5276'] },
   ash: { base: '#5a4a50', lo: '#4c3e46', hi: '#6e5a5e', rim: '#947670', lip: '#2e242c', cliff: ['#4a3a42', '#3a2c34', '#6a3230', '#2a1e26'] },
+  moss: MOSS,
   peak: { base: '#9fb3c4', lo: '#8a9fb4', hi: '#bccdd8', rim: '#eef6f8', lip: '#5f728c', cliff: ['#6d7b95', '#56627e', '#414a66', '#2e344c'] },
   marsh: { base: '#5d8a6a', lo: '#4d7760', hi: '#76a477', rim: '#a3c98a', lip: '#345a4e', cliff: ['#5b5a4c', '#474a44', '#343b3d', '#252c33'] },
   gloom: { base: '#3d4a66', lo: '#344059', hi: '#4c5c7b', rim: '#6f83a6', lip: '#28314a', cliff: ['#333d5a', '#29314b', '#20263c', '#181c2e'] },
@@ -468,7 +472,7 @@ const rgb = Object.create(null);
 for (const id in LAKES) { const [lo, base, hi, rim] = LAKES[id].tint; G['~' + id] = { base, lo, hi, rim, lip: LAKES[id].bank, water: true }; }
 for (const id in POND_TINTS) { const [lo, base, hi, rim] = POND_TINTS[id].tint; G['~' + id] = { base, lo, hi, rim, lip: POND_TINTS[id].bank, water: true }; }
 export const lakeColor = id => col(G['~' + id].base);
-export const landColor = k => col(k === 'plank' ? '#b98350' : (G[k] || G.rock).base);
+export const landColor = k => col(k === 'plank' ? '#b98350' : k === 'vine' ? '#5f8f38' : (G[k] || G.rock).base);
 const col = c => rgb[c] ||= [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 
 // Repaints ground tiles x0..x1, y0..y1 into the big world picture.
@@ -479,11 +483,11 @@ export function paintGround(g, tileAt, natural, x0, y0, x1, y1, W, H, left = 0, 
   const askTile = tileAt, tw = x1 - x0 + 7, tiles = new Array(tw * (y1 - y0 + 9)); tileAt = (a, b) => { const i = (b - y0 + 5) * tw + a - x0 + 3; return tiles[i] === undefined ? tiles[i] = askTile(a, b) || null : tiles[i]; };
   const kw = w + 8, kinds = new Array(kw * (h + 40)), kindAt = (px, py) => { const i = (py - oy + 34) * kw + px - ox + 4; return kinds[i] === undefined ? kinds[i] = findKind(px, py) : kinds[i]; };
   const findKind = (px, py) => {
-    const tx = px >> 4, ty = py >> 4, k = tileAt(tx, ty); if (!k) return null; if (k === 'plank') return k;
+    const tx = px >> 4, ty = py >> 4, k = tileAt(tx, ty); if (!k) return null; if (k === 'plank' || k === 'vine') return k;
     const lx = px & 15, ly = py & 15, L = !tileAt(tx - 1, ty), Rr = !tileAt(tx + 1, ty), T = !tileAt(tx, ty - 1), B = !tileAt(tx, ty + 1);
     if (L && lx < n(py, tx * 7)) return null; if (Rr && 15 - lx < n(py, tx * 7 + 3)) return null; if (T && ly < n(px, ty * 7 + 1)) return null; if (B && 15 - ly < n(px, ty * 7 + 2)) return null;
     const cx = L && lx < 6 ? 6 - lx : Rr && lx > 9 ? lx - 9 : 0, cy = T && ly < 6 ? 6 - ly : B && ly > 9 ? ly - 9 : 0; if (cx && cy && cx * cx + cy * cy > 38) return null;
-    const jx = Math.floor(hash(px >> 1, py >> 1, 5) * 5) - 2, jy = Math.floor(hash(px >> 1, py >> 1, 6) * 5) - 2, k2 = tileAt((px + jx) >> 4, (py + jy) >> 4); return k2 && k2 !== 'plank' ? k2 : k;
+    const jx = Math.floor(hash(px >> 1, py >> 1, 5) * 5) - 2, jy = Math.floor(hash(px >> 1, py >> 1, 6) * 5) - 2, k2 = tileAt((px + jx) >> 4, (py + jy) >> 4); return k2 && k2 !== 'plank' && k2 !== 'vine' ? k2 : k;
   };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const px = x + ox, py = y + oy, k = kindAt(px, py); let c = null;
@@ -491,6 +495,9 @@ export function paintGround(g, tileAt, natural, x0, y0, x1, y1, W, H, left = 0, 
       const lx = px & 15, ly = py & 15, r = ly >> 2, tx = px >> 4, ty = py >> 4; const shade = hash(tx, ty * 4 + r, 2);
       c = (ly & 3) === 3 ? '#7d4f38' : shade < .33 ? '#b57e4d' : shade < .66 ? '#c28b56' : '#cb975f'; if ((ly & 3) === 0) c = shade < .5 ? '#d29d63' : '#dba96f'; if ((ly & 3) === 1 && (lx === 2 || lx === 13)) c = '#6b4234';
       if ((lx === 0 && !tileAt(tx - 1, ty)) || (lx === 15 && !tileAt(tx + 1, ty)) || (ly === 0 && !tileAt(tx, ty - 1))) c = INK;
+    } else if (k === 'vine') {
+      const lx = px & 15, ly = py & 15, tx = px >> 4, ty = py >> 4, down = tileAt(tx, ty - 1) === 'vine' || tileAt(tx, ty + 1) === 'vine', u = down ? lx - 7.5 : ly - 7.5, e = Math.sin((down ? py : px) * .4), w1 = Math.abs(u - e * 2.6 - 3), w2 = Math.abs(u + e * 2.6 + 3), w3 = Math.abs(u - Math.sin((down ? py : px) * .4 + 1.6) * 1.6), leaf = hash(px >> 2, py >> 2, 51) < .17;
+      const m = Math.min(w1, w2, w3); c = m < .7 ? '#a3c658' : m < 1.6 ? '#6c9a3a' : m < 2.5 ? '#44702c' : leaf && Math.abs(u) < 7 ? '#83b545' : Math.abs(u) < 6 ? '#2c4a22' : Math.abs(u) < 7 ? INK : null; if (!c) continue;
     } else if (k) {
       const q = G[k], up = kindAt(px, py - 1), dn = kindAt(px, py + 1), le = kindAt(px - 1, py), ri = kindAt(px + 1, py), v = hash(px >> 1, py >> 1, 9), patch = hash(px >> 4, py >> 3, 11);
       if (q.water) { // still water: shade under the bank above it, foam where it meets land, and a low rim holding it in where there is only sky
@@ -507,6 +514,7 @@ export function paintGround(g, tileAt, natural, x0, y0, x1, y1, W, H, left = 0, 
       for (let d = 1; d < 27; d++) {
         const u = kindAt(px, py - d); if (!u) continue; const tx = px >> 4, ty = (py - d) >> 4;
         if (u === 'plank') { const lx = px & 15; if (d < 4) c = d === 3 ? INK : '#7d4f38'; else if (d < 9 && (lx === 3 || lx === 4 || lx === 11 || lx === 12)) c = d === 8 ? INK : '#5f3a34'; break; }
+        if (u === 'vine') { if (d < 3) c = d === 2 ? INK : '#2c4a22'; else if (d < 12 && hash(px >> 1, tx, 52) < .16) c = d === 11 ? INK : '#44702c'; break; }
         if (G[u].water) { const q = G[u], run = 9 + Math.floor(hash(px >> 1, tx, 41) * 9); if (d > run) break; const z = hash(px >> 1, 0, 42); c = d < 3 ? q.lip : d === 3 ? INK : z < .3 ? q.rim : z < .6 ? q.hi : q.base; if (d > run - 4 && (px + py) & 1) c = null; break; }
         const deep = natural(tx, ty) ? 15 + Math.floor(hash(px >> 2, tx, 3) * 10) : 8 + Math.floor(hash(px >> 2, tx, 3) * 5);
         const L = !kindAt(px - 3, py - d - 2), Rr = !kindAt(px + 3, py - d - 2), lim = deep - (L || Rr ? 5 : 0); if (d > lim) break;
