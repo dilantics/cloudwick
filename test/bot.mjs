@@ -234,11 +234,15 @@ var ways = {
     const b = ringed(); if (b) { dodgeTo(b.x, b.y); idle(.1); continue; } const hot = Object.keys(s.storm?.hot || {}).filter(k => !(s.nodes[k]?.t > 0)).map(Number).sort((a, b) => Math.hypot(a % R.W - p.x, (a / R.W | 0) - p.y) - Math.hypot(b % R.W - p.x, (b / R.W | 0) - p.y));
     if (hot.length && walk(hot[0] % R.W, hot[0] / R.W | 0, 1)) { act({ t: 'mine', x: hot[0] % R.W, y: hot[0] / R.W | 0 }); let t = 0; while (!(s.nodes[hot[0]]?.t > 0) && s.storm.hot[hot[0]] > 0 && t++ < 200 && !ringed()) step(); idle(.5); continue; }
     const o = [[-8, -2], [-4, 1], [3, -4], [5, 1]].map(([x, y]) => [C.cx + x + 1, C.cy + y + 1]).filter(([x, y]) => !(s.nodes[S.key(x - 1, y - 1)]?.t > 0) || !(s.nodes[S.key(x + 1, y - 1)]?.t > 0)).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0]; if (o) walk(o[0], o[1], .7); idle(.3); if (p.hp < 4) { dodgeTo(p.x, p.y); rest(); } } },
+  twinore(n) { const C = I.twins, up = k => S.MAP.nodes[k] === 'twinore' && !(s.nodes[k]?.t > 0), other = k => S.key(2 * C.cx - k % R.W, k / R.W | 0); let from = s.time; const chip = k => { if (!walk(k % R.W, k / R.W | 0, 1)) return; act({ t: 'mine', x: k % R.W, y: k / R.W | 0 }); let t = 0; while (up(k) && t++ < 300) step(); };
+    while (s.inv.twinore < n) { if (s.time - from > 1500) throw Error('twins ' + JSON.stringify(s.half)); if (S.left(s, 'tool') < 8) act({ t: 'fix', kind: 'tool' }); const l = Object.keys(S.MAP.nodes).map(Number).filter(k => up(k) && up(other(k))).sort((a, b) => Math.hypot(a % R.W - p.x, (a / R.W | 0) - p.y) - Math.hypot(b % R.W - p.x, (b / R.W | 0) - p.y)); if (!l.length) { idle(1); continue; } chip(l[0]); chip(other(l[0])); idle(1); } },
 };
 // Ways that don't rest on a wreck, since those sink.
 const round = { fleet: ['fleet', [-18, 0]], fhold: ['fleet', [17, 0]], flagship: ['fleet', [-2, 5], [-2, 13]] }, way = (id, x, y) => { const Z = round[id]; if (Z) for (const [a, b] of Z.slice(1)) bridge(I[Z[0]].cx + a, I[Z[0]].cy + b); bridge(x, y); };
+brains.twinswan = (f, B, isle, gx, gy) => { const C = I[isle], mid = C.cx + .5; if (!f || f.st === 'sleep' || f.st === 'wake') return [C.cx + .5, C.cy + 1.5]; if (f.st === 'open') return openTo(f) || [gx, gy]; return f.st === 'dive' ? [gx, gy] : [mid, Math.max(C.cy - 2, Math.min(C.cy + 3, gy))]; };
 const before = { // what a place needs built before its ore can be mined
   fleet() { const C = I.wrecks; for (const [a, b] of R.FAR.wrecks.at) { bridge(C.cx + a, C.cy + b + (b > 0 ? -3 : 2)); } mark('ways to the wrecks'); },
+  mirror() { const C = I.twins; bridge(C.cx - 6, C.cy); bridge(C.cx + 6, C.cy); mark('a way between the halves'); },
 };
 function faceIt(Q) {
   const i = I[Q.lair], B = R.BOSSES[Q.boss], from = s.time, h0 = hits, o0 = outs; let n = 0; if (S.dim(s, Q.boss)) throw Error('lamps ' + S.lamps(s)); way(Q.lair, i.cx, i.cy - 3);

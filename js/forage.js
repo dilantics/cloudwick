@@ -6,10 +6,11 @@ const hash = (a, b, c) => { let h = Math.imul(a + 11, 374761393) + Math.imul(b +
 // The islands around each region's own, and whose finds grow there. Starter islands and later ones join by themselves.
 export const SIDES = Object.keys(R.ISLANDS).filter(k => { const I = R.ISLANDS[k]; return k !== 'beacon' && !I.floor && !I.boss && !I.quiet && !WILD_REGIONS.includes(k) && WILD_REGIONS.includes(NEAR[k]); });
 // Open natural ground of each region, worked out once.
+const bare = (I, k) => I.bare && Math.abs(k % W - I.cx) <= I.bare[0] && Math.abs((k / W | 0) - I.cy) <= I.bare[1]; // a middle that has to stay clear
 let ground = null; const lands = () => ground ||= Object.fromEntries([...WILD_REGIONS, ...SIDES].map(r => {
   const no = new Set([...Object.values(S.SPOTS), ...Object.values(S.SHRINE_AT), ...Object.values(S.HATCH), ...Object.values(S.SECRET_AT), ...R.CHESTS.map(c => [c.cx, c.cy]), R.HOME.chest, R.HOME.tree].map(([x, y]) => key(x, y))), all = [];
   for (const [x, y] of Object.values(S.SHRINE_AT)) for (let b = -2; b < 1; b++) for (let a = -1; a < 2; a++) no.add(key(x + a, y + b)); for (const [x, y] of Object.values(S.SPOTS)) no.add(key(x, y - 1)); // nothing hides behind a shrine or a person
-  for (const k in S.MAP.land) if (S.MAP.land[k]?.isle === r && !S.MAP.nodes[k] && !no.has(+k)) all.push(+k); return [r, all]; }));
+  for (const k in S.MAP.land) if (S.MAP.land[k]?.isle === r && !S.MAP.nodes[k] && !no.has(+k) && !bare(R.ISLANDS[r], +k)) all.push(+k); return [r, all]; }));
 export const turn = s => Math.floor((s.time + (s.shift || 0)) / (R.DAY.secs / WILD.sets)); // which morning or afternoon this is
 const raws = new WeakMap();
 // Bare ground only: nothing built, planted or standing on it.

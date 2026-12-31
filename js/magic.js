@@ -1,5 +1,6 @@
 // How magic works. The world keeps s.magic (the lantern glass, the elements found, what has been counted and learned), shared by everyone in it.
 // Each player keeps mana, up to six spells to hand and the one that is chosen. What a spell leaves in the world is in s.spells, for a few seconds.
+// Dark is the odd one: its spells leave marks on Wick, and past what Wick can hold, Wick's own shadow gets loose. Light clears marks.
 // Everything comes in through act(): spell, choose, carry, learn, unlearn. Nothing in the game ever needs a spell.
 import * as R from './rules.js'; import * as S from './sim.js';
 const { ELEMENTS, NODES_OF, SPELLS, ROOT, GLASSES, MAGIC: M, W, H } = R, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], key = (x, y) => y * W + x, far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -12,6 +13,11 @@ export const manaOf = (s, p) => Math.min(manaMax(s), p?.mana ?? manaMax(s));
 export const knows = (s, id) => !!s.magic?.own[id];
 const plus = (s, id) => knows(s, id + '2') ? 1 : 0;
 export const manaFor = (s, id) => plus(s, id) ? NODES_OF[id + '2'].cost ?? SPELLS[id].mana : SPELLS[id].mana;
+// What a cast costs this player right now. An eclipse makes Dark free.
+export const costOf = (s, p, id) => p?.eclipse > s.time && SPELLS[id].el === 'dark' && id !== 'eclipse' ? 0 : manaFor(s, id);
+// How many marks of the dark Wick can hold, and whether the next cast would be too many.
+export const holds = s => M.hold + Math.floor(levelOf(s, 'dark') / M.holdEvery);
+export const tooMuch = (s, p, id) => !!M.marks[id] && !(p.eclipse > s.time) && (p.marks || 0) + M.marks[id] > holds(s);
 export const handOf = (s, p) => (p?.hand || []).filter(id => knows(s, id));
 export const chosen = (s, p) => { const l = handOf(s, p); return glassOf(s) && (l.includes(p.spell) ? p.spell : l[0]) || null; };
 export const tintOf = (s, p) => { const c = chosen(s, p); return c ? SPELLS[c].el : ''; }; // the colour of Wick's flame
@@ -19,6 +25,7 @@ export const tintOf = (s, p) => { const c = chosen(s, p); return c ? SPELLS[c].e
 // ---------- mastery points. Milestones are read from the world itself, so an older world has already earned them.
 const met = { shrine: (s, id) => S.blessed(s, id), boss: (s, id) => !!s.beaten[id], help: (s, id) => S.helped(s, id), mine: (s, id) => S.mineOf(s, id).done >= R.FLOORS };
 // Every goal of an element, with how many points it has given and can give.
+const awakeLight = s => !!s.found[ELEMENTS.light.isle];
 export const goalsOf = (s, el) => ELEMENTS[el].goals.map(([text, kind, id, steps]) => { if (kind !== 'n') { const got = met[kind](s, id) ? 1 : 0; return { text, got, of: 1 }; } const n = s.magic?.count[id] || 0, got = steps.filter(v => n >= v).length; return { text, got, of: steps.length, n, next: steps[got] }; });
 // Casting teaches too: xp fills a bar, and each time it is full the element gains a level. from = where this bar began, need = how long it is.
 export function castBar(s, el) { let n = 0, xp = s.magic?.xp?.[el] || 0; while (n < M.casts && xp >= M.need(n + 1)) xp -= M.need(++n); return { level: n, xp: n < M.casts ? xp : 0, need: n < M.casts ? M.need(n + 1) : 0 }; }
@@ -42,17 +49,18 @@ export function heed(s, ev, from) {
   const at = (x, y) => S.isleAt(Math.floor(x), Math.floor(y)), end = ev.length;
   for (let i = from; i < end; i++) { const e = ev[i];
     if (e.e === 'smelt') { if (R.METALS[e.item] || e.item === 'steel') count(s, 'smelt', ev); }
+    else if (e.e === 'strike') { const p = s.players[e.pid]; if (p) { if (p.cloak > s.time) { p.cloak = 0; ev.push({ e: 'uncloak', x: p.x, y: p.y, pid: e.pid }); } if (e.left <= 0 && p.marks > 0) count(s, 'marked', ev); } }
     else if (e.e === 'harvest') count(s, 'harvest', ev); else if (e.e === 'arrive' && e.kind === 'leap') ev.push({ e: 'leapt', x: e.x, y: e.y, pid: e.pid }); else if (e.e === 'arrive' && /^(post|dock|gate)$/.test(e.kind)) count(s, 'trip', ev);
     else if (e.e === 'caught' && e.fish && e.item !== 'crab') { count(s, 'fish', ev); if (/^reef/.test(e.fish)) quest(s, 'water', ev, e.pid); }
     else if (e.e === 'broke') { if (R.NODES[e.kind].vein) count(s, 'vein', ev); else if (e.kind === 'nightbud') count(s, 'nightbud', ev); else if (e.kind === 'clay' && at(e.x, e.y) === 'marsh') quest(s, 'earth', ev); } }
-  for (const k of s._beat || []) { count(s, k, ev); if (k === 'nshade' && S.night(s) > .5) quest(s, 'moon', ev); } s._beat = null;
+  for (const k of s._beat || []) { count(s, k, ev); if (k === 'ownshade') ev.push({ e: 'shadowback', won: true }); if (k === 'nshade' && S.night(s) > .5) quest(s, 'moon', ev); } s._beat = null;
 }
 
 // ---------- the wild flames. Each one is loose on its island until its quest is done, and only a lantern with glass can hold it.
-export const questOpen = (s, el) => !!s.found[ELEMENTS[el].isle] && !s.magic?.awake[el];
+export const questOpen = (s, el) => !!s.found[ELEMENTS[el].isle] && !s.magic?.awake[el] && (el !== 'dark' || !!s.magic?.awake.light);
 function quest(s, el, ev, pid) {
-  if (!questOpen(s, el) || !glassOf(s)) return; const m = magicOf(s), Q = ELEMENTS[el].quest, n = m.quest[el] = (m.quest[el] || 0) + 1; if (n < Q.n) { ev.push({ e: 'flamequest', el, n, of: Q.n, pid }); return; }
-  delete m.quest[el]; m.awake[el] = 1; for (const p of Object.values(s.players)) p.mana = manaMax(s); const [x, y] = flameAt(s, el, true) || [0, 0]; learn(s, ROOT[el], ev, pid); ev.push({ e: 'awake', el, x, y, pid });
+  if (!questOpen(s, el) || !glassOf(s)) return; const m = magicOf(s), Q = ELEMENTS[el].quest, n = m.quest[el] = (m.quest[el] || 0) + 1; if (n < Q.n) { if (el !== 'light' || n % 10 === 0) ev.push({ e: 'flamequest', el, n, of: Q.n, pid }); return; }
+  delete m.quest[el]; if (el === 'dark') { delete m.ring; delete m.still; } m.awake[el] = 1; for (const p of Object.values(s.players)) p.mana = manaMax(s); const [x, y] = flameAt(s, el, true) || [0, 0]; learn(s, ROOT[el], ev, pid); ev.push({ e: 'awake', el, x, y, pid });
 }
 const spots = {}; // where a flame can stand: open ground on its island, each spot well away from the one before
 function spotsOf(el) {
@@ -62,10 +70,24 @@ function spotsOf(el) {
 }
 // Where a flame is now, worked out from the clock and how far its quest has got, so nothing about it is sent or saved. Null when it can't be seen.
 export function flameAt(s, el, any) {
-  if (!any && !questOpen(s, el)) return null; const l = spotsOf(el), n = s.magic?.quest[el] || 0, I = R.ISLANDS[ELEMENTS[el].isle];
+  if (!any && !questOpen(s, el)) return null; const l = ELEMENTS[el].late ? [] : spotsOf(el), n = s.magic?.quest[el] || 0, I = R.ISLANDS[ELEMENTS[el].isle];
+  if (el === 'light') { const t = s.time; return [I.cx + .5 + Math.sin(t * .42) * 4.7, I.cy + .5 + Math.sin(t * .29 + 1) * 3.7]; } if (el === 'dark') return any || lampsOut(s) >= M.six.length ? [I.cx + .5, I.cy + .5] : null;
   if (el === 'fire') return l[n % l.length]; if (el === 'wind') return l[(n + Math.floor(s.time / M.hops)) % l.length];
   if (el === 'moon') return any || S.night(s) > .5 ? l[2] : null; if (el === 'earth') return n || any ? l[1] : null;
   const a = s.time * .25, r = 1.9 - n * .15; return [I.cx + .5 + Math.cos(a) * I.rx * r, I.cy + .5 + Math.sin(a) * I.ry * r]; // out over the water
+}
+// The six lamps round the dark flame. m.ring has a bit for each one that is out; they only change here.
+export const ringAt = () => { const I = R.ISLANDS[ELEMENTS.dark.isle]; return M.six.map(([a, b]) => [I.cx + .5 + a, I.cy + .5 + b]); };
+export const lampsOut = s => { let n = 0; for (let b = s.magic?.ring | 0; b; b >>= 1) n += b & 1; return n; };
+export const questAt = (s, el) => el === 'dark' ? lampsOut(s) + Math.floor(s.magic?.still || 0) : s.magic?.quest[el] || 0;
+function stepLate(s, dt, ev) {
+  const m = s.magic; if (!m) return;
+  if (questOpen(s, 'light')) { const f = flameAt(s, 'light'), at = Object.entries(s.players).find(([, p]) => !p.ride && Math.hypot(p.x - f[0], p.y - f[1]) < M.wander.r); if (at && (m._beam = (m._beam || 0) + dt) >= 1) { m._beam -= 1; quest(s, 'light', ev, at[0]); } }
+  if (!questOpen(s, 'dark')) return;
+  ringAt().forEach(([x, y], i) => { if ((m.ring | 0) & 1 << i) return; for (const [pid, p] of Object.entries(s.players)) if (!p.ride && Math.hypot(p.x - x, p.y - y) < 1) { m.ring = (m.ring | 0) | 1 << i; ev.push({ e: 'lampout', x, y, n: lampsOut(s), of: M.six.length, pid }); return; } });
+  const f = flameAt(s, 'dark'); if (!f) return; const by = Object.entries(s.players).filter(([, p]) => !p.ride && Math.hypot(p.x - f[0], p.y - f[1]) < 1.7), calm = by.filter(([, p]) => Math.hypot(p.dx, p.dy) < .1 && !(p.swing > 0) && !(s.time - (p.castAt ?? -9) < .3));
+  if (!by.length || calm.length < by.length) { if (m.still > 1) ev.push({ e: 'stirred', x: f[0], y: f[1], pid: by[0]?.[0] }); m.still = 0; return; }
+  const was = Math.floor(m.still || 0); m.still = (m.still || 0) + dt; if (Math.floor(m.still) > was && Math.floor(m.still) % 5 === 0 && m.still < M.still) ev.push({ e: 'gather', x: f[0], y: f[1], n: Math.floor(m.still) }); if (m.still >= M.still) { m.quest.dark = ELEMENTS.dark.quest.n - 1; quest(s, 'dark', ev, calm[0][0]); }
 }
 export const flames = s => Object.keys(ELEMENTS).map(el => ({ el, at: flameAt(s, el) })).filter(f => f.at);
 
@@ -79,14 +101,47 @@ export const afloat = (s, p, x, y) => p?.raft > s.time && x > 0 && y > 2 && x < 
 export const raftPace = (s, p) => (p.raft > s.time && !S.tileAt(s, Math.floor(p.x), Math.floor(p.y)) ? M.raftSpeed[plus(s, 'raft')] : 1) * (p.haste > s.time ? M.haste.speed : 1) * (under(s, p) ? M.burrow.speed : 1);
 // What sim.js asks: is Wick under the ground, warm, at a moonlit bench? Does stone skin soften this hit? Which Wick does a small creature see?
 export const under = (s, p) => p?.burrow > s.time, warm = (s, p) => p?.coat > s.time, benched = (s, p) => p?.bench > s.time;
-export function soften(s, p, pid, n, ev) { if (n <= 0 || !(p.skin > s.time)) return n; if (--p.skinN <= 0) p.skin = 0; ev.push({ e: 'skinhit', x: p.x, y: p.y, left: Math.max(0, p.skinN), pid }); return n - 1; }
+export function soften(s, p, pid, n, ev) { if (n <= 0) return n; if (p.halo > s.time) { if (--p.haloN <= 0) p.halo = 0; ev.push({ e: 'halohit', x: p.x, y: p.y, pid }); return 0; } if (!(p.skin > s.time)) return n; if (--p.skinN <= 0) p.skin = 0; ev.push({ e: 'skinhit', x: p.x, y: p.y, left: Math.max(0, p.skinN), pid }); return n - 1; }
+export const unseen = (s, p) => under(s, p) || p?.cloak > s.time; // small creatures lose sight of Wick
+export const helped = (s, p) => p?.helper > s.time ? .5 : 1, spared = (s, pid) => s.players[pid]?.bright > s.time; // digging with a second shadow; tools that don't wear
 export function seen(s, f, ps) { const o = s.spells?.length && small(f) && s.spells.find(o => o.k === 'double' && far(o, f) < M.double.r && S.isleAt(Math.floor(o.x), Math.floor(o.y)) === f.isle); return o ? [[o.by, { x: o.x, y: o.y, safe: 9, hp: 9 }]] : ps; }
 export const pocketOpen = (s, p) => p?.pocket > s.time;
+
+// Lamps to step to: one for each place, the nearest there, with lit ground beside it on land joined to Home.
+const LAMP = m => !!R.MACHINES[m.kind].safe, beside = (s, m, reach) => D4.map(([a, b]) => [m.x + a, m.y + b]).find(([x, y]) => reach.has(key(x, y)) && free(s, x, y));
+export function lampsFor(s, p) { const reach = S.reachSet(s), o = {}; for (const m of Object.values(s.machines)) if (LAMP(m)) { const d = Math.hypot(m.x + .5 - p.x, m.y + .5 - p.y), name = S.placeName(m.x, m.y); if (d > 6 && (!o[name] || d < o[name].d) && beside(s, m, reach)) o[name] = { id: m.id, name, d, kind: m.kind }; } return Object.values(o).sort((a, b) => a.d - b.d); }
+const byLamp = (s, p) => Object.values(s.machines).some(m => LAMP(m) && Math.hypot(m.x + .5 - p.x, m.y + .5 - p.y) < 3);
+
+// ---------- the dark's price. Marks fade on their own; one too many and they all leave at once, as Wick's shadow.
+function mark(s, p, pid, n, ev) { if (!n) return; p.marks = (p.marks || 0) + n; if (p.marks <= holds(s)) return; loose(s, p, pid, ev); }
+function loose(s, p, pid, ev) {
+  p.marks = 0; p.loose = s.time + M.shadow.still; p.cloak = 0; s.foes = s.foes.filter(f => f.kind !== 'ownshade' || f.by !== pid); const hp = M.shadow.hp * glassOf(s).dmg, a = (s.time * 7) % 6.283;
+  s.foes.push({ id: s.nextId++, isle: 'home', kind: 'ownshade', by: pid, minion: true, x: p.x + Math.cos(a) * 1.8, y: p.y + Math.sin(a) * 1.4, hp, full: hp, shield: 0, st: 'rest', t: 1.2, dx: 0, dy: 0, kx: 0, ky: 0, hurt: 0, born: s.time }); ev.push({ e: 'loose', x: p.x, y: p.y, pid });
+}
+// Wick's shadow walks after Wick over anything, a little slower, and gives up beside a lamp or when left far behind.
+function stalk(s, dt, ev) {
+  for (const f of s.foes) { if (f.kind !== 'ownshade') continue; const p = s.players[f.by], K = M.shadow; f.hurt -= dt; if (!p || far(f, p) > 24 || byLamp(s, f) || s.time - f.born > K.secs) { f.hp = 0; ev.push({ e: 'shadowback', x: f.x, y: f.y, pid: f.by }); continue; }
+    if (f.bub > s.time) continue; if (f.chill > 0) { f.chill -= dt; } const v = f.chill > 0 ? dt / 2 : dt; f.t -= v; f.x += f.kx * dt; f.y += f.ky * dt; f.kx *= 1 - Math.min(1, dt * 7); f.ky *= 1 - Math.min(1, dt * 7); const d = far(f, p) || .01;
+    if (f.st === 'rest' || f.st === 'idle') { if (f.t <= 0) f.st = 'chase'; } else if (f.st === 'chase') { if (p.ride || p.cloak > s.time) continue; if (d < 1.1) { f.st = 'wind'; f.t = K.wind; f.dx = (p.x - f.x) / d; f.dy = (p.y - f.y) / d; } else { f.x += (p.x - f.x) / d * K.speed * v; f.y += (p.y - f.y) / d * K.speed * v; } }
+    else if (f.st === 'wind') { if (f.t <= 0) { f.st = 'lunge'; f.t = .2; } } else if (f.st === 'lunge') { f.x += f.dx * 6 * v; f.y += f.dy * 6 * v; if (d < .7) { S.as(s, f.by, () => G.harm(s, p, f.by, 1, ev)); f.st = 'rest'; f.t = K.rest; } else if (f.t <= 0) { f.st = 'rest'; f.t = K.rest; } } }
+  if (s.foes.some(f => f.kind === 'ownshade' && f.hp <= 0)) s.foes = s.foes.filter(f => f.kind !== 'ownshade' || f.hp > 0);
+}
+R.FOES.ownshade = { name: 'Your shadow', blade: 0, hp: 1, speed: 1, dmg: 1, wind: .6, rest: 1.3, drop: ['dust', 1], xp: 0 };
+// Shadow doors. m.doors = pairs, { by, a: [x, y], b: [x, y] or null }. Anyone can walk through, and has to step off before walking back.
+export const doorsOf = s => (s.magic?.doors || []).flatMap(d => [[d.a, d.b], [d.b, d.a]].filter(q => q[0]).map(([at, to]) => ({ x: at[0] + .5, y: at[1] + .5, to, by: d.by })));
+function stepDoors(s, ev) {
+  if (!s.magic?.doors?.length) return; const l = doorsOf(s);
+  for (const [pid, p] of Object.entries(s.players)) { if (p.ride) continue; const d = l.find(q => Math.hypot(q.x - p.x, q.y - p.y) < .55); if (!d) { p._door = 0; continue; } if (p._door || !d.to || S.bossAt(s, p)) continue; p._door = 1; if (!S.tileAt(s, ...d.to)) continue; p.mine = p.foe = p.line = null; p.raft = 0; p.ride = { x0: p.x, y0: p.y, x1: d.to[0] + .5, y1: d.to[1] + .5, t: 0, d: .35, kind: 'gate' }; ev.push({ e: 'doorway', x: p.x, y: p.y, pid }); }
+}
 
 // ---------- casting. Each returns a reason when it can't be done, and then costs nothing.
 const small = f => { const F = R.FOES[f.kind]; return !F.big && !F.boss && !F.still; }, bare = f => !S.hidden(f) && !(f.plate > 0);
 const near = (s, p, r) => s.foes.filter(f => !S.hidden(f) && far(p, f) < r).sort((a, b) => far(p, a) - far(p, b));
-const hurt = (s, p, pid, l, times, ev, el) => { const g = glassOf(s); if (g && l.length) G.cut(s, p, pid, l, ev, false, M.boss, { tier: g.tier, dmg: g.dmg * times * power(s, el), pet: true }); };
+const hurt = (s, p, pid, l, times, ev, el) => { const g = glassOf(s); if (g && l.length) G.cut(s, p, pid, l, ev, false, M.boss, { tier: g.tier, dmg: g.dmg * times * power(s, el) * (el === 'dark' ? 1 + M.markPower * (p.marks || 0) : 1), pet: true }); };
+// Creatures made of the dark. Light hurts them twice as much.
+const GLOOMY = new Set(['snuff', 'nshade', 'elder', 'brute', 'murk', 'murkling', 'snuffer', 'longdark', 'ashling', 'wane', 'darksun', 'ownshade']), gloomy = f => GLOOMY.has(R.FOES[f.kind].base || f.kind);
+const shine = (s, p, pid, l, times, ev) => { hurt(s, p, pid, l.filter(f => !gloomy(f)), times, ev, 'light'); hurt(s, p, pid, l.filter(gloomy), times * M.beam.kin, ev, 'light'); };
+const stop = (f, t) => { if (R.FOES[f.kind].boss || R.FOES[f.kind].still || f.plate > 0) return; f.st = 'rest'; f.t = Math.max(f.t, t); };
 const touching = (s, x, y, r) => s.foes.filter(f => !S.hidden(f) && Math.hypot(f.x - x, f.y - y) < r + (R.FOES[f.kind].size || 0) * .8);
 const stun = (f, t) => { if (small(f) && !(f.plate > 0)) { f.st = 'rest'; f.t = Math.max(t, f.st === 'rest' ? f.t : 0); } };
 const add = (s, o) => { (s.spells ||= []).push(o); if (s.spells.length > 60) s.spells.shift(); };
@@ -134,6 +189,25 @@ const CAST = {
   stars(s, p, pid) { const n = M.stars.n[plus(s, 'stars')]; if (!near(s, p, M.stars.reach).length) return NONE; lone(s, 'stars', pid); add(s, { k: 'stars', x: p.x, y: p.y, left: n, next: s.time, at: s.time, until: s.time + n * M.stars.every + 1, by: pid }); },
   bench(s, p) { if (!Object.values(s.machines).some(m => m.kind === 'bench')) return 'You have no workbench yet'; p.bench = s.time + M.bench[plus(s, 'bench')]; },
   double(s, p, pid) { lone(s, 'double', pid); add(s, { k: 'double', x: p.x, y: p.y, face: p.face || 1, at: s.time, until: s.time + M.double.secs[plus(s, 'double')], by: pid }); },
+  beam(s, p, pid, a, ev, dx, dy) { const B = M.beam, hit = new Set(); for (const t of plus(s, 'beam') ? [0, B.fan, -B.fan] : [0]) { const x = dx * Math.cos(t) - dy * Math.sin(t), y = dy * Math.cos(t) + dx * Math.sin(t); add(s, { k: 'beam', x: p.x, y: p.y, dx: x, dy: y, at: s.time, until: s.time + .35, by: pid }); for (const f of s.foes) { const u = (f.x - p.x) * x + (f.y - p.y) * y, v = Math.abs((f.y - p.y) * x - (f.x - p.x) * y); if (!S.hidden(f) && u > -.3 && u < B.long && v < B.r + (R.FOES[f.kind].size || 0) * .8) hit.add(f); } } shine(s, p, pid, [...hit], B.times, ev); },
+  halo(s, p) { const up = plus(s, 'halo'); p.halo = s.time + M.halo.secs[up]; p.haloN = M.halo.n[up]; },
+  flash(s, p, pid, a, ev) { const up = plus(s, 'flash'), r = M.flash.r[up], l = near(s, p, r); if (!l.length) return NONE; for (const f of l) stop(f, M.flash.secs); if (up) shine(s, p, pid, l, M.flash.times, ev); ev.push({ e: 'flash', x: p.x, y: p.y, r, pid }); },
+  pillar(s, p, pid) { const f = near(s, p, 8)[0], up = plus(s, 'pillar'); if (!f) return NONE; lone(s, 'pillar', pid); add(s, { k: 'pillar', x: f.x, y: f.y, r: M.pillar.r[up], next: s.time + .4, at: s.time, until: s.time + M.pillar.secs[up], by: pid }); },
+  day(s, p) { p.day = s.time + M.day.secs[plus(s, 'day')]; },
+  lampstep(s, p, pid, a, ev) { const no = shut(s, p); if (no) return no; const m = Object.hasOwn(s.machines, a.to) && s.machines[a.to], q = m && LAMP(m) && beside(s, m, S.reachSet(s)); if (!q) return 'You can\u2019t step there'; for (const [id, o] of crew(s, p, plus(s, 'lampstep')).filter(([, o]) => !shut(s, o))) { o.mine = o.foe = o.line = null; o.raft = 0; o.ride = { x0: o.x, y0: o.y, x1: q[0] + .5, y1: q[1] + .5, t: 0, d: .5, kind: 'gate' }; ev.push({ e: 'ride', kind: 'gate', pid: id, x: o.x, y: o.y }); } },
+  sunny(s, p, pid) { const up = plus(s, 'sunny'); lone(s, 'sunny', pid); add(s, { k: 'sunny', x: p.x, y: p.y, r: M.sunny.r[up], at: s.time, until: s.time + M.sunny.secs[up], by: pid }); },
+  bright(s, p) { const up = plus(s, 'bright'); for (const [, q] of crew(s, p, up)) q.bright = s.time + M.bright[up]; },
+  grasp(s, p, pid) { const l = near(s, p, 7).filter(f => !(f.plate > 0) && !R.FOES[f.kind].still).slice(0, M.grasp.n[plus(s, 'grasp')]); if (!l.length) return NONE; for (const f of l) { stop(f, M.grasp.secs); add(s, { k: 'grasp', x: f.x, y: f.y, on: f.id, next: s.time + .3, at: s.time, until: s.time + M.grasp.secs, by: pid }); } },
+  swallow(s, p, pid) { const f = near(s, p, 8)[0]; if (!f) return NONE; add(s, { k: 'swallow', x: f.x, y: f.y, r: M.swallow.r[plus(s, 'swallow')], at: s.time, until: s.time + M.swallow.secs, by: pid }); },
+  sip(s, p, pid, a, ev) { if (S.bossAt(s, p)) return 'Not in the middle of this fight'; const l = near(s, p, 7).filter(bare).slice(0, M.sip.n[plus(s, 'sip')]); if (!l.length) return NONE; for (const f of l) ev.push({ e: 'sipped', x: f.x, y: f.y - .4, tx: p.x, ty: p.y - .5 }); hurt(s, p, pid, l, M.sip.times, ev, 'dark'); mend(s, pid, p, l.length, ev); },
+  eclipse(s, p) { if (p.eclipse > s.time) return 'The dark is already out'; p.eclipse = s.time + M.eclipse[plus(s, 'eclipse')]; p.owed = 0; },
+  cloak(s, p) { p.cloak = s.time + M.cloak[plus(s, 'cloak')]; p.foe = null; },
+  helper(s, p) { p.helper = s.time + M.helper[plus(s, 'helper')]; },
+  door(s, p, pid, a, ev) {
+    const no = shut(s, p); if (no) return no; const m = magicOf(s), l = m.doors ||= [], x = Math.floor(p.x), y = Math.floor(p.y), mine = l.filter(d => d.by === pid), by = mine.find(d => [d.a, d.b].some(q => q && Math.hypot(q[0] + .5 - p.x, q[1] + .5 - p.y) < 1.7));
+    if (by) { m.doors = l.filter(d => d !== by); ev.push({ e: 'undoor', x: p.x, y: p.y, pid }); return FREE; } if (!S.tileAt(s, x, y) || !S.reachSet(s).has(key(x, y)) || !R.TILES[S.tileAt(s, x, y)]) return 'Stand on ground joined to Home first'; if (l.some(d => [d.a, d.b].some(q => q && Math.hypot(q[0] - x, q[1] - y) < 1.5))) return 'Too close to another door';
+    const half = mine.find(d => !d.b); if (half) half.b = [x, y]; else { const most = M.doors[plus(s, 'door')]; if (mine.length >= most) { const old = mine.slice(0, mine.length - most + 1); m.doors = l.filter(d => !old.includes(d)); } m.doors.push({ by: pid, a: [x, y], b: null }); } p._door = 1; },
+  nightfall(s, p, pid, a, ev) { const h = S.hour(s), D = R.DAY, dark = h >= D.dusk && h < D.dawn; if (S.bossAt(s, p)) return 'Not in the middle of this fight'; if (dark && !plus(s, 'nightfall')) return 'It is night already'; s.shift = ((s.shift || 0) + ((dark ? 1 : D.night) - h + (h >= D.dawn && !dark ? 1 : 0)) * D.secs) % D.secs; ev.push({ e: dark ? 'daybreak' : 'nightfall', x: p.x, y: p.y, pid }); },
   bubble(s, p, pid, a, ev) { const l = near(s, p, 6.5).filter(f => small(f) && bare(f) && !(f.bub > s.time)).slice(0, M.bubbles[plus(s, 'bubble')]); if (!l.length) return 'No small creature close enough'; for (const f of l) { f.st = 'rest'; f.t = M.bubble; f.bub = s.time + M.bubble; f.kx = f.ky = 0; ev.push({ e: 'bubble', x: f.x, y: f.y }); } },
   stream(s, p, pid, a, ev) { const hot = new Set((s.bag || []).slice(0, R.HOT)), on = G.wornBy(s), boxes = Object.values(s.machines).filter(m => m.box), l = Object.keys(s.inv).filter(i => s.inv[i] > 0 && !hot.has(i) && !on.has(i) && !R.SINGLE(i)).map(i => [i, boxes.find(m => m.box[i] > 0)]).filter(q => q[1]); if (!l.length) return 'Nothing here matches what is in your chests'; for (const [i, m] of l) { m.box[i] += s.inv[i]; s.inv[i] = 0; } S.tidy(s); ev.push({ e: 'putaway', n: l.length, chests: new Set(l.map(q => q[1].id)).size, pid }); },
   raft(s, p) { const no = shut(s, p); if (no) return no; p.raft = s.time + M.raft[plus(s, 'raft')]; },
@@ -154,24 +228,28 @@ export function act(s, p, pid, a, ev, no) {
   const m = magicOf(s), has = k => typeof k === 'string' && Object.hasOwn(NODES_OF, k);
   if (a.t === 'spell') {
     const k = a.k ?? chosen(s, p); if (!has(k) || !SPELLS[k] || !knows(s, k) || !glassOf(s)) return; if (p.ride || p.line?.fish || s.time - (p.castAt ?? -9) < M.again) return;
-    const cost = manaFor(s, k), have = manaOf(s, p); if (have < cost) { no(cost > manaMax(s) ? `This takes ${cost} mana. A better lantern glass would hold it` : 'Not enough mana yet'); return; }
+    if (p.loose > s.time) { no('Your shadow is loose. Your magic comes back in a moment'); return; }
+    const cost = costOf(s, p, k), have = manaOf(s, p); if (have < cost) { no(cost > manaMax(s) ? `This takes ${cost} mana. A better lantern glass would hold it` : 'Not enough mana yet'); return; }
     const [dx, dy] = aim(p, a), why = CAST[k](s, p, pid, a, ev, dx, dy); if (why === FREE) { p.castAt = s.time; p.castEl = SPELLS[k].el; return; } if (why) { no(why); return; } p.castAt = s.time; p.castEl = SPELLS[k].el; p.mana = have - cost; if (k !== 'burrow' && under(s, p)) p.burrow = s.time; if (dx) p.face = Math.sign(dx); ev.push({ e: 'spell', k, el: SPELLS[k].el, x: p.x, y: p.y, pid }); practise(s, SPELLS[k].el, cost, ev);
+    if (SPELLS[k].el === 'light' && p.marks > 0) p.marks = Math.max(0, p.marks - M.clears); if (M.marks[k]) { if (p.eclipse > s.time) p.owed = (p.owed || 0) + M.marks[k]; else mark(s, p, pid, M.marks[k], ev); }
   } else if (a.t === 'choose') { if (handOf(s, p).includes(a.k)) p.spell = a.k; }
   else if (a.t === 'carry') { if (!has(a.k) || !SPELLS[a.k] || !knows(s, a.k)) return; const l = handOf(s, p).filter(k => k !== a.k); if (a.on) { if (l.length >= M.carry) { no(`You can carry ${M.carry} spells. Put one back first`); return; } l.push(a.k); p.spell = a.k; } p.hand = l; if (!l.includes(p.spell)) p.spell = l[0] || null; }
   else if (a.t === 'learn') { if (has(a.k) && canLearn(s, a.k)) learn(s, a.k, ev, pid); }
-  else if (a.t === 'unlearn') { if (!Object.hasOwn(ELEMENTS, a.k) || !m.awake[a.k]) return; for (const id in ELEMENTS[a.k].tree) if (id !== ROOT[a.k]) delete m.own[id]; for (const q of Object.values(s.players)) { q.hand = handOf(s, q); if (!q.hand.includes(q.spell)) q.spell = q.hand[0] || null; if (!knows(s, 'mark')) q.mark = null; } ev.push({ e: 'unlearned', el: a.k, pid }); }
+  else if (a.t === 'unlearn') { if (!Object.hasOwn(ELEMENTS, a.k) || !m.awake[a.k]) return; for (const id in ELEMENTS[a.k].tree) if (id !== ROOT[a.k]) delete m.own[id]; for (const q of Object.values(s.players)) { q.hand = handOf(s, q); if (!q.hand.includes(q.spell)) q.spell = q.hand[0] || null; if (!knows(s, 'mark')) q.mark = null; } if (!knows(s, 'door')) m.doors = []; ev.push({ e: 'unlearned', el: a.k, pid }); }
 }
-const TIMED = ['sprite', 'coat', 'call', 'skin', 'haste', 'bench'];
+const TIMED = ['halo', 'day', 'bright', 'cloak', 'helper', 'loose', 'sprite', 'coat', 'call', 'skin', 'haste', 'bench'];
 export const ACTS = new Set(['spell', 'choose', 'carry', 'learn', 'unlearn']);
 export function craftGlass(s, n, ev, p, pid) { magicOf(s).glass = n; for (const q of Object.values(s.players)) q.mana = manaMax(s); ev.push({ e: 'glass', n, x: p.x, y: p.y, pid }); }
 
 // ---------- a moment of magic
 export function step(s, dt, ev) {
   if (!glassOf(s)) { for (const el of ['fire', 'wind']) { const f = flameAt(s, el); if (f) for (const [pid, p] of Object.entries(s.players)) if (!p.ride && Math.hypot(p.x - f[0], p.y - f[1]) < M.catch + .4 && !(s.time < p._slip)) { p._slip = s.time + 8; ev.push({ e: 'slip', el, pid }); } } return; }
-  const max = manaMax(s);
+  const max = manaMax(s); stepLate(s, dt, ev); stalk(s, dt, ev); stepDoors(s, ev); if (awakeLight(s)) { const n = Object.values(s.machines).filter(LAMP).length, C = magicOf(s).count; if (n > (C.lamps || 0)) count(s, 'lamps', ev, n - (C.lamps || 0)); }
   for (const [pid, p] of Object.entries(s.players)) {
     if (p.mana == null || p.mana > max) p.mana = max; if (p.mana < max) { if ((p._sip = (p._sip || 0) + dt * (S.dining(s, p, 'sip') ? R.SIPS : 1)) >= M.every) { p._sip = 0; p.mana++; } } else p._sip = 0;
     if (under(s, p)) p.cd = Math.max(p.cd || 0, .1); else if (p.burrow) { p.burrow = 0; p.safe = Math.max(p.safe || 0, .5); ev.push({ e: 'unburrow', x: p.x, y: p.y, pid }); } // nothing to strike with down there
+    if (p.marks > 0) { if ((p._fade = (p._fade || 0) + dt) >= M.fade[byLamp(s, p) ? 1 : 0]) { p._fade = 0; p.marks--; } } else p._fade = 0;
+    if (p.eclipse && p.eclipse <= s.time) { p.eclipse = 0; ev.push({ e: 'eclipseend', x: p.x, y: p.y, pid }); const n = p.owed || 0; p.owed = 0; mark(s, p, pid, n, ev); }
     for (const k of TIMED) if (p[k] && p[k] <= s.time) p[k] = 0;
     if (p.sprite && !p.ride && !(s.time < p._sting)) { const l = near(s, p, M.sprite.r).slice(0, M.sprite.n[plus(s, 'sprite')]); p._sting = s.time + (l.length ? M.sprite.every : .2); for (const f of l) ev.push({ e: 'sting', x: p.x, y: p.y - .9, tx: f.x, ty: f.y - .3, pid }); if (l.length) S.as(s, pid, () => hurt(s, p, pid, l, M.sprite.times, ev, 'fire')); }
     if (p.raft && p.raft <= s.time) p.raft = 0; if (p.pocket && p.pocket <= s.time) p.pocket = 0; if (p.trail && p.trail <= s.time) p.trail = 0;
@@ -187,6 +265,10 @@ export function step(s, dt, ev) {
     else if (o.k === 'camp' && o.next <= s.time) { o.next += o.every; for (const [id, q] of Object.entries(s.players)) if (far(o, q) < M.camp.r && !q.ride && !S.bossAt(s, q) && S.as(s, id, () => q.hp < S.heartsOf(s, q))) { q.hp++; ev.push({ e: 'heal', pid: id }); } }
     else if (o.k === 'roll') { const [x, y] = rollAt(o, s.time); o._hit ||= []; const l = s.foes.filter(f => !o._hit.includes(f.id) && !S.hidden(f) && Math.hypot(f.x - x, f.y - y) < M.roll.r + (R.FOES[f.kind].size || 0) * .8); if (l.length) { o._hit.push(...l.map(f => f.id)); hurt(s, p, o.by, l, 1.5, ev, 'earth'); for (const f of l) stun(f, M.roll.stun); } }
     else if (o.k === 'wave' || o.k === 'blade' || o.k === 'arc') { const [x, y, back] = flyAt(o, s.time), B = M[o.k], r = o.r || B.r; if (back && !o._back) { o._back = 1; o._hit = []; } o._hit ||= []; const l = s.foes.filter(f => !o._hit.includes(f.id) && !S.hidden(f) && (o.k === 'wave' ? Math.abs((f.x - x) * o.dx + (f.y - y) * o.dy) < .8 && Math.abs((f.y - y) * o.dx - (f.x - x) * o.dy) < r + (R.FOES[f.kind].size || 0) * .8 : Math.hypot(f.x - x, f.y - y) < r + (R.FOES[f.kind].size || 0) * .8)); if (l.length) { o._hit.push(...l.map(f => f.id)); hurt(s, p, o.by, l, B.times, ev, SPELLS[o.k].el); if (o.k === 'wave') for (const f of l) if (small(f) && !(f.plate > 0)) { stun(f, .6); f.kx = o.dx * B.push; f.ky = o.dy * B.push; } } }
+    else if (o.k === 'pillar') { if (o.next <= s.time) { o.next += M.pillar.every; shine(s, p, o.by, touching(s, o.x, o.y, o.r), M.pillar.times, ev); } }
+    else if (o.k === 'sunny') { for (let y = Math.floor(o.y - o.r); y <= o.y + o.r; y++) for (let x = Math.floor(o.x - o.r); x <= o.x + o.r; x++) { if (Math.hypot(x + .5 - o.x, y + .5 - o.y) > o.r) continue; const k = key(x, y), b = s.beds[k], n = s.nodes[k]; if (b?.crop && b.t > .1) b.t = Math.max(.05, b.t - dt * (b.wet > 0 ? 3 : 1)); if (n?.k && n.t > .1 && !n.gen && /^(tree|tuft|bush|cactus|reed|nightbud)$/.test(n.k)) n.t = Math.max(.05, n.t - dt); } }
+    else if (o.k === 'grasp') { const f = s.foes.find(f => f.id === o.on); if (!f) { o.until = 0; return; } o.x = f.x; o.y = f.y; stop(f, Math.min(.3, o.until - s.time)); if (o.next <= s.time) { o.next += M.grasp.every; hurt(s, p, o.by, [f], M.grasp.times, ev, 'dark'); } }
+    else if (o.k === 'swallow') { const l = touching(s, o.x, o.y, o.r); for (const f of l) if (small(f) && bare(f)) { const d = far(o, f), v = Math.min(M.swallow.pull, d * 5) / (d || 1); f.kx = (o.x - f.x) * v; f.ky = (o.y - f.y) * v; } if (o.until <= s.time) { ev.push({ e: 'gulp', x: o.x, y: o.y, r: o.r }); hurt(s, p, o.by, l, M.swallow.times, ev, 'dark'); } }
     else if (o.k === 'whirl') { const l = touching(s, o.x, o.y, o.r); for (const f of l) if (small(f) && bare(f)) { const d = far(o, f), v = Math.min(M.whirl.pull, d * 4) / (d || 1); f.kx = (o.x - f.x) * v; f.ky = (o.y - f.y) * v; } if (o.next <= s.time) { o.next += M.whirl.every; hurt(s, p, o.by, l, M.whirl.times, ev, 'water'); } }
     else if (o.k === 'thorns') { const l = touching(s, o.x, o.y, o.r); for (const f of l) if (small(f)) f.chill = Math.max(f.chill || 0, .3); if (o.next <= s.time) { o.next += M.thorns.every; hurt(s, p, o.by, l, M.thorns.times, ev, 'earth'); } }
     else if (o.k === 'twister') { const T = M.twister, f = near(s, o, 9)[0]; if (f && far(o, f) > .3) { const d = far(o, f); o.dx = (f.x - o.x) / d; o.dy = (f.y - o.y) / d; } if (!f || far(o, f) > .3) { o.x += o.dx * T.speed * dt * (f ? 1 : .4); o.y += o.dy * T.speed * dt * (f ? 1 : .4); } if (o.next <= s.time) { o.next += T.every; const l = touching(s, o.x, o.y, T.r); hurt(s, p, o.by, l, T.times, ev, 'wind'); l.forEach((f, i) => { if (small(f) && !(f.plate > 0)) { const a = s.time * 5 + i * 2; f.kx = Math.cos(a) * 7; f.ky = Math.sin(a) * 7; } }); } }
@@ -204,8 +286,9 @@ export const rollAt = (o, now) => { const d = (now - o.at) * M.roll.speed; retur
 
 // ---------- saving
 export function restore(s, o) {
-  const q = o.magic; if (q && typeof q === 'object') { const m = magicOf(s), n = (v, b) => Number.isFinite(+v) ? Math.max(0, Math.min(b, Math.floor(+v))) : 0; m.glass = n(q.glass, GLASSES.length - 1); for (const c of R.COUNTED) if (q.count?.[c] > 0) m.count[c] = n(q.count[c], 1e6); for (const el in ELEMENTS) if (q.awake?.[el] && q.xp?.[el] > 0) (m.xp ||= {})[el] = n(q.xp[el], MOST_XP);
-    for (const el in ELEMENTS) { if (q.awake?.[el]) { m.awake[el] = 1; m.own[ROOT[el]] = 1; let more = true; while (more) { more = false; for (const id in ELEMENTS[el].tree) if (q.own?.[id] && canLearn(s, id)) { m.own[id] = 1; more = true; } } } else if (q.quest?.[el] > 0) m.quest[el] = n(q.quest[el], ELEMENTS[el].quest.n - 1); } }
+  const q = o.magic; if (q && typeof q === 'object') { const m = magicOf(s), n = (v, b) => Number.isFinite(+v) ? Math.max(0, Math.min(b, Math.floor(+v))) : 0; m.glass = n(q.glass, GLASSES.length - 1); for (const c of R.COUNTED) if (q.count?.[c] > 0) m.count[c] = n(q.count[c], 1e6); if (q.awake?.dark && Array.isArray(q.doors)) { const ok = a => Array.isArray(a) && a.length === 2 && a.every(Number.isInteger) && !!S.tileAt(s, ...a), l = q.doors.filter(d => ok(d?.a) && /^[a-z][a-z0-9_]{0,15}$/.test(d.by)).slice(-20); if (l.length) m.doors = l.map(d => ({ by: d.by, a: d.a.slice(), b: ok(d.b) ? d.b.slice() : null })); } if (!q.awake?.dark && q.ring > 0) m.ring = n(q.ring, (1 << M.six.length) - 1);
+    for (const el in ELEMENTS) if (q.awake?.[el] && q.xp?.[el] > 0) (m.xp ||= {})[el] = n(q.xp[el], MOST_XP);
+    for (const el in ELEMENTS) { if (q.awake?.[el]) { m.awake[el] = 1; m.own[ROOT[el]] = 1; let more = true; while (more) { more = false; for (const id in ELEMENTS[el].tree) if (q.own?.[id] && canLearn(s, id)) { m.own[id] = 1; more = true; } } } else if (el !== 'dark' && q.quest?.[el] > 0) m.quest[el] = n(q.quest[el], ELEMENTS[el].quest.n - 1); } }
 }
 export function restorePlayer(s, p, q) { if (!glassOf(s)) return; p.mana = Math.min(manaMax(s), Math.max(0, Math.floor(+q.mana) || 0)); if (Array.isArray(q.hand)) p.hand = [...new Set(q.hand)].filter(k => typeof k === 'string' && Object.hasOwn(SPELLS, k) && knows(s, k)).slice(0, M.carry); if (p.hand?.includes(q.spell)) p.spell = q.spell; if (knows(s, 'mark') && q.mark && S.tileAt(s, Math.floor(q.mark.x), Math.floor(q.mark.y))) p.mark = { x: Math.floor(q.mark.x) + .5, y: Math.floor(q.mark.y) + .5 }; }
 export function welcome(s, p) { p.hand ||= Object.keys(SPELLS).filter(k => knows(s, k)).slice(0, M.carry); p.spell ||= p.hand[0] || null; } // a friend who joins later

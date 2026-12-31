@@ -1,7 +1,7 @@
 // The Far Sky: what lies past the first light, one place for each beacon upgrade after the fifth repair. Data only; rules.js folds it in.
 // Each place keeps its own numbers: far1 the Greenwild, far2 the Sunken Fleet, and so on. A new place is one more line here and one in places.js.
-import * as A from './far1.js'; import * as B from './far2.js'; import * as C from './far3.js';
-const P = [A, B, C], tab = k => Object.assign({}, ...P.map(q => q[k] || {})), list = k => P.flatMap(q => q[k] || []);
+import * as A from './far1.js'; import * as B from './far2.js'; import * as C from './far3.js'; import * as D from './far4.js';
+const P = [A, B, C, D], tab = k => Object.assign({}, ...P.map(q => q[k] || {})), list = k => P.flatMap(q => q[k] || []);
 export { GREEN, CREEP } from './far1.js';
 // How many repairs relight the beacon. Upgrades after that push its light farther out.
 export const WON = 5;

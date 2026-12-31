@@ -13,7 +13,7 @@ import * as Re from './reach.js'; export { lenders, reachOf, stations as lendsTo
 import * as Fe from './feasts.js';
 import * as La from './larder.js';
 import * as Tw from './towers.js'; export { towers, towersMax } from './towers.js';
-import * as Gr from './green.js'; import * as Far from './places.js'; export { snagged, hooks } from './places.js';
+import * as Gr from './green.js'; import * as Far from './places.js'; export * from './farways.js';
 import { solved } from './puzzles.js';
 const { W, H, TILES, NODES, MACHINES, RECIPES, TOOLS, ISLANDS, ISLETS, BEACON, SPAWN, HOME } = R;
 
@@ -170,7 +170,7 @@ const idOf = (s, k, p) => { if (k !== 'tool' && k !== 'sword' && k !== 'sling') 
 export const gearOf = (s, k, p) => { const id = idOf(s, k, p), I = R.ITEMS[id]; return !id || !(bagOf(s, p).inv[id] > 0) ? null : I?.gear ? (I.gear === 'tool' ? TOOLS : I.gear === 'sling' ? R.SLINGS : R.SWORDS)[I.n] : R.GEAR[id]; };
 export const left = (s, k, p) => { const g = gearOf(s, k, p); return g ? Math.min(g.uses, bagOf(s, p).wear[idOf(s, k, p)] ?? g.uses) : 0; };
 export const worn = (s, k, p) => !!gearOf(s, k, p) && left(s, k, p) <= 0;
-function wearOut(s, k, ev, pid) { if (dining(s, s.players[pid], 'whole') || (s.players[pid] && dining(s, s.players[pid], 'sturdy') && rand(s) < .5)) return; k = idOf(s, k, s.players[pid]); const g = gearOf(s, k); if (!g) return; const n = left(s, k); if (n <= 0) return; s.wear[k] = n - 1; if (n - 1 === Math.floor(g.uses / 10) || n === 1) ev.push({ e: 'worn', kind: k, gone: n === 1, pid }); }
+function wearOut(s, k, ev, pid) { if (Mg.spared(s, pid)) return; if (dining(s, s.players[pid], 'whole') || (s.players[pid] && dining(s, s.players[pid], 'sturdy') && rand(s) < .5)) return; k = idOf(s, k, s.players[pid]); const g = gearOf(s, k); if (!g) return; const n = left(s, k); if (n <= 0) return; s.wear[k] = n - 1; if (n - 1 === Math.floor(g.uses / 10) || n === 1) ev.push({ e: 'worn', kind: k, gone: n === 1, pid }); }
 // What the map remembers: squares of 4 by 4 tiles that someone has been near.
 const CELL = 4, ACROSS = Math.ceil(W / CELL), VIEW = 9;
 export const cellOf = (x, y) => Math.floor(y / CELL) * ACROSS + Math.floor(x / CELL);
@@ -923,7 +923,7 @@ function stepPlayer(s, p, pid, dt, ev) {
     const mx = p.mine % W, my = p.mine / W | 0, n = s.nodes[p.mine], live = n?.k && n.t <= 0, floor = !n?.k && p.floor > 0 && s.tiles[p.mine];
     if (!inReach(s, p, mx, my) || (!live && !n?.gen && !floor)) p.mine = null;
     else if (p.cd <= 0 && (live || floor)) {
-      if (pick !== held(s, p, 'tool')) p.pick = pick; const old = worn(s, 'tool', p) && n?.k !== 'tuft' && n?.k !== 'bush'; p.cd = (p.fed > 0 ? .3 : .42) * (dining(s, p, 'dig') ? .8 : 1) * (old ? R.WORN : 1) / more(p, 'mining'); p.swing = .26; if (Math.abs(p.dx) < .15 && Math.abs(mx + .5 - p.x) > .1) p.face = Math.sign(mx + .5 - p.x);
+      if (pick !== held(s, p, 'tool')) p.pick = pick; const old = worn(s, 'tool', p) && n?.k !== 'tuft' && n?.k !== 'bush'; p.cd = (p.fed > 0 ? .3 : .42) * Mg.helped(s, p) * (dining(s, p, 'dig') ? .8 : 1) * (old ? R.WORN : 1) / more(p, 'mining'); p.swing = .26; if (Math.abs(p.dx) < .15 && Math.abs(mx + .5 - p.x) > .1) p.face = Math.sign(mx + .5 - p.x);
       if (live) { const k = p.mine, kind = n.k; if (T.sweep && !old) for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const o = s.nodes[key(mx + a, my + b)]; if ((a || b) && Math.abs(a) + Math.abs(b) <= T.sweep.near && o?.k && o.t <= 0 && NODES[o.k].tool <= pick && !sealed(s, o.k) && !(o.k === 'tree' && Tp.tapOn(s, key(mx + a, my + b)))) hit(s, key(mx + a, my + b), T.dmg * T.sweep.part, ev, null, pid); } hit(s, k, T.dmg * (!old && levelOf(p, 'mining') >= 1 && third(p, 'strike') ? 2 : 1), ev, null, pid); const q = s.nodes[k]; if (!(q?.k && q.t <= 0) && kind !== 'tuft' && kind !== 'bush' && !(levelOf(p, 'mining') >= 5 && rand(s) < .5)) wearOut(s, 'tool', ev, pid); if (!q?.gen && !(q?.k && q.t <= 0)) { p.mine = null;
           { let bd = 9; for (let b = -4; b < 5; b++) for (let a = -4; a < 5; a++) { const x = cx + a, y = cy + b, o = s.nodes[key(x, y)], d = Math.hypot(x + .5 - p.x, y + .5 - p.y); if (o?.k === kind && o.t <= 0 && d < bd && inReach(s, p, x, y) && !(kind === 'tree' && Tp.tapOn(s, key(x, y)))) { bd = d; p.mine = key(x, y); } } } } }
       else { ev.push({ e: 'hit', x: mx, y: my, kind: 'rock', dmg: T.dmg, left: p.floor / 3, pid }); if ((p.floor -= Math.max(1, T.dmg)) <= 0) { breakTile(s, mx, my, p, ev, why => ev.push({ e: 'no', pid, why })); p.mine = null; } }
@@ -1073,7 +1073,7 @@ function gusts(s, dt, ev) { for (const id in ISLANDS) { const G = ISLANDS[id].gu
 function stepFoes(s, dt, ev) {
   gusts(s, dt, ev); stepBlasts(s, dt, ev);
   for (const id of PITS) {
-    const I = ISLANDS[id], ps = Object.entries(s.players).filter(([, p]) => I.floor ? isleAt(Math.floor(p.x), Math.floor(p.y)) === id : Math.hypot(p.x - I.cx, p.y - I.cy) < Math.max(I.rx, I.ry) + 7), pack = packOf(s, id), seen = ps.map(([k, p]) => p.ghost ? [k, { x: p.ghost.x, y: p.ghost.y, safe: 9, hp: 9 }] : [k, p]).filter(([k]) => !unseen(s, s.players[k]) && !Mg.under(s, s.players[k])); /* a mirage is seen in Wick's place */ if (!ps.length) { if (s.foes.some(f => f.isle === id)) s.foes = s.foes.filter(f => f.isle !== id); s.foeT[id] = {}; continue; }
+    const I = ISLANDS[id], ps = Object.entries(s.players).filter(([, p]) => I.floor ? isleAt(Math.floor(p.x), Math.floor(p.y)) === id : Math.hypot(p.x - I.cx, p.y - I.cy) < Math.max(I.rx, I.ry) + 7), pack = packOf(s, id), seen = ps.map(([k, p]) => p.ghost ? [k, { x: p.ghost.x, y: p.ghost.y, safe: 9, hp: 9 }] : [k, p]).filter(([k]) => !unseen(s, s.players[k]) && !Mg.unseen(s, s.players[k])); /* a mirage is seen in Wick's place */ if (!ps.length) { if (s.foes.some(f => f.isle === id)) s.foes = s.foes.filter(f => f.isle !== id); s.foeT[id] = {}; continue; }
     // Each kind keeps its own number. The first ones are already there; later ones take a while.
     const T = s.foeT[id] ||= {}; for (const kind in pack) { if (I.boss) break; if ((kind === I.after || R.FOES[kind].late) && Object.keys(R.LOCKS).some(k => R.LOCKS[k].isle === id && sealed(s, k))) continue; if (s.foes.filter(f => f.isle === id && f.kind === kind).length >= pack[kind]) { T[kind] = Math.max(T[kind] || 0, 1); continue; } if (T[kind] && (T[kind] = Math.max(.001, T[kind] - dt / (I.floor ? 4 : calm(s, id) ? 30 : 9))) > .001) continue;
       for (let i = 0; i < 14; i++) { const a = rand(s) * 6.283, r = Math.sqrt(rand(s)) * .85, x = I.cx + .5 + Math.cos(a) * r * I.rx, y = I.cy + .5 + Math.sin(a) * r * I.ry; if (isleAt(Math.floor(x), Math.floor(y)) !== id || safeAt(s, x, y) || ps.some(([, p]) => Math.hypot(p.x - x, p.y - y) < (i < 9 ? 4 : 2.6))) continue; // closer when there is nowhere else, or a small patch would stay empty around you
@@ -1254,7 +1254,7 @@ export function catchUp(s, secs) {
   return out;
 }
 const NULL = { push() {} };
-Mg.wire({ cut, reap, give, wornBy });
+Mg.wire({ cut, reap, give, wornBy, harm });
 
 // ---------- what to do next
 export function goal(s, who) { const lost = Pk.packGoal(s, who ?? Object.keys(s.players)[0]); if (lost) return lost;

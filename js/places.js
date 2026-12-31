@@ -1,7 +1,7 @@
 // The places past the Greenwild, joined to the rules in one spot. sim.js calls these; each place answers for what is its own.
 // A place may have: step, gone, broke, dull, yields, pace, spared, blow, laid, lifted, keep, boss, TRICKS, noBuild. None of them is required.
-import * as R from './rules.js'; import * as Fleet from './fleet.js'; import * as Storm from './storm.js'; import { TRICKS as GREEN } from './green.js';
-const all = () => [Fleet, Storm], first = (k, ...a) => { for (const P of all()) { const v = P[k]?.(...a); if (v) return v; } return null; }, each = (k, ...a) => { for (const P of all()) P[k]?.(...a); };
+import * as R from './rules.js'; import * as Fleet from './fleet.js'; import * as Storm from './storm.js'; import * as Mirror from './mirror.js'; import { TRICKS as GREEN } from './green.js';
+const all = () => [Fleet, Storm, Mirror], first = (k, ...a) => { for (const P of all()) { const v = P[k]?.(...a); if (v) return v; } return null; }, each = (k, ...a) => { for (const P of all()) P[k]?.(...a); };
 export const step = (s, dt, ev, away, L) => each('step', s, dt, ev, away, L);
 // Ground of ours that is not there right now.
 const MOVES = new Set(['wrecks', 'dark']); export const gone = (s, k, isle) => MOVES.has(isle) && !!first('gone', s, k, isle);
@@ -27,4 +27,4 @@ export const stalk = (f, p, d, near, v, dt, ok) => { if (d <= near) return; cons
 // Steps back from p, sideways if there is no room.
 export const back = ({ f, F, p, d, dt, go, ok }, near) => { if (d > near) return false; const a = Math.atan2(f.y - p.y, f.x - p.x); for (const o of [0, .9, -.9, 1.7, -1.7]) { const x = Math.cos(a + o), y = Math.sin(a + o); if (ok(f.x + x * .6, f.y + y * .6)) { go(x * F.speed * dt, y * F.speed * dt); break; } } return true; };
 // What other pieces may ask: goal() puts a line of a place's own first; snagged() is what slows people at the fleet (food softens it).
-export const hooks = { goal: s => first('goal', s) }, snagged = (s, p) => Fleet.snagged(s, p), passed = (s, p) => Storm.passed(s, p);
+export const hooks = { goal: s => first('goal', s) }, snagged = (s, p) => Fleet.snagged(s, p), passed = (s, p) => Storm.passed(s, p), twinTime = (s, p) => Mirror.twinTime(s, p);

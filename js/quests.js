@@ -186,7 +186,7 @@ const FOOD = [
 const magical = s => known('glass1')(s) || !!s.magic?.glass || Object.keys(R.ELEMENTS).some(el => s.magic?.awake?.[el]);
 const MAGIC = [
   { name: 'Lantern glass', ...flow(R.GLASSES.map((G, n) => G && ['glass' + n, thing('glass' + n, `Holds ${G.mana} mana, and spells hit harder with a better glass. It goes straight into the lantern.`, { after: n > 1 ? ['glass' + (n - 1)] : [], done: s => s.magic?.glass >= n })]).filter(Boolean)) },
-  { name: 'Wild flames', ...flow(Object.entries(R.ELEMENTS).map(([k, E]) => ['el_' + k, { icon: 'el_' + k, name: `${E.name} magic`, text: s => s.magic?.awake?.[k] ? `${R.SPELLS[R.ROOT[k]].name}: ${R.SPELLS[R.ROOT[k]].does} The Magic tree has more.` : E.quest.how, open: s => magical(s) && s.found[E.isle], done: s => !!s.magic?.awake?.[k], big: true }])) },
+  { name: 'Wild flames', ...flow(Object.entries(R.ELEMENTS).filter(([, E]) => R.ISLANDS[E.isle]).map(([k, E]) => ['el_' + k, { icon: 'el_' + k, name: `${E.name} magic`, text: s => s.magic?.awake?.[k] ? `${R.SPELLS[R.ROOT[k]].name}: ${R.SPELLS[R.ROOT[k]].does} The Magic tree has more.` : E.quest.how, open: s => magical(s) && s.found[E.isle], done: s => !!s.magic?.awake?.[k], big: true }])) },
   { name: 'Using it', ...grid(['cast points . . .'], { cast: note('mana', 'Casting', `Tap Cast to use a spell, and hold it to change which one. One mana comes back every ${R.MAGIC.every} seconds.`, s => Object.values(s.magic?.awake || {}).some(Boolean)), points: note('star', 'Mastery points', 'Each element has its own list of things that earn points. Spend them in its tree, and take them back for free whenever you like.', s => Object.values(s.magic?.awake || {}).some(Boolean)) }) }];
 // Skills as they are in rules.js: five levels with a gift each, or 25 with a big one at BIG. A new skill joins by itself.
 const perks = K => K.big ? K.big.map((g, n) => [R.BIG[n], g]) : K.gets.map((g, n) => [n + 1, g]);
@@ -207,7 +207,7 @@ export const TABS = {
   power:    { name: 'Electricity', icon: 'dynamo',    parts: POWER, about: 'Where power comes from and how it gets around.' },
   volts:    { name: 'Voltage',     icon: 'bolt',      parts: VOLTS, open: elec, about: 'One column for each voltage. More volts, more speed.' },
   machines: { name: 'Machines',    icon: 'gear',      parts: MACHINES, about: 'They work for you. The beacon never asks for one.' },
-  magic:    { name: 'Magic',       icon: 'el_fire',   parts: MAGIC, about: 'Five wild flames. The beacon never asks for them.' },
+  magic:    { name: 'Magic',       icon: 'el_fire',   parts: MAGIC, about: 'Wild flames to win. The beacon never asks for them.' },
 };
 for (const t of Object.values(TABS)) for (const P of t.parts) { P.at = {}; P.rows.forEach((r, y) => r.split(' ').forEach((id, x) => { if (id !== '.' && P.nodes[id]) P.at[id] = [x, y]; })); }
 

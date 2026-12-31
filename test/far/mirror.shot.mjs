@@ -1,0 +1,1 @@
+export default async ({ p, at, shot, W }) => { await at('pair', () => { const C = game.R.ISLANDS.twins, k = game.S.key(C.cx - 6, C.cy - 4); go(C.cx - 2, C.cy); game.state.locks.twinore = 99; for (let x = -2; x < 3; x++) game.state.tiles[game.S.key(C.cx + x, C.cy)] = 'rock'; (game.state.half ||= {})[k] = 9; game.state.nodes[k] = { k: 'twinore', nat: 1, hp: 0, t: 40 }; }); };
