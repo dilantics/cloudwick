@@ -309,6 +309,22 @@ function eatLunch(s, p, pid, L, ev) {
   const [x, y] = s.lunch, secs = R.mealLasts(x, y) * (L ? 2 : 1), has = k => [x, y].includes(k); if (secs) { p.meal = 'lunch'; p.ma = x; p.mb = y; p.until = s.time + secs; }
   p.hp = has('ember') ? heartsOf(s, p) : Math.min(heartsOf(s, p), p.hp + R.FOOD.lunch.heal + (L ? 1 : 0) + (x === 'melon' ? 2 : 0) + (y === 'melon' ? 2 : 0)); ev.push({ e: 'eat', kind: 'lunch', x: p.x, y: p.y, secs, pid });
 }
+// Where a fight stands at a given moment. Worked out from when the thumb last changed, so nothing has to be stored every frame.
+export function tug(l, now) {
+  const F = R.FISHES[l.fish], G = R.FIGHT, beat = R.RHYTHMS[F.body], round = beat.reduce((n, b) => n + b[0] + b[1], 0) * F.pace; let { got, strain } = l, t = l.since - l.at, end = null, run = false, tell = false; const to = Math.max(t, now - l.at);
+  for (let i = 0; i < 400 && !end; i++) {
+    let u = t % round + 1e-9, w = 0; for (const [a, b] of beat) { const r = a * F.pace, p = b * F.pace; if (u < r) { run = false; w = r - u; break; } u -= r; if (u < p) { run = true; w = p - u; break; } u -= p; } tell = !run && w - (to - t) < G.tell;
+    const d = Math.min(w + 1e-9, to - t); if (d <= 0) break;
+    got += d * (l.on ? (run ? G.held : G.reel[F.kind - 2]) : run ? -G.run : -G.drift); strain = Math.max(0, strain + d * (l.on ? (run ? G.strain : G.rest) * l.slack : -G.ease[run ? 1 : 0])); t += d;
+    if (strain >= 1) end = 'snap'; else if (got >= 1) end = 'won'; else if (got <= 0) end = 'slip';
+  }
+  return { got: Math.max(0, Math.min(1, got)), strain: Math.min(1, strain), run, tell, end };
+}
+// A fish on the bank: into the bag and into the book.
+function land(s, p, pid, l, id, cm, ev) {
+  const F = R.FISHES[id], big = F.kind === 3, best = s.fish?.[id] | 0, item = big ? 'prize' : 'fish', m = big ? 1 : (levelOf(p, 'fishing') >= 3 ? 2 : 1) * (sky(s) === 'shoal' ? 2 : 1); if (big) s.noPrize = 0;
+  (s.fish ||= {})[id] = Math.max(best, cm); count(s, 'catch'); give(s, item, m, p.x, p.y, ev, pid); learn(s, pid, 'fishing', R.FISH.xp * (big ? 4 : F.kind === 2 ? 2 : 1), 5, ev, 'f_' + id); ev.push({ e: 'caught', item, n: m, fish: id, cm, first: !best, best: cm > best, x: l.x, y: l.y, pid }, { e: 'gain', item, n: m, x: p.x, y: p.y - .6, pid });
+}
 export function act(s, pid, a, ev = []) {
   const p = s.players[pid]; if (!p) return ev; if (s.kit?.tool !== s.tool || s.kit.sword !== s.sword) tidy(s);
   const no = why => ev.push({ e: 'no', pid, why });
@@ -508,7 +524,7 @@ export function act(s, pid, a, ev = []) {
       (s.crabs ||= {})[c.id] = s.time + R.CRAB.back; const id = c.region + 'k', first = !s.fish?.[id]; (s.fish ||= {})[id] = 1; p.face = Math.sign(c.x - p.x) || 1; p.swing = .25; give(s, 'crab', 1, p.x, p.y, ev, pid); learn(s, pid, 'fishing', R.FISH.xp, 5, ev, 'f_' + id); ev.push({ e: 'caught', item: 'crab', n: 1, fish: id, first, x: c.x, y: c.y, pid }, { e: 'gain', item: 'crab', n: 1, x: p.x, y: p.y - .6, pid }); break;
     }
     case 'reel': {
-      const l = p.line; if (!l) break; p.line = null; if (!l.bite) { ev.push({ e: 'reel', pid }); break; }
+      const l = p.line; if (!l || (l.fish && !a.drop)) break; p.line = null; if (!l.bite || l.fish) { ev.push({ e: 'reel', pid }); break; }
       const { region, lake } = watersAt(s, l.x, l.y), reef = region === 'reef'; let v = rand(s), got = null; for (const o of R.GOODS[region]) if ((v -= o[2]) < 0) { got = o; break; } got ||= ['fish', 1];
       const known = R.CHEST.metals.filter(k => s.found[R.METALS[k].needs]); if (levelOf(p, 'fishing') >= 4 && known.length && rand(s) < R.CHEST.odds) { const item = known[Math.floor(rand(s) * known.length)]; give(s, item, R.CHEST.n, p.x, p.y, ev, pid); ev.push({ e: 'sunken', item, n: R.CHEST.n, pid }, { e: 'gain', item, n: R.CHEST.n, x: p.x, y: p.y - 1.2, pid }); }
       if (reef) { if (got[0] !== 'pearl' && ++s.noPearl >= R.FISH.pity) got = ['pearl', 1]; if (got[0] === 'pearl') s.noPearl = 0; } const n = got[1] * (levelOf(p, 'fishing') >= 3 ? 2 : 1) * (sky(s) === 'shoal' ? 2 : 1);
@@ -516,9 +532,12 @@ export function act(s, pid, a, ev = []) {
       // Which fish: a prize now and then, a night fish only after dark, and whatever is not in the book yet a little sooner.
       const w = region + (lake ? 'l' : 'c'), had = k => s.fish?.[w + k]; s.noPrize = (s.noPrize | 0) + 1; let k = 'd';
       if (s.noPrize < R.PRIZE.pity && rand(s) >= (R.PRIZE.odds + R.PRIZE.rod * rodOf(s) + R.PRIZE.level * levelOf(p, 'fishing')) * (sky(s) === 'shoal' ? 2 : 1)) { const pot = R.ODDS.map((o, i) => (i === 2 && night(s) <= .5 ? 0 : o * (had(R.KEYS[i]) ? 1 : 2))); let q = rand(s) * pot.reduce((a, b) => a + b, 0), i = 0; while (i < 2 && (q -= pot[i]) >= 0) i++; if (!pot[i]) i = 0; k = R.KEYS[i]; }
-      if (k === 'd') s.noPrize = 0; const id = w + k, F = R.FISHES[id], cm = Math.max(1, Math.round(F.size * (.75 + (rand(s) + rand(s)) * .3))), best = s.fish?.[id] | 0, item = k === 'd' ? 'prize' : 'fish', m = k === 'd' ? 1 : n;
-      (s.fish ||= {})[id] = Math.max(best, cm); count(s, 'catch'); give(s, item, m, p.x, p.y, ev, pid); learn(s, pid, 'fishing', R.FISH.xp * (k === 'd' ? 4 : 1), 5, ev, 'f_' + id); ev.push({ e: 'caught', item, n: m, fish: id, cm, first: !best, best: cm > best, x: l.x, y: l.y, pid }, { e: 'gain', item, n: m, x: p.x, y: p.y - .6, pid }); break;
+      const id = w + k, F = R.FISHES[id], cm = Math.max(1, Math.round(F.size * (.75 + (rand(s) + rand(s)) * .3)));
+      // The rare ones fight back. A prize that gets away is on the line again within a few bites.
+      if (F.kind > 1) { if (k === 'd') s.noPrize = R.PRIZE.pity - R.FIGHT.back; p.mine = null; p.line = { x: l.x, y: l.y, bite: true, fish: id, cm, at: s.time, since: s.time, on: false, got: R.FIGHT.from, strain: 0, slack: R.FIGHT.slack[rodOf(s)] * (worn(s, 'rod') ? R.FIGHT.worn : 1) }; ev.push({ e: 'hooked', fish: id, x: l.x, y: l.y, pid }); break; }
+      land(s, p, pid, l, id, cm, ev); break;
     }
+    case 'pull': { const l = p.line, on = !!a.on; if (!l?.fish || l.on === on) break; const f = tug(l, s.time); l.got = f.got; l.strain = f.strain; l.since = s.time; l.on = on; break; }
     case 'travel': {
       const m = s.machines[a.id], o = stops(s, a.id).find(q => q.id === a.to); if (!o || p.ride) break; if (Math.hypot(p.x - m.x - .5, p.y - m.y - .5) > 3) { no('Walk up to it first'); break; }
       const q = [[0, 1], [1, 0], [-1, 0], [0, -1]].map(([x, y]) => [o.x + x, o.y + y]).find(([x, y]) => tileAt(s, x, y) && !machineAt(s, x, y) && !isBeacon(x, y)); if (!q) { no('There is no room to land there'); break; }
@@ -779,7 +798,8 @@ function stepPlayer(s, p, pid, dt, ev) {
   const speed = guarding(s, p) ? 0 : speedOf(s, p); if (Math.hypot(p.dx, p.dy) > .1 && speed) p.since = null; else p.since ??= s.time; chill(s, p, pid, dt, ev); p.dashIn -= dt; if (p.ghost && (p.ghost.t -= dt) <= 0) p.ghost = null; p.safe -= dt; if (p.slow > 0) p.slow -= dt; p.fed = Math.max(0, p.fed - dt);
   const [cx, cy] = walk(s, p, dt, speed);
   if (p.dash > 0 && keeps(s, p, 'whistle')) for (const r of [.3, 1]) { const k = key(Math.floor(p.x + p.ddx * r), Math.floor(p.y + p.ddy * r)), n = s.nodes[k]; if (/^(rock|cobble)$/.test(n?.k) && n.t <= 0) hit(s, k, n.hp, ev, null, pid); }
-  if (p.line && (p.line.t -= dt) <= 0) {
+  if (p.line?.fish) { const l = p.line, f = tug(l, s.time); if (f.end) { p.line = null; if (f.end === 'won') land(s, p, pid, l, l.fish, l.cm, ev); else ev.push({ e: 'snapped', why: f.end, fish: l.fish, x: l.x, y: l.y, pid }); } }
+  else if (p.line && (p.line.t -= dt) <= 0) {
     if (!p.line.bite) { p.line.bite = true; p.line.t = R.FISH.bite; ev.push({ e: 'bite', x: p.line.x, y: p.line.y, pid }); }
     else if (levelOf(p, 'fishing') >= 1) { p.line.bite = false; p.line.t = 1.2 + rand(s) * 1.5; } else { p.line = null; ev.push({ e: 'lost', pid }); }
   }

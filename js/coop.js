@@ -37,7 +37,7 @@ export function apply(a, d) { for (const k of Array.isArray(d['-']) ? d['-'] : [
 const NAMES = new Set(Object.getOwnPropertyNames(Object.prototype)), okVal = v => v == null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length < 40 && !NAMES.has(v));
 export const okAction = a => isObj(a) && typeof a.t === 'string' && Object.keys(a).length < 9 && Object.entries(a).every(([k, v]) => okVal(v) || (k === 'moves' && Array.isArray(v) && v.length < 2000 && v.every(m => okVal(m) || (Array.isArray(m) && m.length < 9 && m.every(okVal)))));
 const tag = (evs, from, who) => { for (let i = from; i < evs.length; i++) evs[i].who ??= evs[i].pid ?? who; };
-const PRIVATE = new Set(['no', 'level', 'worn', 'fix', 'bite', 'reel', 'lost', 'shut']);
+const PRIVATE = new Set(['no', 'level', 'worn', 'fix', 'bite', 'reel', 'lost', 'snapped', 'shut']);
 
 // ---------- the host's side
 export class CoopHost extends LocalHost {

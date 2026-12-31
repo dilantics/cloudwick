@@ -266,10 +266,28 @@ export class View {
   }
   // The fishing line and its float.
   float(g, s, q, X, Y, t) {
-    const l = q.line, x0 = X(q.x) + 10 * q.face, y0 = Y(q.y) - 24, x1 = X(l.x), y1 = Y(l.y) + (l.bite ? 3 + Math.round(Math.sin(t * 40)) : Math.round(Math.sin(t * 2.5) * 1.5)); g.fillStyle = '#8a5640'; for (let i = 0; i <= 12; i++) g.fillRect(X(q.x) + Math.round((2 + i * .75) * q.face), Y(q.y) - 8 - Math.round(i * 1.35), 2, 2);
+    let l = q.line; const x0 = X(q.x) + 10 * q.face, y0 = Y(q.y) - 24;
+    if (l.fish) { // a big one comes closer as you reel, and its shadow shows under the float
+      const f = S.tug(l, s.time), u = Math.max(0, f.got - R.FIGHT.from) * .4, sway = f.run ? Math.sin(t * 16) * .35 : f.tell ? Math.sin(t * 44) * .1 : Math.sin(t * 2) * .12; l = { ...l, x: l.x + (q.x - l.x) * u + sway, y: l.y + (q.y - l.y) * u }; const c = this.shade(l.fish), k = R.FISHES[l.fish].kind === 3 ? 2 : 1.5, w = Math.round(c.width * k), h = Math.round(c.height * k), flip = Math.cos(t * (f.run ? 16 : 2)) > 0;
+      g.save(); g.globalAlpha *= .5; g.translate(X(l.x), Y(l.y) + 9); g.scale(flip ? -1 : 1, 1); g.drawImage(c, -w >> 1, -h >> 1, w, h); g.restore(); if (f.run) { g.fillStyle = '#eef6f7'; for (let i = 0; i < 6; i++) { const a = i * 1.05 + t * 9, r = 7 + (t * 30 + i * 5) % 7; g.fillRect(Math.round(X(l.x) + Math.cos(a) * r), Math.round(Y(l.y) + 3 + Math.sin(a) * r * .5), 2, 1); } }
+    }
+    const x1 = X(l.x), y1 = Y(l.y) + (l.fish ? 2 : l.bite ? 3 + Math.round(Math.sin(t * 40)) : Math.round(Math.sin(t * 2.5) * 1.5)); g.fillStyle = '#8a5640'; for (let i = 0; i <= 12; i++) g.fillRect(X(q.x) + Math.round((2 + i * .75) * q.face), Y(q.y) - 8 - Math.round(i * 1.35), 2, 2);
     g.fillStyle = '#f2f7f8'; for (let i = 0; i <= 40; i++) { const u = i / 40; g.fillRect(Math.round(x0 + (x1 - x0) * u), Math.round(y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * (l.bite ? 0 : 7)), 1, 1); }
     g.fillStyle = A.INK; g.fillRect(x1 - 3, y1 - 4, 6, 8); g.fillStyle = '#fff'; g.fillRect(x1 - 2, y1, 4, 3); g.fillStyle = '#ef6a4c'; g.fillRect(x1 - 2, y1 - 3, 4, 3); g.fillStyle = '#eef6f7'; for (const d of [-6, 5]) g.fillRect(x1 + d, y1 + 3, 3, 1);
-    if (l.bite) { g.fillStyle = A.INK; g.fillRect(x1 - 3, y1 - 19, 6, 13); g.fillStyle = '#ffe08c'; g.fillRect(x1 - 1, y1 - 17, 2, 6); g.fillRect(x1 - 1, y1 - 10, 2, 2); }
+    if (l.bite && !l.fish) { g.fillStyle = A.INK; g.fillRect(x1 - 3, y1 - 19, 6, 13); g.fillStyle = '#ffe08c'; g.fillRect(x1 - 1, y1 - 17, 2, 6); g.fillRect(x1 - 1, y1 - 10, 2, 2); }
+  }
+  shade(id) { return (this._sh ||= {})[id] ||= (() => { const im = this.art.icons['fish_' + id], c = A.canvas(im.width, im.height), g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1c2744'; g.fillRect(0, 0, 99, 99); return c; })(); }
+  // The card for a fight: how near the fish is, how tight the line is, and what to do now.
+  tussle(f, s, p, ui, dt) {
+    const l = p.line, q = S.tug(l, s.time), t = this.t || 0, [sx, sy] = this.toScreen(p.x, p.y), w = 208, h = 84, x = Math.round(Math.max(10, Math.min(this.sw - w - 10, sx - w / 2))), y = Math.round(Math.max(ui.pad.top + 8, Math.min(this.sh - ui.pad.bottom - h - 8, sy - 172))), go = q.run || q.tell, F = R.FISHES[l.fish], tight = q.strain > .6;
+    const box = (a, b, c, d, r) => { f.beginPath(); f.roundRect(a, b, c, d, r); }; f.save(); if (q.run && l.on) f.translate(Math.round(Math.sin(s.time * 70) * 2), 0);
+    f.fillStyle = '#fff4dc'; f.strokeStyle = A.INK; f.lineWidth = 3; box(x, y, w, h, 12); f.fill(); f.stroke();
+    f.textAlign = 'center'; f.fillStyle = go ? '#c0392f' : '#2f7a57'; f.font = '400 24px "Jersey 15", ui-rounded, sans-serif'; f.fillText(go ? 'Let go!' : 'Hold to reel', x + w / 2, y + 17);
+    // The way to the bank, with the fish on it.
+    const bx = x + 14, bw = w - 28, y1 = y + 42; f.fillStyle = '#cfe3ea'; box(bx, y1 - 5, bw, 10, 5); f.fill(); f.fillStyle = '#6fb7cf'; box(bx, y1 - 5, Math.max(10, bw * q.got), 10, 5); f.fill(); f.lineWidth = 2; box(bx, y1 - 5, bw, 10, 5); f.stroke();
+    const c = s.fish?.[l.fish] ? this.art.icons['fish_' + l.fish] : this.shade(l.fish), k = 30 / Math.max(c.width, c.height), fx = Math.max(bx + 12, Math.min(bx + bw - 12, bx + bw * q.got)) + (go ? Math.sin(s.time * 50) * 2 : 0); f.save(); f.translate(fx, y1); f.scale(-1, 1); f.drawImage(c, -c.width * k / 2, -c.height * k / 2, c.width * k, c.height * k); f.restore();
+    // The line itself.
+    const y2 = y + 66; f.textAlign = 'left'; f.font = '400 18px "Jersey 15", ui-rounded, sans-serif'; f.fillStyle = A.INK; f.fillText('Line', bx, y2); f.fillStyle = '#e6d6b4'; box(bx + 34, y2 - 6, bw - 34, 12, 6); f.fill(); if (q.strain > .02) { f.fillStyle = tight ? '#d8432f' : q.strain > .35 ? '#f0a63a' : '#5fae7c'; box(bx + 34, y2 - 6, Math.max(12, (bw - 34) * q.strain), 12, 6); f.fill(); } box(bx + 34, y2 - 6, bw - 34, 12, 6); f.stroke(); f.restore();
   }
   petAt(x, y) { for (const id in this.pets || {}) { const o = this.pets[id]; if (Math.hypot(o.x - x, o.y - (o.kind === 'flutter' ? .7 : .15) - y) < .6) return o; } }
   hot(s, x, y) { x = Math.floor(x); y = Math.floor(y); const n = s.nodes[S.key(x, y)]; return ((n?.k && n.t <= 0) || s.beds[S.key(x, y)]?.crop) && [x, y]; }
@@ -376,6 +394,7 @@ export class View {
     for (const o of this.hits) { o.l -= dt; const [x, y] = this.toScreen(o.x, o.y); f.globalAlpha = Math.max(0, Math.min(1, o.l * 4)); f.lineWidth = 4; f.strokeStyle = A.INK; f.strokeText(o.n, x, y - (.7 - o.l) * 40); f.fillStyle = '#ffd38a'; f.fillText(o.n, x, y - (.7 - o.l) * 40); } f.globalAlpha = 1; this.hits = this.hits.filter(o => o.l > 0);
     for (const o of this.zs) { o.l -= dt; o.y -= dt * .5; const [x, y] = this.toScreen(o.x + Math.sin(o.l * 3) * .12, o.y); f.globalAlpha = Math.max(0, Math.min(1, o.l)); f.lineWidth = 4; f.strokeStyle = A.INK; f.strokeText('z', x, y); f.fillStyle = '#fff6da'; f.fillText('z', x, y); } f.globalAlpha = 1; this.zs = this.zs.filter(o => o.l > 0);
     if (ui.goal?.at && !ui.focus && !(ui.build && this.sh - ui.pad.top - ui.pad.bottom < 260)) { const [x, y] = this.toScreen(ui.goal.at.x + .5, ui.goal.at.y + .5), mt = ui.pad.top + 28, mb = this.sh - ui.pad.bottom - 28; if (x < 0 || y < mt || x > this.sw || y > mb) { const cx = this.sw / 2, cy = (mt + mb) / 2, dx = x - cx, dy = y - cy, q = Math.min((this.sw / 2 - 30) / Math.abs(dx || 1), (mb - mt) / 2 / Math.abs(dy || 1)), a = Math.atan2(dy, dx), px = cx + dx * q, py = cy + dy * q; f.save(); f.translate(px, py); f.fillStyle = '#ef6a4c'; f.strokeStyle = A.INK; f.lineWidth = 3; f.rotate(a); f.beginPath(); f.moveTo(20, 0); f.lineTo(4, -11); f.lineTo(4, 11); f.closePath(); f.stroke(); f.fill(); f.rotate(-a); f.beginPath(); f.arc(0, 0, 13, 0, 7); f.stroke(); f.fill(); f.drawImage(this.art.icons.flame, -10, -11, 20, 20); f.restore(); } }
+    if (p.line?.fish) this.tussle(f, s, p, ui, dt);
     if (ui.stick) { const j = ui.stick; f.globalAlpha = .55; f.lineWidth = 3; f.strokeStyle = '#fff6da'; f.beginPath(); f.arc(j.x, j.y, 44, 0, 7); f.stroke(); f.globalAlpha = .85; f.fillStyle = '#fff6da'; f.beginPath(); f.arc(j.x + j.dx * 34, j.y + j.dy * 34, 18, 0, 7); f.fill(); f.globalAlpha = 1; }
   }
 }
