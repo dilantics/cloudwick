@@ -110,7 +110,7 @@ export const pocketOpen = (s, p) => p?.pocket > s.time;
 // Lamps to step to: one for each place, the nearest there, with lit ground beside it on land joined to Home.
 const LAMP = m => !!R.MACHINES[m.kind].safe, beside = (s, m, reach) => D4.map(([a, b]) => [m.x + a, m.y + b]).find(([x, y]) => reach.has(key(x, y)) && free(s, x, y));
 export function lampsFor(s, p) { const reach = S.reachSet(s), o = {}; for (const m of Object.values(s.machines)) if (LAMP(m)) { const d = Math.hypot(m.x + .5 - p.x, m.y + .5 - p.y), name = S.placeName(m.x, m.y); if (d > 6 && (!o[name] || d < o[name].d) && beside(s, m, reach)) o[name] = { id: m.id, name, d, kind: m.kind }; } return Object.values(o).sort((a, b) => a.d - b.d); }
-const byLamp = (s, p) => Object.values(s.machines).some(m => LAMP(m) && Math.hypot(m.x + .5 - p.x, m.y + .5 - p.y) < 3);
+const byLamp = (s, p) => Object.values(s.machines).some(m => LAMP(m) && (s.stats.sunAt > 0 || m.kind === 'bulb' && m.lit || !(s.dark?.till?.[m.id] <= s.time)) && Math.hypot(m.x + .5 - p.x, m.y + .5 - p.y) < 3);
 
 // ---------- the dark's price. Marks fade on their own; one too many and they all leave at once, as Wick's shadow.
 function mark(s, p, pid, n, ev) { if (!n) return; p.marks = (p.marks || 0) + n; if (p.marks <= holds(s)) return; loose(s, p, pid, ev); }

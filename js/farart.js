@@ -1,6 +1,6 @@
 // Pictures for the places past the Greenwild, gathered for art.js, world.js and main.js. Each place draws its own in a file of its own.
-import * as R from './rules.js'; import * as Fleet from './fleetart.js'; import * as Storm from './stormart.js'; import * as Mirror from './mirrorart.js';
-const all = () => [Fleet, Storm, Mirror], tab = k => Object.assign({}, ...all().map(P => P[k] || {}));
+import * as R from './rules.js'; import * as Fleet from './fleetart.js'; import * as Storm from './stormart.js'; import * as Mirror from './mirrorart.js'; import * as Dark from './darkart.js';
+const all = () => [Fleet, Storm, Mirror, Dark], tab = k => Object.assign({}, ...all().map(P => P[k] || {}));
 export const FAR_GROUND = tab('GROUND'), FAR_ICONS = tab('ICONS'), FAR_FX = tab('FX'), FAR_LOOKS = new Set(all().flatMap(P => P.LOOKS || []));
 // Places with a ready-made world to try, at ?try=name.
 export const TRIES = ['greenwild', ...R.STEPS.map(Q => Q.isle)];

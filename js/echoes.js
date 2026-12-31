@@ -44,6 +44,8 @@ export const ECHOES = {
     who: [{ scarf: 'peaks', steps: [[0, 0, 0, 'back'], [1.4, 0, 0, 'reach'], [3, 0, 0, 'back'], [4.4, 0, 0, 'reach'], [6, 1, 0, 'right'], [8.4, 1, 0, 'back']] }] },
   mirror: { name: 'The other one', off: [0, 2], land: [[0, 0], [2, 0]], want: [[1, 0, 'wick']], loop: 8, end: [0, 0], gift: { glass: 8 },
     who: [{ scarf: 'home', steps: [[0, 0, 0, 'front'], [2, 0, 0, 'right'], [4, 0, 0, 'reach'], [5.6, 0, 0, 'right'], [7, 0, 0, 'front']] }] },
+  dark: { name: 'Keeping it company', off: [0, 2], land: [[0, 0], [1, 0]], want: [[2, 0, 'fire']], loop: 12, end: [1, 0], gift: { fallen: 5 },
+    who: [{ scarf: 'ember', steps: [[0, 0, 0, 'back'], [2, 0, 0, 'reach'], [4, 1, 0, 'right'], [5, 1, 0, 'sit'], [9, 1, 0, 'kneel'], [11, 1, 0, 'sit']] }] },
   // The only one with more than one wick, and the only one that waits: it comes once the Long Dark has fallen.
   beacon: { name: 'The gap', off: [0, 3], land: [[0, 0], [2, 0], [1, -1]], want: [[1, 0, 'wick']], loop: 6, end: [1, -1], gift: { fallen: 3 }, after: 'longdark', far: 14, sky: 'pass',
     who: [{ scarf: 'garden', steps: [[0, 1, -1, 'front']] }, { scarf: 'reef', steps: [[0, 0, 0, 'right']] }, { scarf: 'marsh', steps: [[0, 2, 0, 'left']] }] },

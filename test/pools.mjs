@@ -4,7 +4,7 @@ const T = 40, bench = (s, x, y) => { s.machines[900] = { id: 900, kind: 'bench',
 // A plain field of laid stone in open sky by one island, with a player on it.
 function field(isle, seed = 3) {
   const s = S.newWorld(seed), p = S.join(s, 'a'); s.driftIn = s.skyNext = 1e9; for (const k in R.ISLANDS) s.found[k] = true; s.pack = 3; S.tidy(s); const I = R.ISLANDS[isle];
-  for (let d = 0; d < T; d++) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = I.cx + u * d, y = I.cy + v * d; let ok = true; for (let b = -3; b < 4 && ok; b++) for (let a = -4; a < 5 && ok; a++) ok = !S.tileAt(s, x + a, y + b) && !S.LAKE[S.key(x + a, y + b)] && x > 6 && y > 6 && S.watersAt(s, x + a + .5, y + b + .5).region === isle; if (!ok) continue;
+  for (let d = 0; d < T; d++) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = I.cx + u * d, y = I.cy + v * d; let ok = true; for (let b = -3; b < 4 && ok; b++) for (let a = -4; a < 5 && ok; a++) ok = !S.tileAt(s, x + a, y + b) && !S.MAP.land[S.key(x + a, y + b)] && !S.LAKE[S.key(x + a, y + b)] && x > 6 && y > 6 && S.watersAt(s, x + a + .5, y + b + .5).region === isle; if (!ok) continue;
     for (let b = -3; b < 4; b++) for (let a = -4; a < 5; a++) s.tiles[S.key(x + a, y + b)] = 'rock'; for (const id in s.machines) delete s.machines[id]; S.generators(s); p.x = x - 3.5; p.y = y - 2.5;
     const st = { s, p, x, y, ev: [], act: a => { st.ev = []; S.act(s, 'a', a, st.ev); return st.ev.find(e => e.e === 'no')?.why; }, run: n => { st.ev = []; for (let i = 0; i < n * 20; i++) S.tick(s, .05, st.ev); return st.ev; } }; return st; }
   throw Error('no open sky by ' + isle);

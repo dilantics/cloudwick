@@ -273,7 +273,7 @@ function solidNear(s, x, y, without = -1) {
 export function whyNotTile(s, kind, x, y, reach) {
   if (x < 1 || y < 3 || x >= W - 1 || y >= H - 2) return 'Too far out';
   if (Pl.poured(s, x, y)) return 'There is water here. Scoop it up with a bucket first';
-  if (tileAt(s, x, y)) return 'There is land here already';
+  if (tileAt(s, x, y)) return 'There is land here already'; { const w = Far.noGround(s, x, y); if (w) return w; }
   if (!lit(s, x, y)) return Tw.whyDark(s, x, y);
   reach ||= reachable(s);
   if (!D4.some(([a, b]) => reach.has(key(x + a, y + b)) && tileAt(s, x + a, y + b))) return 'Build from the edge of your land';
@@ -817,7 +817,7 @@ function turn(s, dt, ev, away) {
     if (n.gen) n.k = 'cobble';
     n.t = 0; n.hp = NODES[n.k].hp; ev.push({ e: 'grow', x, y, kind: n.k });
   }
-  if (!away) Gr.spread(s, dt, ev, rand); Gr.creep(s, dt, ev, rand); Far.step(s, dt, ev, away, { rand, drop, harm, shove, give });
+  if (!away) Gr.spread(s, dt, ev, rand); Gr.creep(s, dt, ev, rand); Far.step(s, dt, ev, away, { rand, drop, harm, shove, give, cut });
   for (const k in s.beds) {
     const b = s.beds[k]; if (!b.crop || b.t <= 0) continue; const x = k % W, y = k / W | 0; let v = base * (wet(s, x, y) ? 1 : R.DRY); if (b.wet > 0) { b.wet -= dt; v = base * 3; } else if (!away && sky(s) === 'rain') v = base * 3; v *= rain(x, y); if (boon(s, 'fen')) v *= 1.5; if (b.rich) v *= R.RICH.speed;
     if ((b.t -= v) > 0) continue; b.t = 0;
@@ -1340,5 +1340,5 @@ export function goal(s, who) { const lost = Pk.packGoal(s, who ?? Object.keys(s.
   { const w = Far.hooks.goal(s); if (w) return w; }
   const past = R.STEPS.filter(Q => s.beaten[Q.boss]).at(-1), last = true, done = past ? past.after : 'The Greenwild breathes again.';
   const n = ISLETS.filter(x => !s.gifts[x.id]).length;
-  return { text: `${done}${n ? ` ${n} ${n > 1 ? 'gifts' : 'gift'} still out there` : s.stage < R.REPAIRS.length + 1 && last ? ' The sky past it is still dark' : ''}` };
+  return { text: `${done}${n ? ` ${n} ${n > 1 ? 'gifts' : 'gift'} still out there` : !R.STEPS.some(Q => Q.final) && last ? ' The sky past it is still dark' : ''}` };
 }
