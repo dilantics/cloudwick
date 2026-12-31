@@ -57,14 +57,15 @@ const LADDER = {
     { volts: 3, secs: 12, cap: 128, range: 4.3, does: 'Tends beds within 4 tiles. Takes up to 120 volts.' },
     { volts: 4, secs: 8, cap: 256, range: 5.3, does: 'Tends beds within 5 tiles. Takes up to 480 volts.' }],
     up: [['Copper farmhand', { copper: 12, gear: 6, bracket: 4 }, V12], ['Bronze farmhand', { bronze: 12, gear: 6, amber: 4 }, V48], ['Steel farmhand', { steel: 12, coil: 2, shell: 6 }, V120], ['Skysteel farmhand', { skysteel: 14, coil: 4, petal: 8 }, { needs: 'garden', plans: 'tidecap' }]] },
+  // trees = how many it cuts at a time. more = logs on top of the 5 a picker gets from a tree.
   // Its pouch holds saplings. It plants them on grass on every other tile, so there is always room to walk between.
   forester: { on: 4, name: 'Forester', blurb: 'Chops grown trees, plants each again, and sets out saplings from its pouch.',
     in: { plank: 30, stone: 10, sapling: 4, gear: 4 }, v: [
-    { volts: 0, secs: 60, cap: 20, range: 2.3, does: 'One tree a minute, within 2 tiles.' },
-    { volts: 1, secs: 36, cap: 60, range: 2.9, does: 'Quicker, and reaches corners. Takes up to 12 volts.' },
-    { volts: 2, secs: 24, cap: 120, range: 4.3, does: 'Tends trees within 4 tiles. Takes up to 48 volts.' },
-    { volts: 3, secs: 16, cap: 240, range: 5, does: 'Tends trees within 5 tiles. Takes up to 120 volts.' },
-    { volts: 4, secs: 10, cap: 480, range: 6.4, does: 'Tends trees within 6 tiles. Takes up to 480 volts.' }],
+    { volts: 0, secs: 30, cap: 20, range: 2.3, trees: 1, does: 'One tree every half minute, within 2 tiles.' },
+    { volts: 1, secs: 3.6, cap: 120, range: 3.6, trees: 2, more: 1, does: 'Two trees at a time within 3 tiles, and 1 more log from each. Takes up to 12 volts.' },
+    { volts: 2, secs: 4, cap: 240, range: 4.6, trees: 2, more: 1, does: 'Quicker, and reaches 4 tiles. Takes up to 48 volts.' },
+    { volts: 3, secs: 7, cap: 400, range: 5.6, trees: 3, more: 2, does: 'Three trees at a time within 5 tiles, and 2 more logs from each. Takes up to 120 volts.' },
+    { volts: 4, secs: 11, cap: 600, range: 6.6, trees: 4, more: 2, does: 'Four trees at a time within 6 tiles. Takes up to 480 volts.' }],
     up: [['Copper forester', { copper: 12, gear: 6, bracket: 4 }, V12], ['Bronze forester', { bronze: 12, gear: 6, amber: 4 }, V48], ['Steel forester', { steel: 12, coil: 2, shell: 6 }, V120], ['Skysteel forester', { skysteel: 14, coil: 4, petal: 8 }, { needs: 'garden', plans: 'tidecap' }]] },
   // Not crafted: a steel (or skysteel) sprinkler and farmhand that stand side by side become one of these.
   gardener: { on: 5, name: 'Gardener', blurb: 'Waters, picks and plants, all in one.', v: [
