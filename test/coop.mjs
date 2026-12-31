@@ -82,4 +82,12 @@ for (const [lag, rate] of [[.05, 0], [.15, 0], [.12, .08]]) {
   const old = JSON.parse(pack(later)); delete old.s.guests[id].own; const z = pair(.05, () => false, unpack(JSON.stringify(old)).s); run(z, 1); assert.equal(GB(z).tool4, 1); assert.equal(GB(z).coal, 0);
   for (const own of [5, [], { inv: 'x', bag: 3, wear: null, kit: 9, lunch: {} }, { inv: { wood: -5, nope: 4, stone: 'z', constructor: 3 }, bag: ['constructor', {}, null] }]) { old.s.guests[id].own = own; const v = unpack(JSON.stringify(old)).s, q = pair(.05, () => false, v); run(q, 1); assert(q.said.includes('g:ready')); assert.equal(GB(q).wood, 0); assert(!Object.hasOwn(GB(q), 'nope')); } console.log('two bags ok');
 }
+{ // names, and a friend who makes an account: their things move from the browser to the account, once
+  const w = world(), meet = (me, who) => { const [a, b] = pipes(.05, () => false), said = [], h = new CoopHost(w, 'p1', a, q => said.push('h:' + q)), g = new GuestHost(me, b, (q, y) => said.push('g:' + q + (y || '')), who); g.hi(); const x = { h, g, a, b, said, he: [], ge: [] }; run(x, 1); return x; }; w.players.p1.name = 'Ada';
+  let x = meet('g_browser1', { name: '  Sam\n\u202eA very long name indeed ' }); assert.equal(HG(x).name, 'Sam A very long'); assert.equal(G(x).name, 'Sam A very long'); assert.equal(x.g.state.players.p1.name, 'Ada'); GB(x).coal = 6; HG(x).skills.mining = 9; x.g.stop(); run(x, 1); assert.equal(unpack(pack(w)).s.guests.g_browser1.name, 'Sam A very long'); assert.equal(unpack(pack(w)).s.players.p1.name, 'Ada');
+  x = meet('g_account1', { name: 'Sam', was: 'g_browser1' }); assert.equal(GB(x).coal, 6); assert.equal(HG(x).skills.mining, 9); assert.equal(HG(x).name, 'Sam'); assert(!w.guests.g_browser1); x.g.stop(); run(x, 1);
+  x = meet('g_browser1', {}); assert.equal(GB(x).coal, 0); GB(x).coal = 2; x.g.stop(); run(x, 1); x = meet('g_account1', { was: 'g_browser1' }); assert.equal(GB(x).coal, 6); assert.equal(w.guests.g_browser1.own.inv.coal, 2, 'two bags are never mixed or lost');
+  // the page was refreshed right after signing in, before the host noticed
+  const y = [...x.said]; x.h.hear({ k: 'hi', from: 'g_account9', was: 'g_account1', v: VERSION }); assert.equal(x.h.guest, 'g_account9'); assert.equal(HG({ ...x, g: { me: 'g_account9' } }).own.inv.coal, 6); for (const was of [5, {}, '__proto__', 'p1', 'g_constructor']) x.h.enter('g_q' + String(was).length + 'aaaa', was); console.log('names ok');
+}
 console.log('coop ok');

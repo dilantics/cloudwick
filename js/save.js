@@ -1,7 +1,6 @@
-// Where worlds are kept. The game only ever calls load() and save(), so a cloud
-// store with the same two functions can sit beside this one later.
-import * as S from './sim.js'; import * as R from './rules.js'; import { moved } from './moved.js';
-const REV = 7, KEY = 'cloudwick.save', BACK = 'cloudwick.backup';
+// Turns a world into text and back. Where the texts are kept is in worlds.js, and the online copies are in cloud.js.
+import * as S from './sim.js'; import * as R from './rules.js'; import { moved } from './moved.js'; import * as W from './worlds.js';
+const REV = 7, BACK = 'cloudwick.backup';
 export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: REV, s: { ...s, seen: Object.keys(s.seen).map(Number).sort((a, b) => a - b).map((n, i, l) => (n - (l[i - 1] ?? 0)).toString(36)).join('.'), drift: null, _reach: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
 
 // A friend's own bag, kept with them in s.guests.
@@ -56,18 +55,20 @@ export function unpack(text) {
   if (typeof o.seen === 'string') { let n = 0; for (const g of o.seen.split('.').slice(0, 4000)) { n += parseInt(g, 36); if (n >= 0 && n < R.W * R.H / 16) s.seen[n] = 1; } }
   else { for (const i in s.found) { const I = R.ISLANDS[i] || R.ISLETS.find(q => q.id === i); if (I && !I.floor) S.look(s, I.cx, I.cy, 11); } for (const k in s.tiles) S.look(s, k % R.W, k / R.W | 0, 6); }
   for (const i in s.stats) s.stats[i] = num(o.stats?.[i]);
-  const all = { ...o.guests, ...o.players }; for (const id of Object.keys(all).filter(k => /^[a-z][a-z0-9_]{0,15}$/.test(k)).slice(-40)) { const q = all[id] || {}, p = S.join(s, id); if (S.tileAt(s, Math.floor(q.x), Math.floor(q.y))) { p.x = +q.x; p.y = +q.y; } for (const k in p.skills) p.skills[k] = num(q.skills?.[k], 0, 1e6); for (const i in q.known || {}) if (/^[a-z_]{1,12}$/.test(i)) p.known[i] = 1; for (const k of R.WORN_IN) { const i = q['w' + k]; if (i === '' || (typeof i === 'string' && Object.hasOwn(R.ARMOR, i) && R.ARMOR[i].slot === k)) p['w' + k] = i; } if (id.startsWith('g_') && q.own && typeof q.own === 'object') p.own = bagFrom(s, q.own, num, eats); p.hp = num(q.hp, 1, S.heartsOf(s, p)) || R.HEARTS; if (q.hp == null) p.hp = R.HEARTS; p.fed = num(q.fed, 0, 999); if (typeof q.pet === 'string' && Object.hasOwn(s.pets || {}, q.pet)) p.pet = q.pet; if (typeof q.scarf === 'string' && (s.secrets[q.scarf] === true || (Object.hasOwn(R.PAGES, q.scarf) && s.pages?.[q.scarf]))) p.scarf = q.scarf; if ((R.DISHES[q.meal] || (q.meal === 'lunch' && [q.ma, q.mb].every(i => typeof i === 'string' && Object.hasOwn(R.TASTES, i)))) && q.until > s.time) { p.meal = q.meal; if (q.meal === 'lunch') { p.ma = q.ma; p.mb = q.mb; } p.until = Math.min(+q.until, s.time + R.MEAL * 4); } for (const k of ['pick', 'blade']) if (q[k] > 0) p[k] = num(q[k], 0, 9) | 0; }
+  const all = { ...o.guests, ...o.players }; for (const id of Object.keys(all).filter(k => /^[a-z][a-z0-9_]{0,15}$/.test(k)).slice(-40)) { const q = all[id] || {}, p = S.join(s, id); if (W.nameOf(q.name)) p.name = W.nameOf(q.name); if (S.tileAt(s, Math.floor(q.x), Math.floor(q.y))) { p.x = +q.x; p.y = +q.y; } for (const k in p.skills) p.skills[k] = num(q.skills?.[k], 0, 1e6); for (const i in q.known || {}) if (/^[a-z_]{1,12}$/.test(i)) p.known[i] = 1; for (const k of R.WORN_IN) { const i = q['w' + k]; if (i === '' || (typeof i === 'string' && Object.hasOwn(R.ARMOR, i) && R.ARMOR[i].slot === k)) p['w' + k] = i; } if (id.startsWith('g_') && q.own && typeof q.own === 'object') p.own = bagFrom(s, q.own, num, eats); p.hp = num(q.hp, 1, S.heartsOf(s, p)) || R.HEARTS; if (q.hp == null) p.hp = R.HEARTS; p.fed = num(q.fed, 0, 999); if (typeof q.pet === 'string' && Object.hasOwn(s.pets || {}, q.pet)) p.pet = q.pet; if (typeof q.scarf === 'string' && (s.secrets[q.scarf] === true || (Object.hasOwn(R.PAGES, q.scarf) && s.pages?.[q.scarf]))) p.scarf = q.scarf; if ((R.DISHES[q.meal] || (q.meal === 'lunch' && [q.ma, q.mb].every(i => typeof i === 'string' && Object.hasOwn(R.TASTES, i)))) && q.until > s.time) { p.meal = q.meal; if (q.meal === 'lunch') { p.ma = q.ma; p.mb = q.mb; } p.until = Math.min(+q.until, s.time + R.MEAL * 4); } for (const k of ['pick', 'blade']) if (q[k] > 0) p[k] = num(q[k], 0, 9) | 0; }
   if (lost.length) { const p = Object.values(s.players)[0] || R.SPAWN; for (const d of lost) s.drops.push({ ...d, x: p.x, y: p.y }); }
   if (o.coatOff === undefined && !s.inv.coat) for (const m of Object.values(s.machines)) if (m.box?.coat) { s.inv.coat = 1; delete m.box.coat; S.tidy(s); break; } // from before there was a place to wear it
   if (!(d.rev >= 7)) S.unload(s);
   for (const id in s.players) if (id.startsWith('g_')) { (s.guests ||= {})[id] = s.players[id]; delete s.players[id]; } // friends who have visited, kept for next time
   S.recollect(s); return { s, at: num(d.at, 0, 1e15) };
 }
-let memory = null;
 // Worlds from before the skyblock opening don't fit the new map. Keep a copy, then start fresh.
 export let retired = false;
+// The world this tab has open; worlds.js keeps the list of all of them.
 export const local = {
-  load() { let t = memory; try { t = localStorage.getItem(KEY) || t; } catch {} const w = t && unpack(t); if (t && !w) { try { if (JSON.parse(t).s?.v === 1) { retired = true; localStorage.setItem('cloudwick.v1', t); } } catch {} } if (w) try { localStorage.setItem(BACK, t); } catch {} return w; },
-  save(s) { memory = pack(s); try { localStorage.setItem(KEY, memory); return true; } catch { return false; } },
-  clear() { memory = null; try { localStorage.removeItem(KEY); } catch {} },
+  load() {
+    const id = W.current(), t = id && W.text(id), w = t && unpack(t); if (w) { try { localStorage.setItem(BACK, t); } catch {} return w; }
+    if (t) { let old; try { old = JSON.parse(t).s?.v === 1; } catch {} if (old) { retired = true; try { localStorage.setItem('cloudwick.v1', t); } catch {} W.drop(id); } } W.choose(null); return null; // one that can't be read stays in the list, and a new world gets its own place
+  },
+  save(s) { const id = W.current() || W.add(null, { name: W.fresh() }); if (W.current() !== id) W.choose(id); return W.write(id, pack(s), s); },
 };

@@ -1096,7 +1096,7 @@ function stepFoe(s, f, ps, dt, ev, real) {
 function catchDrift(s, ev, p) { const d = s.drift; give(s, d.item, d.n, p.x, p.y, ev); ev.push({ e: 'catch', x: d.x, y: d.y }, { e: 'gain', item: d.item, n: d.n, x: d.x, y: d.y }); s.drift = null; s.driftIn = 28 + rand(s) * 20; }
 function stepDrift(s, dt, ev) {
   const ps = Object.values(s.players).filter(p => !floorOf(p)); if (!ps.length) return;
-  const bare = !s.inv.sapling && !Object.values(s.nodes).some(n => n.planted); if (!s.made && !bare) return;
+  const bare = !everyones(s, 'sapling') && !Object.values(s.nodes).some(n => n.planted); if (!s.made && !bare) return;
   if (!s.drift) {
     if ((s.driftIn -= dt) > 0) return;
     const p = ps[Math.floor(rand(s) * ps.length)], side = rand(s) < .5 ? -1 : 1;

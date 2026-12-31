@@ -1,7 +1,7 @@
 // Two players in one world. The host's device runs the world; the guest's device sends what it does and draws what it is told.
 // Both classes have the same send() and step() as LocalHost, and talk through a pipe: { send(message), onmessage, onstate, close() }.
 // The guest walks on its own device so walking never lags; everything else is decided by the host.
-import * as S from './sim.js'; import * as R from './rules.js'; import { LocalHost } from './host.js';
+import * as S from './sim.js'; import * as R from './rules.js'; import { LocalHost } from './host.js'; import { nameOf } from './worlds.js';
 const EVERY = .2, BEAT = 8, GONE = 25;
 export const VERSION = [3, R.VERSION, R.W, R.H, Object.keys(R.ITEMS).length, Object.keys(R.NODES).length, Object.keys(R.MACHINES).length].join('.');
 export const guestId = account => 'g_' + account.replace(/[^a-z0-9]/g, '').slice(0, 12);
@@ -51,8 +51,8 @@ export class CoopHost extends LocalHost {
   hear(m) {
     if (!isObj(m) || typeof m.from !== 'string' || !/^g_[a-z0-9]{4,12}$/.test(m.from)) return;
     if (m.k === 'hi') {
-      if (m.v !== VERSION) return this.pipe.send({ k: 'no', to: m.from, why: 'version' }); if (this.guest && this.guest !== m.from) return this.pipe.send({ k: 'no', to: m.from, why: 'full' });
-      if (!this.guest) { this.guest = m.from; this.enter(m.from); this.tell('joined'); } this.heard = this.clock; return this.full();
+      if (m.v !== VERSION) return this.pipe.send({ k: 'no', to: m.from, why: 'version' }); if (this.guest && this.guest === m.was) this.leave(); if (this.guest && this.guest !== m.from) return this.pipe.send({ k: 'no', to: m.from, why: 'full' });
+      const came = !this.guest; if (came) { this.guest = m.from; this.enter(m.from, m.was); } const name = nameOf(m.name); if (name) this.state.players[m.from].name = name; if (came) this.tell('joined'); this.heard = this.clock; return this.full();
     }
     if (m.from !== this.guest) { if (m.k !== 'bye') this.pipe.send({ k: 'again', to: m.from }); return; } this.heard = this.clock; const p = this.state.players[this.guest];
     if (m.k === 'bye') return this.leave(); if (m.k === 'zz') { p.dx = p.dy = 0; p.mine = null; return; }
@@ -61,7 +61,8 @@ export class CoopHost extends LocalHost {
     if (Array.isArray(m.a)) for (const a of m.a.slice(0, 40)) if (okAction(a) && a.t !== 'move') { if (!p.ride) { p.x = this.to[0]; p.y = this.to[1]; } const x = p.x, y = p.y; try { this.send(this.guest, a); } catch (e) { console.warn('co-op action ignored', a.t, e); } p.dash = 0; if (Math.hypot(p.x - x, p.y - y) > .01) this.warp(); }
   }
   // Someone who has been here before comes back with their skills and their bag, where they left off if there is still land there.
-  enter(id) { const s = this.state, old = s.guests?.[id]; if (old) { s.players[id] = old; delete s.guests[id]; } const p = this.join(id), h = s.players[this.me]; p.own ||= S.newPack(s); for (const k of ['tool', 'sword']) p.own.kit[k] = Math.max(p.own.kit[k] | 0, s[k] - 1); S.tidyAll(s); p.dx = p.dy = 0; p.mine = p.foe = p.line = p.ride = null; if (!old || !S.tileAt(s, Math.floor(p.x), Math.floor(p.y))) { p.x = h.x; p.y = h.y; } this.warp(); }
+  // was: the name of their browser, for someone now signed in. What they earned here before they had an account becomes the account's.
+  enter(id, was) { const s = this.state; if (typeof was === 'string' && /^g_[a-z0-9]{4,12}$/.test(was) && was !== id && !s.guests?.[id] && s.guests?.[was]) { s.guests[id] = s.guests[was]; delete s.guests[was]; } const old = s.guests?.[id]; if (old) { s.players[id] = old; delete s.guests[id]; } const p = this.join(id), h = s.players[this.me]; p.own ||= S.newPack(s); for (const k of ['tool', 'sword']) p.own.kit[k] = Math.max(p.own.kit[k] | 0, s[k] - 1); S.tidyAll(s); p.dx = p.dy = 0; p.mine = p.foe = p.line = p.ride = null; if (!old || !S.tileAt(s, Math.floor(p.x), Math.floor(p.y))) { p.x = h.x; p.y = h.y; } this.warp(); }
   leave() { const id = this.guest, s = this.state; if (!id) return; this.guest = null; if (s.players[id]) { S.handBack(s, s.players[id]); (s.guests ||= {})[id] = { ...s.players[id], line: null, ride: null, mine: null, foe: null }; delete s.players[id]; } this.out = []; this.tell('left'); }
   warp() { const p = this.state.players[this.guest]; if (!p) return; this.epoch++; this.to = [p.x, p.y]; this.moved = true; }
   full() { this.base = wire(this.state, this.guest); this.n++; this.out = []; const p = this.state.players[this.guest]; this.pipe.send({ k: 'full', to: this.guest, v: VERSION, n: this.n, s: this.base, w: [this.epoch, p.x, p.y, 0], time: this.state.time, host: this.me }); this.base = structuredClone(this.base); this.moved = false; this.quiet = 0; }
@@ -85,8 +86,8 @@ export class CoopHost extends LocalHost {
 // ---------- the guest's side
 export class GuestHost {
   // tell('ready' | 'lost' | 'paused' | 'back' | 'over', why)
-  constructor(me, pipe, tell) { Object.assign(this, { me, pipe, tell, remote: true, state: null, queue: [], acts: [], wait: 0, quiet: 0, silent: 0, asked: 0, n: 0, epoch: 0, held: false, last: '', up: false }); pipe.onmessage = m => { try { this.hear(m); } catch (e) { console.warn('co-op message ignored', e); } }; }
-  hi() { this.asked = 0; this.pipe.send({ k: 'hi', from: this.me, v: VERSION }); }
+  constructor(me, pipe, tell, who = {}) { Object.assign(this, { me, pipe, tell, who, remote: true, state: null, queue: [], acts: [], wait: 0, quiet: 0, silent: 0, asked: 0, n: 0, epoch: 0, held: false, last: '', up: false }); pipe.onmessage = m => { try { this.hear(m); } catch (e) { console.warn('co-op message ignored', e); } }; }
+  hi() { this.asked = 0; this.pipe.send({ k: 'hi', from: this.me, v: VERSION, ...this.who }); }
   join() { return this.state?.players[this.me]; }
   send(id, a) {
     const p = this.join(); if (!p) return;

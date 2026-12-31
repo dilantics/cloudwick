@@ -19,7 +19,7 @@ await p.tap('.slot[data-item=tool1]'); await p.waitForTimeout(500); q = await at
 await tapTile(61, 76); await until(() => Math.floor(game.state.players.p1.x) === 61 && Math.floor(game.state.players.p1.y) === 76 && !game.ui.path);
 // export, start fresh, import
 await p.tap('#gear'); await p.waitForTimeout(300); await p.screenshot({ path: '/tmp/s_set.png' }); await p.getByText('Copy my code').tap(); await p.waitForTimeout(200); const code = await p.inputValue('#code'), had = await inv('stone'); assert(code.length > 200);
-await p.getByText('Start a new world').tap(); await p.getByText('Erase this world?').tap(); await p.waitForTimeout(400); assert.equal(await p.evaluate(() => game.state.tool + game.state.inv.stone), 0);
+await p.tap('#sheet .x'); await p.tap('#gear'); await p.locator('#sheet .line', { hasText: 'Your worlds' }).locator('button').tap(); await p.getByText('New world', { exact: true }).tap(); await p.getByText('Start it').tap(); await p.waitForTimeout(400); assert.equal(await p.evaluate(() => game.state.tool + game.state.inv.stone), 0);
 const load = async c => { await p.tap('#gear'); await p.waitForTimeout(200); await p.fill('#code', c); await p.getByText('Load this code').tap(); await p.waitForTimeout(300); };
 await load('rubbish'); assert.match(await p.textContent('#sheet'), /does not look right/); await p.tap('#sheet .x'); await load(Buffer.from('{"app":"cloudwick","s":{"v":1}}').toString('base64')); assert.match(await p.textContent('#sheet'), /before the skyblock start/); await p.tap('#sheet .x');
 await load(code); assert.equal(await inv('stone'), had); assert.equal(await p.evaluate(() => game.state.tool), 1); assert.equal(await p.evaluate(() => game.state.made), true);
