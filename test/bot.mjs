@@ -20,7 +20,7 @@ function walk(tx, ty, r = 1) {
 const idle = sec => { for (let t = 0; t < sec; t += dt) step(); };
 // The bag holds 28 kinds of things. When it fills up, put a chest down and store what isn't needed; fetch it again when it is.
 const crates = () => Object.values(s.machines).filter(m => m.box); let stows = 0;
-function fetch(item) { for (const m of crates()) if (m.box[item]) { if (!walk(m.x, m.y, 2)) continue; if (S.kinds(s) >= R.SLOTS - 1) store([item]); act({ t: 'stow', id: m.id, item, out: true }); return s.inv[item] > 0; } return false; }
+function fetch(item) { for (const m of crates()) if (m.box[item]) { if (!walk(m.x, m.y, 2)) continue; if (S.kinds(s) >= S.roomIn(s) - 1) store([item]); act({ t: 'stow', id: m.id, item, out: true }); return s.inv[item] > 0; } return false; }
 function store(keep = []) {
   if (S.kinds(s) < R.SLOTS - 3 || busy) return; stows++; busy = true; try { stowAway(keep); } finally { busy = false; }
 }
@@ -56,6 +56,7 @@ const find = k => Object.values(s.machines).find(m => m.kind === k);
 function smelt(what, n) { const r = R.RECIPES[what], f = find(r.at || 'furnace'), c = Math.ceil((n - s.inv[what]) / (r.n || 1)); act({ t: 'recipe', id: f.id, recipe: what }); if (r.hot) heat(f); const cost = {}; for (const i in r.in) cost[i] = r.in[i] * c; need(cost); if (r.hot) stoke(); walk(f.x, f.y, 1); act({ t: 'load', id: f.id, n: c, recipe: what }); while (s.inv[what] < n && (f.queue || S.stored(f))) { step(); if (!S.canCarry(s, what) && !f.queue) { store(); walk(f.x, f.y, 1); if (!S.canCarry(s, what)) { const i = Object.keys(R.ITEMS).find(i => s.inv[i] > 0 && !wants.has(i) && !R.KEEP(i) && i !== 'stone' && i !== 'fibre'); if (i) act({ t: 'stow', id: crates()[0].id, item: i }) || act({ t: 'toss', item: i }); } } } }
 const toBench = () => { const b = Object.values(s.machines).filter(m => m.kind === 'bench').sort((a, z) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(z.x - p.x, z.y - p.y))[0]; walk(b.x, b.y, 1); };
 function craft(k, n) { const C = R.CRAFT[k], c = Math.ceil((n - s.inv[k]) / C.n), r = {}; for (const i in C.in) r[i] = C.in[i] * c; need(r); idle(.8 * SLOW); if (!C.hand) toBench(); if (!act({ t: 'craft', kind: k, n: c })) throw Error('craft ' + k); }
+const satchel = () => { const n = s.pack + 1, C = R.CRAFT['pack' + n]; if (!C || !S.unlocked(s, C)) return; need(C.in); toBench(); if (!act({ t: 'craft', kind: 'pack' + n, n: 1 }) || s.pack !== n) throw Error('pack'); mark(R.PACKS[n].name); };
 const tool = () => { toBench(); if (!act({ t: 'tool' })) throw Error('tool'); };
 // Steel: improve the pot, stand a dynamo by it and keep it in coal.
 function heat(f) { if (!S.statOf(f).volts) { need(S.upgradeOf(f).cost); walk(f.x, f.y, 1); if (!act({ t: 'upgrade', id: f.id })) throw Error('pot'); mark('electric pot'); } if (!find('dynamo')) { put('dynamo', [f.x, f.y]); if (Math.hypot(find('dynamo').x - f.x, find('dynamo').y - f.y) > 4.2) throw Error('dynamo too far'); } }
@@ -181,19 +182,19 @@ function farm(n) { need({ hoe: 1 }); walk(62, 74, 1); for (let y = 71; y < 77; y
 const all = process.argv[4] === 'all';const mill = () => { // put it where it reaches the most copper, as a player would
   let best = [0]; for (let y = I.quarry.cy - 7; y < I.quarry.cy + 7; y++) for (let x = I.quarry.cx - 8; x < I.quarry.cx + 8; x++) if (S.isleAt(x, y) === 'quarry' && !s.nodes[S.key(x, y)]) { let c = 0; for (const k in S.MAP.nodes) if (Math.hypot(k % R.W - x, (k / R.W | 0) - y) <= 2.5) c += { ore: 2, coal: 1.5, rock: .5 }[S.MAP.nodes[k]] || 0; if (c > best[0]) best = [c, x, y]; } put('picker', best.slice(1)); };
 blade(); hunt('pit', () => !S.sealed(s, 'ironore') && s.inv.dust >= 2);
-need(R.TOOLS[3].cost); tool(); mark('copper pickaxe');
+need(R.TOOLS[3].cost); tool(); mark('copper pickaxe'); satchel();
 blade(); foreman(); need(R.REPAIRS[0].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 1'); if (all) { hunt('pit', () => s.inv.core >= 6); mill(); }
  hunt('pit', () => s.inv.core >= 2); need(R.TOOLS[4].cost); tool(); mark('iron pickaxe');
 bridge(I.dunes.cx, I.dunes.cy); walk(I.dunes.cx, I.dunes.cy, 1); if (all) { for (const i of R.ISLETS) { bridge(i.cx, i.cy); walk(i.cx, i.cy, .5); } }
 hunt('dpit', () => !S.sealed(s, 'tinore') && s.inv.amber >= 5); need({ tin: 6 }); if (all) { need(R.CRAFT.coat.in); toBench(); if (!act({ t: 'craft', kind: 'coat', n: 1 })) throw Error('coat'); mark('coat, hearts ' + S.heartsOf(s)); }
-shrine('quarry'); shrine('dunes'); swallower(); need(R.REPAIRS[1].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 2'); if (all) { bridge(I.dunes.cx, I.dunes.cy); hunt('dpit', () => s.inv.amber >= 10); put('jar', [I.dunes.cx, I.dunes.cy]); }
+satchel(); shrine('quarry'); shrine('dunes'); swallower(); need(R.REPAIRS[1].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 2'); if (all) { bridge(I.dunes.cx, I.dunes.cy); hunt('dpit', () => s.inv.amber >= 10); put('jar', [I.dunes.cx, I.dunes.cy]); }
 if (process.argv[4] === 'all') { const wa = Object.values(s.machines).find(m => m.kind === 'ice'); need({ hoe: 1 }); for (const [x, y] of [[62, 73], [62, 74], [62, 75]]) { walk(62, 76, 1); if (!S.whyNotTill(s, x, y)) act({ t: 'till', x, y }); } need({ seed: 3 }); walk(62, 76, 1); for (const k in s.beds) act({ t: 'sow', kind: 'wheat', x: k % R.W, y: k / R.W | 0 }); while (Object.values(s.beds).some(b => b.crop && b.t > 0)) step(); for (const k in s.beds) { walk(k % R.W, k / R.W | 0, 1); act({ t: 'harvest', x: k % R.W, y: k / R.W | 0 }); } idle(1); mark('harvested ' + s.inv.wheat + ' farming ' + p.skills.farming); }
 need({ rod: 1 }); mark('rod'); bridge(I.reef.cx, I.reef.cy); walk(I.reef.cx, I.reef.cy, 1); let casts = 0;
 const shore = (() => { for (const k of S.reachSet(s)) { const x = k % R.W, y = k / R.W | 0; if (S.isleAt(x, y) === 'reef' && !S.tileAt(s, x - 1, y) && !S.tileAt(s, x - 2, y)) return [x, y]; } })(); walk(...shore, .5);
 while (s.inv.pearl < 2) { act({ t: 'cast', x: shore[0] - 1.5, y: shore[1] + .5 }); casts++; let n = 0; while (!p.line?.bite && n++ < 400) step(); idle(Math.min(.9, .35 * SLOW)); act({ t: 'reel' }); } mark(`pearls after ${casts} casts, fishing ${p.skills.fishing}`);
 bridge(I.marsh.cx, I.marsh.cy); walk(I.marsh.cx, I.marsh.cy, 1); mark('marsh'); hunt('dpit', () => s.inv.amber >= 4); put('pot', [I.marsh.cx, I.marsh.cy]); need(R.TOOLS[5].cost); tool(); mark('bronze pickaxe'); if (all) delve('quarry');
 bridge(I.bar.cx, I.bar.cy); walk(I.bar.cx, I.bar.cy, 1); blade();
-hunt('flats', () => !S.sealed(s, 'wreck') && s.inv.shell >= 3); shrine('reef'); shrine('marsh'); cobb(); tidecap(); angle('reef', 8); smelt('oil', 4); need({ coil: 4, sail: 2 }); need(R.REPAIRS[2].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 3');
+hunt('flats', () => !S.sealed(s, 'wreck') && s.inv.shell >= 3); satchel(); shrine('reef'); shrine('marsh'); cobb(); tidecap(); angle('reef', 8); smelt('oil', 4); need({ coil: 4, sail: 2 }); need(R.REPAIRS[2].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 3');
 if (all) { bridge(I.hollow.cx, I.hollow.cy - 5); hunt('hollow', () => s.inv.spark >= 3); }
 if (s.inv.fish < 10) angle('reef', 12); hunt('flats', () => s.inv.shell >= 2); need(R.TOOLS[6].cost); tool(); mark('steel pickaxe'); if (all) delve('dunes');
 bridge(I.garden.cx, I.garden.cy); hunt('garden', () => !S.sealed(s, 'court')); need({ petal: 6 }); blade(); shrine('garden'); if (S.dim(s, 'snuffer')) { bridge(I.peaks.cx, I.peaks.cy); shrine('peaks'); } snuffer();

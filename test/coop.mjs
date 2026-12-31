@@ -25,7 +25,7 @@ for (const [lag, rate] of [[.05, 0], [.15, 0], [.12, .08]]) {
 }
 { // a guest picks an older pickaxe and moves things about; only their own hand changes
   const x = pair(); run(x, 4); const s = x.h.state; s.tool = 2; run(x, 4); assert.equal(G(x).inv?.tool1 ?? x.g.state.inv.tool1, 1); x.g.send(x.g.me, { t: 'hold', item: 'tool1' }); run(x, 4); assert.equal(HG(x).pick, 1); assert.equal(G(x).pick, 1); assert.equal(S.held(s, s.players.p1, 'tool'), 2);
-  const a = s.bag.indexOf('tool1'); x.g.send(x.g.me, { t: 'swap', a, b: 25 }); run(x, 4); assert.equal(x.g.state.bag[25], 'tool1'); s.machines[90] = { id: 90, kind: 'crate', x: Math.floor(HG(x).x) + 1, y: Math.floor(HG(x).y), box: {}, store: {} }; s.inv.stone = 5; run(x, 4); x.g.send(x.g.me, { t: 'stow', id: 90, item: 'stone' }); run(x, 4); assert.equal(x.g.state.machines[90].box.stone, 5); assert.equal(x.g.state.inv.stone, 0); console.log('guest tools ok');
+  const a = s.bag.indexOf('tool1'); x.g.send(x.g.me, { t: 'swap', a, b: 20 }); run(x, 4); assert.equal(x.g.state.bag[20], 'tool1'); s.machines[90] = { id: 90, kind: 'crate', x: Math.floor(HG(x).x) + 1, y: Math.floor(HG(x).y), box: {}, store: {} }; s.inv.stone = 5; run(x, 4); x.g.send(x.g.me, { t: 'stow', id: 90, item: 'stone' }); run(x, 4); assert.equal(x.g.state.machines[90].box.stone, 5); assert.equal(x.g.state.inv.stone, 0); console.log('guest tools ok');
 }
 { // nobody doing anything costs almost nothing
   const x = pair(); run(x, 40); const a = x.a.sent, b = x.b.sent; run(x, 120); console.log('idle, two minutes: host sent', x.a.sent - a, 'guest sent', x.b.sent - b, '| first message', x.a.big, 'bytes'); assert(x.a.sent - a < 130 && x.b.sent - b < 25);

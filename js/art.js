@@ -1,4 +1,4 @@
-import { METALS, LOOKS, SETS, SHRINES, MINES, SECRETS } from './rules.js';
+import { METALS, LOOKS, SETS, CRATES, SHRINES, MINES, SECRETS } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -320,6 +320,7 @@ export function sprites() {
   I.turf = P(16, 16).r(2, 2, 12, 12, '#8a5846').r(2, 2, 12, 5, LEAF2[1]).r(2, 2, 12, 1, LEAF2[3]).r(3, 7, 2, 1, LEAF2[1]).r(7, 7, 3, 1, LEAF2[1]).r(12, 7, 1, 1, LEAF2[1]).r(5, 10, 2, 1, '#6a4038').r(10, 11, 2, 1, '#6a4038').o().c();
   I.hand = P(16, 16).r(4, 6, 8, 8, '#e85b45').r(4, 6, 8, 2, '#ff8d63').r(4, 3, 2, 4, '#ff8d63').r(7, 2, 2, 5, '#ff8d63').r(10, 3, 2, 4, '#ff8d63').r(2, 8, 2, 3, '#e85b45').r(4, 13, 8, 2, '#4b67a3').o().c();
   I.map = P(16, 16).r(2, 3, 12, 10, '#f3dcae').r(2, 3, 12, 1, '#fff1c4').r(6, 3, 1, 10, '#d3ac74').r(10, 3, 1, 10, '#d3ac74').r(3, 6, 3, 2, '#69aa4f').r(4, 8, 1, 1, '#69aa4f').r(8, 9, 2, 1, '#589a4c').r(11, 5, 2, 2, '#e85b45').r(7, 6, 1, 1, '#8a5846').r(8, 5, 1, 1, '#8a5846').o().c();
+  [[1, WOOD, BRASS[2]], [2, ['#4d5a3a', '#74834e', '#9aab68', '#c6d393'], '#d9f0ea'], [3, ['#5d6480', '#8d95b3', '#bcc4d8', '#e9edf5'], '#ff9468']].forEach(([n, c, k]) => { const a = P(16, 16).r(3, 5, 10, 9, c[1]).r(3, 5, 3, 9, c[2]).r(6, 1, 4, 1, c[0]).r(5, 2, 1, 3, c[0]).r(10, 2, 1, 3, c[0]).r(3, 4, 10, 4, c[2]).r(3, 4, 10, 1, c[3]).r(7, 7, 2, 2, k).r(5, 10, 6, 3, c[0]).r(5, 10, 6, 1, c[2]); if (n > 1) a.r(1, 8, 2, 5, c[0]).r(13, 8, 2, 5, c[0]); if (n > 2) a.r(4, 1, 8, 2, '#e85b45').r(4, 1, 8, 1, '#ff9468'); I['pack' + n] = a.o().c(); });
   I.bag = P(16, 16).r(3, 5, 10, 9, WOOD[1]).r(3, 5, 10, 4, WOOD[2]).r(3, 5, 10, 1, WOOD[3]).r(5, 2, 6, 1, WOOD[1]).r(5, 2, 1, 3, WOOD[1]).r(10, 2, 1, 3, WOOD[1]).r(7, 8, 2, 3, BRASS[2]).p(7, 8, BRASS[3]).o().c();
   S.fence = (() => { const a = P(18, 20); a.r(1, 6, 3, 13, WOOD[2]).r(14, 6, 3, 13, WOOD[2]).r(1, 6, 1, 13, WOOD[3]).r(14, 6, 1, 13, WOOD[3]).r(0, 9, 18, 2, WOOD[2]).r(0, 9, 18, 1, WOOD[3]).r(0, 14, 18, 2, WOOD[1]); return a.o().c(); })();
   S.flowers = (() => { const a = P(18, 24); a.r(5, 15, 8, 2, COPPER[2]).r(6, 17, 6, 6, COPPER[1]).r(6, 17, 1, 6, COPPER[2]).r(5, 9, 1, 6, LEAF2[1]).r(9, 6, 1, 9, LEAF2[1]).r(13, 10, 1, 5, LEAF2[1]).r(6, 12, 2, 1, LEAF2[2]).r(10, 11, 2, 1, LEAF2[2]); for (const [x, y, c] of [[5, 7, '#ef6a7c'], [9, 4, '#ffe08c'], [13, 8, '#b48cff']]) a.r(x - 1, y, 3, 1, c).r(x, y - 1, 1, 3, c).p(x, y, '#ffffff'); return a.o().c(); })();
@@ -383,6 +384,7 @@ export function sprites() {
     for (const l of from) l.forEach((h, i) => { if (h) to[hex(h)] = hex(tone[i]).split(','); });
     const o = canvas(c.width, c.height), g = o.getContext('2d'); g.drawImage(c, 0, 0); const D = g.getImageData(0, 0, c.width, c.height), d = D.data; for (let i = 0; i < d.length; i += 4) { const t = d[i + 3] && to[[d[i], d[i + 1], d[i + 2]].join()]; if (t) for (let j = 0; j < 3; j++) d[i + j] = t[j]; } g.putImageData(D, 0, 0); return o;
   })();
+  for (const k of CRATES) I[k + 'crate'] = S.trimmed('crate', k);
   S.icons = I;
   return S;
 }

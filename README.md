@@ -12,7 +12,7 @@ A vertical-first island building game for the browser. No build step: serve this
 
 Classic start: chop the tree, craft in the bag, workbench, wooden pickaxe, chest (lava and ice), stone generator.
 Blocks are mined by tapping (`mine`), drop items, and are placed from the hotbar (`PLACE` in rules.js). Everything craftable is in `CRAFT`.
-The bag has 28 slots (`SLOTS`): the first seven are the hotbar. Pickaxes and blades are items (`tool1`, `sword1`...); storage chests (`crate`) hold the overflow and workbenches close by can use them.
+The bag has 21 slots to start and grows with backpacks (`PACKS`, `S.roomIn`): the first seven are the hotbar. Pickaxes and blades are items (`tool1`, `sword1`...); storage chests (`crate`) hold the overflow and workbenches close by can use them.
 
 People helped, shrines and mines light `LAMPS`, and bosses wake for a number of them. Worn things (`OUTFIT`) take no bag slot. Recipes appear by progress, never by what is carried.
 

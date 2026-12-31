@@ -295,13 +295,13 @@ export const CRAFT = {
 // How the bag and chests are sorted: by kind, and the best of each kind first.
 const down = (k, n) => Array.from({ length: n }, (_, i) => k + (n - i));
 export const KINDS = { tools: [...down('tool', 8), 'hoe', 'rod'], weapons: [...down('sword', 5), ...down('sling', 4)], ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
-  materials: ['embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', 'sand', 'stone', 'wood', 'fibre'], parts: ['mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', ...['emberite', 'moonsilver', 'stormite', 'silver', 'bronze', 'iron'].flatMap(k => [k + 'coat', k + 'cap']), 'coat', 'buckler', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
-  machines: ['stormjar', 'kite', 'jar', 'picker', 'dynamo', 'pipe', 'petallamp', 'lamp', 'gate', 'dock', 'post', 'pot', 'furnace', 'bench', 'crate', 'trough', 'lava', 'ice'], food: ['cake', 'pie', 'bake', 'salad', 'soup', 'ember', 'cooked', 'bread', 'melon', 'egg', 'milk', 'fish', 'wheat'], seeds: ['frostberry', 'windbean', 'saltleaf', 'sunroot', 'melonseed', 'seed', 'sapling'], blocks: ['turf', 'plank', 'stonelamp', 'banner', 'seat', 'flowers', 'rug', 'fence', 'door', 'window', 'wall', 'woodwall', 'claytile', 'brick', 'board'] };
+  materials: ['embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', 'sand', 'stone', 'wood', 'fibre'], parts: ['mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', ...['emberite', 'moonsilver', 'stormite', 'silver', 'bronze', 'iron'].flatMap(k => [k + 'coat', k + 'cap']), 'coat', 'buckler', 'pack3', 'pack2', 'pack1', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
+  machines: ['stormjar', 'kite', 'jar', 'picker', 'dynamo', 'pipe', 'petallamp', 'lamp', 'gate', 'dock', 'post', 'pot', 'furnace', 'bench', ...['dawnmetal', 'emberite', 'rime', 'moonsilver', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper', ''].map(k => k + 'crate'), 'trough', 'lava', 'ice'], food: ['cake', 'pie', 'bake', 'salad', 'soup', 'ember', 'cooked', 'bread', 'melon', 'egg', 'milk', 'fish', 'wheat'], seeds: ['frostberry', 'windbean', 'saltleaf', 'sunroot', 'melonseed', 'seed', 'sapling'], blocks: ['turf', 'plank', 'stonelamp', 'banner', 'seat', 'flowers', 'rug', 'fence', 'door', 'window', 'wall', 'woodwall', 'claytile', 'brick', 'board'] };
 const RANK = Object.fromEntries(Object.values(KINDS).flat().map((i, n) => [i, n]));
 export const byKind = (a, b) => (RANK[a] ?? 999) - (RANK[b] ?? 999);
 // The workbench is sorted into these. Every recipe sits in exactly one.
 export const SHELVES = {
-  tools:   { name: 'Tools',       icon: 'hammer',  items: ['hoe', 'rod'], gear: ['tool', 'hoe', 'rod'], next: 'tool' },
+  tools:   { name: 'Tools',       icon: 'hammer',  items: ['pack1', 'pack2', 'pack3', 'hoe', 'rod'], gear: ['tool', 'hoe', 'rod'], next: 'tool' },
   weapons: { name: 'Weapons',     icon: 'sword',   items: ['sling1', 'sling2', 'sling3', 'sling4'], gear: ['sword', 'sling'], next: 'sword', empty: 'New blades come from bars and what creatures drop.' },
   armor:   { name: 'Armor',       icon: 'coat',    items: ['coat', 'buckler', ...['iron', 'bronze', 'silver', 'stormite', 'moonsilver', 'emberite'].flatMap(k => [k + 'cap', k + 'coat'])], empty: 'The Dunes have what armor is made of.' },
   blocks:  { name: 'Blocks',      icon: 'plank',   items: ['plank', 'turf'] },
@@ -310,7 +310,7 @@ export const SHELVES = {
   benches: { name: 'Stations', icon: 'bench',   items: ['bench', 'crate', 'furnace', 'pot', 'trough'] },
   machines: { name: 'Machines',   icon: 'gear',    items: ['pipe', 'dynamo', 'picker', 'jar', 'kite', 'stormjar', 'lamp', 'petallamp'], empty: 'Beat bosses to learn how to make machines.' },
   travel:  { name: 'Travel',      icon: 'post',    items: ['post', 'dock', 'gate', 'homespark'], empty: 'Reach more islands to learn faster ways around.' },
-  parts:   { name: 'Parts',       icon: 'stick',   items: ['stick', 'gear', 'bracket', 'pane', 'cord', 'coil', 'sail', 'mirror', 'dawnkey'] },
+  parts:   { name: 'Materials',   icon: 'stick',   items: ['plank', 'stick', 'gear', 'bracket', 'pane', 'cord', 'coil', 'sail', 'mirror', 'dawnkey'] },
   food:    { name: 'Food',        icon: 'bread',   items: ['bread', 'cake'], empty: 'Grow some wheat first.' },
 };
 // Everything machines can gather while the game is closed, for the whole world.
@@ -367,7 +367,14 @@ export const SWORDS = [
 // Every pickaxe and blade is an item of its own: tool3 is the third pickaxe, sword1 the first blade.
 for (const [k, L] of [['tool', TOOLS], ['sword', SWORDS]]) L.forEach((T, n) => { if (n) ITEMS[k + n] = { name: T.name, gear: k, n }; });
 // The bag: 7 slots in the hotbar and 3 rows of 7 behind it. Each kind of thing takes one slot, however many you have.
+// Backpacks grow it, one row at a time. SLOTS is what a storage chest holds.
 export const HOT = 7, SLOTS = HOT * 4, CRATE_NEAR = 8;
+export const PACKS = [
+  { slots: HOT * 3 },
+  { name: 'Satchel', slots: HOT * 4, in: { fibre: 20, copper: 4 }, needs: 'quarry' },
+  { name: 'Corded backpack', slots: HOT * 5, in: { cord: 4, tin: 6 }, needs: 'dunes' },
+  { name: 'Sailcloth backpack', slots: HOT * 6, in: { cloth: 4, silver: 6 }, needs: 'bar' }];
+PACKS.forEach((P, n) => { if (n) { ITEMS['pack' + n] = { name: P.name, pack: n }; CRAFT['pack' + n] = { in: P.in, n: 1, needs: P.needs, once: true }; } });
 export const GEAR = { hoe: { name: 'Hoe', uses: 60, fix: 'plank' }, rod: { name: 'Fishing rod', uses: 60, fix: 'plank' } };
 
 // Skills grow by doing the thing by hand. Every level is a new ability, never a percentage.
@@ -392,6 +399,7 @@ export const OUTFIT = {
   boots: { name: 'Boots',  gift: 'boots', none: 'Something for your feet waits on a small islet north-west of Home.' },
   reach: { name: 'Gloves', gift: 'reach', none: 'Something for your hands waits on a small islet.' },
   charm: { name: 'Charm',  gift: 'charm', none: 'A small islet up north holds a lucky one.' },
+  pack: { name: 'Pack', none: 'Reach the Quarry, then make a Satchel at a workbench for one more row in your bag.' },
   seeds: { name: 'Pouch',  gift: 'seeds', none: 'A small islet up north holds something for growing things.' },
 };
 export const HEARTS = 5, COAT = 2, CAP = 1; // a coat and a cap add this many, whatever they are made of
@@ -629,7 +637,13 @@ export const SLICK = { tiles: 6, secs: 10 }; // Ice step
 export const TEMPER_COST = m => ({ shard: 4, [TEMPERS[m].bar]: 2 });
 
 // Things that can't be thrown away, because there is only one or the story needs it.
-export const KEEP = i => !!ITEMS[i]?.gear || /^(coat|dawnkey|homespark|lava|ice|hoe|rod|crate)$/.test(i) || !!TEMPERS[i] || !!ARMOR[i] || Object.values(BOSSES).some(B => B.piece === i);
+// Storage chests in metal: every metal, in the order you meet them, is one row bigger than the one before.
+export const CRATES = ['copper', 'iron', 'tin', 'bronze', 'silver', 'steel', 'stormite', 'skysteel', 'moonsilver', 'rime', 'emberite', 'dawnmetal'], CHEST_BARS = 4;
+export const chestRoom = m => SLOTS + HOT * (CRATES.indexOf(m?.tier) + 1), chestItem = m => (m?.tier || '') + 'crate';
+CRATES.forEach(k => { ITEMS[k + 'crate'] = { name: `${ITEMS[k].name.replace(/ bar$/, '')} chest` }; PLACE[k + 'crate'] = ['machine', 'crate', k]; CRAFT[k + 'crate'] = { in: { plank: 8, [k]: CHEST_BARS }, n: 1, needs: RECIPES[k].needs || 'quarry', needsTool: 1 }; });
+// Recipes that share one line at the workbench; tap the picture to choose.
+export const CHOICES = { crate: ['crate', ...CRATES.map(k => k + 'crate')] };
+export const KEEP = i => !!ITEMS[i]?.gear || /^(coat|dawnkey|homespark|lava|ice|hoe|rod|\w*crate)$/.test(i) || !!TEMPERS[i] || !!ARMOR[i] || Object.values(BOSSES).some(B => B.piece === i);
 
 // Where each thing comes from, for the pop-up on a material. Things made from others describe themselves.
 export const WHERE = {
