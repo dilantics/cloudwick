@@ -57,7 +57,7 @@ export class CoopHost extends LocalHost {
     if (m.from !== this.guest) { if (m.k !== 'bye') this.pipe.send({ k: 'again', to: m.from }); return; } this.heard = this.clock; const p = this.state.players[this.guest];
     if (m.k === 'bye') return this.leave(); if (m.k === 'zz') { p.dx = p.dy = 0; p.mine = null; return; }
     if (Array.isArray(m.p)) { const [x, y, dx, dy, face, ep] = m.p; if (ep === this.epoch && [x, y, dx, dy].every(Number.isFinite) && !p.ride) {
-      if (S.tileAt(this.state, Math.floor(x), Math.floor(y)) && Math.hypot(x - this.to[0], y - this.to[1]) < 5) { this.to = [x, y]; const l = Math.hypot(dx, dy) || 1, q = Math.max(1, l); p.dx = dx / q; p.dy = dy / q; if (l > .15 && (dx || dy)) p.line = null; if (face === 1 || face === -1) p.face = face; } else this.warp(); } }
+      if (S.tileAt(this.state, Math.floor(x), Math.floor(y)) && Math.hypot(x - this.to[0], y - this.to[1]) < 8) { this.to = [x, y]; const l = Math.hypot(dx, dy) || 1, q = Math.max(1, l); p.dx = dx / q; p.dy = dy / q; if (l > .15 && (dx || dy)) p.line = null; if (face === 1 || face === -1) p.face = face; } else this.warp(); } }
     if (Array.isArray(m.a)) for (const a of m.a.slice(0, 40)) if (okAction(a) && a.t !== 'move') { if (!p.ride) { p.x = this.to[0]; p.y = this.to[1]; } const x = p.x, y = p.y; try { this.send(this.guest, a); } catch (e) { console.warn('co-op action ignored', a.t, e); } p.dash = 0; if (Math.hypot(p.x - x, p.y - y) > .01) this.warp(); }
   }
   // Someone who has been here before comes back with their skills and their bag, where they left off if there is still land there.

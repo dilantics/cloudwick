@@ -1,4 +1,4 @@
-import * as R from './rules.js'; import * as S from './sim.js'; import { View } from './world.js'; import * as Chart from './map.js'; import * as Net from './online.js'; import { all as allWorlds } from './worlds.js'; import { local, pack, unpack, retired } from './save.js'; import * as Snd from './sound.js'; import * as Z from './puzzles.js'; import * as Board from './shrine.js'; import { picture } from './pictures.js';
+import * as R from './rules.js'; import * as Rail from './rails.js'; import * as S from './sim.js'; import { View } from './world.js'; import * as Chart from './map.js'; import * as Net from './online.js'; import { all as allWorlds } from './worlds.js'; import { local, pack, unpack, retired } from './save.js'; import * as Snd from './sound.js'; import * as Z from './puzzles.js'; import * as Board from './shrine.js'; import { picture } from './pictures.js';
 const $ = id => document.getElementById(id); let ME = 'p1'; // a guest in a friend's world has another id
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null).map(k => cls === 'line' && typeof k === 'string' ? Object.assign(document.createElement('span'), { textContent: k }) : k)); return e; };
 const btn = (cls, text, fn, off) => { const b = el('button', cls, text); b.disabled = !!off; b.onclick = () => { Snd.play('tap'); fn(b); }; return b; };
@@ -244,8 +244,12 @@ function machine(id) { look = null; if (st().machines[id]?.kind === 'bench') { s
     return sheet(M.name, 'Pick who comes to live here. Fences keep them in.', el('div', 'picks', ...Object.keys(R.ANIMALS).filter(k => S.unlocked(s, R.ANIMALS[k])).map(k => { const b = btn('pick', '', () => send({ t: 'animal', id, kind: k })); b.append(img(k, ''), el('span', '', R.ANIMALS[k].name)); b.ariaPressed = m.animal === k; return b; })), el('div', 'item', img('wheat', ''), el('p', '', el('b', '', `${m.hay} of ${R.HAY} wheat. `), say)), el('div', 'row', btn('act', 'Add 1 wheat', () => send({ t: 'feed', id, n: 1 }), n < 1), btn('act', n > 1 ? `Add ${n} wheat` : 'Add all', () => send({ t: 'feed', id, n }), n < 2)), el('div', 'row', away));
   }
   if (m.kind === 'dynamo') {
-    const fed = Object.values(s.machines).filter(o => S.cooks(o) && S.statOf(o).volts && Math.hypot(o.x - m.x, o.y - m.y) <= V.range).length, n = Math.min(R.FUEL - (m.fuel || 0), S.have(s, 'coal', me())); if (again('d' + m.v + m.fuel + fed + carried())) return;
+    const fed = Object.values(s.machines).filter(o => (S.cooks(o) || o.kind === 'motor') && S.statOf(o).volts && Math.hypot(o.x - m.x, o.y - m.y) <= V.range).length, n = Math.min(R.FUEL - (m.fuel || 0), S.have(s, 'coal', me())); if (again('d' + m.v + m.fuel + fed + carried())) return;
     return sheet(S.nameOf(m), V.does, el('div', 'item', img('coal', ''), el('p', '', el('b', '', `${m.fuel || 0} of ${R.FUEL} coal. `), fed ? `Wired to ${fed} electric machine${fed > 1 ? 's' : ''}. It only burns coal while they work.` : 'Nothing electric is close enough yet. Improve a furnace to make it electric.')), el('div', 'row', btn('act', 'Add 1 coal', () => send({ t: 'fuel', id, n: 1 }), n < 1), btn('act', n > 1 ? `Add ${n} coal` : 'Add all', () => send({ t: 'fuel', id, n }), n < 2)), better(), el('div', 'row', away));
+  }
+  if (m.kind === 'motor') {
+    const P = S.powerOf(s, m), n = Rail.tilesOf(s, m).size, v = Rail.driveOf(s, m), t = x => (x / 3.9).toFixed(1); if (again('mo' + [m.v, P.volts, P.gives, n, v.toFixed(1)] + carried())) return;
+    return sheet(S.nameOf(m), M.blurb, el('div', 'item', img('erail', ''), el('p', '', el('b', '', n ? `${n} electric rail${n > 1 ? 's' : ''} on this line. ` : 'No electric rails yet. '), !n ? 'Lay one right beside it.' : P.volts ? `Carts go ${t(v)} times walking speed at ${R.VOLTS[P.volts]} volts.` + (P.volts < P.can ? ` It could take ${R.VOLTS[P.can]} with a better dynamo.` : P.gives > P.can ? ` ${R.VOLTS[P.gives]} volts reach it. A better motor could use them.` : '') : `No power, so carts go ${t(v)} times walking speed, like on plain rails. Put a dynamo close by and feed it coal.`)), el('small', '', 'It only uses power while someone rides.'), better(), el('div', 'row', away));
   }
   if (m.kind === 'pipe') {
     const L = S.lineOf(s, m), n = {}; for (const o of L.ends) n[S.nameOf(o)] = (n[S.nameOf(o)] || 0) + 1; const l = Object.keys(n).map(k => n[k] > 1 ? `${n[k]} \u00d7 ${k}` : k).join(', '), box = L.ends.some(o => o.box); if (again('p' + L.pipes.length + l)) return;
@@ -408,7 +412,7 @@ const clear = (s, x, y, [u, v]) => { const n = Math.ceil(Math.hypot(u - x, v - y
 function follow(dt) {
   const P = ui.path, p = me(), end = () => { ui.path = null; P.then?.(); return [0, 0]; }; if (P.done(p.x, p.y) && P.then) return end();
   while (P.pts.length > 1 && clear(st(), p.x, p.y, P.pts[1])) P.pts.shift(); const [x, y] = P.pts[0], dx = x - p.x, dy = y - p.y, l = Math.hypot(dx, dy); if (l < .14) { P.pts.shift(); P.far = 1e9; return P.pts.length ? [dx, dy] : end(); }
-  if (l < P.far - .02) { P.far = l; P.slow = 0; } else if ((P.slow += dt) > .7) { ui.path = null; if (P.done(p.x, p.y)) P.then?.(); return [0, 0]; } const q = Math.min(1, l * 4) / l; return [dx * q, dy * q];
+  if (l < P.far - .02) { P.far = l; P.slow = 0; } else if ((P.slow += dt) > .7) { ui.path = null; if (P.done(p.x, p.y)) P.then?.(); return [0, 0]; } const left = P.pts.reduce((n, [u, v], i) => n + (i ? Math.hypot(u - P.pts[i - 1][0], v - P.pts[i - 1][1]) : l), 0), q = (Rail.cartOf(p) ? Math.max(.12, Math.min(1, left / 4)) : Math.min(1, l * 4)) / l; return [dx * q, dy * q];
 }
 // What is under the finger? The exact tile wins, then anything whose picture covers the spot.
 function under(x, y) {
@@ -476,6 +480,12 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { delete keys[e.key.toLowerCase()]; }); const letGo = () => { for (const k in keys) delete keys[k]; ptr = null; ui.stick = null; }; addEventListener('blur', letGo);
 function steer(dt) { let x = 0, y = 0; if (ui.stick) { x = ui.stick.dx; y = ui.stick.dy; } else { x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0); y = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0); } if (x || y) ui.path = ui.chase = null; else if (ui.path) [x, y] = follow(dt); else if (ui.chase) { const f = st().foes.find(f => f.id === ui.chase), p = me(), l = f && Math.hypot(f.x - p.x, f.y - p.y); if (!f) ui.chase = null; else if (l > (ui.hold === 'sling' && S.held(st(), p, 'sling') ? R.SLING.range - .6 : 1.25) + (R.FOES[f.kind].size || 0) * .8) { x = (f.x - p.x) / l; y = (f.y - p.y) / l; } } if (ui.focus || !started) x = y = 0; if (x !== dir[0] || y !== dir[1]) { dir = [x, y]; send({ t: 'move', dx: x, dy: y }); } }
 
+// Rails in hand: walking off the end of a line carries it on, and electric rails swap the plain ones you pass over.
+let stood = null, rode = null;
+function rails() {
+  const p = me(), at = [Math.floor(p.x), Math.floor(p.y)], c = Rail.cartOf(p); if (!!c !== !!rode) fx(c ? 'rope' : 'dock', 'tap'); rode = c;
+  if (stood && ui.build?.cat === 'floor' && !p.ride && !open) for (const [x, y] of Rail.trail(st(), ui.build.kind, stood, at)) if (!S.whyNotFloor(st(), ui.build.kind, x, y)) send({ t: 'floor', kind: ui.build.kind, x, y }); stood = at;
+}
 // ---------- running
 function save() { savedAt = performance.now(); if (host && !dead && !host.remote) { local.save(st()); Net.saved(); } }
 let away = null, hidAt = 0; const hide = e => { if (!host) return; const first = !hidAt; if (first) hidAt = Date.now(); letGo(); if (first) { save(); Net.pause(true, 0, e?.type === 'pagehide'); } if (e?.type === 'pagehide') Net.closing(); Snd.hush(true); };
@@ -495,7 +505,7 @@ function reeling(dt) {
   if ((tick -= dt) <= 0 && l.on) { tick = f.run ? .22 : .42; fx(f.strain > .6 ? 'warn' : 'reel'); }
 }
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - prev) / 1000)); prev = now; steer(dt); if (started) reeling(dt); const evs = started ? host.step(dt) : []; if (evs.length) react(evs); guardButton();
+  requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - prev) / 1000)); prev = now; steer(dt); if (started) reeling(dt); const evs = started ? host.step(dt) : []; if (started) rails(); if (evs.length) react(evs); guardButton();
   if (ui.focus) { ui.focus = Math.max(0, ui.focus - dt); if (!ui.focus && document.body.classList.contains('ending')) { document.body.classList.remove('ending'); ending(); } }
   view.draw(st(), ME, dt, ui); if ((hudT -= dt) <= 0) { hudT = .1; hud(); if (open) open(); } if (now - savedAt > 5000 && started) save();
 }

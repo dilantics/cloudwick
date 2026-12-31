@@ -1,7 +1,7 @@
 // The whole game world as plain data plus rules. Nothing here touches the screen,
 // sound or storage. Every change comes in through act(), so a second player's
 // actions can arrive over a network later and go through exactly the same door.
-import * as R from './rules.js'; import * as V from './moves.js'; import * as K from './kinds.js';
+import * as R from './rules.js'; import * as V from './moves.js'; import * as K from './kinds.js'; import * as Rail from './rails.js';
 import { solved } from './puzzles.js';
 const { W, H, TILES, NODES, MACHINES, RECIPES, TOOLS, ISLANDS, ISLETS, BEACON, SPAWN, HOME } = R;
 
@@ -261,7 +261,7 @@ export function whyNotMachine(s, kind, x, y, cost = MACHINES[kind].cost) {
   if (!TILES[t].solid) return 'Planks are too weak for this';
   if (ISLANDS[isleAt(x, y)]?.boss) return 'Nothing will stay standing here';
   if (M.travel && !(s._reach ||= reachable(s)).has(key(x, y))) return 'Build a way there on foot first';
-  if (isBeacon(x, y) || machineAt(s, x, y) || personAt(x, y) || shrineAt(x, y)) return 'Something is already here';
+  if (isBeacon(x, y) || machineAt(s, x, y) || personAt(x, y) || shrineAt(x, y)) return 'Something is already here'; if (!M.flat && Rail.railAt(s, x, y)) return 'That would block the rails';
   if (chestAt(x, y)) return 'Something is already here';
   const n = s.nodes[key(x, y)]; if ((n?.k && (n.t <= 0 || n.nat || n.planted)) || s.beds[key(x, y)]) return 'Something grows here';
   if (M.max && Object.values(s.machines).filter(m => m.kind === kind).length >= M.max) return 'You already have one';
@@ -271,7 +271,7 @@ export function whyNotMachine(s, kind, x, y, cost = MACHINES[kind].cost) {
 }
 export function whyNotFloor(s, kind, x, y) {
   if (ISLANDS[isleAt(x, y)]?.floor || ISLANDS[isleAt(x, y)]?.boss) return 'Not here'; if (!tileAt(s, x, y)) return 'Floors need land under them';
-  if (isBeacon(x, y) || chestAt(x, y) || personAt(x, y) || shrineAt(x, y)) return 'Something is already here'; const n = s.nodes[key(x, y)];
+  if (isBeacon(x, y) || chestAt(x, y) || personAt(x, y) || shrineAt(x, y)) return 'Something is already here'; if (R.RAILS.kinds[kind]) { const m = machineAt(s, x, y); if (m && !MACHINES[m.kind].flat) return 'A cart could not get past this'; } const n = s.nodes[key(x, y)];
   if ((n?.k && (n.t <= 0 || n.nat || n.planted || n.gen)) || n?.nat || s.beds[key(x, y)]) return 'Something grows here'; if (s.floors[key(x, y)] === kind) return 'It is here already';
   return canPay(s, R.COVERS[kind].cost) ? null : 'Not enough ' + missing(s, R.COVERS[kind].cost);
 }
@@ -714,7 +714,7 @@ export function tick(s, dt, ev = [], away = false) {
   for (const k in s.slick) if ((s.slick[k] -= dt) <= 0) delete s.slick[k];
   noteDown(s, ev); if (!away) { const h = hour(s), was = h - dt / R.DAY.secs; if (h >= R.DAY.dusk && was < R.DAY.dusk) { s.nights = (s.nights || 0) + 1; ev.push({ e: 'dusk', n: s.nights }); } stepSky(s, ev); }
   if (!away) { for (const id in s.players) as(s, id, () => { stepPlayer(s, s.players[id], id, dt, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); }); stepDrops(s, dt, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
-  if (!away && Math.floor(s.time) !== Math.floor(s.time - dt)) flow(s, ev);
+  if (!away) Rail.watch(s, dt); if (!away && Math.floor(s.time) !== Math.floor(s.time - dt)) flow(s, ev);
   const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt, rain = (x, y) => { let v = 1; for (const j of jars) { const J = statOf(j); if (J.speed > v && Math.hypot(j.x - x, j.y - y) <= J.range) v = J.speed; } return v; };
   const base = dt * (s.gifts.seeds ? 2 : 1);
   for (const k in s.nodes) {
@@ -746,6 +746,7 @@ export function tick(s, dt, ev = [], away = false) {
         const P = powerOf(s, m); if (RECIPES[m.recipe].hot && P.can && !P.volts) { m.left = Math.max(m.left, .01); continue; } m.left -= DT * R.HASTE[P.volts]; if (P.volts && P.from.kind === 'dynamo') { const d = P.from; if (!(d.burn > 0)) { d.fuel--; d.burn = (d.burn || 0) + R.COAL_LASTS; } d.burn -= DT; }
         while (m.left <= 0 && m.queue > 0) { m.queue--; const o = RECIPES[m.recipe].out; m.store[o] = (m.store[o] || 0) + (o === 'glass' && helped(s, 'sill') ? 2 : RECIPES[m.recipe].n || 1); ev.push({ e: 'smelt', x: m.x, y: m.y, item: o }); if (!m.queue && m.next?.length) { const o = m.next.shift(); m.recipe = o.r; m.queue = o.n; } m.left = m.queue ? m.left + RECIPES[m.recipe].secs : 0; if (!m.queue) { m.batch = 0; break; } }
       }
+    } else if (m.kind === 'motor') { if (!away && Rail.running(s, m)) Rail.draw(s, m, DT);
     } else if (m.kind === 'nest') {
       if (!m.pet || away || !cozy(s, m) || (m.left -= DT) > 0) continue; const k = m.pet; m.pet = null; m.left = 0; (s.pets ||= {})[k] = { xp: 0 }; const l = Object.keys(s.players).sort((a, b) => Math.hypot(s.players[a].x - m.x, s.players[a].y - m.y) - Math.hypot(s.players[b].x - m.x, s.players[b].y - m.y))[0]; if (l && !s.players[l].pet) s.players[l].pet = k; ev.push({ e: 'hatch', kind: k, x: m.x, y: m.y, pid: l });
     } else if (m.kind === 'trough') {
@@ -847,6 +848,7 @@ function stepPlayer(s, p, pid, dt, ev) {
 const speedOf = (s, p) => 3.9 * (sky(s) === 'wind' ? R.SKIES.wind.speed : 1) * (s.gifts.boots ? 1.34 : 1) * (helped(s, 'wren') ? 1.12 : 1) * (p.slow > 0 ? R.BOSSES.tidecap.slow : 1) * (chilled(p) ? ISLANDS.frost.cold.slow : 1);
 // Walking, sliding round things, shoves and dashes. Changes only where p is.
 export function walk(s, p, dt, speed = speedOf(s, p)) {
+  if (Rail.ride(s, p, dt, speed)) return [Math.floor(p.x), Math.floor(p.y)];
   const m = .2;
   const walls = new Set(); for (const id in s.machines) { const q = s.machines[id]; if (MACHINES[q.kind].wall && Math.abs(q.x - p.x) < 3 && Math.abs(q.y - p.y) < 3) walls.add(key(q.x, q.y)); }
   const on = (x, y) => footing(s, x, y) && !walls.has(key(x, y)), ok = (x, y) => on(Math.floor(x - m), Math.floor(y - m)) && on(Math.floor(x + m), Math.floor(y - m)) && on(Math.floor(x - m), Math.floor(y + m)) && on(Math.floor(x + m), Math.floor(y + m));
