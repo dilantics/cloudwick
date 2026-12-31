@@ -57,7 +57,7 @@ export const MAP = (() => {
 
 export function newWorld(seed = Date.now() | 0) {
   const s = {
-    v: R.VERSION, seed, time: 0, inv: {}, tiles: {}, nodes: {}, machines: {}, nextId: 1,
+    v: R.VERSION, seed, time: 0, inv: {}, tiles: {}, floors: {}, nodes: {}, machines: {}, nextId: 1,
     stage: 0, tool: 0, gifts: {}, people: {}, shrines: {}, calm: {}, mines: {}, secrets: {}, seen: {}, tempers: { own: {}, tool: null, sword: null }, found: { home: true }, players: {}, drift: null, driftIn: 14, drops: [], beds: {}, foes: [], foeT: {}, locks: {}, beaten: {}, spare: {}, tries: {}, kills: 0, noPearl: 0, sword: 0, wear: {},
     stats: { placed: 0, gathered: 0, wonAt: 0 }, fresh: true, planted: 0, made: false,
   };
@@ -222,17 +222,30 @@ export function whyNotMachine(s, kind, x, y) {
   if (chestAt(x, y)) return 'Something is already here';
   const n = s.nodes[key(x, y)]; if ((n?.k && (n.t <= 0 || n.nat || n.planted)) || s.beds[key(x, y)]) return 'Something grows here';
   if (M.max && Object.values(s.machines).filter(m => m.kind === kind).length >= M.max) return 'You already have one';
+  if (M.wall && Object.values(s.players).some(q => Math.abs(q.x - x - .5) < .75 && Math.abs(q.y - y - .5) < .75)) return 'Someone is standing here';
   if (!canPay(s, M.cost)) return 'Not enough ' + missing(s, M.cost);
   return null;
 }
+export function whyNotFloor(s, kind, x, y) {
+  if (ISLANDS[isleAt(x, y)]?.floor || ISLANDS[isleAt(x, y)]?.boss) return 'Not here'; if (!tileAt(s, x, y)) return 'Floors need land under them';
+  if (isBeacon(x, y) || chestAt(x, y) || personAt(x, y) || shrineAt(x, y)) return 'Something is already here'; const n = s.nodes[key(x, y)];
+  if ((n?.k && (n.t <= 0 || n.nat || n.planted || n.gen)) || n?.nat || s.beds[key(x, y)]) return 'Something grows here'; if (s.floors[key(x, y)] === kind) return 'It is here already';
+  return canPay(s, R.COVERS[kind].cost) ? null : 'Not enough ' + missing(s, R.COVERS[kind].cost);
+}
+// The room around a tile, or null: land shut in on every side by walls, with at least one door.
+export function roomAt(s, x, y) {
+  const at = new Map(Object.values(s.machines).map(m => [key(m.x, m.y), m])), shut = k => { const m = at.get(k); return m && (MACHINES[m.kind].wall || m.kind === 'door'); }; if (!tileAt(s, x, y) || shut(key(x, y))) return null;
+  const seen = new Set([key(x, y)]), q = [[x, y]], doors = new Set(); for (const [a, b] of q) for (const [u, v] of D4) { const c = a + u, d = b + v, k = key(c, d); if (seen.has(k)) continue; if (shut(k)) { if (at.get(k).kind === 'door') doors.add(k); continue; } if (!tileAt(s, c, d) || seen.size >= R.ROOM) return null; seen.add(k); q.push([c, d]); }
+  return doors.size ? { tiles: [...seen], doors: doors.size, has: [...seen].map(k => at.get(k)?.kind).filter(Boolean) } : null;
+}
 export function whyNotPlant(s, x, y) {
-  if (tileAt(s, x, y) !== 'turf') return 'Saplings need grass';
+  if (tileAt(s, x, y) !== 'turf' || s.floors[key(x, y)]) return 'Saplings need grass';
   if (isBeacon(x, y) || machineAt(s, x, y) || chestAt(x, y) || s.beds[key(x, y)]) return 'Something is already here';
   const n = s.nodes[key(x, y)]; if (n?.k) return 'Something grows here';
   return canPay(s, R.PLANT.cost) ? null : 'No saplings left. Trees drop them';
 }
 export function whyNotTill(s, x, y) {
-  if (tileAt(s, x, y) !== 'turf') return 'Beds need grass';
+  if (tileAt(s, x, y) !== 'turf' || s.floors[key(x, y)]) return 'Beds need grass';
   if (isBeacon(x, y) || machineAt(s, x, y) || chestAt(x, y) || s.beds[key(x, y)]) return 'Something is already here';
   const n = s.nodes[key(x, y)]; return n?.k && (n.t <= 0 || n.planted || n.gen) ? 'Something grows here' : null;
 }
@@ -282,6 +295,13 @@ export function act(s, pid, a, ev = []) {
       if (T.grows) s.nodes[k] = { k: null, hp: 0, t: SPROUT_T(s) };
       ev.push({ e: 'tile', x: a.x, y: a.y, kind: a.kind }); break;
     }
+    case 'floor': {
+      if (!Object.hasOwn(R.COVERS, a.kind) || !Number.isInteger(a.x) || !Number.isInteger(a.y)) break; if (!near(a.x, a.y)) { no('Walk closer to build there'); break; }
+      const k = key(a.x, a.y), was = s.floors[k], why = was === a.kind ? null : whyNotFloor(s, a.kind, a.x, a.y); if (why) { no(why); break; }
+      if (was) { delete s.floors[k]; if (canCarry(s, was)) s.inv[was]++; else drop(s, was, 1, p.x, p.y); }
+      if (was === a.kind) { if (TILES[tileAt(s, a.x, a.y)]?.grows && !machineAt(s, a.x, a.y)) s.nodes[k] = { k: null, hp: 0, t: R.SPROUT }; } else { pay(s, R.COVERS[a.kind].cost); s.floors[k] = a.kind; delete s.nodes[k]; }
+      ev.push({ e: 'tile', x: a.x, y: a.y, kind: a.kind }); break;
+    }
     case 'machine': {
       const M = MACHINES[a.kind]; if (!M || !Number.isInteger(a.x) || !Number.isInteger(a.y)) break;
       if (!near(a.x, a.y)) { no('Walk closer to build there'); break; }
@@ -289,13 +309,13 @@ export function act(s, pid, a, ev = []) {
       pay(s, M.cost); const id = s.nextId++;
       const v = s.spare[a.kind]?.pop(); s.machines[id] = { id, kind: a.kind, x: a.x, y: a.y, store: {}, cd: 0, ...(v ? { v } : {}), ...(a.kind === 'crate' ? { box: {} } : {}), ...(a.kind === 'pot' ? { recipe: 'bronze', queue: 0, left: 0, auto: false } : a.kind === 'furnace' ? { recipe: 'copper', queue: 0, left: 0, auto: true } : a.kind === 'ice' ? { left: R.MELT } : a.kind === 'trough' ? { animal: 'hen', n: 0, hay: 0, t: R.ARRIVE } : {}) };
       const n = s.nodes[key(a.x, a.y)]; if (n) delete s.nodes[key(a.x, a.y)];
-      ev.push({ e: 'machine', x: a.x, y: a.y, kind: a.kind, id }); generators(s, ev); break;
+      ev.push({ e: 'machine', x: a.x, y: a.y, kind: a.kind, id }); generators(s, ev); if (M.wall || a.kind === 'door') for (const [u, v] of D4) { const q = roomAt(s, a.x + u, a.y + v); if (q) { ev.push({ e: 'room', x: a.x, y: a.y, n: q.tiles.length }); break; } } break;
     }
     case 'unmachine': {
       const m = s.machines[a.id]; if (!m) break;
       if (m.box && Object.keys(m.box).length) { no('Empty it first'); break; } const back = { ...m.store }; if (m.queue) { const c = unmade(m); for (const i in c) back[i] = (back[i] || 0) + c[i]; } if (m.fuel) back.coal = (back.coal || 0) + m.fuel; if (m.hay) back.wheat = (back.wheat || 0) + m.hay; for (const i in MACHINES[m.kind].cost) back[i] = 1; delete s.machines[a.id]; for (const i in back) if (give(s, i, back[i], p.x, p.y, ev, pid) && back[i] && i !== m.kind) ev.push({ e: 'gain', item: i, n: back[i], x: p.x, y: p.y - .6, pid });
       if (m.v) (s.spare[m.kind] ||= []).push(m.v), s.spare[m.kind].sort(); // a better one is still better when you put it down again
-      const T = TILES[tileAt(s, m.x, m.y)]; if (T?.grows) s.nodes[key(m.x, m.y)] = { k: null, hp: 0, t: R.SPROUT };
+      const T = TILES[tileAt(s, m.x, m.y)]; if (T?.grows && !s.floors[key(m.x, m.y)]) s.nodes[key(m.x, m.y)] = { k: null, hp: 0, t: R.SPROUT };
       generators(s, ev); ev.push({ e: 'unmachine', x: m.x, y: m.y, kind: m.kind }); break;
     }
     case 'trim': {
@@ -476,7 +496,7 @@ function breakTile(s, x, y, p, ev, no) {
       const before = reachable(s), after = reachable(s, k);
       if (after.size < before.size - 1) { no('That would cut off land behind it'); break; }
       for (const o in s.tiles) if (!TILES[s.tiles[o]].solid && +o !== k && !solidNear(s, o % W, o / W | 0, k)) { no('Planks are leaning on this'); return; }
-      if (s.nodes[k]?.planted) { no('A tree has its roots here'); break; } if (s.beds[k]) { no('There is a garden bed here'); break; }
+      if (s.nodes[k]?.planted) { no('A tree has its roots here'); break; } if (s.beds[k]) { no('There is a garden bed here'); break; } if (s.floors[k]) { drop(s, s.floors[k], 1, p.x, p.y); delete s.floors[k]; }
       for (const i in TILES[kind].cost) drop(s, i, 1, p.x, p.y); delete s.tiles[k]; delete s.nodes[k]; generators(s, ev);
       ev.push({ e: 'untile', x: a.x, y: a.y, kind }); 
   } while (false);
@@ -589,7 +609,7 @@ export function tick(s, dt, ev = [], away = false) {
   }
   return ev;
 }
-export const grassBy = (s, m) => { let n = 0; for (let y = -2; y < 3; y++) for (let x = -2; x < 3; x++) if (tileAt(s, m.x + x, m.y + y) === 'turf' && !machineAt(s, m.x + x, m.y + y) && !s.beds[key(m.x + x, m.y + y)]) n++; return n; };
+export const grassBy = (s, m) => { let n = 0; for (let y = -2; y < 3; y++) for (let x = -2; x < 3; x++) if (tileAt(s, m.x + x, m.y + y) === 'turf' && !s.floors[key(m.x + x, m.y + y)] && !machineAt(s, m.x + x, m.y + y) && !s.beds[key(m.x + x, m.y + y)]) n++; return n; };
 export const stored = m => Object.values(m.store).reduce((a, b) => a + b, 0);
 
 function nearest(s, x, y, range, tool) {
@@ -664,19 +684,20 @@ const speedOf = (s, p) => 3.9 * (s.gifts.boots ? 1.34 : 1) * (helped(s, 'wren') 
 // Walking, sliding round things, shoves and dashes. Changes only where p is.
 export function walk(s, p, dt, speed = speedOf(s, p)) {
   const m = .2;
-  const ok = (x, y) => footing(s, Math.floor(x - m), Math.floor(y - m)) && footing(s, Math.floor(x + m), Math.floor(y - m)) && footing(s, Math.floor(x - m), Math.floor(y + m)) && footing(s, Math.floor(x + m), Math.floor(y + m));
+  const walls = new Set(); for (const id in s.machines) { const q = s.machines[id]; if (MACHINES[q.kind].wall && Math.abs(q.x - p.x) < 3 && Math.abs(q.y - p.y) < 3) walls.add(key(q.x, q.y)); }
+  const on = (x, y) => footing(s, x, y) && !walls.has(key(x, y)), ok = (x, y) => on(Math.floor(x - m), Math.floor(y - m)) && on(Math.floor(x + m), Math.floor(y - m)) && on(Math.floor(x - m), Math.floor(y + m)) && on(Math.floor(x + m), Math.floor(y + m));
   const vx = p.dx * speed * dt, vy = p.dy * speed * dt;
   if (Math.abs(p.dx) > .15) p.face = Math.sign(p.dx);
   const step = (ax, ay) => { if (ok(p.x + ax, p.y + ay)) { p.x += ax; p.y += ay; return true; } return false; };
   // Blocked along the main direction: slide toward the nearest opening, so narrow bridges are easy to enter.
   const main = Math.abs(p.dx) > Math.abs(p.dy) ? 'x' : 'y', sp = speed * dt * .8;
-  if (vx && !step(vx, 0) && main === 'x') { const fx = Math.floor(p.x + Math.sign(vx) * .7); for (const o of [0, 1, -1]) { const ty = Math.floor(p.y) + o; if (tileAt(s, fx, ty)) { const d = ty + .5 - p.y; if (Math.abs(d) < 1.01) step(0, Math.sign(d) * Math.min(sp, Math.abs(d))); break; } } }
-  if (vy && !step(0, vy) && main === 'y') { const fy = Math.floor(p.y + Math.sign(vy) * .7); for (const o of [0, 1, -1]) { const tx = Math.floor(p.x) + o; if (tileAt(s, tx, fy)) { const d = tx + .5 - p.x; if (Math.abs(d) < 1.01) step(Math.sign(d) * Math.min(sp, Math.abs(d)), 0); break; } } }
+  if (vx && !step(vx, 0) && main === 'x') { const fx = Math.floor(p.x + Math.sign(vx) * .7); for (const o of [0, 1, -1]) { const ty = Math.floor(p.y) + o; if (tileAt(s, fx, ty) && !walls.has(key(fx, ty))) { const d = ty + .5 - p.y; if (Math.abs(d) < 1.01) step(0, Math.sign(d) * Math.min(sp, Math.abs(d))); break; } } }
+  if (vy && !step(0, vy) && main === 'y') { const fy = Math.floor(p.y + Math.sign(vy) * .7); for (const o of [0, 1, -1]) { const tx = Math.floor(p.x) + o; if (tileAt(s, tx, fy) && !walls.has(key(tx, fy))) { const d = tx + .5 - p.x; if (Math.abs(d) < 1.01) step(Math.sign(d) * Math.min(sp, Math.abs(d)), 0); break; } } }
   // Soft round obstacles you slide around.
   const cx = Math.floor(p.x), cy = Math.floor(p.y);
   const push = (x, y, r) => { const ox = p.x - x, oy = p.y - y, d = Math.hypot(ox, oy); if (d < r) { const f = Math.min(r - d, speed * dt * .95), nx = d > .01 ? ox / d : 1, ny = d > .01 ? oy / d : 0; const tx = p.x + nx * f, ty = p.y + ny * f; if (ok(tx, ty)) { p.x = tx; p.y = ty; } else if (ok(tx, p.y)) p.x = tx; else if (ok(p.x, ty)) p.y = ty; } };
   for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const n = s.nodes[key(cx + a, cy + b)]; if (n?.k && n.t <= 0 && n.k !== 'bush') push(cx + a + .5, cy + b + .6, .34); }
-  for (const id in s.machines) { const q = s.machines[id]; if (Math.abs(q.x - cx) < 2 && Math.abs(q.y - cy) < 2) push(q.x + .5, q.y + .6, .4); }
+  for (const id in s.machines) { const q = s.machines[id]; if (!MACHINES[q.kind].flat && !MACHINES[q.kind].wall && Math.abs(q.x - cx) < 2 && Math.abs(q.y - cy) < 2) push(q.x + .5, q.y + .6, .4); }
   push(BEACON.x + .5, BEACON.y + .5, .72); { const F = floorOf(p); if (F?.floor === 2 && mineOf(s, F.mine).done < 2) push(F.cx + .5, F.cy - 3.5, .95); }
 
   // Thrown by a gust or a wingbeat: a quick slide that stops at any edge.

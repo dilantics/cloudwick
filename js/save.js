@@ -27,6 +27,8 @@ export function unpack(text) {
   for (const k in R.TEMPERS) for (const on of ['tool', 'sword']) if (o.tempers?.own?.[k + '.' + on]) { s.tempers.own[k + '.' + on] = true; if (o.tempers[on] === k) s.tempers[on] = k; }
   for (const id in R.PEOPLE) { const q = o.people?.[id]; if (q) s.people[id] = { step: num(q.step, 0, R.PEOPLE[id].asks.length) | 0, n: num(q.n, 0, 999) | 0 }; }
   for (const k in o.tiles || {}) if (R.TILES[o.tiles[k]] && +k >= 0 && +k < R.W * R.H && !S.MAP.land[k]) s.tiles[+k] = o.tiles[k];
+  for (const k in o.floors || {}) if (Object.hasOwn(R.COVERS, o.floors[k]) && S.tileAt(s, k % R.W, k / R.W | 0)) s.floors[+k] = o.floors[k];
+  for (const m of Object.values(o.machines || {})) if (m?.kind === 'rug' && S.tileAt(s, m.x | 0, m.y | 0)) s.floors[S.key(m.x | 0, m.y | 0)] = 'rug'; // rugs were machines for an hour
   for (const k in o.nodes || {}) { const n = o.nodes[k] || {}, nat = S.MAP.nodes[k]; if (nat) s.nodes[k] = { k: nat, nat: 1, hp: num(n.hp, 0, R.NODES[nat].hp) || (n.t > 0 ? 0 : R.NODES[nat].hp), t: num(n.t, 0, 999) }; else if (n.planted && S.tileAt(s, k % R.W, k / R.W | 0) === 'turf') s.nodes[k] = { k: 'tree', planted: 1, hp: num(n.hp, 0, R.NODES.tree.hp) || (n.t > 0 ? 0 : R.NODES.tree.hp), t: num(n.t, 0, 999), ...(n.big ? { big: 1 } : {}) }; else if (!n.gen && R.TILES[S.tileAt(s, k % R.W, k / R.W | 0)]?.grows) { const kind = R.NODES[n.k] ? n.k : null; s.nodes[k] = { k: kind, hp: num(n.hp), t: kind ? num(n.t, 0, 999) : num(n.t, .1, 999) }; } }
   for (const m of Object.values(o.machines || {})) {
     if (!R.MACHINES[m?.kind] || !S.tileAt(s, m.x, m.y)) continue; const id = s.nextId++, store = {}; for (const i in m.store || {}) if (R.ITEMS[i]) store[i] = Math.floor(num(m.store[i], 0, 1e6));

@@ -22,6 +22,8 @@ Skills, crops, fish, foes, travel machines and tool wear are data in rules.js (`
 
 Bosses are in `BOSSES`; each arena is an island with `boss`, and its piece is part of a repair cost.
 
+Houses: `COVERS` lie on land in `s.floors`; machines with `wall` stop Wick; `roomAt` in sim.js finds a space shut in by walls and a door.
+
 Animals: `ANIMALS` in rules.js. A trough keeps its herd as a number; world.js walks them about, so fences pen them in without the rules knowing.
 
 Metal trim: `TRIMS` lists what can wear a metal's colours and `LOOKS` the colours; `S.trimmed` in art.js recolours the picture.
