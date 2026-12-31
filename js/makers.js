@@ -1,6 +1,6 @@
 // What the machines in autos.js do. sim.js calls step() once a tick for each of them and passes in what it keeps to itself.
 import * as R from './rules.js'; import * as S from './sim.js';
-import * as Lu from './lures.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, NET_GAP, POUCH, HOLDS, hooked } from './autos.js';
+import * as Lu from './lures.js'; import * as Fb from './fishbook.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, NET_GAP, POUCH, HOLDS, hooked } from './autos.js';
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], { W } = R, UNIT = 24; // recyclers count in 1/288ths, so thirds and quarters of a third all come out even
 export const is = m => Object.hasOwn(AUTOS, m?.kind ?? '');
 const at = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y), has = o => Object.hasOwn(JUNK, o);
@@ -57,7 +57,7 @@ function haul(s, m, V, [x, y], ev, { rand }) {
   const { region, lake, pool } = S.watersAt(s, x + .5, y + .5); let v = rand(s), i = null, n = 1; const take = (q, item) => { if (!i && item && q && (v -= q) < 0) i = item; };
   take(V.junk, 'junk'); take(region === 'reef' && !pool && V.pearl, 'pearl'); take(lake && R.CRABS[region + 'k'] && V.crab, 'crab');
   if (V.bar && !pool) { const l = R.CHEST.metals.filter(k => s.found[R.METALS[k].needs]); take(V.bar, l[Math.floor(rand(s) * l.length)]); }
-  if (i === 'junk') i = junk(s, rand); if (!i) { const l = R.GOODS[region].filter(g => !['pearl', 'petal', 'thread'].includes(g[0])); if (l.length && rand(s) < .45) { const g = l[Math.floor(rand(s) * l.length)]; i = g[0]; n = m.v ? g[1] : 1; } else i = 'fish'; }
+  if (i === 'junk') i = junk(s, rand); if (!i) { const l = R.GOODS[region].filter(g => !['pearl', 'petal', 'thread'].includes(g[0])); if (l.length && rand(s) < .45) { const g = l[Math.floor(rand(s) * l.length)]; i = g[0]; n = m.v ? g[1] : 1; } else i = 'fish'; } Fb.fished(s, i);
   put(m, i, n); ev.push({ e: 'hauled', id: m.id, x: m.x, y: m.y, item: i, n });
 }
 // Hammers and drills wind up first, which takes the power, then strike the moment something is there to hit.

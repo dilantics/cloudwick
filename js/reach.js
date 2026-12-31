@@ -36,14 +36,14 @@ export function ways(CRAFT) { for (const k in V_WAYS) { const C = CRAFT[k]; C.or
 export const vineOf = T => Object.keys(T?.cost || {}).find(i => VINES[i]);
 
 export const STAND = 4;      // this close to a workbench or furnace counts as using it
-const far = (m, x, y) => Math.hypot(m.x + .5 - x, m.y + .5 - y), STATIONS = new Set(['bench', 'furnace', 'pot', 'kettle']);
+const far = (m, x, y) => Math.hypot(m.x + .5 - x, m.y + .5 - y), STATIONS = new Set(['bench', 'furnace', 'pot', 'kettle', 'compressor']);
 export const reachOf = m => REACHES[m.reach | 0]?.reach || 0;
 export const putFrom = m => { const r = reachOf(m); return r >= ANY ? 36 : r; }; // things are still put away from close by
 export const stations = (s, m) => { const r = reachOf(m); return r ? Object.values(s.machines).filter(o => STATIONS.has(o.kind) && far(o, m.x + .5, m.y + .5) <= r) : []; };
 // The chests that lend to someone: those that reach them, or reach the station they stand at. Nearest first.
 export function lenders(s, p) {
   if (!p) return []; const l = []; let at = null;
-  for (const m of Object.values(s.machines)) { const r = m.box && reachOf(m); if (!r) continue; const d = far(m, p.x, p.y); if (d > r + STAND) continue;
+  for (const m of Object.values(s.machines)) { const r = m.box && !m.dolly && reachOf(m); if (!r) continue; const d = far(m, p.x, p.y); if (d > r + STAND) continue;
     if (d > r) { at ||= Object.values(s.machines).filter(o => STATIONS.has(o.kind) && far(o, p.x, p.y) <= STAND); if (!at.some(o => far(o, m.x + .5, m.y + .5) <= r)) continue; } l.push([d, m]); }
   return l.sort((a, b) => a[0] - b[0]).map(q => q[1]);
 }

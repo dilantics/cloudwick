@@ -63,22 +63,23 @@ const MAIN = [
     lamps2: { ...lamps('swallower'), after: ['dunes'] },
     swallower: { ...boss('swallower', `North of the Dunes. Lead it under a stone slab and hit it while it is stuck. It holds the ${low(item('eye'))}.`), after: ['lamps2'] },
     repair2: { ...repair(1, 'Fit it at the beacon.'), after: ['swallower', 'panes', 'tin'] } } },
-  { name: 'The Marsh', rows: ['marsh pot bronze tool5 silver', 'rod . hotpot . sword3', 'oil power . . shells', '. . steel . wreck', 'lamps5 . coil . sail', 'tidecap . repair3 . .'], nodes: {
+  { name: 'The Marsh', rows: ['marsh pot bronze tool5 .', 'power hotfurnace . silver sword3', 'rod . hotpot . shells', 'oil . steel . wreck', 'lamps5 . coil . sail', 'tidecap . repair3 . .'], nodes: {
     marsh: { ...isle('marsh', 'South-east of Home, far to the east of the Reef. Clay and reeds, and nothing to fight.'), after: ['repair2'] },
     pot: { icon: 'pot', name: 'Mixing pot', text: 'Melts two metals into a new one. The clay is from the Marsh.', after: ['marsh'], done: had('pot'), cost: R.CRAFT.pot.in },
     bronze: { icon: 'bronze', name: 'Bronze', text: 'Mix copper and tin in the pot.', after: ['pot'], done: had('bronze'), cost: R.RECIPES.bronze.in },
     tool5: { ...pick(5, 'The amber comes from spitters.'), after: ['bronze'] },
-    silver: { icon: 'silver', name: 'Silver', text: 'The Silver Bar lies west of the Reef. Mine silver there and smelt it.', after: ['tool5'], done: had('silver') },
+    silver: { icon: 'silver', name: 'Silver', text: 'The Silver Bar lies west of the Reef. Mine silver there and smelt it in the electric furnace.', after: ['tool5', 'hotfurnace'], done: had('silver') },
     sword3: { ...sword(3), after: ['silver'] },
     shells: { icon: 'isle_flats', name: 'The Shell Flats', text: 'East of the Reef. Shellbacks stay shut until they have lunged. Hit them right after. They leave shells.', after: ['sword3'], done: had('shell') },
     wreck: { icon: 'cloth', name: 'The wreck', text: s => `Beat ${R.LOCKS.wreck.n} shellbacks and the old wreck is safe to pick apart for sailcloth. ${Math.min(s.locks.wreck || 0, R.LOCKS.wreck.n)} so far.`, after: ['shells'], done: had('cloth') },
     sail: { icon: 'sail', name: 'Sails', text: 'Made at a workbench from sailcloth and reeds.', after: ['wreck'], done: s => had('sail')(s) || s.stage > 2, cost: R.CRAFT.sail.in },
     rod: { icon: 'rod', name: 'Go fishing', text: 'Make a rod, tap the clouds or a lake to cast, and tap again when the float dips.', after: ['repair2'], done: had('fish', 'cooked', 'oil', 'steel'), cost: R.CRAFT.rod.in },
     oil: { icon: 'oil', name: 'Fish oil', text: 'Press fish in a furnace. Steel needs it.', after: ['rod'], open: found('marsh'), done: had('oil', 'steel'), cost: R.RECIPES.oil.in },
-    power: { icon: 'dynamo', name: 'Power for the pot', text: `Steel is the first thing here that needs electricity. A dynamo within ${Math.floor(R.MACHINES.dynamo.v[0].range)} tiles of the pot, with coal in it, is enough. The Electricity tab has the rest.`, after: ['repair2'], done: had(...SOURCES, 'steel'), cost: R.CRAFT.dynamo.in },
-    hotpot: { icon: 'kitpot1', name: 'A hotter pot', text: `Make a ${low(item('kitpot1'))} at a workbench, then use it on your mixing pot. That makes it hot enough for steel, while power reaches it.`, after: ['bronze'], done: had('kitpot1', 'steel'), cost: R.UPGRADES.pot[0].cost },
-    steel: { icon: 'steel', name: 'Steel', text: 'Mix iron, coal and fish oil in the electric pot. It needs power the whole time it melts.', after: ['hotpot', 'power', 'oil'], done: had('steel'), cost: R.RECIPES.steel.in },
-    coil: { icon: 'coil', name: 'Coils', text: 'Made at a workbench from steel and silver.', after: ['steel', 'silver'], done: s => had('coil')(s) || s.stage > 2, cost: R.CRAFT.coil.in },
+    power: { icon: 'dynamo', name: 'Power', text: `Silver is the first thing here that needs electricity, and steel is next. A dynamo within ${Math.floor(R.MACHINES.dynamo.v[0].range)} tiles of the furnace, with coal in it, is enough. Set the pot close by too, and one dynamo runs both. The Electricity tab has the rest.`, after: ['repair2'], done: had(...SOURCES, 'silver', 'steel'), cost: R.CRAFT.dynamo.in },
+    hotfurnace: { icon: 'kitfurnace1', name: 'An electric furnace', text: 'Turn a furnace into a copper electric furnace. With power it needs no coal, and it is hot enough for silver.', after: ['power'], done: s => had('kitfurnace1', 'silver')(s) || Object.values(s.machines).some(m => m.kind === 'furnace' && m.v > 0), cost: R.UPGRADES.furnace[0].cost },
+    hotpot: { icon: 'kitpot1', name: 'A hotter pot', text: `Make a ${low(item('kitpot1'))} at a workbench and use it on your mixing pot, or upgrade the pot in its own window. That makes it hot enough for steel, while power reaches it.`, after: ['bronze', 'silver'], done: had('kitpot1', 'steel'), cost: R.UPGRADES.pot[0].cost },
+    steel: { icon: 'steel', name: 'Steel', text: 'Mix iron, coal and fish oil in the electric pot. It needs power the whole time it melts.', after: ['hotpot', 'oil'], done: had('steel'), cost: R.RECIPES.steel.in },
+    coil: { icon: 'coil', name: 'Coils', text: 'Made at a workbench from steel and silver.', after: ['steel'], done: s => had('coil')(s) || s.stage > 2, cost: R.CRAFT.coil.in },
     lamps5: { ...lamps('tidecap'), after: ['repair2'] },
     tidecap: { ...boss('tidecap', `On the Shoal, south of the Reef. Dodge the claw, then strike. It holds the ${low(item('bell'))}. Bring a silver blade.`), after: ['lamps5'], open: blade(3) },
     repair3: { ...repair(2, 'Fit it at the beacon.'), after: ['tidecap', 'coil', 'sail'] } } },
@@ -135,7 +136,7 @@ const thing = (i, text, o) => exists(i) && { icon: i, name: item(i), text: text 
 const flow = l => { l = l.filter(([, n]) => n); const ids = l.map(([k]) => k), rows = []; for (let n = 0; n < ids.length; n += 5) rows.push(ids.slice(n, n + 5).join(' ')); return { flow: true, rows, nodes: Object.fromEntries(l) }; };
 const grid = (rows, nodes) => ({ rows, nodes: Object.fromEntries(Object.entries(nodes).filter(([, n]) => n)) });
 // A machine and everything it can become, one column for each voltage: none, 12, 48, 120, 480.
-const V = R.VOLTS, kitText = (k, v) => `${R.MACHINES[k].v[v].does} Make it at a workbench, then use it on the machine.`;
+const V = R.VOLTS, kitText = (k, v) => `${R.MACHINES[k].v[v].does} Upgrade the machine in its own window, or use an upgrade made at a workbench.`;
 function ladder(k, text) {
   if (!exists(k)) return null; const row = Array(5).fill('.'), nodes = {}, plugs = R.MACHINES[k].v?.some(q => q.volts), first = R.MACHINES[k].v?.[0], at = v => plugs ? R.MACHINES[k].v[v].volts || 0 : v;
   const mine = (s, v) => !!s.had?.[R.kitOf(k, v - 1)] || Object.values(s.machines).some(m => m.kind === k && (m.v | 0) >= v);
@@ -147,21 +148,24 @@ const stack = (name, l) => { l = l.filter(Boolean); return { name, rows: l.flatM
 const elec = s => known('dynamo')(s), anyKit = (...v) => s => Object.keys(R.UPGRADES).some(k => R.UPGRADES[k].some((U, n) => v.includes(R.MACHINES[k].v[n + 1].volts) && S.unlocked(s, U)));
 const POWER = [
   { name: 'First power', ...grid(['current dynamo toolkit . .', 'tap rubber bare plug .', '. cable . . .'], {
-    current: note('bolt', 'What power does', `Machines that take electricity work faster with it: ${R.HASTE.slice(1).join(', ')} times as fast, by voltage. Without it nearly all of them still work at their old speed. Only steel and skysteel cannot be made without it.`, elec),
-    dynamo: thing('dynamo', `Burns coal and powers what stands within ${Math.floor(R.MACHINES.dynamo.v[0].range)} tiles, no wires needed. One coal lasts ${R.COAL_LASTS} seconds, and it only burns while something works or a battery on its line is filling.`, { after: ['current'], big: true }),
+    current: note('bolt', 'What power does', `Machines that take electricity work faster with it: ${R.HASTE.slice(1).join(', ')} times as fast, by voltage. Without it nearly all of them still work at their old speed. Only silver, steel and skysteel cannot be made without it.`, elec),
+    dynamo: thing('dynamo', `Burns coal or other fuel and powers what stands within ${Math.floor(R.MACHINES.dynamo.v[0].range)} tiles, no wires needed. One coal lasts ${R.COAL_LASTS} seconds, and it only burns while something works or a battery on its line is filling.`, { after: ['current'], big: true }),
     toolkit: thing('toolkit', 'Hold it to see the pipes and wires that run under everything, and to change where they connect.'),
     bare: thing('bare', `Carries power farther than a dynamo reaches. Cheap, but one bare piece holds the whole line to ${V[R.POWER.wires.bare.volts]} volts.`, { after: ['dynamo'] }),
     plug: note('plug', 'Plug things in', 'Lay a wire up to a machine, then plug the machine in. The game offers it when you are close, and the machine\u2019s own window has the switch. A source on the line has to be plugged in too.', known('bare'), ['bare']),
     tap: thing('tap', null), rubber: exists('rubber') && { icon: 'rubber', name: 'Rubber', text: 'Smelt sap in a furnace. It keeps covered cables from leaking.', after: ['tap'], done: had('rubber'), cost: R.RECIPES.rubber?.in },
     cable: thing('cable', `Carries up to ${V[R.POWER.wires.cable.volts]} volts, as long as every piece on the line is covered.`, { after: ['rubber', 'bare'] }) }) },
+  { name: 'Fuel for dynamos', ...grid(['compressor seedoil sapbrick burns .'], {
+    compressor: thing('compressor', null), seedoil: { icon: 'seedoil', name: 'Seed oil', text: 'Press wheat seeds in a compressor. Flax works too, and a farmhand can keep that coming.', after: ['compressor'], open: known('compressor'), done: had('seedoil'), cost: R.RECIPES.seedoil.in }, sapbrick: { icon: 'sapbrick', name: 'Sap bricks', text: 'Press sap with wood. They burn like coal, and your taps do the work.', open: known('compressor'), done: had('sapbrick'), cost: R.RECIPES.sapbrick.in },
+    burns: note('coal', 'How long fuels last', Object.entries(R.FUELS).map(([i, n]) => `${item(i)} ${n} seconds`).join(', ') + '. Pipes bring sap bricks, seed oil and coal to a dynamo. Fish oil and ember cores only go in by hand.', elec) }) },
   { name: 'Wind, sun and batteries', ...flow([['mill', thing('mill')], ['sun', thing('sun')], ['battery', thing('battery', 'Fills from anything on its line: coal, wind or sun. It is used last, so machines keep going for a while when the coal runs out or the sun goes down.')], ['bulb', thing('bulb')], ['lightswitch', thing('lightswitch')]]) },
   { name: 'Strong power', ...flow(['tide', 'moon', 'rod480', 'stormjar', 'dawnheart'].map(i => [i, thing(i, i === 'stormjar' ? R.MACHINES.stormjar.v[0].does : null)])) }];
 const voltNote = v => note('bolt', `${V[v]} volts`, `Machines that can take it work ${R.HASTE[v]} times as fast.${v === 1 ? ' Every machine that takes power can use this much.' : ` Things made for less still work here, at their own speed.`}`, v === 1 ? elec : anyKit(v));
 const VOLTS = [
   { name: 'How it adds up', ...grid(['rule v1 v2 v3 v4'], { rule: note('plug', 'The lowest one wins', 'A machine runs at the lowest of three things: what it can take, what the wire can carry, and what the source gives. To go faster, find which of the three is holding it back.', elec), ...Object.fromEntries([1, 2, 3, 4].map(v => ['v' + v, { ...voltNote(v), tag: V[v] + 'V' }])) }) },
-  stack('What gives power', [ladder('dynamo'), ladder('mill'), ladder('sun'), ladder('battery')]), stack('What takes it', [ladder('furnace', { open: elec }), ladder('pot'), ladder('motor')])];
+  stack('What gives power', [ladder('dynamo'), ladder('mill'), ladder('sun'), ladder('battery')]), stack('What takes it', [ladder('furnace', { open: elec }), ladder('pot'), ladder('compressor'), ladder('motor')])];
 const MACHINES = [
-  { name: 'Moving things', ...grid(['pipe pipe2 . . .'], { pipe: thing('pipe', 'Lay pipes from a chest to the machines beside it. Goods flow into the chest, and furnaces, pots and dynamos take what they need.'), pipe2: note('toolkit', 'Pipe ends', `Hold the toolkit and tap where a pipe meets something to make that end put in, take out, or both. Furnaces rest once the chests hold ${R.PIPE_KEEP} of what they make.`, known('pipe'), ['pipe']) }) },
+  { name: 'Moving things', ...grid(['pipe pipe2 dolly . .'], { dolly: thing('dolly', 'Hold it and tap a storage chest, and the chest rides along with everything in it. Tap a free tile to set it down.'), pipe: thing('pipe', 'Lay pipes from a chest to the machines beside it. Goods flow into the chest, and furnaces, pots and dynamos take what they need.'), pipe2: note('toolkit', 'Pipe ends', `Hold the toolkit and tap where a pipe meets something to make that end put in, take out, or both. Furnaces rest once the chests hold ${R.PIPE_KEEP} of what they make.`, known('pipe'), ['pipe']) }) },
   { name: 'Chests that reach', ...flow(R.REACHES.slice(1).map((T, n) => { const v = R.vineOf(T); return ['reach' + (n + 1), { icon: v, name: T.reach >= R.ANY ? 'Reach anywhere' : `Reach ${T.reach} tiles`, open: s => !!s.found[T.at || 'quarry'], done: s => Object.values(s.machines).some(m => m.reach > n), cost: T.cost,
     text: n ? `${S.source(v)}` : 'Tall grass hides clingvine now and then. Grow it, then open a storage chest and feed it. Workbenches and furnaces near it can use what is inside when you make or load something. Pipes are still what keeps a furnace fed while you are away.' }]; })) },
   stack('Gathering for you', [ladder('kite'), ladder('picker'), ladder('jar')]),

@@ -12,15 +12,15 @@ export const LOOSE = 6; // the place in TEACH for all Mining that isn't an ore v
 export const QUICK = .75; // Mining 10: how much of its usual time a vein broken by hand takes to grow back
 // What one level adds, as a share. A boss feels half of the extra damage.
 export const EACH = { mining: .01, farming: .01, fishing: .01, combat: .02, boss: .01, cooking: .02 };
-// pace: how many points one unit of teaching is worth, because a crop or a fish takes longer than a stone.
+// pace: how many points one unit of teaching is worth, because a crop or a fish takes longer than a stone. Mining is under 1 because it is what everyone does most.
 export const SKILLS = {
-  mining: { name: 'Mining', pace: 1, how: 'Break stone, coal and ore.', each: 'Every level swings your pickaxe 1% faster. From level 5, only ore veins give Mining points. Stone, trees and the generator stop counting.', big: [
+  mining: { name: 'Mining', pace: .7, how: 'Break stone, coal and ore.', each: 'Every level swings your pickaxe 1% faster. From level 5, only ore veins give Mining points. Stone, trees and the generator stop counting.', big: [
     ['Third strike', 'Every third pickaxe hit counts double.'],
     ['Light hands', 'Your pickaxe wears out half as fast.'],
     ['Quick veins', 'Ore you mine by hand grows back a quarter sooner.'],
     ['Whole vein', 'Breaking an ore takes its neighbours too.'],
     ['Shatter', 'Breaking a rock or an ore breaks every stone around it.'],
-    ['Fortune', 'Every ore you break drops one more.']] },
+    ['Fortune', 'Every second ore you break drops one more.']] },
   farming: { name: 'Farming', pace: 1, how: 'Cut tall grass for seeds, make a hoe, then sow and harvest. The Meadow near Home has ripe wheat.', each: 'Every level makes your crops grow 1% faster.', big: [
     ['Green mitten', 'Harvesting replants the bed by itself.'],
     ['Wet roots', 'Seeds are watered the moment they are planted, also when a harvest replants the bed.'],
@@ -45,7 +45,7 @@ export const SKILLS = {
   cooking: { name: 'Cooking', pace: 1, how: 'Bake bread, cook in a furnace, or mix a meal in a kettle.', each: 'Every level makes the food you eat work 2% longer.', big: [
     ['Good nose', 'Food you eat mends one more heart.'],
     ['Bigger pot', 'A kettle makes four meals instead of three.'],
-    ['Big lunchbox', 'You can pack 18 meals instead of 9.'],
+    ['Big lunchbox', 'You can pack 18 of each meal instead of 9.'],
     ['Second helping', 'Every third dish you take from a furnace comes with one more.'],
     ['Shared table', 'What you eat also works for friends close by.'],
     ['Master cook', 'The kettle needs one of each ingredient instead of two.']] },
@@ -53,13 +53,16 @@ export const SKILLS = {
 // Junk on a hand rod, by Fishing level: [from this level, share of casts]. Nets have their own.
 export const JUNK_ODDS = [[0, 1 / 6], [1, 1 / 10], [5, 1 / 15], [10, 1 / 20], [15, 0]];
 export const junkAt = level => JUNK_ODDS.findLast(([from]) => level >= from)[1];
-export const SOAK = 10; // seconds of water a seed starts with from Farming 5. A sprinkler or a can gives 25 or more, so they stay worth having
+export const SOAK = 24; // seconds of water a seed starts with from Farming 5. A sprinkler or a can gives 25 or more, so they stay worth having
 export const LUNCHES = 18; // the most meals anyone can pack, with Big lunchbox
 // A class is the skill a player leads with, kept on the player as main. It never holds anyone back: every skill stays open to everybody.
 // learn: how much faster it teaches. The rest is one perk only that class has, from the first minute.
 export const MAIN = { learn: 1.25, every: 3, bars: 5, near: 5 };
+// Extra ore. [from this Mining level, a Miner gets one more from every so many ores]. FORTUNE is the same for Mining 25, and TART for a feast that gives ore.
+export const LUCK = [[0, 8], [5, 6], [10, 5], [15, 4], [20, 3]], FORTUNE = 2, TART = 2;
+export const luckAt = level => LUCK.findLast(([from]) => level >= from)[1];
 export const CLASSES = {
-  mining:  { name: 'Miner',   line: 'Every third ore drops one more.', start: 'A wooden pickaxe' },
+  mining:  { name: 'Miner',   line: 'Every eighth ore drops one more, and it comes more often as Mining grows.', start: 'A wooden pickaxe' },
   farming: { name: 'Farmer',  line: 'Every third harvest gives one more.', start: 'A hoe and three seeds' },
   fishing: { name: 'Angler',  line: 'Every third catch brings one more.', start: 'A fishing rod' },
   combat:  { name: 'Fighter', line: 'Every third creature drops one more.', start: 'A copper blade' },

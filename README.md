@@ -7,16 +7,20 @@ A vertical-first island building game for the browser. No build step: serve this
 - `js/about.js` what every craftable thing does (the card at the workbench) and which tiers share a line. A new recipe needs a blurb in its own rules or a line in WHY here, or test/about.mjs fails
 - `js/pipes.js` pipes, `js/grid.js` power lines, `js/watts.js` their numbers (`POWER_ON` is how many pieces are switched on). Both lie on layers under everything: `s.tubes`, `s.wires` and `s.ends`
 - `js/lines.js` draws them, `js/toolkit.js` their panels, `js/wattart.js` the pictures
+- `js/fuels.js` what a dynamo burns and for how long, and the compressor that presses fuel; `js/fuelart.js` their pictures
 - `js/rails.js` rails, carts and rail motors, `js/railart.js` their pictures. Riding is a way of walking (`walk` calls `ride`), so nothing about it is saved or sent
 - `js/spells.js` the elements, their trees, spells and lantern glasses, `js/magic.js` how they work, `js/spellbook.js` the Cast button and the tree screen, `js/magicart.js` pictures
 - `js/requests.js` what Gulp the pelican pays, `js/gulp.js` its rules, `js/gulpart.js` its picture
+- `js/fishbook.js` the Fishing tab of the collection book: what is on it, what it says, what counts as found
 - `js/waters.js` fishing: lakes, the fish of every region, crabs and rods
+- `js/tiers.js` upgrading a machine in its own window, to any tier you know
 - `js/cans.js` watering can numbers, `js/watering.js` what they do, `js/canart.js` their pictures
 - `js/ponds.js` numbers and fish of pools you pour, `js/pools.js` what buckets and pools do
 - `js/farlife.js` fish, wild finds, crops and feasts of the Far Sky; `js/farlifeart.js` the pictures of those crops
+- `js/growth.js` how long every crop takes to grow
 - `js/feasts.js` the rare crop of each region and the feast it makes with a prize fish; `js/feastart.js` its pictures
 - `js/larder.js` useful things from crops and fish: flax, scales, glow, fertilizer and bait; `js/larderart.js` its pictures
-- `js/reach.js` the five clingvines (`VINES`), their second uses, and how far a chest lends what it holds (`m.reach`); `js/reachart.js` its pictures
+- `js/dolly.js` moving a chest with everything in it (`m.dolly`), `js/reach.js` the five clingvines (`VINES`), their second uses, and how far a chest lends what it holds (`m.reach`); `js/reachart.js` its pictures
 - `js/hunger.js` hunger: ten bars, the reserve behind them, and what each food gives; `js/hungerart.js` its pictures
 - `js/packs.js` the backpack Wick drops on falling (`s.packs`): where it lies, who may empty or carry it; `js/packart.js` its picture
 - `js/sim.js` the world and its rules, no screen or storage. Every change goes through `act(state, player, action)`

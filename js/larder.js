@@ -2,7 +2,6 @@
 // and fertilizer and bait that pass between the two. Data only; sim.js does the work.
 // Nothing here is ever needed to finish the game: every part also has its older way.
 export const SEEN_FLAX = 6;   // every sixth tall grass cut by hand hides flax, once the Dunes are reached
-export const OIL_BURNS = 4;   // one fish oil lasts a dynamo as long as this many coal
 export const BAIT = { wait: .7, prize: .04 };  // sooner bites, and better odds of a prize. One is used for each fish that bites
 export const RICH = { speed: 2, more: 1 };     // a fertilized crop grows this many times as fast, and gives this many more
 

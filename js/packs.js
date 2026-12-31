@@ -1,7 +1,7 @@
-// The backpack Wick drops when the flame goes out: s.packs, id -> { id, who, x, y, inv, slots, lunch, at, on }.
+// The backpack Wick drops when the flame goes out: s.packs, id -> { id, who, x, y, inv, slots, at, on }.
 // It holds everything but what is worn. Only its owner can empty it, by walking over it. A friend can carry it: on is who has it.
 // It lies on one block, never under anything, and moves over when that block is built on or taken away. Nothing ever removes a full one.
-import * as S from './sim.js'; import * as R from './rules.js';
+import * as S from './sim.js'; import * as R from './rules.js'; import { unlump } from './meals.js';
 const W = R.W, TOUCH = .9, HANDS = 1.4, TOLD = 600, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const all = s => Object.values(s.packs || {}), some = o => Object.keys(o).some(i => o[i] > 0);
 export const packsOf = (s, pid) => all(s).filter(k => k.who === pid).sort((a, b) => b.at - a.at);
@@ -37,11 +37,11 @@ export function fall(s, p, pid, ev) { return S.as(s, pid, () => {
   putDown(s, p, pid, ev); if (p.own ? p.own.inv !== s.inv : Object.values(s.players).some(q => q.own && q.own.inv === s.inv)) return null; // never empty someone else's bag
   S.tidy(s); const on = new Set(R.WORN_IN.map(k => S.wears(s, p, k)).filter(Boolean)), inv = {}; for (const i in s.inv) { const n = s.inv[i] - (on.has(i) ? 1 : 0); if (n > 0) { inv[i] = n; s.inv[i] -= n; } } if (!some(inv)) return null;
   const solid = S.tileAt(s, Math.floor(p.x), Math.floor(p.y)), from = solid || p.lx == null ? [p.x, p.y] : [p.lx, p.ly], [x, y] = lieAt(s, p.x, p.y, from), id = s.nextId++;
-  const k = (s.packs ||= {})[id] = { id, who: pid, x, y, inv, slots: [...(s.bag || [])], at: s.time, ...(inv.lunch && s.lunch ? { lunch: [...s.lunch] } : {}) }; S.tidy(s); p.mine = p.line = null; p.lay = null; ev.push({ e: 'packdown', x: x + .5, y: y + .5, pid }); return k;
+  const k = (s.packs ||= {})[id] = { id, who: pid, x, y, inv, slots: [...(s.bag || [])], at: s.time }; S.tidy(s); p.mine = p.line = null; p.lay = null; ev.push({ e: 'packdown', x: x + .5, y: y + .5, pid }); return k;
 }); }
 function collect(s, k, p, pid, ev) { return S.as(s, pid, () => {
   if (!mine(s, k)) return; const rank = i => R.ITEMS[i].gear ? 0 : R.KEEP(i) ? 1 : R.PLACE[i] ? 2 : 3, got = []; let left = 0;
-  for (const i of Object.keys(k.inv).sort((a, b) => rank(a) - rank(b))) { let n = k.inv[i]; const other = i === 'lunch' && s.inv.lunch > 0 && String(s.lunch) !== String(k.lunch); if (i === 'lunch') n = Math.min(n, R.LUNCHES - (s.inv.lunch || 0)); if (!(n > 0) || other || !S.canCarry(s, i)) { left++; continue; } if (i === 'lunch' && k.lunch) s.lunch = [...k.lunch]; s.inv[i] = (s.inv[i] || 0) + n; got.push(i); if ((k.inv[i] -= n) > 0) left++; else delete k.inv[i]; }
+  for (const i of Object.keys(k.inv).sort((a, b) => rank(a) - rank(b))) { const n = S.fits(s, i, k.inv[i]); if (!(n > 0)) { left++; continue; } s.inv[i] = (s.inv[i] || 0) + n; got.push(i); if ((k.inv[i] -= n) > 0) left++; else delete k.inv[i]; }
   if (got.length) { p.safe = Math.max(p.safe, 2); /* a moment to get away from whatever is still there */ const b = s.bag ||= []; k.slots?.forEach((i, n) => { if (i && got.includes(i) && n < S.roomIn(s) && b[n] == null && !b.includes(i)) b[n] = i; }); S.tidy(s); p.known && ev.push({ e: 'gotpack', pid, n: got.length, left, x: k.x + .5, y: k.y + .5 }); }
   else if (s.time >= (p._told || 0)) { p._told = s.time + 6; ev.push({ e: 'packfull', pid }); }
   if (!some(k.inv)) delete s.packs[k.id];
@@ -76,6 +76,6 @@ export const onMap = s => all(s).map(k => { const I = R.ISLANDS[S.isleAt(k.x, k.
 // ---------- loading
 export function restore(s, o, num) {
   for (const k of Object.values(o.packs || {}).slice(0, 200)) { if (!k || typeof k !== 'object' || typeof k.who !== 'string' || !/^[a-z][a-z0-9_]{0,15}$/.test(k.who)) continue; const inv = {}; for (const i in k.inv || {}) if (Object.hasOwn(R.ITEMS, i) && Math.floor(num(k.inv[i])) > 0) inv[i] = Math.floor(num(k.inv[i]));
-    const eats = Array.isArray(k.lunch) && k.lunch.length === 2 && k.lunch.every(i => typeof i === 'string' && Object.hasOwn(R.TASTES, i)); if (inv.lunch && !eats) delete inv.lunch; if (!some(inv)) continue;
-    const x = num(k.x, 0, W - 1) | 0, y = num(k.y, 0, R.H - 1) | 0, id = s.nextId++, q = (s.packs ||= {})[id] = { id, who: k.who, x, y, inv, slots: Array.isArray(k.slots) ? k.slots.slice(0, 60).map(i => typeof i === 'string' && Object.hasOwn(R.ITEMS, i) ? i : null) : [], at: num(k.at, 0, s.time), ...(eats && inv.lunch ? { lunch: R.sameMeal(...k.lunch) } : {}) }; if (!open(s, x, y, q)) [q.x, q.y] = lieAt(s, x + .5, y + .5, undefined, q); if (q.who.startsWith('g_')) handOver(s, q.who); }
+    const slots = Array.isArray(k.slots) ? k.slots.slice(0, 60) : []; unlump({ inv, slots }, k.lunch, inv.lunch, R); delete inv.lunch; if (!some(inv)) continue;
+    const x = num(k.x, 0, W - 1) | 0, y = num(k.y, 0, R.H - 1) | 0, id = s.nextId++, q = (s.packs ||= {})[id] = { id, who: k.who, x, y, inv, slots: slots.map(i => typeof i === 'string' && Object.hasOwn(R.ITEMS, i) ? i : null), at: num(k.at, 0, s.time) }; if (!open(s, x, y, q)) [q.x, q.y] = lieAt(s, x + .5, y + .5, undefined, q); if (q.who.startsWith('g_')) handOver(s, q.who); }
 }

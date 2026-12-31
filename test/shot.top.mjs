@@ -1,0 +1,17 @@
+// The workbench opens at its categories, also when the quest wants something far down the list. PORT, and OUT for pictures.
+import { play } from './play.mjs'; import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); import assert from 'assert';
+const b = await chromium.launch(), errs = [], out = process.env.OUT || '/tmp';
+for (const [name, o] of [['phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['wide', { viewport: { width: 1280, height: 760 } }]]) {
+  const p = await (await b.newContext(o)).newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message)); await p.goto(`http://127.0.0.1:${process.env.PORT || 8123}/`); await p.waitForTimeout(400); await play(p); await p.waitForTimeout(500);
+  const G = (f, a) => p.evaluate(f, a), look = () => G(() => { const s = document.getElementById('sheet'), t = s.querySelector('.shelves').getBoundingClientRect(), r = s.getBoundingClientRect(); return { title: s.querySelector('h2').textContent, top: s.scrollTop, room: s.scrollHeight - s.clientHeight, tabs: t.top >= r.top && t.bottom <= r.bottom }; });
+  await G(() => { const { state: s, S, R } = game, a = s.players.p1; s.driftIn = 1e9; for (const i in R.ISLANDS) s.found[i] = true; s.tool = 2; s.sword = 1; for (const i in R.CRAFT.furnace.in) s.inv[i] = 60; S.tidy(s); s.machines = { 90: { id: 90, kind: 'bench', x: Math.floor(a.x) + 1, y: Math.floor(a.y), store: {}, cd: 0 } }; });
+  // The quest wants the last thing on a long shelf.
+  const check = async n => { await p.waitForTimeout(500); const l = await look(); assert.equal(l.title, 'Workbench'); assert(l.room > 100, 'there is something to scroll'); assert.equal(l.top, 0, name + ' ' + n); assert(l.tabs, 'the categories show'); }, shut = () => p.locator('#sheet .x').click();
+  await p.waitForTimeout(700); const wants = await G(() => game.ui.goal?.craft); assert(wants, 'the quest asks for something to make'); console.log(name, 'quest wants', wants);
+  await G(() => game.open(90)); await check('first time'); await p.screenshot({ path: `${out}/${name}_top.png` });
+  await G(() => { document.getElementById('sheet').scrollTop = 400; }); await p.waitForTimeout(400); assert(await G(() => document.getElementById('sheet').scrollTop) > 50, 'scrolling by hand stays'); await shut();
+  for (const k of ['machines', 'benches', 'house']) { await G(() => game.open(90)); await p.locator(`[data-shelf=${k}]`).click(); await p.waitForTimeout(200); await G(() => { document.getElementById('sheet').scrollTop = 400; }); await G(() => { document.querySelector('#sheet .x').click(); }); await G(() => game.open(90)); await check('after ' + k); await shut(); }
+  // Cables and pipes have their own category, and Machines has none of them.
+  if (await G(() => !!game.R.SHELVES.cables)) { await G(() => { const { state: s, R } = game; for (const k in R.FOES) if (R.FOES[k].boss) s.beaten[k] = true; game.open(90); }); await p.waitForTimeout(300); for (const [k, has] of [['machines', false], ['cables', true]]) { await p.locator(`[data-shelf=${k}]`).click(); await p.waitForTimeout(250); const l = await G(() => [...document.querySelectorAll('#sheet .part[data-about]')].map(e => e.dataset.about)); for (const i of ['cable', 'bare', 'pipe']) assert.equal(l.includes(i), has, k + ' ' + i); await p.screenshot({ path: `${out}/${name}_${k}.png` }); } }
+}
+assert.deepEqual(errs, []); console.log('workbench top ok'); await b.close();

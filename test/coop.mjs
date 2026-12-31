@@ -71,7 +71,7 @@ for (const [lag, rate] of [[.05, 0], [.15, 0], [.12, .08]]) {
   // the next pickaxe is made once, and both have it
   s.tool = 4; run(x, 1); assert.equal(s.inv.tool4, 1); assert.equal(GB(x).tool4, 1);
   // meals stay with whoever packed them
-  s.lunch = ['wheat', 'melon']; s.inv.lunch = 2; S.as(s, id, () => { s.lunch = ['berry', 'melon']; s.inv.lunch = 1; }); run(x, 1); assert.deepEqual(x.g.state.lunch, ['berry', 'melon']); act(x, { t: 'eat', kind: 'lunch' }); run(x, 1); assert.equal(s.inv.lunch, 2); assert.equal(GB(x).lunch, 0); s.inv.lunch = 0;
+  const L = R.mealKey('wheat', 'melon'), M = R.mealKey('fish', 'melon'); s.inv[L] = 2; S.as(s, id, () => { s.inv[M] = 1; }); run(x, 1); assert.equal(x.g.state.inv[M], 1); act(x, { t: 'eat', kind: M }); run(x, 1); assert.equal(s.inv[L], 2); assert.equal(GB(x)[M], 0); s.inv[L] = 0;
   // a bad action leaves the right bag in place
   assert.throws(() => S.as(s, id, () => { throw 1; })); assert.equal(s.inv.wood, 0); assert.equal(s.inv.coat, 1); assert(s.inv !== HG(x).own.inv);
   // leaving: what the world needs stays, the rest waits for next time, in the save too
@@ -110,15 +110,15 @@ for (const [lag, rate] of [[.05, 0], [.15, 0], [.12, .08]]) {
   const v = unpack(pack(s)).s; assert.equal(v.inv.hoe, 2); assert.equal(v.inv.sword2, 1); assert(R.ONLY('pack1') && R.ONLY('dawnkey') && R.ONLY('glass1') && !R.ONLY('sling1')); console.log('spare tools ok');
 }
 { // dropping things: whoever dropped it waits 3 seconds and then has to walk up to it, a friend may take it at once
-  const x = pair(); run(x, 1); const s = x.h.state, id = x.g.me, p = s.players.p1, q = HG(x), on = i => s.drops.filter(d => d.item === i).reduce((n, d) => n + d.n, 0), h = a => x.h.send('p1', a); s.drops.length = 0; s.inv.wood = 9; s.inv.lunch = 1; q.x = p.x; q.y = p.y; const own = GB(x).wood || 0;
+  const x = pair(); run(x, 1); const s = x.h.state, id = x.g.me, p = s.players.p1, q = HG(x), on = i => s.drops.filter(d => d.item === i).reduce((n, d) => n + d.n, 0), h = a => x.h.send('p1', a); s.drops.length = 0; s.inv.wood = 9; q.x = p.x; q.y = p.y; const own = GB(x).wood || 0;
   h({ t: 'drop', item: 'wood' }); x.h.step(1 / 30); const d = s.drops.find(d => d.item === 'wood'); assert.equal(d.n, 9); assert.equal(s.inv.wood, 0); assert.equal(d.by, 'p1'); assert(S.tileAt(s, Math.floor(d.x), Math.floor(d.y)), 'on the ground'); assert(Math.hypot(d.x - p.x, d.y - p.y) > .9);
   run(x, 2); assert.equal(HG(x).own.inv.wood, own + 9, 'the friend beside it has it before the 3 seconds are over'); assert.equal(s.inv.wood, 0); act(x, { t: 'drop', item: 'wood' }); run(x, 2); assert.equal(s.inv.wood, own + 9, 'and back'); assert.equal(GB(x).wood, 0);
   // alone
   x.g.stop(); run(x, 1); h({ t: 'drop', item: 'wood' }); const e = s.drops.find(d => d.item === 'wood'); p.x = e.x; p.y = e.y; run(x, 2.7); assert.equal(on('wood'), own + 9, 'not yet'); run(x, .6); assert.equal(s.inv.wood, own + 9, 'now'); h({ t: 'drop', item: 'wood' }); run(x, 6); assert.equal(on('wood'), own + 9, 'it does not fly back by itself');
   const v = unpack(pack(s)).s, w = v.drops.find(d => d.item === 'wood'); assert(w && w.by === 'p1' && w.n === own + 9 && !v.inv.wood, 'still there after a reload');
-  // gear: one at a time, as worn as it was. Meals, worn things and nonsense stay
+  // gear: one at a time, as worn as it was. Worn things and nonsense stay
   s.tool = 3; run(x, .2); s.inv.tool3 = 2; s.wear.tool3 = 8; h({ t: 'drop', item: 'tool3' }); assert.equal(s.inv.tool3, 1); assert.equal(on('tool3'), 1); assert.equal(s.drops.at(-1).w, undefined); h({ t: 'drop', item: 'tool3' }); assert.equal(s.drops.at(-1).w, 8); assert.equal(s.inv.tool3, 0); s.drops = [s.drops.at(-1)]; p.x = s.drops[0].x; p.y = s.drops[0].y; run(x, 4); assert.equal(s.inv.tool3, 1); assert.equal(S.left(s, 'tool', p), 8);
-  s.inv.coat = 1; delete p.wcoat; s.coatOff = false; run(x, .1); const n = s.drops.length; for (const item of ['coat', 'lunch', 'iron', '__proto__', 'nope', null, 4]) h({ t: 'drop', item }); assert.equal(s.drops.length, n); assert.equal(s.inv.lunch, 1); console.log('dropping ok');
+  s.inv.coat = 1; delete p.wcoat; s.coatOff = false; run(x, .1); const n = s.drops.length; for (const item of ['coat', 'lunch', 'iron', '__proto__', 'nope', null, 4]) h({ t: 'drop', item }); assert.equal(s.drops.length, n); console.log('dropping ok');
 }
 { // half a stack: into a chest, out of it and onto the ground, the bigger half first, and gear is never split
   const x = pair(); run(x, 1); const s = x.h.state, p = s.players.p1, h = a => x.h.send('p1', a); x.g.stop(); run(x, 1); s.drops.length = 0; s.machines[93] = { id: 93, kind: 'crate', x: Math.floor(p.x), y: Math.floor(p.y) + 1, box: {}, store: {}, cd: 0 }; const b = s.machines[93].box; s.inv.wood = 9;

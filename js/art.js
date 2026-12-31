@@ -1,6 +1,7 @@
+import * as Ml from './meals.js'; import * as R from './rules.js';
 import { HUES } from './hues.js';
 import { kinSprites } from './kinart.js'; import { skyArt } from './skyart.js';
-import { gulpArt } from './gulpart.js'; import { canArt } from './canart.js'; import { CANS } from './cans.js'; import { greenArt, MOSS, MOSS_ICON } from './greenart.js'; import { farArt, FAR_GROUND, FAR_ICONS } from './farart.js'; import { wildArt } from './wildart.js'; import { POND_TINTS } from './ponds.js'; import { questArt } from './questart.js'; import { reachArt } from './reachart.js'; import { larderArt } from './larderart.js'; import { feastArt } from './feastart.js'; import { hungerArt } from './hungerart.js'; import { railArt } from './railart.js'; import { makerArt } from './makerart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
+import { gulpArt } from './gulpart.js'; import { dollyArt } from './dollyart.js'; import { canArt } from './canart.js'; import { CANS } from './cans.js'; import { greenArt, MOSS, MOSS_ICON } from './greenart.js'; import { farArt, FAR_GROUND, FAR_ICONS } from './farart.js'; import { wildArt } from './wildart.js'; import { POND_TINTS } from './ponds.js'; import { questArt } from './questart.js'; import { reachArt } from './reachart.js'; import { larderArt } from './larderart.js'; import { feastArt } from './feastart.js'; import { hungerArt } from './hungerart.js'; import { railArt } from './railart.js'; import { makerArt } from './makerart.js'; import { fuelArt } from './fuelart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -451,11 +452,12 @@ export function sprites() { const FIRE = FIRE0;
   hungerArt(P, I, INK);
   larderArt(P, S, I, { INK, WOOD });
   feastArt(P, S, I, INK);
-  reachArt(P, S, I);
+  reachArt(P, S, I); dollyArt(P, I);
   greenArt(P, S, I, { WOOD, BRASS }); farArt(P, S, I, { WOOD, BRASS });
   makerArt(P, S, I, { WOOD, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
+  fuelArt(P, S, I, { INK, WOOD, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel] });
   for (const k in KITS) { const { kind, v } = KITS[k], b = [S[kind + (v + 2)] ?? S[kind]].flat()[0], c = canvas(28, 28), g = c.getContext('2d'), z = Math.min(1, 26 / Math.max(b.width, b.height)); g.imageSmoothingEnabled = false; g.drawImage(b, 0, 28 - b.height * z, b.width * z, b.height * z); g.drawImage(P(13, 14).r(6, 2, 1, 1, '#d8ffc4').r(5, 3, 3, 1, '#a9ec86').r(4, 4, 5, 1, '#a9ec86').r(3, 5, 7, 1, '#6fc65a').r(2, 6, 9, 1, '#6fc65a').r(5, 7, 3, 5, '#6fc65a').r(5, 7, 1, 5, '#a9ec86').o().c(), 15, 0); I[k] = c; }
-  S.icons = I;
+  S.icons = I; Ml.paint(I, S, R.MEAL_KEYS, R, canvas);
   return S;
 }
 

@@ -14,8 +14,25 @@ export const SONGS = [
 const LEAD = .15, TIMES = 2, REST = 5, MUSIC = .55, SOUND = .8;
 const STAMP = 'cb13c3d2', SHEETS = ['sfx', 'spells'], sheets = []; // effects, then spells once the effects are in
 // STAMP changes whenever the sheets do, so a browser never pairs an old sheet with new positions.
-// Every wait has an end: a download that stalls is dropped after WAIT seconds, so it can be tried again.
-const WAIT = 45, get = async u => { const c = new AbortController(), t = setTimeout(() => c.abort(), WAIT * 1000); try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) throw new Error(u + ' ' + r.status); return await r.arrayBuffer(); } finally { clearTimeout(t); } };
+// A slow download is left alone for as long as bytes keep coming. If none come for HEDGE seconds a second try starts beside it,
+// and whichever finishes first is used. One that has been silent for IDLE seconds is dropped, so nothing waits for ever.
+const HEDGE = 10, IDLE = 60;
+function get(u) {
+  return new Promise((yes, no) => {
+    const tries = []; let over = false;
+    const end = (f, v) => { over = true; for (const t of tries) { clearInterval(t.clock); t.stop.abort(); } f(v); };
+    const start = async () => {
+      const t = { stop: new AbortController(), at: Date.now(), dead: false }; tries.push(t);
+      t.clock = setInterval(() => { const quiet = (Date.now() - t.at) / 1000; if (quiet > HEDGE && tries.at(-1) === t && tries.length < 3) start(); if (quiet > IDLE) t.stop.abort(); }, 1000);
+      try {
+        const r = await fetch(u, { signal: t.stop.signal, cache: tries.length > 1 ? 'reload' : 'default' }); if (!r.ok) throw new Error(u + ' ' + r.status); t.at = Date.now();
+        const parts = [], from = r.body.getReader(); for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); t.at = Date.now(); }
+        const b = await new Blob(parts).arrayBuffer(); if (!over) { clearInterval(t.clock); t.dead = true; end(yes, b); }
+      } catch (e) { clearInterval(t.clock); t.dead = true; if (!over && tries.every(q => q.dead)) end(no, e); }
+    };
+    start();
+  });
+}
 const decode = raw => new Promise((yes, no) => { setTimeout(no, 30000, new Error('decode took too long')); ac.decodeAudioData(raw).then(yes, no); });
 const file = n => { const u = new URL(`../audio/${n}.mp3`, import.meta.url).href; return SHEETS.includes(n) ? get(u + '?s=' + STAMP).catch(() => get(u)) : get(u); };
 let ac, music, sound, cur = null, idx = 0, ahead = 1, loading = false, fetching = false, restUntil = 0, retryAt = 0, fetchAt = 0;

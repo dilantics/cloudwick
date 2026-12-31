@@ -1,13 +1,13 @@
 // Power lines. Wires join each other by themselves. A machine is on a line only once a wire is plugged into it. Dynamos also keep their old reach through the air, which can be turned off (d.air).
 // The strongest live source sets a line's volts. Free power is used first, then coal, and batteries only when neither is there. Whatever is left over fills them, and a dynamo burns extra coal to top them up.
-import * as R from './rules.js'; import * as S from './sim.js';
+import * as R from './rules.js'; import * as S from './sim.js'; import * as Fu from './fuels.js';
 import { standing, whyNot as noTap } from './taps.js';
 const P = R.POWER, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], FREE = { mill: 1, sun: 1, tide: 1, moon: 1, dawnheart: 1 };
 const machineAt = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y);
 // Anything that uses power: furnaces, pots, and any machine marked draws in MACHINES (a rail motor).
 export const uses = m => S.cooks(m) || !!R.MACHINES[m.kind].draws;
 export const electric = m => uses(m) || m.kind === 'dynamo' || m.kind === 'battery' || !!R.MACHINES[m.kind].source;
-const voltsOf = m => S.statOf(m).volts | 0, live = d => d.fuel > 0 || d.burn > 0;
+const voltsOf = m => S.statOf(m).volts | 0, live = Fu.live;
 export const sunUp = s => { const h = S.hour(s); return h < R.DAY.night || h >= R.DAY.dawn; };
 export const windAt = (x, y) => P.wind.findLast(b => Math.hypot(x - R.BEACON.x, y - R.BEACON.y) >= b.from);
 // How many machines a source keeps running right now.
@@ -42,6 +42,8 @@ export const plugged = (s, m) => wiresBy(s, m).some(({ k, b }) => (s.ends?.[k] |
 export function plug(s, m, on = !plugged(s, m)) { s.ends ||= {}; const l = wiresBy(s, m); if (!electric(m) || !l.length) return null; if (!on) for (const { k, b } of l) bit(s, k, b, false); else if (!plugged(s, m)) bit(s, l[0].k, l[0].b, true); return on; }
 export function pull(s, k) { s.ends ||= {}; delete s.ends[k]; for (let i = 0; i < 4; i++) if (s.ends[tileBy(k, i)]) bit(s, tileBy(k, i), CUT << (i ^ 1), false); } // a wire was taken up
 const sourceVolts = (s, L) => L.ms.reduce((v, m) => FREE[m.kind] && gives(s, m) > 0 ? Math.max(v, voltsOf(m)) : v, 0), charged = L => L.ms.filter(m => m.kind === 'battery' && m.charge > .01), batteryVolts = L => charged(L).reduce((v, b) => Math.max(v, Math.min(b.gives || 1, voltsOf(b))), 0);
+// What a line carries right now, 0 to 4. could: what it would carry with no bare wire on it. A battery only counts when nothing else gives.
+export function carries(s, L) { const dyn = L.ms.reduce((v, m) => m.kind === 'dynamo' && live(m) ? Math.max(v, voltsOf(m)) : v, 0), could = Math.max(sourceVolts(s, L), dyn || batteryVolts(L)); return { volts: Math.min(L.cap, could), could, held: could > L.cap }; }
 const best = (l, f) => l.reduce((a, b) => (b && (!a || f(b) > f(a)) ? b : a), null);
 function reach(s, m) { // the strongest dynamo that gets to this machine, through the air or along its line
   const N = nets(s), L = N.of.get(m), l = []; for (const d of N.dyn) { if (!live(d)) continue; const V = S.statOf(d); if (Math.hypot(d.x - m.x, d.y - m.y) <= V.range && d.air !== false) l.push({ d, v: V.volts }); else if (L?.ms.includes(d)) l.push({ d, v: Math.min(L.cap, V.volts) }); }
@@ -60,7 +62,7 @@ export function feed(s, m, dt, hot) {
   const can = voltsOf(m), slow = hot && can ? 0 : 1; m.share = 0; if (!can) return 1; const jar = jarBy(s, m); if (jar) { m.share = 1; return R.HASTE[Math.min(can, 4)]; }
   const Q = powerOf(s, m); if (!Q.volts) return slow; const { L, dyn } = reach(s, m), need = R.HASTE[Q.volts] * dt; let left = need; const use = n => { const k = Math.min(left, n); left -= k; return k; };
   if (L) { L.work -= use(L.work); if (!dyn) for (const b of charged(L)) b.charge -= use(b.charge); } left = left < 1e-9 ? 0 : left; const f = 1 - left / need, rest = 1 - f; if (!rest) { m.share = 1; return R.HASTE[Q.volts]; }
-  if (dyn) { const d = dyn.d; if (!(d.burn > 0)) { d.fuel--; d.burn = (d.burn || 0) + R.COAL_LASTS; } d.burn -= dt * rest; m.share = 1; return f * R.HASTE[Q.volts] + rest * R.HASTE[Math.min(can, dyn.v)]; }
+  if (dyn) { const d = dyn.d; Fu.light(d); d.burn -= dt * rest; m.share = 1; return f * R.HASTE[Q.volts] + rest * R.HASTE[Math.min(can, dyn.v)]; }
   m.share = Math.round(f * 10) / 10; return f * R.HASTE[Q.volts] + rest * slow;
 }
 function fill(L, work, volts) { for (const b of L.ms) { if (b.kind !== 'battery' || work <= 0) continue; const k = Math.min(work, holds(b) - (b.charge || 0)); if (k <= 0) continue; b.gives = Math.min(voltsOf(b), L.cap, b.charge > .01 ? Math.max(b.gives || 1, volts) : volts); b.charge = (b.charge || 0) + k; work -= k; } return work; }
@@ -69,7 +71,7 @@ const room = L => L.ms.reduce((n, b) => b.kind === 'battery' ? n + Math.max(0, h
 export function stoker(s, L) { if (room(L) < .01) return null; const cells = L.ms.filter(b => b.kind === 'battery'); return best(nets(s).dyn.filter(d => live(d) && (L.ms.includes(d) || (d.air !== false && cells.some(b => Math.hypot(d.x - b.x, d.y - b.y) <= S.statOf(d).range)))), d => voltsOf(d)); }
 function stoke(s, L, dt) {
   const d = stoker(s, L); if (!d) return; const v = coalVolts(s, L, d), top = L.ms.reduce((n, m) => uses(m) ? Math.max(n, voltsOf(m)) : n, 0), rate = R.HASTE[Math.min(v, top || v)], work = Math.min(room(L), P.coal * rate * dt);
-  if (!(d.burn > 0)) { d.fuel--; d.burn = (d.burn || 0) + R.COAL_LASTS; } d.burn -= work / rate; fill(L, work, v);
+  Fu.light(d); d.burn -= work / rate; fill(L, work, v);
 }
 export function end(s, dt, ev, away) {
   if (s._net) { s._net.busy = false; s._net.jars = null; }

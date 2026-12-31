@@ -1,7 +1,7 @@
 // Rails. Push along one and Wick is in a cart: it follows the bends by itself for as long as you keep pushing.
 // Riding is a way of walking, not a trip: each device moves its own player, nothing is saved, and nothing is sent.
 // Electric rails run at the speed of the best motor that touches the line, and the motor uses power only while someone rides.
-import * as R from './rules.js'; import * as S from './sim.js';
+import { light } from './fuels.js'; import * as R from './rules.js'; import * as S from './sim.js';
 const { W, RAILS } = R, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], key = (x, y) => y * W + x, dot = (a, b) => a[0] * b[0] + a[1] * b[1];
 const carts = new WeakMap(), paces = new WeakMap(), used = new WeakMap(); // by player, by player, by world
 export const cartOf = p => carts.get(p) || null;
@@ -71,4 +71,4 @@ export function trail(s, kind, from, to) {
   return joins(...from) < 2 && joins(x, y) < 2 ? [to] : [];
 }
 // A motor at work for dt seconds. A dynamo takes another coal when the last one is spent. (Once grid.js is in, tick calls its feed instead.)
-export function draw(s, m, dt) { const P = S.powerOf(s, m), d = P.from; if (!P.volts || d.kind !== 'dynamo') return; if (!(d.burn > 0)) { d.fuel--; d.burn = (d.burn || 0) + R.COAL_LASTS; } d.burn -= dt; }
+export function draw(s, m, dt) { const P = S.powerOf(s, m), d = P.from; if (!P.volts || d.kind !== 'dynamo') return; light(d); d.burn -= dt; }

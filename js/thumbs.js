@@ -2,7 +2,7 @@
 // Also the Build button, which puts what is in hand in front of Wick, so the free thumb never has to aim.
 let U, side = 'right', way = [1, 0], push = null, seen = false, sig = '';
 const fingers = new Map(), $ = id => document.getElementById(id), now = () => performance.now(), put = (el, k, v) => { if (el.dataset[k] !== v) el.dataset[k] = v; };
-const LABEL = { tile: 'Build', floor: 'Lay', till: 'Dig', sow: 'Sow', plant: 'Plant', machine: 'Place' };
+const LABEL = { tile: 'Build', floor: 'Lay', till: 'Dig', sow: 'Sow', plant: 'Plant', machine: 'Place', dolly: 'Set down' };
 const AIMED = b => b && b.cat !== 'cast' && b.cat !== 'lines'; // things that go on a tile under a finger
 const LOOK = 1, FAR = 2.6; // how far off (in tiles) the next gap may be while the button is held, and for the press itself
 export const walking = () => [...fingers.values()].some(f => f.mode === 'stick'), has = mode => [...fingers.values()].some(f => f.mode === mode);
@@ -17,7 +17,7 @@ export function front(p, [sx, sy], cat, land, free, first, lean = 0) {
     for (let i = 1; i <= 4; i++) { const x = cx + sx * i, y = cy + sy * i; if (land(x, y)) continue; const gap = sx ? (sx > 0 ? x - p.x : p.x - x - 1) : sy > 0 ? y - p.y : p.y - y - 1; return gap <= (first ? FAR : LOOK) ? ok([[x, y]]) : null; } return null;
   }
   const ahead = [[cx + sx, cy + sy], ...(first ? [[cx + sx * 2, cy + sy * 2]] : [])];
-  return cat === 'machine' || cat === 'plant' ? first ? ok(ahead) : null : ok([[cx, cy], ...ahead]);
+  return cat === 'machine' || cat === 'dolly' || cat === 'plant' ? first ? ok(ahead) : null : ok([[cx, cy], ...ahead]);
 }
 
 export function setup(o) {
@@ -51,7 +51,7 @@ function move(e) {
   if (f.mode !== 'stick') return; const q = Math.min(1, l / 40); ui.stick = { x: f.x, y: f.y, dx: l ? dx / l * q : 0, dy: l ? dy / l * q : 0 };
   if (l > 70) { f.x += dx / l * (l - 70); f.y += dy / l * (l - 70); }
 }
-function paint(f) { const b = U.ui.build; if (!b || !AIMED(b) || b.cat === 'machine' || U.open()) return; const q = tile(f); if (q) again(f, q); }
+function paint(f) { const b = U.ui.build; if (!b || !AIMED(b) || b.cat === 'machine' || b.cat === 'dolly' || U.open()) return; const q = tile(f); if (q) again(f, q); }
 function up(e) {
   const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(f.id); const dx = e.clientX - f.x0, dy = e.clientY - f.y0; if (f.mode === 'stick') U.ui.stick = null;
   if (/stick|flick/.test(f.mode) && e.type === 'pointerup' && now() - f.at < 230 && Math.hypot(dx, dy) > 34) U.dash(dx, dy);
@@ -61,7 +61,7 @@ export function letGo() { fingers.clear(); push = null; if (U) U.ui.stick = null
 
 const next = first => { const b = U.ui.build, d = U.dir(), l = b && U.spots(); return l ? front(U.me(), way, b.cat, U.land, (x, y) => l.some(q => q[0] === x && q[1] === y), first, Math.abs(d[1]) - Math.abs(d[0])) : null; };
 function lay(first) { if (!shown() || !(U.left() > 0)) return; const q = next(first); if (q) return again(push || {}, q); if (first) U.none(); }
-const shown = () => seen && U.live() && !U.open() && !U.me().ride && !!LABEL[U.ui.build?.cat];
+const shown = () => seen && U.live() && !U.open() && !U.me().ride && !!LABEL[U.ui.build?.cat] && (U.ui.build.cat !== 'dolly' || U.spots().length > 0);
 // Once a frame, after the walking: keep both thumbs' work going as the world slides by, and show where the next piece goes.
 export function frame() {
   const ui = U.ui, b = $('buildb'), d = U.dir(), h = heading(...d), on = shown(); if (h) way = h; if (b.hidden === on) { b.hidden = !on; if (!on) push = null; else if (ui.build.cat === 'tile') teach(); }

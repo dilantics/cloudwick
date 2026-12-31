@@ -1,4 +1,4 @@
-import * as Mk from './makers.js';
+import * as Mk from './makers.js'; import * as Fu from './fuels.js';
 // Pipes. They lie on a layer of their own, s.tubes (tile -> { sides }), so anything can stand on top of them and a cable can share the tile.
 // A line is every pipe joined to another, and whatever its open sides touch. Each side has a setting, by direction (0 right, 1 left, 2 down, 3 up, 4 the machine standing on it):
 // auto = joined, and goods go whichever way they are needed (how every pipe worked before). in = only into the pipe. out = only out of the pipe. off = closed.
@@ -27,7 +27,7 @@ export function flow(s, ev, { loaded, given }) {
       const i = takes.has(m) && Object.keys(m.store).find(i => m.store[i] > 0), c = i && room(to, i); if (c) { const n = Math.min(R.PIPE_MOVES, m.store[i]); m.store[i] -= n; if (m.kind === 'trough') given(s, i, n, m.x, m.y, ev); c.box[i] = (c.box[i] || 0) + n; moved = true; }
       if (!gives.has(m)) continue;
       if (S.cooks(m) && m.auto && !m.next?.length && loaded(m) < 3) { const r = R.RECIPES[m.recipe]; if (r && S.unlocked(s, r) && S.mixes(m, r) && (!r.hot || S.powerOf(s, m).volts) && count(chests, r.out) < R.PIPE_KEEP) { const c = S.costIn(s, m, r); if (Object.keys(c).every(k => count(from, k) >= c[k])) { for (const k in c) take(k, c[k]); m.queue++; if (c !== r.in) S.addDry(m, 1); moved = true; } } }
-      if (m.kind === 'dynamo' && (m.fuel || 0) < 10 && held('coal')) { take('coal', 1); m.fuel = (m.fuel || 0) + 1; moved = true; }
+      if (m.kind === 'dynamo' && Fu.count(m) < 10) { const i = Fu.PIPED.find(i => held(i) > 0); if (i) { take(i, 1); Fu.add(m, i, 1); moved = true; } }
       if (Mk.is(m) && Mk.fromPipes(m, held, take)) moved = true;
     }
     // A chest set to "into the pipe" sends what it holds to the other chests.

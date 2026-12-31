@@ -7,10 +7,10 @@ for (const [t, T] of Object.entries(Q.TABS)) { const all = Object.assign({}, ...
   for (const P of T.parts) { assert.deepEqual(Object.keys(P.nodes).filter(k => !P.at[k]), [], t + ' has nodes with no place'); for (const r of P.rows) assert(r.split(' ').length <= 5, t + ' is too wide'); const spots = Object.values(P.at).map(String); assert.equal(new Set(spots).size, spots.length);
     for (const id in P.nodes) for (const a of P.nodes[id].after || []) { assert(all[a], `${t}: ${id} waits for ${a}, which is not there`); if (!P.at[a] || P.flow) continue; const [x1, y1] = P.at[a].map((v, i) => v * [CELL, TALL][i]), [x2, y2] = P.at[id].map((v, i) => v * [CELL, TALL][i]), l = Math.hypot(x2 - x1, y2 - y1);
       for (const o in P.at) if (o !== a && o !== id) { const [x, y] = P.at[o].map((v, i) => v * [CELL, TALL][i]), k = Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / l / l)); assert(Math.hypot(x1 + k * (x2 - x1) - x, y1 + k * (y2 - y1) - y) > 24, `${t}: the line ${a} to ${id} runs through ${o}`); } } } }
-// The main line never asks for a machine that works for you. A mixing pot with power is the one exception, and only because steel is.
+// The main line never asks for a machine that works for you. A furnace and a mixing pot with power are the exceptions, because silver and steel are.
 const main = Object.assign({}, ...Q.TABS.main.parts.map(P => P.nodes)), auto = ['picker', 'jar', 'kite', 'pipe', 'stormjar', 'motor', ...Object.keys(AUTOS)];
 for (const id in main) { assert(!auto.includes(id) && !auto.includes(main[id].icon), id + ' is automation'); for (const i in main[id].cost || {}) assert(!auto.includes(i), id + ' costs automation'); }
-assert.deepEqual(Object.keys(main).filter(i => ['dynamo', ...Object.keys(R.KITS)].includes(main[i].icon)), ['hotpot', 'power', 'hotpot2'].sort((a, b) => Object.keys(main).indexOf(a) - Object.keys(main).indexOf(b)));
+assert.deepEqual(Object.keys(main).filter(i => ['dynamo', ...Object.keys(R.KITS)].includes(main[i].icon)), ['hotpot', 'power', 'hotpot2', 'hotfurnace'].sort((a, b) => Object.keys(main).indexOf(a) - Object.keys(main).indexOf(b)));
 // A new world sees one step and one tab.
 { const s = world(); assert.deepEqual(ids(s, 'main'), ['wood']); assert.deepEqual(Q.tabsOf(s, s.players.a), ['main']); s.had = { wood: 1 }; assert.deepEqual(ids(s, 'main').sort(), ['plank', 'sapling', 'wood']); assert.equal(Q.nowAt(at(s, 'main')), 'plank'); }
 // Guides come in with what they are about, and nothing in them is ahead of its recipe.
