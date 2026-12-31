@@ -413,3 +413,11 @@ body:not(.fightleft):not([data-build=left]) #bottom:has(#buildb:not([hidden])):h
 .errand canvas, .errand img { width: 32px; height: 32px; flex: none; image-rendering: pixelated; }
 .prize { margin: 10px 0; }
 .prize .cost { margin: 4px 0; }
+/* 22 more spells: up to six in the hand, so the row beside Cast is two wide */
+#spells { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: stretch; width: min(306px, calc(100vw - 20px)); }
+#spells button { min-width: 0; min-height: 50px; padding: 4px 8px 6px 10px; gap: 6px; justify-content: space-between; text-align: left; line-height: 1.1; }
+#spells button:last-child:nth-child(odd) { grid-column: 2; } .fightleft #spells button:last-child:nth-child(odd) { grid-column: 1; }
+#spells .over, .fightleft #spells .over { translate: 0 -4px; }
+@media (max-height: 460px) { #spells { bottom: max(var(--sb), 8px); right: 96px; } .fightleft #spells { left: 96px; right: auto; } }
+.fightleft #spells { justify-items: stretch; }
+@media (max-height: 460px) { #sheet .leafinfo { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; padding-top: 6px; } #sheet .leafinfo b, #sheet .leafinfo p { grid-column: 1; margin: 0; } #sheet .leafinfo .row { grid-column: 2; grid-row: 1 / span 2; margin: 0; } #sheet .leafinfo .row .act { width: auto; min-width: 120px; } }

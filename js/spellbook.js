@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id), st = () => U.state(), me = () => U.
 export function setup(o) {
   U = o; const b = $('castb');
   b.addEventListener('pointerdown', e => { if (press || e.button) return; e.preventDefault(); b.setPointerCapture(e.pointerId); press = { id: e.pointerId, x: e.clientX, y: e.clientY, over: null, t: setTimeout(() => open(true), 240) }; });
-  b.addEventListener('pointermove', e => { if (press?.id !== e.pointerId) return; if (!fan && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 16) open(true); if (fan) { const l = [...$('spells').children], c = l.find(q => { const r = q.getBoundingClientRect(); return e.clientY >= r.top - 3 && e.clientY <= r.bottom + 3 && e.clientX > r.left - 40; }); press.over = c || null; for (const q of l) q.classList.toggle('over', q === c); } });
+  b.addEventListener('pointermove', e => { if (press?.id !== e.pointerId) return; if (!fan && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 16) open(true); if (fan) { const l = [...$('spells').children], c = l.find(q => { const r = q.getBoundingClientRect(); return e.clientY >= r.top - 3 && e.clientY <= r.bottom + 3 && e.clientX >= r.left - 4 && e.clientX <= r.right + 4; }); press.over = c || null; for (const q of l) q.classList.toggle('over', q === c); } });
   const up = e => { if (press?.id !== e.pointerId) return; clearTimeout(press.t); const { over } = press; press = null; ghost = performance.now() + 500; if (e.type !== 'pointerup') return open(false); if (!fan) return cast(); if (over) { pick(over); open(false); } }; // let go on nothing and the row stays, to be tapped
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cast(); } });
   // The tap that opens a list must not also press what appears under the finger.
@@ -18,7 +18,7 @@ export const ready = () => U.live() && !me().ride && !me().line?.fish && !!M.cho
 // Glide, Moonstep and Moon pocket ask where first. Everything else goes off at once, the way Wick last walked.
 export function cast() {
   if (!ready()) return; const s = st(), p = me(), k = M.chosen(s, p), short = M.manaOf(s, p) < M.manaFor(s, k); open(false);
-  if (!short && (k === 'glide' || k === 'step')) return where(k); if (k === 'pocket' && M.pocketOpen(s, p)) return chests(); U.send({ t: 'spell', k, dx: face[0], dy: face[1] }); if (k === 'pocket' && !short) U.later(() => M.pocketOpen(st(), me()) && chests());
+  if (!short && (k === 'glide' || k === 'step')) return where(k); if (k === 'pocket' && M.pocketOpen(s, p)) return chests(); if (k === 'bench' && M.benched(s, p)) return bench(); U.send({ t: 'spell', k, dx: face[0], dy: face[1] }); if (k === 'pocket' && !short) U.later(() => M.pocketOpen(st(), me()) && chests()); if (k === 'bench' && !short) U.later(() => M.benched(st(), me()) && bench());
 }
 export function next() { const l = M.handOf(st(), me()); if (l.length > 1) { U.send({ t: 'choose', k: l[(l.indexOf(M.chosen(st(), me())) + 1) % l.length] }); U.tap(); btnSig = ''; } }
 export function frame(dir) {
@@ -28,6 +28,8 @@ export function frame(dir) {
 }
 function where(k) { U.show(() => { const s = st(), l = M.placesFor(s, me(), k), other = k === 'glide' && !M.knows(s, 'glide2') && M.placesFor(s, me(), 'step').length > l.length; if (U.again('where' + l.map(o => o.id))) return;
   U.sheet(R.SPELLS[k].name, l.length ? 'Where to?' : 'No island you have walked on is in reach from here.', ...l.map(o => { const b = U.btn('go', '', () => { U.close(); U.send({ t: 'spell', k, to: o.id }); }); b.append(U.img('sp_' + k, ''), U.el('span', '', o.name)); return b; }), other ? U.el('small', '', 'Islands farther off need High wind.') : null); }); }
+// The nearest workbench opens here, wherever it stands.
+function bench() { const p = me(), b = Object.values(st().machines).filter(m => m.kind === 'bench').sort((a, z) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(z.x - p.x, z.y - p.y))[0]; if (b) U.machine(b.id); }
 function chests() { U.show(() => { const s = st(), l = Object.values(s.machines).filter(m => m.box); if (U.again('chests' + l.map(m => m.id + ':' + Object.keys(m.box).length))) return;
   U.sheet('Moon pocket', 'Every chest you own, from here. It stays open for a little while.', ...l.map(m => { const b = U.btn('go', '', () => U.machine(m.id)), top = Object.keys(m.box).sort((a, z) => m.box[z] - m.box[a]).slice(0, 3); b.append(U.img(m.tier ? m.tier + 'crate' : 'crate', ''), U.el('span', '', S.placeName(m.x, m.y) + (top.length ? ': ' + top.map(i => R.ITEMS[i].name.toLowerCase()).join(', ') : ': empty'))); return b; })); }); }
 
@@ -65,7 +67,9 @@ export function row() { const s = st(); if (!Object.keys(EL).some(el => s.found[
 const slipped = new Set();
 export function react(e, fx, toast, cheer, save) {
   const mine = !e.pid || e.pid === U.id(), E = e.el && EL[e.el];
-  if (e.e === 'spell') { if (Math.hypot(e.x - me().x, e.y - me().y) < 12) fx({ fire: 'spark', water: 'water', earth: 'clunk', wind: 'cast', moon: 'lamp' }[e.el]); } else if (e.e === 'hop') fx('dash'); else if (e.e === 'moonfall' || e.e === 'blast') fx('flare'); else if (e.e === 'mark') fx('lamp'); else if (e.e === 'unmark') fx('till'); else if (e.e === 'bubble') fx('plop');
+  // Every spell has its own sound, and so do the moments that come later. Only what happens close by is heard.
+  const LATER = { blast: 'sp_blast', moonfall: 'sp_moonhit', sting: 'sp_sting', skinhit: 'sp_skinhit', unburrow: 'sp_unburrow', leapt: 'sp_leapt', starhit: 'sp_starhit', doublegone: 'sp_doublegone', unmark: 'till' };
+  if (e.e === 'spell' || LATER[e.e]) { if (Math.hypot(e.x - me().x, e.y - me().y) < 12) fx(LATER[e.e] || 'sp_' + e.k); }
   else if (e.e === 'awake') { fx('level'); cheer(3); toast(`${R.SPELLS[R.ROOT[e.el]].name}: ${R.SPELLS[R.ROOT[e.el]].does} Tap the Cast button to use it, and hold it to change spells.`, `${E.name} is yours!`, 6); save(); }
   else if (e.e === 'flamequest') { fx('spark'); toast(`${e.n} of ${e.of}`, E.quest.step, 2); }
   else if (e.e === 'mastery') U.news([e.n ? `You have ${e.n} point${e.n > 1 ? 's' : ''} to spend in the Magic tree.` : `Your ${E.name.toLowerCase()} spells hit a little harder.`, `${E.name} level ${e.level}`]);
