@@ -208,3 +208,4 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .key i { width: 12px; height: 12px; box-shadow: 0 0 0 2px var(--ink); margin-left: 12px; }
 #sheet .key i:first-child { margin-left: 2px; }
 #sheet .key .me { background: var(--gold); } #sheet .key .aim { background: var(--fire); } #sheet .key .fire { background: #fff1c4; }
+#bottom:has(#hint:not([hidden])) #mapb { display: none; }

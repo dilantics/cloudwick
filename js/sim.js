@@ -314,7 +314,7 @@ export function act(s, pid, a, ev = []) {
     }
     case 'load': {
       const m = s.machines[a.id]; if (!cooks(m)) break;
-      const want = a.recipe ?? m.recipe, r = Object.hasOwn(RECIPES, want) && RECIPES[want]; if (!r || (r.at || 'furnace') !== m.kind || !unlocked(s, r)) break; let n = 0; const room = 50 - loaded(m);
+      const want = a.recipe ?? m.recipe, r = Object.hasOwn(RECIPES, want) && RECIPES[want]; if (!r || (r.at || 'furnace') !== m.kind || !unlocked(s, r)) break; if (r.hot && !statOf(m).volts) { no('This pot is not hot enough. Improve it first'); break; } let n = 0; const room = 50 - loaded(m);
       while (n < Math.min(room, a.n) && canPay(s, r.in, p)) { pay(s, r.in, p); n++; }
       if (!n) { no(room < 1 ? 'It is full' : 'Not enough ' + missing(s, r.in, p)); break; }
       if (!m.queue) { m.recipe = want; m.queue = n; m.left = 0; m.batch = n; m.next = []; } else { const l = m.next ||= [], last = l.at(-1); m.batch = (m.batch || 0) + n; if (!l.length && want === m.recipe) m.queue += n; else if (last?.r === want) last.n += n; else l.push({ r: want, n }); }
@@ -322,7 +322,7 @@ export function act(s, pid, a, ev = []) {
     }
     // Everything not made yet comes back.
     case 'cancel': { const m = s.machines[a.id]; if (cooks(m) && m.queue) { refundQueue(s, m, p, ev, pid); ev.push({ e: 'cancel', x: m.x, y: m.y, pid }); } break; }
-    case 'auto': { const m = s.machines[a.id]; if (m?.kind === 'furnace') m.auto = !!a.on; break; }
+    case 'auto': { const m = s.machines[a.id]; if (m && cooks(m)) m.auto = !!a.on; break; }
     case 'tool': {
       const T = TOOLS[s.tool + 1]; if (!T) break; if (!atBench(s, p)) { no('Walk to a workbench first'); break; }
       if (!unlocked(s, T)) { no('Not discovered yet'); break; }
@@ -492,11 +492,35 @@ function collect(s, m, ev, by) {
   return any;
 }
 
+// ---------- pipes. A line is every pipe that touches another, and whatever stands beside any of them.
+export const joins = m => m.kind === 'pipe' || m.box || cooks(m) || m.kind === 'picker' || m.kind === 'dynamo';
+export function lines(s) {
+  const at = new Map(), done = new Set(), out = []; for (const m of Object.values(s.machines)) if (joins(m)) at.set(key(m.x, m.y), m);
+  for (const m of at.values()) { if (m.kind !== 'pipe' || done.has(m)) continue; const L = { pipes: [], ends: [] }, q = [m], seen = new Set(q); while (q.length) { const c = q.pop(); if (c.kind !== 'pipe') { L.ends.push(c); continue; } done.add(c); L.pipes.push(c); for (const [a, b] of D4) { const o = at.get(key(c.x + a, c.y + b)); if (o && !seen.has(o)) { seen.add(o); q.push(o); } } } out.push(L); }
+  return out;
+}
+export const lineOf = (s, m) => lines(s).find(L => L.pipes.includes(m) || L.ends.includes(m));
+function flow(s, ev) {
+  if (!Object.values(s.machines).some(m => m.kind === 'pipe')) return;
+  for (const { pipes, ends } of lines(s)) {
+    const chests = ends.filter(m => m.box).sort((a, b) => a.id - b.id), held = i => chests.reduce((n, c) => n + (c.box[i] || 0), 0); if (!chests.length) continue; let moved = false;
+    const take = (i, n) => { for (const c of chests) { const k = Math.min(n, c.box[i] || 0); if (k) { c.box[i] -= k; n -= k; if (!c.box[i]) delete c.box[i]; } } };
+    for (const m of ends) {
+      if (m.box) continue;
+      const i = Object.keys(m.store).find(i => m.store[i] > 0), c = i && (chests.find(c => c.box[i]) || chests.find(c => Object.keys(c.box).length < R.SLOTS)); if (c) { const n = Math.min(R.PIPE_MOVES, m.store[i]); m.store[i] -= n; c.box[i] = (c.box[i] || 0) + n; moved = true; }
+      if (cooks(m) && m.auto && !m.next?.length && loaded(m) < 3) { const r = RECIPES[m.recipe]; if (r && unlocked(s, r) && (!r.hot || powerOf(s, m).volts) && held(r.out) < R.PIPE_KEEP && Object.keys(r.in).every(k => held(k) >= r.in[k])) { for (const k in r.in) take(k, r.in[k]); m.queue++; moved = true; } }
+      if (m.kind === 'dynamo' && (m.fuel || 0) < 10 && held('coal')) { take('coal', 1); m.fuel = (m.fuel || 0) + 1; moved = true; }
+    }
+    if (moved) ev.push({ e: 'flow', id: pipes[0].id });
+  }
+}
+
 // ---------- time
 export function tick(s, dt, ev = [], away = false) {
   s.time += dt; s._reach = null; tidy(s);
   for (const k in s.slick) if ((s.slick[k] -= dt) <= 0) delete s.slick[k];
   if (!away) { for (const id in s.players) stepPlayer(s, s.players[id], id, dt, ev); stepDrops(s, dt, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
+  if (!away && Math.floor(s.time) !== Math.floor(s.time - dt)) flow(s, ev);
   const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt, rain = (x, y) => { let v = 1; for (const j of jars) { const J = statOf(j); if (J.speed > v && Math.hypot(j.x - x, j.y - y) <= J.range) v = J.speed; } return v; };
   const base = dt * (s.gifts.seeds ? 2 : 1);
   for (const k in s.nodes) {
@@ -525,7 +549,7 @@ export function tick(s, dt, ev = [], away = false) {
     else if (cooks(m)) {
       if (m.queue > 0) {
         if (m.left <= 0) m.left = RECIPES[m.recipe].secs;
-        const P = powerOf(s, m); m.left -= DT * R.HASTE[P.volts]; if (P.volts && P.from.kind === 'dynamo') { const d = P.from; if (!(d.burn > 0)) { d.fuel--; d.burn = (d.burn || 0) + R.COAL_LASTS; } d.burn -= DT; }
+        const P = powerOf(s, m); if (RECIPES[m.recipe].hot && P.can && !P.volts) { m.left = Math.max(m.left, .01); continue; } m.left -= DT * R.HASTE[P.volts]; if (P.volts && P.from.kind === 'dynamo') { const d = P.from; if (!(d.burn > 0)) { d.fuel--; d.burn = (d.burn || 0) + R.COAL_LASTS; } d.burn -= DT; }
         while (m.left <= 0 && m.queue > 0) { m.queue--; const o = RECIPES[m.recipe].out; m.store[o] = (m.store[o] || 0) + (o === 'glass' && helped(s, 'sill') ? 2 : RECIPES[m.recipe].n || 1); ev.push({ e: 'smelt', x: m.x, y: m.y, item: o }); if (!m.queue && m.next?.length) { const o = m.next.shift(); m.recipe = o.r; m.queue = o.n; } m.left = m.queue ? m.left + RECIPES[m.recipe].secs : 0; if (!m.queue) { m.batch = 0; break; } }
       }
     } else if (m.kind === 'picker') {
@@ -861,8 +885,15 @@ export function goal(s) {
   const pit = to('pit'), HOW = { copper: { text: 'Mine and smelt copper', at: to('quarry') }, iron: { text: 'Mine iron in the Dark End, then smelt it', at: pit }, dust: { text: 'Beat shades in the Dark End for dust', at: pit }, core: { text: 'Beat the brute in the Dark End for cores', at: pit }, tin: { text: 'Mine tin in the Dune Hollow, then smelt it', at: to('dpit') }, eye: nextLamp(s, 'swallower') || { text: 'Win the clear eye from the Dune Swallower, north of the Dunes', at: to('basin') }, pin: s.sword < 2 ? { text: 'Make an iron blade, for the Foreman north of the Quarry', craft: 'sword', at: bench() } : { text: 'Win the beacon pin from the Foreman, north of the Quarry', at: to('yard') }, amber: { text: 'Beat spitters in the Dune Hollow for amber', at: to('dpit') }, spark: { text: 'Beat shades in the Hollow for sparks', at: to('hollow') }, stone: { text: 'Mine stone' }, thread: { text: 'Cut cacti for thread', at: to('dunes') }, glass: { text: 'Smelt sand into glass', at: to('dunes') }, pearl: { text: 'Fish for moon pearls at the Reef', at: to('reef'), build: 'rod' } };
   const locked = k => sealed(s, k) && (L => ({ text: `Beat ${L.what} in ${ISLANDS[L.isle].name.replace('The', 'the')}: ${s.locks[k] || 0} of ${L.n}`, at: to(L.isle) }))(R.LOCKS[k]);
   Object.assign(HOW, { clay: { text: 'Dig clay at the Marsh', at: to('marsh') }, reed: { text: 'Cut reeds at the Marsh', at: to('marsh') }, silver: { text: 'Mine silver on the Silver Bar, then smelt it', at: to('bar') }, shell: { text: 'Beat shellbacks on the Shell Flats', at: to('flats') }, stormite: { text: 'Mine stormite on the Storm Ledge, then smelt it', at: to('ppit') }, feather: { text: 'Beat gale moths on the Storm Ledge', at: to('ppit') }, petal: { text: 'Pick nightbuds in the Night Garden', at: to('garden') }, rime: { text: 'Mine rime in the Ice Hollow, then smelt it', at: to('fpit') }, frostcore: { text: 'Beat the icebound in the Ice Hollow', at: to('fpit') }, emberite: { text: 'Mine emberite on the Ember, then smelt it', at: to('ember') }, embercore: { text: 'Beat cinders by the crucible', at: to('epit') }, wheat: { text: 'Grow wheat in garden beds', build: i.hoe ? 'hoe' : null }, firstlight: nextLamp(s, 'longdark') || { text: 'Take the first light back from the Long Dark, at the far south', at: to('last') }, nheart: locked('court') || nextLamp(s, 'snuffer') || { text: 'Win the night heart from the Snuffer, in the Lamp Court', at: to('court') }, cloth: locked('wreck') || { text: 'Salvage sailcloth from the wreck', at: to('flats') }, fish: { text: 'Catch fish from any edge', build: 'rod' }, oil: { text: 'Catch two fish, then press oil in a furnace', build: 'rod' }, bell: nextLamp(s, 'tidecap') || { text: 'Win the tide bell from Old Tidecap, on the Shoal', at: to('shoal') } });
+  // Steel and skysteel want an electric pot with power reaching it.
+  const heat = (pot, c) => {
+    const P = powerOf(s, pot), U = upgradeOf(pot), at = { x: pot.x, y: pot.y }; if (P.volts) return null; if (!P.can) return parts(U.cost, `Improve the mixing pot. ${R.ITEMS[c].name.replace(' bar', '')} needs more heat`, at);
+    const d = Object.values(s.machines).filter(m => m.kind === 'dynamo').sort((a, b) => Math.hypot(a.x - pot.x, a.y - pot.y) - Math.hypot(b.x - pot.x, b.y - pot.y))[0], C = R.CRAFT.dynamo.in;
+    if (!d) return i.dynamo ? { text: 'Place your dynamo within 4 tiles of the mixing pot', build: 'dynamo', at } : can(C) ? { text: 'Make a dynamo at a workbench, to power the pot', craft: 'dynamo', cost: C, at: bench() } : parts(C, '', at);
+    return Math.hypot(d.x - pot.x, d.y - pot.y) > statOf(d).range ? { text: 'Bring the dynamo within 4 tiles of the mixing pot', at: { x: d.x, y: d.y } } : { text: 'Put coal in the dynamo', at: { x: d.x, y: d.y } };
+  };
   // An older world can be behind on pickaxes. Ask for the pickaxe before the ore that needs it.
-  const make = (cost, done) => { for (const c in cost) if (i[c] < cost[c] && (HOW[c] || RECIPES[c]?.at)) { const N = R.METALS[c], T = TOOLS[s.tool + 1]; if (N && T && N.tool > s.tool && !(i[N.ore] >= 2)) return s.tool < 2 ? wood(T.cost, i.stone >= (T.cost.stone || 0) ? { text: `Make a ${T.name.toLowerCase()} at a workbench`, craft: 'tool', cost: T.cost, at: bench() } : { text: 'Mine stone', cost: T.cost }) : make(T.cost, { text: `Make a ${T.name.toLowerCase()}. ${R.ITEMS[N.ore].name} needs it`, craft: 'tool' }); const q = RECIPES[c], where = q?.at === 'pot' ? 'mixing pot' : 'furnace', it = q && Object.values(s.machines).find(m => m.kind === (q.at || 'furnace')); if (q && it && c !== 'coal' && can(q.in)) return { text: `${q.at ? 'Mix' : 'Smelt'} ${R.ITEMS[c].name.toLowerCase().replace(' bar', '')} in a ${where}`, cost, at: { x: it.x, y: it.y } }; if (q?.at) { if (!it) return i.pot ? { text: 'Place your mixing pot', build: 'pot' } : s.found.marsh ? make(R.CRAFT.pot.in, { text: 'Make a mixing pot at a workbench', craft: 'pot' }) : { text: 'Cross to the Marsh, far to the east of the Reef', at: to('marsh'), build: 'stone' }; return make(q.in, done); } const k = sealed(s, R.METALS[c]?.ore) ? (L => ({ text: `Beat ${L.what} in ${ISLANDS[L.isle].name.replace('The', 'the')} to open the seam: ${s.locks[R.METALS[c].ore] || 0} of ${L.n}`, at: to(L.isle) }))(R.LOCKS[R.METALS[c].ore]) : HOW[c]; return { ...k, cost }; } return wood(cost, { ...done, cost, at: bench() }); };
+  const make = (cost, done) => { for (const c in cost) if (i[c] < cost[c] && (HOW[c] || RECIPES[c]?.at)) { const N = R.METALS[c], T = TOOLS[s.tool + 1]; if (N && T && N.tool > s.tool && !(i[N.ore] >= 2)) return s.tool < 2 ? wood(T.cost, i.stone >= (T.cost.stone || 0) ? { text: `Make a ${T.name.toLowerCase()} at a workbench`, craft: 'tool', cost: T.cost, at: bench() } : { text: 'Mine stone', cost: T.cost }) : make(T.cost, { text: `Make a ${T.name.toLowerCase()}. ${R.ITEMS[N.ore].name} needs it`, craft: 'tool' }); const q = RECIPES[c], where = q?.at === 'pot' ? 'mixing pot' : 'furnace', it = q && Object.values(s.machines).filter(m => m.kind === (q.at || 'furnace')).sort((a, b) => (statOf(b).volts | 0) - (statOf(a).volts | 0))[0], cold = q?.hot && it && heat(it, c); if (cold) return cold; if (q && it && c !== 'coal' && can(q.in)) return { text: `${q.at ? 'Mix' : 'Smelt'} ${R.ITEMS[c].name.toLowerCase().replace(' bar', '')} in a ${where}`, cost, at: { x: it.x, y: it.y } }; if (q?.at) { if (!it) return i.pot ? { text: 'Place your mixing pot', build: 'pot' } : s.found.marsh ? make(R.CRAFT.pot.in, { text: 'Make a mixing pot at a workbench', craft: 'pot' }) : { text: 'Cross to the Marsh, far to the east of the Reef', at: to('marsh'), build: 'stone' }; return make(q.in, done); } const k = sealed(s, R.METALS[c]?.ore) ? (L => ({ text: `Beat ${L.what} in ${ISLANDS[L.isle].name.replace('The', 'the')} to open the seam: ${s.locks[R.METALS[c].ore] || 0} of ${L.n}`, at: to(L.isle) }))(R.LOCKS[R.METALS[c].ore]) : HOW[c]; return { ...k, cost }; } return wood(cost, { ...done, cost, at: bench() }); };
   const parts = (cost, done, at) => { if (can(cost)) return { text: done, at }; const p = Object.keys(cost).find(c => R.CRAFT[c] && i[c] < cost[c] && can(R.CRAFT[c].in)); if (p) return { text: `Make ${R.ITEMS[p].name.toLowerCase()}s at a workbench`, cost, craft: p, at: bench() }; for (const c in cost) if (i[c] < cost[c]) { const o = make(R.CRAFT[c]?.in || { [c]: cost[c] }, {}); return { ...o, cost }; } };
   if (!has('furnace') && s.stage < 2) return i.furnace ? { text: 'Place your furnace', build: 'furnace' } : { text: 'Make a furnace at a workbench', cost: R.CRAFT.furnace.in, craft: 'furnace' };
   if (s.sword < 1) return make(R.SWORDS[1].cost, { text: 'Make a copper blade at a workbench', craft: 'sword' });

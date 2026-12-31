@@ -76,6 +76,7 @@ export class View {
       else if (e.e === 'delve' && e.wall) this.wallHit = .4;
       else if (e.e === 'zap') this.zaps.push({ ...e, l: .22 });
       else if (e.e === 'quake') { this.shake = Math.max(this.shake, .16); }
+      else if (e.e === 'flow') (this.flowing ||= []).push(e.id);
       else if (e.e === 'kite') this.kites.push({ ...e, t: 0 });
       else if (e.e === 'tool') this.burst(e.x, e.y - .8, ['#ffe08c', '#fff', '#93d6da'], 24);
       else if (e.e === 'repair') { this.shake = .9; for (let i = 0; i < 4; i++) this.burst(BEACON.x + .5, BEACON.y - 2.5, ['#ffe08c', '#ff9468', '#fff'], 22, 1.6); }
@@ -161,8 +162,13 @@ export class View {
     // Copper wire sags from each dynamo to what it can power. It brightens while current runs.
     const runs = new Set(); for (const m of Object.values(s.machines)) { if (!R.MACHINES[m.kind].v?.[m.v | 0]?.volts || !S.cooks(m)) continue; const P = S.powerOf(s, m), o = P.from || Object.values(s.machines).find(o => o.kind === 'dynamo' && Math.hypot(o.x - m.x, o.y - m.y) <= S.statOf(o).range); if (!o) continue; const on = P.volts && m.queue > 0; if (on) runs.add(o.id); if (!see(m.x, m.y) && !see(o.x, o.y)) continue;
       list.push([Math.max(m.y, o.y) + .8, () => { const n = Math.ceil(Math.hypot(o.x - m.x, o.y - m.y) * 14), at = Math.floor(t * 20) % 12; for (let q = 0; q <= n; q++) { const u = q / n; g.fillStyle = on && (q + 12 - at) % 12 < 3 ? '#fff6d0' : '#c4633f'; g.fillRect(X(o.x + .5 + (m.x - o.x) * u), Y(o.y + .3 + (m.y - o.y) * u) + Math.round(Math.sin(u * Math.PI) * 5), 1, 1); } }]); }
+    // Pipes lie on the ground and reach out to whatever they join. Beads run along them while things move.
+    for (const id of this.flowing || []) { const L = s.machines[id] && S.lineOf(s, s.machines[id]); if (L) for (const o of L.pipes) (this.flows ||= {})[o.id] = 1.1; } this.flowing = [];
+    { const ps = new Map(Object.values(s.machines).filter(S.joins).map(m => [m.x + ',' + m.y, m])); for (const m of ps.values()) { if (m.kind !== 'pipe' || !see(m.x, m.y)) continue; const go = (this.flows ||= {})[m.id] > 0; if (go) this.flows[m.id] -= dt; const arms = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => ps.has((m.x + a) + ',' + (m.y + b)));
+      list.push([m.y - .9, () => { const x = X(m.x + .5), y = Y(m.y + .5), bar = (a, b, w, h) => { g.fillStyle = A.INK; g.fillRect(a - 1, b - 1, w + 2, h + 2); }, fill = (a, b, w, h, v) => { g.fillStyle = '#a8553c'; g.fillRect(a, b, w, h); g.fillStyle = '#f8bd84'; v ? g.fillRect(a, b, 1, h) : g.fillRect(a, b, w, 1); };
+        const seg = arms.map(([a, b]) => a ? [a > 0 ? x : x - 8, y - 2, 8, 5, 0] : [x - 2, b > 0 ? y : y - 8, 5, 8, 1]); for (const q of seg) bar(...q); bar(x - 3, y - 3, 7, 7); for (const q of seg) fill(...q); fill(x - 3, y - 3, 7, 7, 0); if (go) { g.fillStyle = '#fff6d0'; for (const [a, b] of arms) { const u = (t * 14 + (a + b > 0 ? 0 : 4)) % 8 | 0; g.fillRect(x + a * u, y + b * u, 2, 2); } } }]); } }
     for (const m of Object.values(s.machines)) {
-      if (!see(m.x, m.y)) continue; const pk = 'm' + m.id; if (this.pops[pk] > 0) this.pops[pk] -= dt;
+      if (m.kind === 'pipe' || !see(m.x, m.y)) continue; const pk = 'm' + m.id; if (this.pops[pk] > 0) this.pops[pk] -= dt;
       let c = A_[m.kind + (m.v ? m.v + 1 : '')]; if (m.kind === 'lava' || (m.kind === 'ice' && m.left <= 0)) { const f = (m.kind === 'lava' ? A_.lava : A_.water)[Math.floor(t * (m.kind === 'lava' ? 1.4 : 2.4) + m.x) % 2]; list.push([m.y - 1, () => g.drawImage(f, X(m.x) - 1, Y(m.y) - 1)]); if (Math.random() < dt * 2) this.parts.push({ x: (m.x + .2 + Math.random() * .6) * T, y: (m.y + .4) * T, vx: 0, vy: m.kind === 'lava' ? -22 : -8, l: .7, c: m.kind === 'lava' ? '#ffb347' : '#d3f3ea', g: 0, s: 1 }); continue; }
       if (Array.isArray(c)) c = m.kind === 'ice' ? c[m.left < R.MELT / 2 ? 1 : 0] : S.cooks(m) ? c[m.queue > 0 ? 1 : 0] : m.kind === 'dynamo' ? c[runs.has(m.id) ? (t * 6 | 0) % 2 : 0] : c[S.stored(m) < S.capOf(s, m) && m.cd > 1.15 ? 1 : 0];
       list.push([m.y + .85, () => { sh(X(m.x + .5), Y(m.y + .9), 9); const q = this.pops[pk] > 0 ? 1 + Math.sin(this.pops[pk] / .3 * Math.PI) * .18 : 1, h = Math.round(c.height * q); g.drawImage(c, X(m.x + .5) - (c.width >> 1), Y(m.y + 1) - h, c.width, h);
