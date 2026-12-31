@@ -540,6 +540,17 @@ export const LAMPS = { swallower: 2, tidecap: 5, snuffer: 8, longdark: 14 };
 // Bosses. Their big blows take FOES[..].dmg hearts, everything else one. Below half they rage: warnings are RAGE times as long, and each has a
 // new trick. Every blow still shows on the ground first.
 export const RAGE = .8, RUBBLE = { r: .95, secs: 1.15 };
+// Each boss's later moves. at: shares of health left when it happens. See moves.js.
+export const MOVES = {
+  ring: { r: .72, gap: .75, stray: 1, at: [[2.7, 1.25, 12], [1.35, 1.8, 7], [0, 2.35, 1]] }, // [tiles from you, seconds, how many]
+  rows: { r: .85, gap: 1.7, at: [[4, 1.15], [2.4, 1.75], [.8, 2.35]] },                    // [tiles from the middle, seconds]
+  toss: { below: .65, every: 3, lift: .7, r: 1.25, secs: 1.1, dmg: 2, keep: 2, after: .15 },            // the Foreman throws a boulder; where it lands, it stays. after: he charges while it falls
+  bite: .9, // its warning in a rematch, as a share of the full one
+  eggs: { kind: 'egg', at: [.66, .33], n: 2 }, sink: { r: 1.4, secs: 7 }, slabBack: 7,      // the Dune Swallower
+  pearls: { kind: 'tpearl', at: [.66, .33], n: 2 }, bubbles: .75,                           // Old Tidecap; bubbles below this share
+  dusk: { at: [.6, .3], again: [.8, .5, .2], r: [2.4, 1.3], secs: 6, near: 1.3, hold: 2.6, grace: 1, stun: 3 }, // the Snuffer
+  last: { every: 1.1, rest: 1.3 }, thud: { from: 11, every: 1.5 },
+};
 export const BOSSES = {
   foreman: { isle: 'yard', piece: 'pin', tag: 'Make it run into a boulder', rocks: [[25, 21], [29, 21], [25, 26], [29, 26]], rockBack: 8, armour: .25, open: 3.5, lane: .9, run: 10.5, ring: 2.4, warn: 1.05, set: .55, turn: 5, full: ['open'] },
   swallower: { isle: 'basin', piece: 'eye', tag: 'Lead it under a stone slab', slabs: [[12, 24], [17, 23], [15, 29]], armour: 1, open: 3.5, up: 1.5, ring: 1.7, warn: 1.05, spit: 1.05, blot: .95, full: ['open', 'up', 'spit'] },
@@ -551,7 +562,8 @@ export const BOSSES = {
   longdark: { isle: 'last', key: 'dawnkey', piece: 'firstlight', tag: '', parts: [
     { as: 'foreman', tag: 'It hates stone', rocks: [[19, 187], [25, 187], [19, 193], [25, 193]], rockBack: 8, armour: .25, open: 3.5, lane: .9, run: 10.5, ring: 2.4, warn: 1.05, set: .55, turn: 5, full: ['open'] },
     { as: 'tidecap', tag: 'Dodge, then strike while its heart shows', armour: 0, open: 2.8, warn: 1.05, tide: 7, full: ['open'] },
-    { as: 'snuffer', tag: 'Keep the last lamps lit', lamps: [[19, 187], [25, 187], [19, 193], [25, 193]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: .95, cone: 4.6, wide: .6, lane: .9, run: 10, rest: 1.35, helpers: 0, full: [] }] },
+    { as: 'snuffer', tag: 'Keep the last lamps lit', lamps: [[19, 187], [25, 187], [19, 193], [25, 193]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: .95, cone: 4.6, wide: .6, lane: .9, run: 10, rest: 1.35, helpers: 0, full: [] },
+    { as: 'last', tag: 'It is almost out. So are you', armour: 1, ring: 2.4, warn: 1.05, full: ['walk', 'cast', 'slam', 'rest'] }] },
 };
 export const FOES = {
   snuff:   { name: 'Shade', blade: 1, hp: 6, speed: 1.9, dmg: 1, wind: .75, rest: 1.1, drop: ['dust', 1], xp: 6 },
@@ -568,6 +580,9 @@ export const FOES = {
   cinder:  { name: 'Cinder', blade: 5, hp: 52, speed: 1.8, dmg: 1, wind: .9, rest: 1.3, drop: ['embercore', 1], xp: 22, burst: 1.6 },
   longdark: { name: 'The Long Dark', blade: 5, hp: 1040, speed: 1.7, dmg: 2, big: true, boss: true, size: .9, drop: ['firstlight', 1], xp: 200 },
   snuffer: { name: 'The Snuffer', blade: 4, hp: 630, speed: 1.7, dmg: 2, big: true, boss: true, size: .7, drop: ['nheart', 1], xp: 150 },
+  // Things a boss leaves lying about. They never move.
+  egg:    { name: 'Sand egg', blade: 1, hp: 8, speed: 0, dmg: 0, still: true, big: true, hatch: 8, into: 'spitter', drop: ['dust', 1], xp: 0 },
+  tpearl: { name: 'Tide pearl', blade: 1, hp: 1, speed: 0, dmg: 0, still: true, big: true, plate: 3, feeds: .008, drop: ['dust', 1], xp: 0 },
   // Its wingbeat throws you back. It can't throw you off an edge.
   moth:    { name: 'Gale moth', blade: 3, hp: 24, speed: 2.1, dmg: 1, wind: .9, rest: 1.3, drop: ['feather', 1], xp: 16, push: 3 },
   nshade:  { name: 'Night shade', blade: 3, hp: 24, speed: 2, dmg: 1, wind: .8, rest: 1.2, drop: ['petal', 2], xp: 16, twice: .6 },
@@ -788,7 +803,7 @@ export const MOVE = {};
   for (const b of Object.values(BOSSES)) for (const q of [b, ...(b.parts || [])]) for (const l of [q.rocks, q.slabs, q.lamps]) by(b.isle, l); }
 
 // The collection book. Every page lists things to find; a finished page brings a scarf colour, and nothing you need.
-const plainFoes = Object.keys(FOES).filter(k => !FOES[k].base && !FOES[k].boss && !FOES[k].elite && !FOES[k].deep), elites = Object.keys(FOES).filter(k => FOES[k].elite), bosses = Object.keys(FOES).filter(k => FOES[k].boss && !FOES[k].elite);
+const plainFoes = Object.keys(FOES).filter(k => !FOES[k].base && !FOES[k].boss && !FOES[k].elite && !FOES[k].deep && !FOES[k].still), elites = Object.keys(FOES).filter(k => FOES[k].elite), bosses = Object.keys(FOES).filter(k => FOES[k].boss && !FOES[k].elite);
 const T10 = Object.keys(TASTES);
 export const PAGES = {
   ores:      { name: 'Ores', title: 'Ores and bars', icon: 'ironore', list: [...KINDS.ores.slice().reverse(), ...KINDS.bars.slice().reverse()], scarf: 'Copper', tone: ['#8f4a2c', '#cf7a45', '#ffbd84'] },

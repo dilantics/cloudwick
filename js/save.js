@@ -24,7 +24,7 @@ export function unpack(text) {
   for (const i in o.had || {}) if (Object.hasOwn(R.ITEMS, i)) (s.had ||= {})[i] = 1; for (const k of R.PAGES.creatures.list) if (o.met?.[k]) (s.met ||= {})[k] = 1; for (const k in R.PAGES) if (o.pages?.[k]) (s.pages ||= {})[k] = 1;
   for (const k in R.SKIES) if (o.skies?.[k]) (s.skies ||= {})[k] = 1; if (o.skyNext > 0) s.skyNext = Math.min(num(o.skyNext), s.time + R.SKY_EVERY[1]); if (typeof o.sky === 'string' && Object.hasOwn(R.SKIES, o.sky) && o.skyUntil > s.time) { s.sky = o.sky; s.skyUntil = Math.min(num(o.skyUntil), s.time + R.SKIES[o.sky].secs); s.stars = num(o.stars, 0, 3) | 0; }
   if (o.shift > 0) s.shift = num(o.shift, 0, R.DAY.secs); if (o.nights > 0) s.nights = num(o.nights, 0, 1e6) | 0;
-  s.part = num(o.part, 0, 2) | 0; for (const k in R.REMATCH) { const n = num(o.again?.[k], 0, 1e4) | 0; if (n) (s.again ||= {})[k] = n; if (o.paid?.[k] === true) (s.paid ||= {})[k] = true; }
+  s.part = num(o.part, 0, R.BOSSES.longdark.parts.length - 1) | 0; for (const k in R.REMATCH) { const n = num(o.again?.[k], 0, 1e4) | 0; if (n) (s.again ||= {})[k] = n; if (o.paid?.[k] === true) (s.paid ||= {})[k] = true; }
   for (const k in R.UPGRADES) if (Array.isArray(o.spare?.[k])) s.spare[k] = o.spare[k].slice(0, s.inv[k] | 0).map(v => num(v, 1, R.UPGRADES[k].length) | 0);
   for (const id in R.SHRINES) if (o.shrines?.[id] > 0) s.shrines[id] = num(o.shrines[id], 0, R.ROOMS) | 0;
   for (const id in R.SHRINES) if (o.calm?.[id] && S.blessed(s, id)) s.calm[id] = true;

@@ -53,7 +53,7 @@ function gather(item, n) {
 const need = cost => { const mine = Object.keys(cost).filter(i => !wants.has(i)); mine.forEach(i => wants.add(i)); store(); need2(cost); mine.forEach(i => wants.delete(i)); };
 const need2 = cost => { for (let again = true; again;) { again = false; for (const i in cost) if (s.inv[i] < cost[i]) { again = true; if (crates().some(m => m.box[i]) && fetch(i)) continue; if (R.CRAFT[i]) craft(i, cost[i]); else if (R.RECIPES[i]) smelt(i, cost[i]); else gather(i, cost[i]); } } };
 const find = k => Object.values(s.machines).find(m => m.kind === k);
-function smelt(what, n) { const r = R.RECIPES[what], f = find(r.at || 'furnace'), c = Math.ceil((n - s.inv[what]) / (r.n || 1)); act({ t: 'recipe', id: f.id, recipe: what }); if (r.hot) heat(f); const cost = {}; for (const i in r.in) cost[i] = r.in[i] * c; need(cost); if (r.hot) stoke(); walk(f.x, f.y, 1); act({ t: 'load', id: f.id, n: c, recipe: what }); while (s.inv[what] < n && (f.queue || S.stored(f))) { step(); if (!S.canCarry(s, what) && !f.queue) { store(); walk(f.x, f.y, 1); if (!S.canCarry(s, what)) { const i = Object.keys(R.ITEMS).find(i => s.inv[i] > 0 && !wants.has(i) && !R.KEEP(i) && i !== 'stone' && i !== 'fibre'); if (i) act({ t: 'stow', id: crates()[0].id, item: i }) || act({ t: 'toss', item: i }); } } } }
+function smelt(what, n) { const r = R.RECIPES[what], f = find(r.at || 'furnace'), c = Math.ceil((n - s.inv[what]) / (r.n || 1)); act({ t: 'recipe', id: f.id, recipe: what }); if (r.hot) heat(f); const cost = {}; for (const i in r.in) cost[i] = r.in[i] * c; need(cost); if (r.hot) stoke(); walk(f.x, f.y, 1); act({ t: 'load', id: f.id, n: c, recipe: what }); while (s.inv[what] < n && (f.queue || S.stored(f))) { step(); if (r.hot && !(find('dynamo').fuel > 0) && s.inv.coal > 10) { stoke(); walk(f.x, f.y, 1); } if (!S.canCarry(s, what) && !f.queue) { store(); walk(f.x, f.y, 1); if (!S.canCarry(s, what)) { const i = Object.keys(R.ITEMS).find(i => s.inv[i] > 0 && !wants.has(i) && !R.KEEP(i) && i !== 'stone' && i !== 'fibre'); if (i) act({ t: 'stow', id: crates()[0].id, item: i }) || act({ t: 'toss', item: i }); } } } }
 const toBench = () => { const b = Object.values(s.machines).filter(m => m.kind === 'bench').sort((a, z) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(z.x - p.x, z.y - p.y))[0]; walk(b.x, b.y, 1); };
 function craft(k, n) { const C = R.CRAFT[k], c = Math.ceil((n - s.inv[k]) / C.n), r = {}; for (const i in C.in) r[i] = C.in[i] * c; need(r); idle(.8 * SLOW); if (!C.hand) toBench(); if (!act({ t: 'craft', kind: k, n: c })) throw Error('craft ' + k); }
 const satchel = () => { const n = s.pack + 1, C = R.CRAFT['pack' + n]; if (!C || !S.unlocked(s, C)) return; need(C.in); toBench(); if (!act({ t: 'craft', kind: 'pack' + n, n: 1 }) || s.pack !== n) throw Error('pack'); mark(R.PACKS[n].name); };
@@ -115,12 +115,19 @@ const brains = {
     else { const dark = B.lamps.filter((_, i) => !f.lit[i]).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0]; if (dark && f.lit.reduce((a, b) => a + b) < 3) { gx = dark[0] + .5; gy = dark[1] + 1.2; if (Math.hypot(gx - p.x, gy - p.y) < .5) { gx = p.x; gy = p.y; } } else if (Math.hypot(p.x - f.x, p.y - f.y) > 1.7) { gx = f.x; gy = f.y; } }
     return [gx, gy]; },
 };
+brains.last = (f, B, isle, gx, gy) => { if (f.st === 'slam' && late(f, B)) { const l = Math.hypot(p.x - f.x, p.y - f.y) || 1, q = [f.x + (p.x - f.x) / l * 3.1, f.y + (p.y - f.y) / l * 3.1]; return S.isleAt(Math.floor(q[0]), Math.floor(q[1])) === isle ? q : [I[isle].cx + .5, I[isle].cy + .5]; } return Math.hypot(p.x - f.x, p.y - f.y) > 1.5 ? [f.x, f.y] : [gx, gy]; };
+const deeper = (g, f, B, isle) => { if (!f || f.st === 'sleep') return g; const C = I[isle], inn = (x, y) => S.isleAt(Math.floor(x), Math.floor(y)) === isle, by = l => l.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], to = q => Math.hypot(q.x - p.x, q.y - p.y) > 1.2 ? [q.x, q.y] : [p.x, p.y];
+  if (f.dusk && !(f.st === 'aim' && late(f, B)) && f.st !== 'run') g = to(by(B.lamps.map(([a, b]) => ({ x: a + .5, y: b + .5 }))));
+  const e = by(s.foes.filter(o => R.FOES[o.kind].still)); if (e && (e.kind === 'egg' ? f.st === 'under' : f.st !== 'cast' && !(f.st === 'claw' && late(f, B) && (e.x < C.cx + .5 ? -1 : 1) === f.side))) g = to(e);
+  if (f.st === 'aim' || f.st === 'run') return g; const bl = (s.blasts || []).filter(b => b.t < b.max - REACT); if (!bl.length) return g;
+  const at = (a, t) => { const u = a ? a[0] : g[0] - p.x, v = a ? a[1] : g[1] - p.y, l = Math.hypot(u, v) || 1, m = Math.min(l, 5 * t); return [p.x + u / l * m, p.y + v / l * m]; }, cost = a => { let c = 0; for (const b of bl) { const q = at(a, b.t); if (Math.hypot(q[0] - b.x, q[1] - b.y) < b.r + .12) c += 10 / (.4 + b.t); } const w = at(a, 9); if (!inn(...w)) c += 40; if (f.st === 'claw') { const q = at(a, f.t); if ((q[0] < C.cx + .4 ? -1 : q[0] > C.cx + .6 ? 1 : f.side) === f.side) c += 20 / (.4 + f.t); } return a ? c + Math.hypot(w[0] - g[0], w[1] - g[1]) * .05 : c; };
+  let best = [cost(null), null]; if (best[0] < 1) return g; for (let i = 0; i < 24; i++) for (const m of [.05, .8, 1.6, 2.6, 3.8, 5]) { const a = [Math.cos(i / 24 * 6.283) * m, Math.sin(i / 24 * 6.283) * m], c = cost(a); if (c < best[0]) best = [c, a]; } return best[1] ? [p.x + best[1][0], p.y + best[1][1]] : g; };
 function foreman() {
   const B = R.BOSSES.foreman, i = I.yard, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy + 5); let out = true;
   while (!s.beaten.foreman) {
     if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'yard') { if (S.left(s, 'sword') < 40) { need({ iron: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy + 3, 1); }
     const f = s.foes.find(f => f.kind === 'foreman'); let gx = p.x, gy = p.y;
-    [gx, gy] = brains.foreman(f, B, 'yard', gx, gy);
+    [gx, gy] = deeper(brains.foreman(f, B, 'yard', gx, gy), f, B, 'yard');
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
     for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; if (e.e === 'crack') mark('  cracked'); } if (s.time - from > 900) throw Error('foreman ' + JSON.stringify(s.foes));
   }
@@ -133,7 +140,7 @@ function swallower() {
     if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'basin') { if (S.left(s, 'sword') < 60) { need({ iron: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy + 3, 1); }
     const f = s.foes.find(f => f.kind === 'swallower'); let gx = p.x, gy = p.y; const away = (x, y, r) => { const l = Math.hypot(p.x - x, p.y - y) || 1; let q = l < .2 ? [0, 1] : [(p.x - x) / l, (p.y - y) / l]; for (const a of [0, .8, -.8, 1.6, -1.6, 3]) { const c = q[0] * Math.cos(a) - q[1] * Math.sin(a), d = q[0] * Math.sin(a) + q[1] * Math.cos(a); if (S.isleAt(Math.floor(x + c * r), Math.floor(y + d * r)) === 'basin') return [x + c * r, y + d * r]; } return [i.cx, i.cy]; };
     if (!f || f.st === 'sleep') { gx = i.cx + .5; gy = i.cy + .5; }
-    else if (f.st === 'under') { const [a, b] = B.slabs[n % 3]; gx = a + .5; gy = b + .5; still = 0; }
+    else if (f.st === 'under') { for (let k = 0; k < 3 && f.rocks[n % 3] > 0; k++) n++; const [a, b] = B.slabs[n % 3]; [gx, gy] = deeper([a + .5, b + .5], f, B, 'basin'); still = 0; }
     else if (f.st === 'wait') { if (late(f, B) && Math.hypot(p.x - f.x, p.y - f.y) < 2) [gx, gy] = away(f.x, f.y, 2.2); if (!still++) n++; }
     else if (f.st === 'spit' && late(f, { warn: B.spit }) && f.shots.some(([a, b]) => Math.hypot(a - p.x, b - p.y) < 1.2)) { const [a, b] = f.shots.find(([a, b]) => Math.hypot(a - p.x, b - p.y) < 1.2); [gx, gy] = away(a, b, 1.5); }
     else if (Math.hypot(p.x - f.x, p.y - f.y) > 1.4) { gx = f.x; gy = f.y; }
@@ -148,7 +155,7 @@ function tidecap() {
   while (!s.beaten.tidecap) {
     if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'shoal') { if (S.left(s, 'sword') < 80) { need({ silver: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 3, 1); }
     const f = s.foes.find(f => f.kind === 'tidecap'); let gx = p.x, gy = p.y;
-    [gx, gy] = brains.tidecap(f, B, 'shoal', gx, gy);
+    [gx, gy] = deeper(brains.tidecap(f, B, 'shoal', gx, gy), f, B, 'shoal');
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
     for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 900) throw Error('tidecap ' + JSON.stringify([s.foes, p]));
   }
@@ -160,7 +167,7 @@ function snuffer() {
   const B = R.BOSSES.snuffer, i = I.court, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy - 5); const inn = (x, y) => S.isleAt(Math.floor(x), Math.floor(y)) === 'court';
   while (!s.beaten.snuffer) {
     if (!inn(p.x, p.y)) { if (S.left(s, 'sword') < 120) { need({ moonsilver: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 3, 1); }
-    const f = s.foes.find(f => f.kind === 'snuffer'); let gx = p.x, gy = p.y; [gx, gy] = brains.snuffer(f, B, 'court', gx, gy);
+    const f = s.foes.find(f => f.kind === 'snuffer'); let gx = p.x, gy = p.y; [gx, gy] = deeper(brains.snuffer(f, B, 'court', gx, gy), f, B, 'court');
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
     for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 900) throw Error('snuffer ' + JSON.stringify([s.foes, p]));
   }
@@ -171,7 +178,7 @@ function longdark() {
   const i = I.last, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy - 5); let part = 0;
   while (!s.beaten.longdark) {
     if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'last') { if (S.left(s, 'sword') < 250) { need({ emberite: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 3, 1); }
-    const f = s.foes.find(f => f.kind === 'longdark'), B = S.bossOf(f || { kind: 'longdark' }), [gx, gy] = brains[B.as](f, B, 'last', p.x, p.y), l = Math.hypot(gx - p.x, gy - p.y); if (f && f.part !== part) { part = f.part; mark('  part ' + (part + 1)); }
+    const f = s.foes.find(f => f.kind === 'longdark'), B = S.bossOf(f || { kind: 'longdark' }), [gx, gy] = deeper(brains[B.as](f, B, 'last', p.x, p.y), f, B, 'last'), l = Math.hypot(gx - p.x, gy - p.y); if (f && f.part !== part) { part = f.part; mark('  part ' + (part + 1)); }
     S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
     for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 900) throw Error('longdark ' + JSON.stringify([s.foes, p]));
   }

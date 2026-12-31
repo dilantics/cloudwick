@@ -2,6 +2,7 @@
 A vertical-first island building game for the browser. No build step: serve this folder and open index.html.
 
 - `js/rules.js` all game data and balance numbers
+- `js/moves.js` the later moves of every boss
 - `js/waters.js` fishing: lakes, the fish of every region, crabs and rods
 - `js/sim.js` the world and its rules, no screen or storage. Every change goes through `act(state, player, action)`
 - `js/host.js` runs the world for one device. Co-op adds a guest version with the same `send` and `step`
