@@ -1,0 +1,16 @@
+// node test/fishoil.mjs: fish oil comes from the compressor, and nothing is lost in worlds where a furnace was making it
+import assert from 'assert'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import { pack, unpack } from '../js/save.js';
+const at = (kind, o) => { const z = S.newWorld(3); S.join(z, 'a'); z.machines = { 1: { id: 1, kind, x: 66, y: 80, store: {}, cd: 0, queue: 0, left: 0, next: [], auto: true, ...o } }; for (let y = 78; y < 86; y++) for (let x = 56; x < 80; x++) z.tiles[S.key(x, y)] = 'rock'; const s = unpack(pack(z)).s; return Object.values(s.machines)[0]; }, five = m => [m.recipe, m.queue, m.next, m.store, m.auto];
+assert.equal(R.RECIPES.oil.at, 'compressor'); assert.equal(R.RECIPES.pressoil, undefined); assert.equal(Object.values(R.RECIPES).filter(r => r.out === 'oil').length, 1); assert.equal(S.source('oil'), 'Press 2 fish in a compressor.');
+// An old furnace: oil only, oil first, oil later, idle on oil, and one that never made any.
+assert.deepEqual(five(at('furnace', { recipe: 'oil', queue: 7, batch: 9, left: 2, store: { oil: 2 } })), ['copper', 0, [], { oil: 9 }, false]);
+{ const m = at('furnace', { recipe: 'oil', queue: 3, batch: 8, next: [{ r: 'glass', n: 4, dry: 2 }, { r: 'oil', n: 1 }] }); assert.deepEqual(five(m), ['glass', 4, [], { oil: 4 }, true]); assert.deepEqual([m.batch, m.dry], [4, 2]); }
+{ const m = at('furnace', { recipe: 'copper', queue: 5, dry: 5, left: 3, batch: 9, next: [{ r: 'oil', n: 4 }, { r: 'iron', n: 2 }] }); assert.deepEqual(five(m), ['copper', 5, [{ r: 'iron', n: 2 }], { oil: 4 }, true]); assert.deepEqual([m.batch, m.dry, m.left], [5, 5, 3]); }
+assert.deepEqual(five(at('furnace', { recipe: 'oil' })), ['copper', 0, [], {}, false]); assert.deepEqual(five(at('furnace', { recipe: 'copper', queue: 2 })), ['copper', 2, [], {}, true]);
+// An old compressor keeps pressing fish.
+assert.deepEqual(five(at('compressor', { recipe: 'pressoil', queue: 3, next: [{ r: 'sapbrick', n: 1 }, { r: 'pressoil', n: 2 }] })), ['oil', 3, [{ r: 'sapbrick', n: 1 }, { r: 'oil', n: 2 }], {}, true]);
+// Broken saves do no harm.
+for (const o of [{ recipe: 'oil', queue: 1e9 }, { recipe: 'oil', queue: 'x', next: 5 }, { recipe: 'oil', next: [null, {}, { r: 'oil', n: -4 }, { r: 'oil', n: 'y' }] }]) { const m = at('furnace', o); assert.equal(m.recipe, 'copper'); assert(!(m.store.oil > 50)); }
+// A furnace no longer takes fish for oil, a compressor does, without power.
+{ const z = S.newWorld(3), q = S.join(z, 'a'); for (const k in R.ISLANDS) z.found[k] = true; for (const k in R.BOSSES) z.beaten[k] = true; q.x = 66.5; q.y = 82.5; for (let y = 78; y < 86; y++) for (let x = 60; x < 76; x++) z.tiles[S.key(x, y)] = 'rock'; const add = (id, kind, recipe) => z.machines[id] = { id, kind, x: 64 + id, y: 80, store: {}, cd: 0, recipe, queue: 0, left: 0, auto: false }; z.machines = {}; const f = add(1, 'furnace', 'copper'), c = add(2, 'compressor', 'seedoil'); z.inv.fish = 4; z.inv.oil = 0; for (const id of [1, 2]) S.act(z, 'a', { t: 'load', id, n: 1, recipe: 'oil' }, []); assert.deepEqual([f.queue, c.queue, z.inv.fish], [0, 1, 2]); q.x = 74.5; for (let i = 0; i < 80; i++) S.tick(z, .05, []); assert.equal(c.store.oil, 1); }
+console.log('fish oil ok');

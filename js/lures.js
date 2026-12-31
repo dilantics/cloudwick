@@ -1,3 +1,4 @@
+import { amount } from './toolkit.js';
 // The lure lamp and the spark coil. The lamp brings creatures you have already beaten in that part of the sky, one at a time; the coil strikes the ones it has dazed and keeps what they leave.
 // A lured creature is not one of s.foes: it never hurts anyone, can't be fought, gives no Combat XP and counts for no lock, quest or book page.
 // Numbers are in autos.js. m.lured = [{ k: kind, i: island it comes from, x, y: where it set out from, at: when, hp }]. Where it is now follows from the time, so co-op sends it only once.
@@ -42,7 +43,7 @@ export const clean = (m, o) => { if (m.kind === 'lurelamp' && has(m.wants)) o.wa
 // ---------- the window
 const low = t => t[0].toLowerCase() + t.slice(1), nm = i => low(R.ITEMS[i].name);
 export function panel(h, { item, row, every, holds, held, sig, V, Pw }) {
-  const { s, m, id, send, el, btn, img, sheet, redo, better, away } = h, watts = Pw.volts ? el('p', '', el('b', '', `Running at ${R.VOLTS[Pw.volts]} volts, ${R.HASTE[Pw.volts]} times as fast. `), Pw.volts < Pw.can ? `It could take ${R.VOLTS[Pw.can]}.` : '') : el('p', '', el('b', '', 'No power, so it does nothing. '), 'It needs electricity: a source nearby, or a wire plugged in.');
+  const { s, m, id, send, el, btn, img, sheet, redo, better, away } = h, watts = Pw.volts ? el('p', '', el('b', '', amount(s, m, Pw)[0]), amount(s, m, Pw)[1]) : el('p', '', el('b', '', 'No power, so it does nothing. '), 'It needs electricity: a source nearby, or a wire plugged in.');
   if (m.kind === 'sparkcoil') {
     const T = target(s, m), lamp = Object.values(s.machines).some(o => o.kind === 'lurelamp' && Math.hypot(o.x - m.x, o.y - m.y) <= V.range), inside = Object.keys(m.store).filter(i => m.store[i] > 0); if (sig(!!T, lamp, JSON.stringify(m.store))) return;
     return sheet(S.nameOf(m), V.does, item(inside[0] || 'sparkcoil', held >= V.cap ? 'It is full.' : !lamp ? 'No lure lamp close enough.' : T ? `Striking ${low(R.FOES[T.c.k].name)}.` : 'Waiting for something to strike.', `${holds}${inside.length ? ` Inside: ${inside.map(i => `${m.store[i]} ${nm(i)}`).join(', ')}.` : ''}`), watts, el('small', '', `It only strikes creatures a lure lamp has dazed, so stand it within ${Math.floor(V.range)} tiles of one. They give no Combat XP.`), held ? row(btn('act', 'Take everything', () => { send({ t: 'empty', id }); redo(); })) : null, better(), row(away));

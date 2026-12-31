@@ -1,7 +1,8 @@
 // Drawing pipes and wires. They run underneath, so most of the time only bare wire shows. With the toolkit, a pipe or a wire in hand,
 // or the view turned on, they show through everything, and what stands on them turns faint but keeps its outline.
 import * as R from './rules.js'; import * as S from './sim.js'; import { INK, canvas } from './art.js'; import { carries, laidName } from './grid.js';
-// One color for each strength: nothing, 12, 48, 120 and 480 volts. Dark, body, light. The number is always written beside it.
+const n0 = v => (Math.round(v * 10) / 10).toLocaleString('en-US'); const step = v => v <= 0 ? 0 : Math.max(1, R.VOLTS.findLastIndex(n => n <= v)); // the color of an amount
+// One color for each strength: nothing, then 16, 64, 256 and 1024 volts and up. Dark, body, light. The number is always written beside it.
 export const TINT = [['#3a3648', '#77718c', '#aaa4bd'], ['#8a3f26', '#f08a3c', '#ffd09a'], ['#1f6b3a', '#4fd06a', '#c8ffc0'], ['#1c4f96', '#48a8ff', '#c4ecff'], ['#6a2a96', '#d07aff', '#f6dcff']];
 const D = [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]], MARK = { in: '#8ff0ff', out: '#ffb347', auto: '#fff6da', off: '#ef6a4c' };
 export const beneath = ui => !!(ui.under || ui.peek || ['pipe', 'wire', 'lines'].includes(ui.build?.cat));
@@ -12,7 +13,7 @@ const rims = new WeakMap(); export function rim(c) { let o = rims.get(c); if (o)
 // What each tile joins to, and which lines carry something. Worked out a few times a second, or at once after a change (v.lineAt = 0).
 function look(v, s) {
   if (v.lineOf === s && v.t < v.lineAt) return v.lineSet; v.lineAt = v.t + .4; v.lineOf = s; const o = v.lineSet = { pipe: new Map(), wire: new Map(), live: new Set(), names: new Map(), on: new Map(), volts: new Map(), all: [] };
-  const N = S.nets(s); for (const L of N.all) { const c = { ...carries(s, L), L, mixed: [...L.tiles].some(k => R.POWER.wires[s.wires[k]].volts > L.cap) }; o.all.push(c); for (const k of L.tiles) o.volts.set(k, c); const on = !!S.stoker(s, L) || L.ms.some(m => (S.sourceGives(s, m) > 0 && L.ms.some(b => b.kind === 'battery' && (b.charge || 0) < S.holds(b))) || ((S.cooks(m) ? m.queue > 0 : m.kind === 'bulb' ? m.lit : m.share > 0) && S.powerOf(s, m).volts > 0)); if (on) { o.live.add(L); for (const k of L.tiles || []) o.on.set(k, L); } for (const m of L.ms) o.names.set(m.id, m); }
+  const N = S.nets(s); for (const L of N.all) { const c = { ...carries(s, L), L, mixed: [...L.tiles].some(k => R.POWER.wires[s.wires[k]].max > L.max) }; o.all.push(c); for (const k of L.tiles) o.volts.set(k, c); const on = !!S.stoker(s, L) || L.ms.some(m => (S.sourceGives(s, m) > 0 && L.ms.some(b => b.kind === 'battery' && (b.charge || 0) < S.holds(b))) || ((S.cooks(m) ? m.queue > 0 : m.kind === 'bulb' ? m.lit : m.share > 0) && S.powerOf(s, m).volts > 0)); if (on) { o.live.add(L); for (const k of L.tiles || []) o.on.set(k, L); } for (const m of L.ms) o.names.set(m.id, m); }
   for (const L of S.lines(s)) for (const m of L.ends) o.names.set(m.id, m); return o;
 }
 const near = (v, s, k, wire) => { const o = look(v, s), m = wire ? o.wire : o.pipe; let q = m.get(k); if (!q) m.set(k, q = wire ? S.endsOf(s, k % R.W, k / R.W | 0) : S.sidesOf(s, k)); return q; };
@@ -34,8 +35,8 @@ export function pipe(v, g, s, k, x, y) { // x, y: the tile's corner on the pictu
 }
 // A wire is thinner than a pipe, so where both share a tile it lies along the pipe's middle and both can be seen.
 export function wire(v, g, s, k, x, y, show) {
-  const o = look(v, s), l = [...new Set(near(v, s, k, 1).filter(q => q.on && q.dir < 4).map(q => q.dir))], bare = s.wires[k] === 'bare', w = bare ? 2 : 4; const c = show && o.volts.get(k); block(g, x, y, l, w, c ? TINT[v.capView ? R.POWER.wires[s.wires[k]].volts : c.volts] : bare ? ['#8a3f26', '#e08a58', '#ffc79a'] : ['#1d1830', '#453b5e', '#a79ccc']);
-  if (c?.held && R.POWER.wires[s.wires[k]].volts === c.L.cap && c.mixed) for (const [q, e] of [[INK, 0], ['#ff6a5a', 1]]) { g.fillStyle = q; for (const [a, b, m, n] of [[2, 2, 12, 3], [2, 11, 12, 3], [2, 2, 3, 12], [11, 2, 3, 12]]) g.fillRect(x + a + e, y + b + e, m - 2 * e, n - 2 * e); }
+  const o = look(v, s), l = [...new Set(near(v, s, k, 1).filter(q => q.on && q.dir < 4).map(q => q.dir))], bare = s.wires[k] === 'bare', w = bare ? 2 : { 4: 6, 16: 8 }[R.POWER.wires[s.wires[k]].x] || 4; const c = show && o.volts.get(k); block(g, x, y, l, w, c ? TINT[step(v.capView ? R.POWER.wires[s.wires[k]].max / 4 : c.volts)] : bare ? ['#8a3f26', '#e08a58', '#ffc79a'] : ['#1d1830', '#453b5e', '#a79ccc']);
+  if (c?.held && R.POWER.wires[s.wires[k]].max === c.L.max && c.mixed) for (const [q, e] of [[INK, 0], ['#ff6a5a', 1]]) { g.fillStyle = q; for (const [a, b, m, n] of [[2, 2, 12, 3], [2, 11, 12, 3], [2, 2, 3, 12], [11, 2, 3, 12]]) g.fillRect(x + a + e, y + b + e, m - 2 * e, n - 2 * e); }
   if (bare && o.volts.get(k)?.volts > 0) { const n = Math.floor(v.t * 9), r = Math.abs(Math.sin(k * 12.9898 + n * 78.233) * 43758.5453) % 1; if (r < .16) { const a = 3 + Math.floor(r * 60), b = 3 + (n + k) % 8; g.fillStyle = '#8ff0ff'; g.fillRect(x + a, y + b, 1, 3); g.fillRect(x + a - 1, y + b + 1, 3, 1); g.fillStyle = '#ffffff'; g.fillRect(x + a, y + b + 1, 1, 1); } }
   if (o.on.has(k)) { g.fillStyle = '#fff6b8'; const u = Math.floor(v.t * 22) % 16, h = w >> 1; for (const d of l) { const [a, b] = D[d]; for (let i = 0; i < 8; i++) { const n = a + b > 0 ? 8 + i : 7 - i; if ((n + 32 - u) % 16 < 2) a ? g.fillRect(x + n, y + 8 - h, 1, w) : g.fillRect(x + 8 - h, y + n, w, 1); } } }
 }
@@ -54,8 +55,8 @@ export function names(v, f, s, me) {
   f.save(); f.textAlign = 'center'; f.textBaseline = 'alphabetic'; f.font = '400 17px "Jersey 15", ui-rounded, sans-serif'; f.lineWidth = 4; f.lineJoin = 'round'; f.strokeStyle = INK; const put = [], o = look(v, s);
   // The volts first, so names make room for them: on the piece of each line nearest to Wick (not on Wick), and again every 8 tiles along a long one.
   const far = k => Math.hypot(k % R.W + .5 - me.x, (k / R.W | 0) + .5 - me.y), off = k => far(k) + (far(k) < 1.6 ? 4 : 0), say = (k, t, c, dy = 0, size = 25) => { let [x, y] = v.toScreen(k % R.W + .5, (k / R.W | 0) + .5); f.font = `400 ${size}px "Jersey 15", ui-rounded, sans-serif`; const w = f.measureText(t).width; y += 6 + dy; x = Math.max(w / 2 + 6, Math.min(v.sw - w / 2 - 6, x)); while (put.some(q => Math.abs(q[0] - x) < (q[2] + w) / 2 + 4 && Math.abs(q[1] - y) < 19)) y += 19; put.push([x, y, w]); f.fillStyle = c; f.strokeText(t, x, y); f.fillText(t, x, y); };
-  for (const c of o.all) { const l = [...c.L.tiles].filter(k => far(k) < 11).sort((a, b) => off(a) - off(b)), done = []; for (const k of l) { if (done.some(q => Math.hypot(q % R.W - k % R.W, (q / R.W | 0) - (k / R.W | 0)) < 8)) continue; done.push(k); say(k, v.capView ? `up to ${R.VOLTS[c.L.cap]} V` : R.VOLTS[c.volts] + ' V', '#ffffff'); }
-    const b = c.held && l.find(k => R.POWER.wires[s.wires[k]].volts === c.L.cap); if (b != null && b !== false) say(b, `${laidName(s.wires[b])}: ${R.VOLTS[c.L.cap]} of ${R.VOLTS[c.could]} V`, '#ffb0a4', 22, 18); }
+  for (const c of o.all) { const l = [...c.L.tiles].filter(k => far(k) < 11).sort((a, b) => off(a) - off(b)), done = []; for (const k of l) { if (done.some(q => Math.hypot(q % R.W - k % R.W, (q / R.W | 0) - (k / R.W | 0)) < 8)) continue; done.push(k); say(k, `${n0(c.volts)} of ${n0(c.max)} V`, '#ffffff'); }
+    const b = c.held && l.find(k => R.POWER.wires[s.wires[k]].max === c.L.max); if (b != null && b !== false) say(b, `${n0(c.load)} V is too much for ${laidName(s.wires[b]).toLowerCase()}`, '#ffb0a4', 22, 18); }
   f.font = '400 17px "Jersey 15", ui-rounded, sans-serif'; f.fillStyle = '#fff6da';
   for (const m of look(v, s).names.values()) { if (s.machines[m.id] !== m || Math.hypot(m.x - me.x, m.y - me.y) > 11) continue; let [x, y] = v.toScreen(m.x + .5, m.y - .35); const t = S.nameOf(m).replace(/ electric| storage/, ''), w = f.measureText(t).width; while (put.some(q => Math.abs(q[0] - x) < (q[2] + w) / 2 + 4 && Math.abs(q[1] - y) < 15)) y -= 15; put.push([x, y, w]); f.strokeText(t, x, y); f.fillText(t, x, y); } f.restore();
 }

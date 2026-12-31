@@ -287,7 +287,7 @@ const shore = (() => { for (const k of S.reachSet(s)) { const x = k % R.W, y = k
 while (s.inv.pearl < 2) { act({ t: 'cast', x: shore[0] - 1.5, y: shore[1] + .5 }); casts++; let n = 0; while (!p.line?.bite && n++ < 400) step(); idle(Math.min(.9, .35 * SLOW)); act({ t: 'reel' }); fight(); } mark(`pearls after ${casts} casts, fishing ${p.skills.fishing}`);
 bridge(I.marsh.cx, I.marsh.cy); walk(I.marsh.cx, I.marsh.cy, 1); mark('marsh'); hunt('dpit', () => s.inv.amber >= 4); { const f = find('furnace'); put('pot', [f.x, f.y]); } need(R.TOOLS[5].cost); tool(); mark('bronze pickaxe'); if (all) delve('quarry');
 bridge(I.bar.cx, I.bar.cy); walk(I.bar.cx, I.bar.cy, 1); blade();
-hunt('flats', () => !S.sealed(s, 'wreck') && s.inv.shell >= 3); satchel(); shrine('reef'); shrine('marsh'); cobb(); tidecap(); angle('reef', 8); smelt('oil', 4); need({ coil: 4, sail: 2 }); need(R.REPAIRS[2].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 3');
+hunt('flats', () => !S.sealed(s, 'wreck') && s.inv.shell >= 3); satchel(); shrine('reef'); shrine('marsh'); cobb(); tidecap(); angle('reef', 8); { const f = find('furnace'); put('compressor', [f.x, f.y]); } smelt('oil', 4); need({ coil: 4, sail: 2 }); need(R.REPAIRS[2].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 3');
 if (all) { bridge(I.hollow.cx, I.hollow.cy - 5); hunt('hollow', () => s.inv.spark >= 3); }
 if (s.inv.fish < 10) angle('reef', 12); hunt('flats', () => s.inv.shell >= 8); need(R.TOOLS[6].cost); tool(); mark('steel pickaxe'); if (all) delve('dunes');
 bridge(I.garden.cx, I.garden.cy); hunt('garden', () => !S.sealed(s, 'court')); need({ petal: 6 }); blade(); shrine('garden'); if (S.dim(s, 'snuffer')) { bridge(I.peaks.cx, I.peaks.cy); shrine('peaks'); } snuffer();

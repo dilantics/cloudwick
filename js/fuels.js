@@ -17,17 +17,27 @@ export function light(d) { if (d.burn > 0) return; const i = ORDER.find(i => hel
 export const next = d => ORDER.find(i => held(d, i) > 0) || 'coal';
 export function clean(m, num, most) { let left = most - (num(m.fuel, 0, most) | 0); const o = {}; for (const i of ORDER) { if (i === 'coal') continue; const n = Math.min(left, num(m.fuels?.[i], 0, most) | 0); if (n > 0) { o[i] = n; left -= n; } } return Object.keys(o).length ? { fuels: o } : {}; }
 
+// Worlds from when furnaces made fish oil. What was loaded comes out finished, and the furnace goes on with what was next.
+export function oldOil(m) {
+  const next = Array.isArray(m?.next) ? m.next : [];
+  if (m?.kind === 'compressor') { if (m.recipe === 'pressoil') m.recipe = 'oil'; for (const o of next) if (o?.r === 'pressoil') o.r = 'oil'; return; }
+  if (m?.kind !== 'furnace' || (m.recipe !== 'oil' && !next.some(o => o?.r === 'oil'))) return;
+  const all = [...(m.queue > 0 ? [{ r: m.recipe, n: m.queue, dry: m.dry }] : []), ...next], done = Math.min(50, all.reduce((n, o) => n + (o?.r === 'oil' && o.n > 0 ? Math.floor(o.n) : 0), 0)), rest = all.filter(o => o?.r !== 'oil' && o?.n > 0);
+  if (done) { m.store ||= {}; m.store.oil = (m.store.oil > 0 ? m.store.oil : 0) + done; } if (m.recipe !== 'oil') { m.next = next.filter(o => o?.r !== 'oil'); m.batch = Math.max(0, (m.batch || 0) - done); return; }
+  const f = rest.shift(); m.recipe = f?.r ?? 'copper'; m.queue = f?.n || 0; m.left = 0; m.next = rest; m.batch = rest.reduce((n, o) => n + o.n, m.queue); if (f?.dry) m.dry = f.dry; else delete m.dry; if (!f) m.auto = false; // so pipes do not start it on copper unasked
+}
+
 // ---- the compressor, in the shapes rules.js spreads into its own tables. It works like a furnace: load it, or let pipes do it.
 const plans = 'foreman', at = { needs: 'pit', plans };
 export const U_ITEMS = { compressor: { name: 'Compressor' }, seedoil: { name: 'Seed oil' }, sapbrick: { name: 'Sap brick' } };
 export const U_PLACE = { compressor: ['machine', 'compressor'] };
-export const U_MACHINES = { compressor: { cost: { compressor: 1 }, blurb: 'Presses seeds, fish and sap into fuel for dynamos.', v: [
+export const U_MACHINES = { compressor: { cost: { compressor: 1 }, blurb: 'Presses fish or seeds into oil, for steel and dynamos, and sap into bricks that burn.', v: [
   { does: 'Works by hand crank, with no power.' },
-  { volts: 1, does: 'Takes up to 12 volts, which makes it 1.5 times as fast.' },
-  { volts: 2, does: 'Takes up to 48 volts, which makes it 2 times as fast.' },
-  { volts: 3, does: 'Takes up to 120 volts, which makes it 3 times as fast.' },
-  { volts: 4, does: 'Takes up to 480 volts, which makes it 4 times as fast.' }] } };
-export const U_CRAFT = { compressor: { in: { stone: 30, copper: 12, gear: 4, bracket: 4 }, n: 1, ...at } };
+  { volts: 1, does: 'Takes up to 16 volts, which makes it 1.5 times as fast.' },
+  { volts: 2, does: 'Takes up to 64 volts, which makes it 2 times as fast.' },
+  { volts: 3, does: 'Takes up to 256 volts, which makes it 3 times as fast.' },
+  { volts: 4, does: 'Takes up to 1,024 volts, which makes it 4 times as fast.' }] } };
+export const U_CRAFT = { compressor: { in: { stone: 24, copper: 10, gear: 3, bracket: 3 }, n: 1, ...at } };
 export const U_UPGRADES = { compressor: [
   { name: 'Copper compressor', cost: { copper: 12, gear: 4, bracket: 2 }, ...at },
   { name: 'Bronze compressor', cost: { bronze: 12, gear: 4, amber: 4 }, needs: 'marsh', plans },
@@ -37,5 +47,5 @@ export const U_RECIPES = {
   seedoil:  { name: 'Seed oil', in: { seed: 3 }, out: 'seedoil', secs: 5, at: 'compressor', ...at },
   flaxoil:  { name: 'Flax oil', in: { flax: 2 }, out: 'seedoil', secs: 5, at: 'compressor', ...at, seen: 'flax', alt: true },
   sapbrick: { name: 'Sap bricks', in: { sap: 1, wood: 2 }, out: 'sapbrick', n: 3, secs: 6, at: 'compressor', ...at },
-  pressoil: { name: 'Fish oil', in: { fish: 2 }, out: 'oil', secs: 3, at: 'compressor', needs: 'marsh' },
+  oil:      { name: 'Fish oil', in: { fish: 2 }, out: 'oil', secs: 3, at: 'compressor', needs: 'marsh' },
 };

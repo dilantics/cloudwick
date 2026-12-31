@@ -1,6 +1,6 @@
 // Rails: riding, bends, turnings, stepping off, speeds by voltage, coal, laying as you go, saves and a friend on the same line.
 import assert from 'node:assert/strict'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import * as Rail from '../js/rails.js'; import { pack, unpack } from '../js/save.js'; import { CoopHost, GuestHost, guestId } from '../js/coop.js';
-Object.assign(R.POWER, { coal: 2, sun: 2, tide: 2, moon: 4 }); R.POWER.wind.forEach((b, i) => b.n = [.5, 1, 2, 3][i]); R.POWER.lamp.draw = .1; R.POWER.strike.work = 900; // big sources, to check the rules; farms.mjs checks the amounts
+Object.assign(R.POWER, { coal: 2, sun: 2, tide: 2, moon: 4 }); R.POWER.wind.forEach((b, i) => b.n = [.5, 1, 2, 3][i]); R.POWER.lamp.draw = .1; R.POWER.strike.work = 230400; // big sources, to check the rules; farms.mjs checks the amounts
 const DT = 1 / 60, X = 60, Y = 88; // open sky south of home
 const world = () => { const s = S.newWorld(5), p = S.join(s, 'a'); s.driftIn = s.skyNext = 1e9; return [s, p]; };
 const lay = (s, kind, l) => { for (const [x, y] of l) { s.tiles[S.key(x, y)] ||= 'rock'; if (kind) s.floors[S.key(x, y)] = kind; } }, row = (x, y, n, dx = 1, dy = 0) => Array.from({ length: n }, (_, i) => [x + dx * i, y + dy * i]);
@@ -10,7 +10,7 @@ const put = (p, x, y) => { p.x = x + .5; p.y = y + .5; };
 // The same 40 tiles walked, on plain rails, and on electric ones at each voltage.
 const time = (kind, v) => { const [s, p] = world(); lay(s, kind, row(X, Y, 44)); if (v) { lay(s, null, [[X + 2, Y - 1], [X + 4, Y - 1]]); s.machines[1] = { id: 1, kind: 'motor', x: X + 2, y: Y - 1, store: {}, cd: 0, v: v - 1 }; s.machines[2] = { id: 2, kind: 'dynamo', x: X + 4, y: Y - 1, store: {}, cd: 0, v: 3, fuel: 9, burn: 0 }; } put(p, X, Y); go(s, 1, 0); const t = run(s, 30, () => p.x < X + 40.5); assert(p.x >= X + 40.4); return [t, s]; };
 const [walked] = time(null), [plain] = time('rail'), [dead, ds] = time('erail'), live = [1, 2, 3, 4].map(v => time('erail', v)); console.log('40 tiles, seconds: walk', walked.toFixed(1), 'rail', plain.toFixed(1), 'electric', live.map(l => l[0].toFixed(1)).join(' '));
-assert(plain < walked / 2 && Math.abs(dead - plain) < .1); let was = plain; for (const [t] of live) { assert(t < was); was = t; } for (const [t, s] of live) { const d = s.machines[2]; assert.equal(d.fuel, 8, 'one coal is plenty'); assert(Math.abs(20 - d.burn - t) < 1, 'and it only burns while riding'); }
+assert(plain < walked / 2 && Math.abs(dead - plain) < .1); let was = plain; for (const [t] of live) { assert(t < was); was = t; } for (const [t, s] of live) { const d = s.machines[2]; assert.equal(d.fuel, 8, 'one coal is plenty'); assert(Math.abs(20 - d.burn - t * 4 ** (s.machines[1].v - 3)) < 1, 'and it only burns while riding'); }
 { const [, s] = live[0], d = s.machines[2]; go(s, 0, 0); run(s, 1); const b = d.burn; run(s, 5); assert.equal(d.burn, b, 'nothing burns with nobody riding'); }
 
 { // a bend, held one way all along; a turning; pulling back; letting go; stepping off

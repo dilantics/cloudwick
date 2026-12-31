@@ -1,8 +1,8 @@
 // node test/volts.mjs: what a line says it carries is what the machines on it get
 import assert from 'assert'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import { carries, nets, plug } from '../js/grid.js';
-R.POWER.wires.cable.volts = 4; // cables.mjs checks what each cable carries
+R.POWER.wires.cable.max = 65536; // cables.mjs checks what each cable carries
 const Y = 81, build = (src, wire, extra = {}) => { const s = S.newWorld(3); s.machines = {}; s.wires = {}; s.ends = {}; for (let x = 60; x <= 66; x++) s.wires[S.key(x, Y)] = wire[x - 60] || 'cable'; const add = (id, kind, x, o) => { const m = s.machines[id] = { id, kind, x, y: Y, cd: 0, store: {}, queue: 0, box: {}, ...o }; plug(s, m, true); return m; }; add(900, src, 60, extra); const f = add(901, 'furnace', 66, { v: 4 }); s._net = null; const c = carries(s, nets(s).all[0]); assert.equal(nets(s).all.length, 1); const got = S.powerOf(s, f); return { s, c, f, got }; };
-const top = R.MACHINES.dynamo.v.length - 1; for (const v of [0, 1, 2, 3].filter(v => v <= top)) for (const fuel of [0, 5]) { const { c, got, s } = build('dynamo', [], { v, fuel, air: false }); const V = S.statOf(s.machines[900]).volts; assert.equal(c.volts, fuel ? V : 0); assert.equal(got.gives, c.volts); assert(!c.held); }
-{ const { c, got } = build('dynamo', ['cable', 'cable', 'bare'], { v: top, fuel: 5, air: false }); assert.equal(c.volts, 1); assert.equal(c.could, 4); assert(c.held); assert.equal(got.gives, 1); }
-{ const a = build('battery', [], { v: 0, charge: 50, gives: 1 }); assert.equal(a.c.volts, a.got.gives); assert(a.c.volts > 0); const b = build('battery', [], { v: 0, charge: 0 }); assert.equal(b.c.volts, 0); }
-{ const m = build('mill', []); assert.equal(m.c.volts, m.got.gives); assert(m.c.volts > 0); } console.log('volts ok');
+const top = R.MACHINES.dynamo.v.length - 1; for (const v of [0, 1, 2, 3].filter(v => v <= top)) for (const fuel of [0, 5]) { const { c, got, s } = build('dynamo', [], { v, fuel, air: false }); const V = R.VOLTS[S.statOf(s.machines[900]).volts]; assert.equal(c.volts, fuel ? V : 0); assert.equal(got.sum, c.volts); assert(!c.held); }
+{ const { c, got } = build('dynamo', ['cable', 'cable', 'bare'], { v: top, fuel: 5, air: false }); assert.equal(c.volts, 64); assert.equal(c.max, 64); assert.equal(c.load, 1024); assert(c.held); assert.equal(got.sum, 64); }
+{ const a = build('battery', [], { v: 0, charge: 50, gives: 1 }); assert.equal(a.c.volts, a.got.sum); assert(a.c.volts > 0); const b = build('battery', [], { v: 0, charge: 0 }); assert.equal(b.c.volts, 0); }
+{ const m = build('mill', []); assert.equal(m.c.volts, m.got.sum); assert(m.c.volts > 0); } console.log('volts ok');
