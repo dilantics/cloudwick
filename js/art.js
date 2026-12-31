@@ -350,6 +350,18 @@ export function sprites() {
   I.star = P(16, 16).r(7, 1, 2, 4, '#ffcf6b').r(1, 6, 14, 2, '#ffcf6b').r(5, 4, 6, 5, '#ffcf6b').r(3, 8, 10, 2, '#e8a23f').r(4, 10, 8, 2, '#e8a23f').r(3, 12, 3, 2, '#e8a23f').r(10, 12, 3, 2, '#e8a23f').r(6, 5, 2, 2, '#fff2c2').o().c();
   I.mining = S.pick[2]; I.farming = I.wheat; I.fishing = I.rod; I.combat = S.sword[2];
   I.wick = (() => { const c = canvas(22, 20); c.getContext('2d').drawImage(S.hero('front', 0, 'happy', 0), -3, 0); return c; })();
+  // Animals, two steps each, facing right.
+  const PUFF = ['#b9b3c9', '#ded9e6', '#f6f1ee', '#ffffff'], TAN = ['#7d5a48', '#b18460', '#d9b084', '#f3d8ad'];
+  S.animals = {
+    hen: [0, 1].map(f => { const a = P(16, 16); a.b(7, 9, 5.5, 4.2, PUFF).b(11.5, 5.5, 2.8, 2.8, PUFF).b(2.6, 6.8, 2, 2.6, TEAL).r(11, 1, 2, 2, '#e85b45').p(13, 2, '#e85b45').r(14, 5, 2, 2, '#ffb347').p(12, 5, INK).r(5, 9, 4, 2, PUFF[0]).r(5, 13, 1, f ? 2 : 3, '#ffb347').r(9, 13, 1, f ? 3 : 2, '#ffb347'); return a.o().c(); }),
+    sheep: [0, 1].map(f => { const a = P(22, 19); a.r(5, 13, 2, f ? 4 : 5, '#4b4560').r(13, 13, 2, f ? 5 : 4, '#4b4560').b(9.5, 9, 8, 5.6, PUFF).b(5, 5.5, 3.4, 3, PUFF).b(11, 4.6, 3.6, 3, PUFF).b(17, 8, 3.2, 3.6, ['#3a3550', '#4b4560', '#645d7c']).r(15, 3, 4, 3, PUFF[2]).p(18, 7, '#fff6da').r(14, 7, 1, 2, '#645d7c'); return a.o().c(); }),
+    goat: [0, 1].map(f => { const a = P(21, 20); a.r(4, 13, 2, f ? 5 : 6, TAN[0]).r(12, 13, 2, f ? 6 : 5, TAN[0]).b(8.5, 11, 7, 3.8, TAN).r(1, 7, 2, 3, TAN[2]).l(13, 9, 15, 6, TAN[2], 3).b(16.5, 6, 3.2, 2.6, TAN).r(18, 8, 1, 3, PUFF[2]).l(15, 3, 12, 1, '#efe6d6').l(17, 3, 14, 0, '#efe6d6').p(17, 5, INK).r(14, 10, 3, 3, BRASS[2]).p(14, 10, BRASS[3]).r(6, 9, 4, 2, TAN[3]); return a.o().c(); }),
+  };
+  S.trough = [0, 1].map(f => { const a = P(20, 15); a.r(1, 5, 18, 7, WOOD[1]).r(1, 5, 18, 1, WOOD[3]).r(2, 6, 16, 2, f ? '#e8b34a' : WOOD[0]).r(1, 9, 18, 1, WOOD[2]).r(2, 12, 2, 2, WOOD[0]).r(16, 12, 2, 2, WOOD[0]); if (f) a.r(3, 3, 3, 3, '#f0c257').r(8, 2, 4, 4, '#f0c257').r(14, 3, 3, 3, '#f0c257').r(9, 2, 1, 4, '#ffe79a').p(4, 3, '#ffe79a').p(15, 3, '#ffe79a'); return a.o().c(); });
+  S.rug = P(16, 16).r(0, 0, 16, 16, '#c9524f').r(1, 1, 14, 14, '#dc6f5e').r(3, 3, 10, 10, '#f6e3c4').r(4, 4, 8, 8, '#3f8f8c').r(6, 6, 4, 4, '#ffd98a').r(7, 7, 2, 2, '#c9524f').c();
+  I.trough = S.trough[1]; I.rug = P(16, 16).r(2, 4, 12, 9, '#dc6f5e').r(4, 6, 8, 5, '#f6e3c4').r(6, 7, 4, 3, '#3f8f8c').r(2, 13, 12, 1, '#c9524f').o().c(); for (const k in S.animals) I[k] = S.animals[k][0];
+  I.egg = P(16, 16).b(8, 9, 4.2, 5.4, ['#cfae92', '#efd6b8', '#fdf0dc', '#ffffff']).o().c(); I.wool = P(16, 16).b(6, 9, 4, 4, PUFF).b(10.5, 8.5, 4, 4, PUFF).b(8, 6, 3.6, 3.2, PUFF).o().c();
+  I.milk = P(16, 16).r(5, 5, 6, 9, '#f6f1ee').r(5, 5, 1, 9, '#ffffff').r(10, 5, 1, 9, '#cfd6e2').r(6, 2, 4, 3, '#a9d6d0').r(5, 8, 6, 3, '#8fd4ec').o().c(); I.cake = P(16, 16).r(2, 7, 12, 6, '#eeb469').r(2, 9, 12, 1, '#fff6e6').r(2, 5, 12, 3, '#fff6e6').p(4, 8, '#fff6e6').p(9, 8, '#fff6e6').r(4, 3, 2, 2, '#7f9cf0').r(8, 3, 2, 2, '#7f9cf0').r(11, 4, 2, 1, '#7f9cf0').r(2, 12, 12, 1, '#c98f3a').o().c();
   // Metal trim: the same picture with its bands, posts or rails in a metal's colours.
   const done = {}, hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(), TIN = METALS.tin.tone;
   S.trimmed = (kind, look) => done[kind + look] ||= (() => {

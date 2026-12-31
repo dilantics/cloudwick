@@ -18,6 +18,7 @@ export const ITEMS = {
   seed:   { name: 'Wheat seeds' },
   wheat:  { name: 'Wheat' },
   bread:  { name: 'Bread' },
+  trough: { name: 'Feeding trough' }, egg: { name: 'Egg' }, wool: { name: 'Wool' }, milk: { name: 'Milk' }, cake: { name: 'Cloudberry cake' }, rug: { name: 'Wool rug' },
   melonseed: { name: 'Melon seeds' },
   melon:  { name: 'Melon slice' },
   ember:  { name: 'Ember fruit' },
@@ -143,7 +144,7 @@ export const TILES = {
   gloom: { name: 'Gloom',        cost: {}, solid: true, wild: true },
 };
 // What each item in the hotbar becomes when you place it.
-export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], soup: ['eat', 'soup'], salad: ['eat', 'salad'], bake: ['eat', 'bake'], pie: ['eat', 'pie'], sunroot: ['sow', 'sunroot'], saltleaf: ['sow', 'saltleaf'], windbean: ['sow', 'windbean'], frostberry: ['sow', 'frostberry'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], crate: ['machine', 'crate'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], petallamp: ['machine', 'petallamp'], stormjar: ['machine', 'stormjar'], dynamo: ['machine', 'dynamo'], pipe: ['machine', 'pipe'], homespark: ['home', 'homespark'], fence: ['machine', 'fence'], flowers: ['machine', 'flowers'], seat: ['machine', 'seat'], banner: ['machine', 'banner'], stonelamp: ['machine', 'stonelamp'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
+export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], soup: ['eat', 'soup'], salad: ['eat', 'salad'], bake: ['eat', 'bake'], pie: ['eat', 'pie'], sunroot: ['sow', 'sunroot'], saltleaf: ['sow', 'saltleaf'], windbean: ['sow', 'windbean'], frostberry: ['sow', 'frostberry'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], crate: ['machine', 'crate'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], petallamp: ['machine', 'petallamp'], stormjar: ['machine', 'stormjar'], dynamo: ['machine', 'dynamo'], pipe: ['machine', 'pipe'], homespark: ['home', 'homespark'], trough: ['machine', 'trough'], rug: ['machine', 'rug'], cake: ['eat', 'cake'], fence: ['machine', 'fence'], flowers: ['machine', 'flowers'], seat: ['machine', 'seat'], banner: ['machine', 'banner'], stonelamp: ['machine', 'stonelamp'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
 // Uses that are not simply setting something down.
 export const USES = {
   bed:   { cost: {}, blurb: 'Tap grass to turn it into a garden bed. Hold an empty bed to undo it.' },
@@ -164,9 +165,16 @@ export const CROPS = {
   frostberry: { name: 'Frostberry', secs: 90, seed: 'frostberry', out: { frostberry: 2 }, xp: [14, 5], mine: 'frost' },
   ember: { name: 'Emberbloom', secs: 90, seed: null,     out: { ember: 1 }, xp: [12, 5] },
 };
+// Animals. A trough with wheat in it draws HERD of one kind, one every ARRIVE seconds, if there is GRASS close by. Each thing they give
+// costs one wheat. Without wheat they wait and nothing is lost. Where each one stands is only a picture (world.js), so fences pen them in.
+export const HERD = 3, ARRIVE = 40, GRASS = 5, HAY = 24, ANIMALS = {
+  hen:  { name: 'Cloud hens', one: 'cloud hen', out: 'egg', secs: 75 },
+  sheep: { name: 'Woollies', one: 'woolly', out: 'wool', secs: 90, needs: 'quarry' },
+  goat: { name: 'Bell goats', one: 'bell goat', out: 'milk', secs: 90, needs: 'marsh' },
+};
 export const WET = 4, DRY = .35, WATERED = 25, CROSS = .4;
 // Eating heals, and being well fed makes Wick swing faster for a while.
-export const FOOD = { melon: { heal: 1, fed: 40 }, bread: { heal: 2, fed: 120 }, cooked: { heal: 3, fed: 120 }, ember: { heal: 5, fed: 300 } };
+export const FOOD = { melon: { heal: 1, fed: 40 }, bread: { heal: 2, fed: 120 }, cooked: { heal: 3, fed: 120 }, ember: { heal: 5, fed: 300 }, cake: { heal: 6, fed: 400 } };
 // Dishes cooked in a furnace. Each takes the sting out of one place for a while, one at a time. Never needed.
 export const MEAL = 240, DISHES = { soup: { does: 'Cold ground does not slow you.' }, salad: { does: 'You have one extra heart.' }, bake: { does: 'Gusts and wingbeats do not move you.' }, pie: { does: 'Vents and bursts do not hurt.' } };
 for (const k in DISHES) FOOD[k] = { heal: 3, fed: 120 };
@@ -190,7 +198,9 @@ export const MACHINES = {
   lamp:    { cost: { lamp: 1 }, safe: 3, blurb: 'Shades and their kin keep 3 tiles away from it.' },
   petallamp: { cost: { petallamp: 1 }, safe: 5, blurb: 'Nothing from the dark comes within 5 tiles of it.' },
   stormjar: { cost: { stormjar: 1 }, blurb: 'A storm that hurries other machines.', v: [{ range: 5.2, speed: 3, volts: 4, does: 'Pickers and kites within 5 tiles work three times as fast. Electric furnaces and pots there run at 480 volts, with no coal.' }] },
+  trough:  { cost: { trough: 1 }, cap: 12, blurb: 'Fill it with wheat, and animals come to live beside it.' },
   // Only for looks.
+  rug:     { cost: { rug: 1 }, deco: true, flat: true, blurb: 'Just for looks. Rugs side by side join up.' },
   fence:   { cost: { fence: 1 }, deco: true, blurb: 'Just for looks.' },
   flowers: { cost: { flowers: 1 }, deco: true, blurb: 'Just for looks.' },
   seat:    { cost: { seat: 1 }, deco: true, blurb: 'Just for looks.' },
@@ -258,6 +268,9 @@ export const CRAFT = {
   post:    { in: { cord: 2, bracket: 1 }, n: 1, needs: 'dunes' },
   dock:    { in: { pearl: 1, cord: 1, plank: 8 }, n: 1, needs: 'reef' },
   gate:    { in: { spark: 3, pane: 1, copper: 2 }, n: 1, needs: 'hollow' },
+  trough:  { in: { plank: 6, wheat: 2 }, n: 1, needsTool: 1 },
+  cake:    { in: { egg: 2, milk: 1, wheat: 3 }, n: 1, needs: 'marsh' },
+  rug:     { in: { wool: 2 }, n: 2, needs: 'quarry' },
   fence:   { in: { stick: 3 }, n: 2 },
   flowers: { in: { stone: 2, fibre: 3 }, n: 1, needsTool: 1 },
   seat:    { in: { plank: 3, stick: 2 }, n: 1 },
@@ -267,8 +280,8 @@ export const CRAFT = {
 // How the bag and chests are sorted: by kind, and the best of each kind first.
 const down = (k, n) => Array.from({ length: n }, (_, i) => k + (n - i));
 export const KINDS = { tools: [...down('tool', 8), 'hoe', 'rod'], weapons: down('sword', 5), ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
-  materials: ['embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', 'sand', 'stone', 'wood', 'fibre'], parts: ['mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', 'coat', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
-  machines: ['stormjar', 'kite', 'jar', 'picker', 'dynamo', 'pipe', 'petallamp', 'lamp', 'gate', 'dock', 'post', 'pot', 'furnace', 'bench', 'crate', 'lava', 'ice'], food: ['pie', 'bake', 'salad', 'soup', 'ember', 'cooked', 'bread', 'melon', 'fish', 'wheat'], seeds: ['frostberry', 'windbean', 'saltleaf', 'sunroot', 'melonseed', 'seed', 'sapling'], blocks: ['turf', 'plank', 'stonelamp', 'banner', 'seat', 'flowers', 'fence'] };
+  materials: ['embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', 'sand', 'stone', 'wood', 'fibre'], parts: ['mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', 'coat', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
+  machines: ['stormjar', 'kite', 'jar', 'picker', 'dynamo', 'pipe', 'petallamp', 'lamp', 'gate', 'dock', 'post', 'pot', 'furnace', 'bench', 'crate', 'trough', 'lava', 'ice'], food: ['cake', 'pie', 'bake', 'salad', 'soup', 'ember', 'cooked', 'bread', 'melon', 'egg', 'milk', 'fish', 'wheat'], seeds: ['frostberry', 'windbean', 'saltleaf', 'sunroot', 'melonseed', 'seed', 'sapling'], blocks: ['turf', 'plank', 'stonelamp', 'banner', 'seat', 'flowers', 'rug', 'fence'] };
 const RANK = Object.fromEntries(Object.values(KINDS).flat().map((i, n) => [i, n]));
 export const byKind = (a, b) => (RANK[a] ?? 999) - (RANK[b] ?? 999);
 // The workbench is sorted into these. Every recipe sits in exactly one.
@@ -277,12 +290,12 @@ export const SHELVES = {
   weapons: { name: 'Weapons',     icon: 'sword',   items: [], gear: ['sword'], next: 'sword', empty: 'New blades come from bars and what creatures drop.' },
   armor:   { name: 'Armor',       icon: 'coat',    items: ['coat'], empty: 'The Dunes have what armor is made of.' },
   blocks:  { name: 'Blocks',      icon: 'plank',   items: ['plank', 'turf'] },
-  decor:   { name: 'Decor', icon: 'flowers', items: ['fence', 'seat', 'flowers', 'banner', 'stonelamp'] },
-  benches: { name: 'Stations', icon: 'bench',   items: ['bench', 'crate', 'furnace', 'pot'] },
+  decor:   { name: 'Decor', icon: 'flowers', items: ['fence', 'seat', 'flowers', 'rug', 'banner', 'stonelamp'] },
+  benches: { name: 'Stations', icon: 'bench',   items: ['bench', 'crate', 'furnace', 'pot', 'trough'] },
   machines: { name: 'Machines',   icon: 'gear',    items: ['pipe', 'dynamo', 'picker', 'jar', 'kite', 'stormjar', 'lamp', 'petallamp'], empty: 'Beat bosses to learn how to make machines.' },
   travel:  { name: 'Travel',      icon: 'post',    items: ['post', 'dock', 'gate', 'homespark'], empty: 'Reach more islands to learn faster ways around.' },
   parts:   { name: 'Parts',       icon: 'stick',   items: ['stick', 'gear', 'bracket', 'pane', 'cord', 'coil', 'sail', 'mirror', 'dawnkey'] },
-  food:    { name: 'Food',        icon: 'bread',   items: ['bread'], empty: 'Grow some wheat first.' },
+  food:    { name: 'Food',        icon: 'bread',   items: ['bread', 'cake'], empty: 'Grow some wheat first.' },
 };
 // Everything machines can gather while the game is closed, for the whole world.
 export const AWAY_TOTAL = 30;
@@ -381,34 +394,37 @@ export const LOCKS = {
 // that a beacon repair needs. set: how long before a charge its line is fixed; until then it keeps turning to face you, turn radians a second. crack = the only moments when hits count in full.
 // Every person helped, shrine finished and mine cleared lights a lamp by the beacon, 22 in all. A boss only wakes for so many. Any mix counts.
 export const LAMPS = { swallower: 2, tidecap: 5, snuffer: 8, longdark: 14 };
+// Bosses. Their big blows take FOES[..].dmg hearts, everything else one. Below half they rage: warnings are RAGE times as long, and each has a
+// new trick. Every blow still shows on the ground first.
+export const RAGE = .8, RUBBLE = { r: .95, secs: 1.15 };
 export const BOSSES = {
-  foreman: { isle: 'yard', piece: 'pin', tag: 'Make it run into a boulder', rocks: [[25, 21], [29, 21], [25, 26], [29, 26]], rockBack: 8, armour: .25, open: 4, lane: .9, run: 9, ring: 2.3, warn: 1.1, set: .45, turn: 5, full: ['open'] },
-  swallower: { isle: 'basin', piece: 'eye', tag: 'Lead it under a stone slab', slabs: [[12, 24], [17, 23], [15, 29]], armour: 1, open: 4, up: 1.6, ring: 1.6, warn: 1, spit: 1.2, blot: .95, full: ['open', 'up', 'spit'] },
-  tidecap: { isle: 'shoal', piece: 'bell', tag: 'Dodge the claw, then strike', armour: 0, open: 3, warn: 1.2, tide: 6, slow: .55, full: ['open'] },
+  foreman: { isle: 'yard', piece: 'pin', tag: 'Make it run into a boulder', rocks: [[25, 21], [29, 21], [25, 26], [29, 26]], rockBack: 8, armour: .25, open: 3.5, lane: .9, run: 10.5, ring: 2.4, warn: 1.05, set: .55, turn: 5, full: ['open'] },
+  swallower: { isle: 'basin', piece: 'eye', tag: 'Lead it under a stone slab', slabs: [[12, 24], [17, 23], [15, 29]], armour: 1, open: 3.5, up: 1.5, ring: 1.7, warn: 1.05, spit: 1.05, blot: .95, full: ['open', 'up', 'spit'] },
+  tidecap: { isle: 'shoal', piece: 'bell', tag: 'Dodge the claw, then strike', armour: 0, open: 2.8, warn: 1.05, tide: 7, slow: .55, full: ['open'] },
   // Hits count for more the more lamps are lit. Its breath puts lamps out; stand by one to light it again.
-  snuffer: { isle: 'court', piece: 'nheart', tag: 'Keep the lamps lit', lock: 'court', lamps: [[29, 150], [35, 150], [29, 156], [35, 156]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: 1.1, cone: 4.5, wide: .55, lane: .9, run: 9, rest: 1.6, helpers: 2, full: [] },
+  snuffer: { isle: 'court', piece: 'nheart', tag: 'Keep the lamps lit', lock: 'court', lamps: [[29, 150], [35, 150], [29, 156], [35, 156]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: .95, cone: 4.6, wide: .6, lane: .9, run: 10, rest: 1.35, helpers: 2, full: [] },
   // Everything so far, one after another. Each part borrows an earlier fight; losing keeps the part you reached.
   // It only wakes for the Dawn key. The key is shown, not spent.
   longdark: { isle: 'last', key: 'dawnkey', piece: 'firstlight', tag: '', parts: [
-    { as: 'foreman', tag: 'It hates stone', rocks: [[19, 187], [25, 187], [19, 193], [25, 193]], rockBack: 8, armour: .25, open: 4, lane: .9, run: 9, ring: 2.3, warn: 1.1, set: .45, turn: 5, full: ['open'] },
-    { as: 'tidecap', tag: 'Dodge, then strike while its heart shows', armour: 0, open: 3, warn: 1.2, tide: 6, full: ['open'] },
-    { as: 'snuffer', tag: 'Keep the last lamps lit', lamps: [[19, 187], [25, 187], [19, 193], [25, 193]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: 1.1, cone: 4.5, wide: .55, lane: .9, run: 9, rest: 1.6, helpers: 0, full: [] }] },
+    { as: 'foreman', tag: 'It hates stone', rocks: [[19, 187], [25, 187], [19, 193], [25, 193]], rockBack: 8, armour: .25, open: 3.5, lane: .9, run: 10.5, ring: 2.4, warn: 1.05, set: .55, turn: 5, full: ['open'] },
+    { as: 'tidecap', tag: 'Dodge, then strike while its heart shows', armour: 0, open: 2.8, warn: 1.05, tide: 7, full: ['open'] },
+    { as: 'snuffer', tag: 'Keep the last lamps lit', lamps: [[19, 187], [25, 187], [19, 193], [25, 193]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: .95, cone: 4.6, wide: .6, lane: .9, run: 10, rest: 1.35, helpers: 0, full: [] }] },
 };
 export const FOES = {
   snuff:   { name: 'Shade', blade: 1, hp: 6, speed: 1.9, dmg: 1, wind: .75, rest: 1.1, drop: ['dust', 1], xp: 6 },
   brute:   { name: 'Brute', blade: 2, hp: 20, speed: 1.2, dmg: 2, wind: 1, rest: 2, drop: ['core', 2], xp: 20, big: true, shield: 3 },
   spitter: { name: 'Spitter', blade: 2, hp: 10, speed: 1.3, dmg: 1, wind: 1.1, rest: 1.4, drop: ['amber', 1], xp: 12, lob: 6 },
-  foreman: { name: 'The Foreman', blade: 2, hp: 140, speed: 1.6, dmg: 1, big: true, boss: true, size: .7, drop: ['pin', 1], xp: 80 },
-  swallower: { name: 'The Dune Swallower', blade: 2, hp: 200, speed: 3.1, dmg: 1, big: true, boss: true, size: .6, drop: ['eye', 1], xp: 100 },
-  tidecap: { name: 'Old Tidecap', blade: 3, hp: 360, speed: 1.1, dmg: 1, big: true, boss: true, size: .8, drop: ['bell', 1], xp: 120 },
+  foreman: { name: 'The Foreman', blade: 2, hp: 140, speed: 1.6, dmg: 2, big: true, boss: true, size: .7, drop: ['pin', 1], xp: 80 },
+  swallower: { name: 'The Dune Swallower', blade: 2, hp: 200, speed: 3.1, dmg: 2, big: true, boss: true, size: .6, drop: ['eye', 1], xp: 100 },
+  tidecap: { name: 'Old Tidecap', blade: 3, hp: 360, speed: 1.1, dmg: 2, big: true, boss: true, size: .8, drop: ['bell', 1], xp: 120 },
   // Shut tight until it has lunged.
   shellback: { name: 'Shellback', blade: 3, hp: 24, speed: 1.3, dmg: 1, wind: .9, rest: 2.2, drop: ['shell', 1], xp: 14, shell: true },
   // Leaves a patch of ice where it lands.
   icebound: { name: 'Icebound', blade: 4, hp: 45, speed: 1.2, dmg: 1, wind: 1, rest: 1.6, drop: ['frostcore', 1], xp: 20, big: true, ice: { r: 1.7, secs: 4 } },
   // Bursts a second after it falls.
   cinder:  { name: 'Cinder', blade: 5, hp: 52, speed: 1.8, dmg: 1, wind: .9, rest: 1.3, drop: ['embercore', 1], xp: 22, burst: 1.6 },
-  longdark: { name: 'The Long Dark', blade: 5, hp: 1040, speed: 1.7, dmg: 1, big: true, boss: true, size: .9, drop: ['firstlight', 1], xp: 200 },
-  snuffer: { name: 'The Snuffer', blade: 4, hp: 630, speed: 1.7, dmg: 1, big: true, boss: true, size: .7, drop: ['nheart', 1], xp: 150 },
+  longdark: { name: 'The Long Dark', blade: 5, hp: 1040, speed: 1.7, dmg: 2, big: true, boss: true, size: .9, drop: ['firstlight', 1], xp: 200 },
+  snuffer: { name: 'The Snuffer', blade: 4, hp: 630, speed: 1.7, dmg: 2, big: true, boss: true, size: .7, drop: ['nheart', 1], xp: 150 },
   // Its wingbeat throws you back. It can't throw you off an edge.
   moth:    { name: 'Gale moth', blade: 3, hp: 24, speed: 2.1, dmg: 1, wind: .9, rest: 1.3, drop: ['feather', 1], xp: 16, push: 3 },
   nshade:  { name: 'Night shade', blade: 3, hp: 24, speed: 2, dmg: 1, wind: .8, rest: 1.2, drop: ['petal', 2], xp: 16, twice: .6 },
@@ -580,6 +596,7 @@ export const WHERE = {
   wood: 'Chop trees.', sapling: 'Falls from trees now and then.', stone: 'Mine rocks, or your stone generator.', fibre: 'Cut tall grass and bushes.', coal: 'Mine it at the Quarry with a stone pickaxe, or burn logs in a furnace.',
   ore: 'Mine it at the Quarry with a stone pickaxe.', ironore: 'Mine it in the Dark End of the Quarry with a copper pickaxe.', tinore: 'Mine it in the Dune Hollow with an iron pickaxe.', silverore: 'Mine it on the Silver Bar with a bronze pickaxe.', stormore: 'Mine it on the Storm Ledge with a steel pickaxe.', rimeore: 'Mine it in the Ice Hollow with a skysteel pickaxe.', emberore: 'Mine it on the Ember with a rime pickaxe.',
   sand: 'Dig sand mounds at the Dunes.', thread: 'Cut cacti at the Dunes with a stone pickaxe.', clay: 'Dig clay banks at the Marsh.', reed: 'Cut reeds at the Marsh.', petal: 'Pick nightbuds in the Night Garden.', cloth: 'Salvage it from the wreck on the Shell Flats.',
+  egg: 'Keep cloud hens beside a feeding trough.', wool: 'Keep woollies beside a feeding trough.', milk: 'Keep bell goats beside a feeding trough.',
   seed: 'Cut tall grass.', wheat: 'Grow wheat seeds in a garden bed.', melon: 'Grow melon seeds in a garden bed.', ember: 'Grow wheat and melon side by side. Now and then one becomes an emberbloom.', fish: 'Fish from any edge with a rod.', pearl: 'Fish at the Reef.',
   dust: 'Beat shades in the Dark End of the Quarry. You need a copper blade.', core: 'Beat the brute in the Dark End of the Quarry. An iron blade breaks its shield.', spark: 'Beat shades in the Hollow.', amber: 'Beat spitters in the Dune Hollow.', shell: 'Beat shellbacks on the Shell Flats.', feather: 'Beat gale moths on the Storm Ledge.', frostcore: 'Beat the icebound in the Ice Hollow.', embercore: 'Beat cinders by the crucible.', shard: 'Break geodes and beat creatures in the mines.',
   pin: 'Beat the Foreman, north of the Quarry.', eye: 'Beat the Dune Swallower, north of the Dunes.', bell: 'Beat Old Tidecap, on the Shoal.', nheart: 'Beat the Snuffer, in the Lamp Court.', firstlight: 'Beat the Long Dark, far to the south.',

@@ -213,3 +213,4 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .trim { margin: 14px 0 6px; } #sheet .trim small { display: block; margin: 2px 0 8px; }
 #sheet .swatches img { width: 32px; height: 32px; image-rendering: pixelated; } #sheet .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 #sheet .swatches .pick { min-width: 52px; min-height: 48px; padding: 4px 8px; } #sheet .swatches .pick:disabled { opacity: .4; }
+#boss.mad u { background: #e23b34; } #boss.mad.open u { background: #ffb347; } #boss.mad b::after { content: ' is furious'; color: #c22f2b; }

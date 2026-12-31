@@ -22,9 +22,13 @@ const idle = sec => { for (let t = 0; t < sec; t += dt) step(); };
 const crates = () => Object.values(s.machines).filter(m => m.box); let stows = 0;
 function fetch(item) { for (const m of crates()) if (m.box[item]) { if (!walk(m.x, m.y, 2)) continue; if (S.kinds(s) >= R.SLOTS - 1) store([item]); act({ t: 'stow', id: m.id, item, out: true }); return s.inv[item] > 0; } return false; }
 function store(keep = []) {
-  if (S.kinds(s) < R.SLOTS - 3) return; stows++; const hold = new Set([...keep, ...Object.keys(R.ITEMS).filter(i => R.KEEP(i) && !R.ITEMS[i].gear), 'plank', 'stick', 'stone', 'tool' + s.tool, 'sword' + s.sword, 'coal', 'bread', 'cooked', 'fibre', 'coat', 'crate', 'hoe', 'rod', 'sapling', 'seed', ...wants]);
+  if (S.kinds(s) < R.SLOTS - 3 || busy) return; stows++; busy = true; try { stowAway(keep); } finally { busy = false; }
+}
+let busy = false;
+function stowAway(keep) {
+  const hold = new Set([...keep, ...Object.keys(R.ITEMS).filter(i => R.KEEP(i) && !R.ITEMS[i].gear), 'plank', 'stick', 'stone', 'tool' + s.tool, 'sword' + s.sword, 'coal', 'bread', 'cooked', 'fibre', 'coat', 'crate', 'hoe', 'rod', 'sapling', 'seed', ...wants]);
   let m = crates().filter(m => Object.keys(m.box).length < R.SLOTS - 6).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
-  if (m) walk(m.x, m.y, 2); else { if (!s.inv.crate) { if (s.inv.plank < 8) { if (s.inv.wood < 2) gather('wood', 2); act({ t: 'craft', kind: 'plank', n: 2 }); } toBench(); if (!act({ t: 'craft', kind: 'crate', n: 1 })) throw Error('crate ' + JSON.stringify(s.inv)); } out: for (let r = 1; r < 7; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (!S.whyNotMachine(s, 'crate', Math.floor(p.x) + x, Math.floor(p.y) + y)) { act({ t: 'machine', kind: 'crate', x: Math.floor(p.x) + x, y: Math.floor(p.y) + y }); break out; } m = crates().at(-1); mark('built chest'); }
+  if (m) walk(m.x, m.y, 2); else { if (!s.inv.crate) { if (s.inv.plank < 8) { if (s.inv.wood < 2) gather('wood', 2); act({ t: 'craft', kind: 'plank', n: 2 }); } toBench(); for (const i of ['sapling', 'melonseed', 'seed', 'dust', 'fibre']) if (!S.canCarry(s, 'crate') && s.inv[i]) act({ t: 'toss', item: i }); if (!act({ t: 'craft', kind: 'crate', n: 1 })) throw Error('crate ' + JSON.stringify(s.inv)); } out: for (let r = 1; r < 7; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (!S.whyNotMachine(s, 'crate', Math.floor(p.x) + x, Math.floor(p.y) + y)) { act({ t: 'machine', kind: 'crate', x: Math.floor(p.x) + x, y: Math.floor(p.y) + y }); break out; } m = crates().at(-1); mark('built chest'); }
   for (const i in s.inv) if (s.inv[i] > 0 && !hold.has(i) && S.kinds(s) > 14) act({ t: 'stow', id: m.id, item: i });
 }
 const wants = new Set();
@@ -92,19 +96,21 @@ function hunt(id, done) {
 const into = (m, n) => { const F = S.floorOf(p); if (F) { const q = S.STAIRS[F.mine + F.floor], down = F.mine === m && n === F.floor + 1; walk(...(down ? q.down : q.up), 1); if (down) { if (act({ t: 'stairs', m, to: n })) return; } else act({ t: 'stairs', m: F.mine, to: 0 }); } walk(...S.HATCH[m], 1); if (!act({ t: 'stairs', m, to: n })) throw Error('hatch ' + m); };
 function delve(m) { const from = s.time, M = R.MINES[m]; for (let n = 1; n <= R.FLOORS; n++) hunt(R.floorId(m, n), () => S.mineOf(s, m).done >= n); const id = R.floorId(m, 3); walk(...S.STAIRS[id].up, 1); act({ t: 'stairs', m, to: 0 }); if (S.floorOf(p) || !s.inv[M.mark]) throw Error('mine ' + m); mark(`${M.name} in ${Math.round(s.time - from)} s, shards ${s.inv.shard}`); }
 // The Foreman: stand with a boulder behind you, step out of the lane, then hit it while it is open.
+const REACT = +process.env.REACT || .35, late = (f, B) => f.t < (f.w || B.warn) - REACT, rock = () => (s.blasts || []).find(b => b.rock && b.t < b.max - REACT && Math.hypot(b.x - p.x, b.y - p.y) < b.r + .15);
 const brains = {
   foreman(f, B, isle, gx, gy) { if (!f || f.st === 'sleep') { gx = I[isle].cx + .5; gy = I[isle].cy + .5; }
+    else if (rock() && f.st !== 'run' && f.st !== 'aim') { const b = rock(), l = Math.hypot(p.x - b.x, p.y - b.y) || 1; for (const [u, v] of [[(p.x - b.x) / l, (p.y - b.y) / l], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (S.isleAt(Math.floor(b.x + u * 1.5), Math.floor(b.y + v * 1.5)) === isle) { gx = b.x + u * 1.5; gy = b.y + v * 1.5; break; } }
     else if (f.st === 'open') { gx = f.x; gy = f.y; if (Math.hypot(p.x - f.x, p.y - f.y) < 1.5) { gx = p.x; gy = p.y; } }
-    else if (f.st === 'aim' ? f.t < B.set - .12 : f.st === 'run') { const side = (p.x - f.x) * -f.dy + (p.y - f.y) * f.dx >= 0 ? 1 : -1; gx = p.x - f.dy * side * 2; gy = p.y + f.dx * side * 2; if (S.isleAt(Math.floor(gx), Math.floor(gy)) !== isle) { gx = p.x + f.dy * side * 2; gy = p.y - f.dx * side * 2; } }
-    else if (f.st === 'slam') { if (f.t < B.warn - .35) { const l = Math.hypot(p.x - f.x, p.y - f.y) || 1; gx = f.x + (p.x - f.x) / l * 3.2; gy = f.y + (p.y - f.y) / l * 3.2; if (S.isleAt(Math.floor(gx), Math.floor(gy)) !== isle) { gx = I[isle].cx + .5; gy = I[isle].cy + .5; } } }
+    else if (f.st === 'aim' ? f.t < B.set - Math.max(0, REACT - .23) : f.st === 'run') { const side = (p.x - f.x) * -f.dy + (p.y - f.y) * f.dx >= 0 ? 1 : -1; gx = p.x - f.dy * side * 2; gy = p.y + f.dx * side * 2; if (S.isleAt(Math.floor(gx), Math.floor(gy)) !== isle) { gx = p.x + f.dy * side * 2; gy = p.y - f.dx * side * 2; } }
+    else if (f.st === 'slam') { if (late(f, B)) { const l = Math.hypot(p.x - f.x, p.y - f.y) || 1; gx = f.x + (p.x - f.x) / l * 3.2; gy = f.y + (p.y - f.y) / l * 3.2; if (S.isleAt(Math.floor(gx), Math.floor(gy)) !== isle) { gx = I[isle].cx + .5; gy = I[isle].cy + .5; } } }
     else { const [a, b] = B.rocks.filter((_, n) => f.rocks[n] <= 0).map(([a, b]) => [a + .5, b + .5]).sort((q, w) => Math.hypot(q[0] - p.x, q[1] - p.y) - Math.hypot(w[0] - p.x, w[1] - p.y))[0] || [p.x, p.y], l = Math.hypot(f.x - a, f.y - b) || 1; gx = a + (f.x - a) / l * 1.3; gy = b + (f.y - b) / l * 1.3; }
     return [gx, gy]; },
-  tidecap(f, B, isle, gx, gy) { const m = I[isle].cx + .5; if (!f || f.st === 'sleep') { gx = m; gy = I[isle].cy + .5; } else if (f.st === 'claw') { if (f.t < B.warn - .35) gx = m - f.side * 1.1; } else if (f.st === 'open') { if (Math.hypot(p.x - f.x, p.y - f.y) > 2) { gx = f.x; gy = f.y; } } else { gx = m + .6; gy = f.y + 1.6; }
+  tidecap(f, B, isle, gx, gy) { const m = I[isle].cx + .5; if (!f || f.st === 'sleep') { gx = m; gy = I[isle].cy + .5; } else if (f.st === 'claw') { if (late(f, B)) gx = m - f.side * (rock() || (s.blasts || []).some(b => b.rock) ? 2.1 : 1.1); } else if (f.st === 'open') { if (Math.hypot(p.x - f.x, p.y - f.y) > 2) { gx = f.x; gy = f.y; } } else { gx = m + .6; gy = f.y + 1.6; }
     return [gx, gy]; },
   snuffer(f, B, isle, gx, gy) { const inn = (x, y) => S.isleAt(Math.floor(x), Math.floor(y)) === isle; const side = () => { for (const k of [2, -2, 1.2, -1.2]) if (inn(p.x - f.dy * k, p.y + f.dx * k)) { gx = p.x - f.dy * k; gy = p.y + f.dx * k; return; } }, m = s.foes.find(o => o.minion && Math.hypot(o.x - p.x, o.y - p.y) < 2.4 && o.st === 'wind' && o.t < .4);
     if (!f || f.st === 'sleep') { gx = I[isle].cx + .5; gy = I[isle].cy + .5; }
-    else if (f.st === 'breath' && f.t < B.warn - .35 && S.inCone(f, p.x, p.y)) { const l = Math.hypot(p.x - f.x, p.y - f.y); if (l < 2) { gx = f.x - f.dx * 1.5; gy = f.y - f.dy * 1.5; if (!inn(gx, gy)) side(); } else side(); }
-    else if ((f.st === 'aim' && f.t < B.warn - .35 || f.st === 'run') && Math.abs((p.x - f.x) * f.dy - (p.y - f.y) * f.dx) < 1.2) side(); else if (m) { gx = p.x - m.dy * 1.5; gy = p.y + m.dx * 1.5; }
+    else if (f.st === 'breath' && late(f, B) && S.inCone(f, p.x, p.y)) { const l = Math.hypot(p.x - f.x, p.y - f.y); if (l < 2) { gx = f.x - f.dx * 1.5; gy = f.y - f.dy * 1.5; if (!inn(gx, gy)) side(); } else side(); }
+    else if ((f.st === 'aim' && late(f, B) || f.st === 'run') && Math.abs((p.x - f.x) * f.dy - (p.y - f.y) * f.dx) < 1.2) side(); else if (m) { gx = p.x - m.dy * 1.5; gy = p.y + m.dx * 1.5; }
     else { const dark = B.lamps.filter((_, i) => !f.lit[i]).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0]; if (dark && f.lit.reduce((a, b) => a + b) < 3) { gx = dark[0] + .5; gy = dark[1] + 1.2; if (Math.hypot(gx - p.x, gy - p.y) < .5) { gx = p.x; gy = p.y; } } else if (Math.hypot(p.x - f.x, p.y - f.y) > 1.7) { gx = f.x; gy = f.y; } }
     return [gx, gy]; },
 };
@@ -127,8 +133,8 @@ function swallower() {
     const f = s.foes.find(f => f.kind === 'swallower'); let gx = p.x, gy = p.y; const away = (x, y, r) => { const l = Math.hypot(p.x - x, p.y - y) || 1; let q = l < .2 ? [0, 1] : [(p.x - x) / l, (p.y - y) / l]; for (const a of [0, .8, -.8, 1.6, -1.6, 3]) { const c = q[0] * Math.cos(a) - q[1] * Math.sin(a), d = q[0] * Math.sin(a) + q[1] * Math.cos(a); if (S.isleAt(Math.floor(x + c * r), Math.floor(y + d * r)) === 'basin') return [x + c * r, y + d * r]; } return [i.cx, i.cy]; };
     if (!f || f.st === 'sleep') { gx = i.cx + .5; gy = i.cy + .5; }
     else if (f.st === 'under') { const [a, b] = B.slabs[n % 3]; gx = a + .5; gy = b + .5; still = 0; }
-    else if (f.st === 'wait') { if (f.t < B.warn - .35 && Math.hypot(p.x - f.x, p.y - f.y) < 2) [gx, gy] = away(f.x, f.y, 2.2); if (!still++) n++; }
-    else if (f.st === 'spit' && f.t < B.spit - .35 && f.shots.some(([a, b]) => Math.hypot(a - p.x, b - p.y) < 1.2)) { const [a, b] = f.shots.find(([a, b]) => Math.hypot(a - p.x, b - p.y) < 1.2); [gx, gy] = away(a, b, 1.5); }
+    else if (f.st === 'wait') { if (late(f, B) && Math.hypot(p.x - f.x, p.y - f.y) < 2) [gx, gy] = away(f.x, f.y, 2.2); if (!still++) n++; }
+    else if (f.st === 'spit' && late(f, { warn: B.spit }) && f.shots.some(([a, b]) => Math.hypot(a - p.x, b - p.y) < 1.2)) { const [a, b] = f.shots.find(([a, b]) => Math.hypot(a - p.x, b - p.y) < 1.2); [gx, gy] = away(a, b, 1.5); }
     else if (Math.hypot(p.x - f.x, p.y - f.y) > 1.4) { gx = f.x; gy = f.y; }
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
     for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 900) throw Error('swallower ' + JSON.stringify([s.foes, p]));
