@@ -731,3 +731,19 @@ export const MOVE = {};
   for (const c of CHESTS) { const m = MOVE[c.id === 'start' ? 'home' : 'dunes']; c.cx += m[0]; c.cy += m[1]; }
   SPAWN.x += MOVE.home[0]; SPAWN.y += MOVE.home[1]; by('home', [HOME.tree, HOME.chest, ...HOME.wild]); Object.assign(BEACON, B);
   for (const b of Object.values(BOSSES)) for (const q of [b, ...(b.parts || [])]) for (const l of [q.rocks, q.slabs, q.lamps]) by(b.isle, l); }
+
+// The collection book. Every page lists things to find; a finished page brings a scarf colour, and nothing you need.
+const plainFoes = Object.keys(FOES).filter(k => !FOES[k].base && !FOES[k].boss && !FOES[k].elite && !FOES[k].deep), elites = Object.keys(FOES).filter(k => FOES[k].elite), bosses = Object.keys(FOES).filter(k => FOES[k].boss && !FOES[k].elite);
+const T10 = Object.keys(TASTES);
+export const PAGES = {
+  ores:      { name: 'Ores', title: 'Ores and bars', icon: 'ironore', list: [...KINDS.ores.slice().reverse(), ...KINDS.bars.slice().reverse()], scarf: 'Copper', tone: ['#8f4a2c', '#cf7a45', '#ffbd84'] },
+  goods:     { name: 'Goods', title: 'Materials and parts', icon: 'clay', list: [...KINDS.materials.slice().reverse(), ...KINDS.parts.slice().reverse()], scarf: 'Slate', tone: ['#36434f', '#5b6e7d', '#9fb4c0'] },
+  food:      { name: 'Food', title: 'Food and seeds', icon: 'bread', list: [...KINDS.food.filter(i => i !== 'lunch').reverse(), ...KINDS.seeds.slice().reverse()], scarf: 'Wheat', tone: ['#a87b2e', '#e2b85a', '#fff0b0'] },
+  meals:     { name: 'Meals', title: 'Meals', icon: 'lunch', list: T10.flatMap((a, i) => T10.slice(i).map(b => a + '+' + b)), scarf: 'Berry', tone: ['#6e2347', '#b04276', '#f093b8'] },
+  creatures: { name: 'Beasts', title: 'Creatures and bosses', icon: 'dust', list: [...plainFoes, ...elites, ...bosses], scarf: 'Night', tone: ['#1c1830', '#332c52', '#7a6fb0'] },
+  gear:      { name: 'Gear', title: 'Tools, gear and keepsakes', icon: 'sword2', list: [...KINDS.tools.slice(0, 8).reverse(), 'hoe', 'rod', ...KINDS.weapons.slice(0, 5).reverse(), ...KINDS.weapons.slice(5).reverse(), ...KINDS.keepsakes.slice().reverse()], scarf: 'Steel', tone: ['#5a6472', '#93a0ae', '#e2eaf0'] },
+  built:     { name: 'Built', title: 'Things you make', icon: 'bench', list: [...KINDS.machines.filter(i => !/^nap/.test(i) && (i === 'crate' || !/crate$/.test(i))).reverse(), ...KINDS.blocks.slice().reverse()], scarf: 'Brick', tone: ['#7a3226', '#b5523d', '#f0957a'] },
+  places:    { name: 'Places', title: 'Places', icon: 'map', list: Object.keys(ISLANDS).filter(k => !ISLANDS[k].floor), scarf: 'Sky', tone: ['#2f7fa0', '#62b8d6', '#c8f0fb'] },
+  friends:   { name: 'Friends', title: 'Friends and pets', icon: 'heart', list: [...Object.keys(PEOPLE), ...Object.keys(PETS)], scarf: 'Rose', tone: ['#a84a5e', '#e88a98', '#ffd6d8'] },
+};
+export const scarfOf = id => SECRETS[id] || (Object.hasOwn(PAGES, id || '') ? PAGES[id] : undefined);

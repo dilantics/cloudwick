@@ -405,7 +405,7 @@ export function act(s, pid, a, ev = []) {
       if (n < 1) { no(m.fuel >= R.FUEL ? 'It is full' : 'Not enough coal'); break; } pay(s, { coal: n }, p); m.fuel = (m.fuel || 0) + n; ev.push({ e: 'load', x: m.x, y: m.y, n }); break;
     }
     case 'secret': { if (!Object.hasOwn(R.SECRETS, a.id) || s.secrets[a.id] || !secretOpen(s, a.id) || !s.found[a.id]) break; const [x, y] = SECRET_AT[a.id]; if (Math.hypot(p.x - x - .5, p.y - y - .5) > 3) { no('Walk closer first'); break; } s.secrets[a.id] = true; ev.push({ e: 'secret', id: a.id, x: x + .5, y, pid }); break; }
-    case 'scarf': { if (a.id == null) p.scarf = null; else if (Object.hasOwn(R.SECRETS, a.id) && s.secrets[a.id]) p.scarf = a.id; break; }
+    case 'scarf': { if (a.id == null) p.scarf = null; else if ((Object.hasOwn(R.SECRETS, a.id) && s.secrets[a.id]) || (Object.hasOwn(R.PAGES, a.id) && s.pages?.[a.id])) p.scarf = a.id; break; }
     case 'shrine': {
       const H = R.SHRINES[a.id], n = s.shrines[a.id] || 0; if (!H || !s.found[a.id] || n >= R.ROOMS) break; const [x, y] = SHRINE_AT[a.id]; if (Math.hypot(p.x - x - .5, p.y - y - .5) > 3) { no('Walk closer first'); break; }
       if (!solved(H.kind, n, a.moves)) break; s.shrines[a.id] = n + 1; ev.push({ e: 'room', id: a.id, n: n + 1, done: n + 1 >= R.ROOMS, x: x + .5, y, pid }); break;
@@ -629,6 +629,7 @@ function flow(s, ev) {
 export function tick(s, dt, ev = [], away = false) {
   s.time += dt; s._reach = null; tidy(s);
   for (const k in s.slick) if ((s.slick[k] -= dt) <= 0) delete s.slick[k];
+  noteDown(s, ev);
   if (!away) { for (const id in s.players) { stepPlayer(s, s.players[id], id, dt, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); } stepDrops(s, dt, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
   if (!away && Math.floor(s.time) !== Math.floor(s.time - dt)) flow(s, ev);
   const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt, rain = (x, y) => { let v = 1; for (const j of jars) { const J = statOf(j); if (J.speed > v && Math.hypot(j.x - x, j.y - y) <= J.range) v = J.speed; } return v; };
@@ -829,7 +830,7 @@ function cut(s, p, pid, struck, ev, flare, onBoss, stone) { // stone = thrown by
     if (o.shield > 0 && o.st !== 'rest') { o.shield = Math.max(0, o.shield - (breaks ? 2 : 1)); ev.push({ e: 'block', x: o.x, y: o.y, broke: !o.shield, pid }); continue; }
     if (hidden(o)) continue; const raw = F.boss ? bossShare(o) : F.shell && o.st !== 'rest' ? .5 : 1, share = breaks && F.boss ? Math.min(1, raw * 2) : raw, full = share === 1, dmg = B.dmg * share * times * (F.boss ? onBoss : sneak ? R.KEEPSAKES.tooth.times : 1) * (stone && !stone.pet && o.lamp > s.time ? 1.5 : 1); if (!dmg) { ev.push({ e: 'block', x: o.x, y: o.y - .6, pid }); continue; } o.hp -= dmg; o.hurt = .18; if (fury && !landedOne) { p.vein = 0; ev.push({ e: 'flare', x: o.x, y: o.y }); } landedOne = true; if (F.boss) { ev.push({ e: 'strike', x: o.x, y: o.y - .8, n: dmg, left: o.hp, dull: !full, far: !!stone, pet: !!stone?.pet, pid }); if (nextPart(s, o, ev)) continue; if (o.hp <= 0) win(s, o, pid, ev); continue; } if (!stone?.pet && (!F.big || flare)) { const v = power === 'mtide' && l > 1 ? -5 : 3.2; o.kx = (o.x - p.x) / l * v; o.ky = (o.y - p.y) / l * v; } if (power === 'mfrost') o.chill = 2; if (flare) { o.st = 'rest'; o.t = 2; }
     ev.push({ e: 'strike', x: o.x, y: o.y, n: dmg, left: o.hp, far: !!stone, pet: !!stone?.pet, pid }); if (o.hp > 0) continue;
-    const [item, n] = ISLANDS[o.isle].drop?.[o.kind] || F.drop; s.kills++; count(s, 'beat:' + (F.base || o.kind)); delved(s, o, ev, pid); landed(s, o, o.x, o.y, ev); if (o.minion) { ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }); if (p.foe === o.id) p.foe = null; continue; } for (const k in R.LOCKS) { const L = R.LOCKS[k]; if (L.isle === o.isle && L.foe === o.kind && sealed(s, k)) { s.locks[k] = (s.locks[k] || 0) + 1; ev.push({ e: sealed(s, k) ? 'seal' : 'unseal', kind: k, n: s.locks[k], pid }); } } drop(s, item, n, o.x, o.y); learn(s, pid, 'combat', F.xp, F.blade > 2 || F.deep ? 5 : 3, ev, F.base || o.kind); ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }); if (levelOf(p, 'combat') >= 5 && p.hp < full) { p.hp++; ev.push({ e: 'heal', pid }); } if (power === 'mfire') { ev.push({ e: 'flare', x: o.x, y: o.y }); for (const q of s.foes) if (q !== o && q.hp > 0 && !hidden(q) && !(q.plate > 0) && Math.hypot(q.x - o.x, q.y - o.y) < 2.5) { q.hp = Math.max(1, q.hp - B.dmg * 2 * (R.FOES[q.kind].boss ? .5 : 1)); q.hurt = .18; } } if (F.burst) (s.blasts ||= []).push({ x: o.x, y: o.y, t: 1, max: 1, r: F.burst }); if (p.foe === o.id) p.foe = null;
+    const [item, n] = ISLANDS[o.isle].drop?.[o.kind] || F.drop; s.kills++; (s.met ||= {})[F.elite ? o.kind : F.base || o.kind] = 1; count(s, 'beat:' + (F.base || o.kind)); delved(s, o, ev, pid); landed(s, o, o.x, o.y, ev); if (o.minion) { ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }); if (p.foe === o.id) p.foe = null; continue; } for (const k in R.LOCKS) { const L = R.LOCKS[k]; if (L.isle === o.isle && L.foe === o.kind && sealed(s, k)) { s.locks[k] = (s.locks[k] || 0) + 1; ev.push({ e: sealed(s, k) ? 'seal' : 'unseal', kind: k, n: s.locks[k], pid }); } } drop(s, item, n, o.x, o.y); learn(s, pid, 'combat', F.xp, F.blade > 2 || F.deep ? 5 : 3, ev, F.base || o.kind); ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }); if (levelOf(p, 'combat') >= 5 && p.hp < full) { p.hp++; ev.push({ e: 'heal', pid }); } if (power === 'mfire') { ev.push({ e: 'flare', x: o.x, y: o.y }); for (const q of s.foes) if (q !== o && q.hp > 0 && !hidden(q) && !(q.plate > 0) && Math.hypot(q.x - o.x, q.y - o.y) < 2.5) { q.hp = Math.max(1, q.hp - B.dmg * 2 * (R.FOES[q.kind].boss ? .5 : 1)); q.hurt = .18; } } if (F.burst) (s.blasts ||= []).push({ x: o.x, y: o.y, t: 1, max: 1, r: F.burst }); if (p.foe === o.id) p.foe = null;
   }
   s.foes = s.foes.filter(o => o.hp > 0);
 }
@@ -858,7 +859,7 @@ function winAgain(s, o, pid, ev) {
 }
 function win(s, o, pid, ev) {
   if (o.again) return winAgain(s, o, pid, ev);
-  const B = R.BOSSES[o.kind]; s.beaten[o.kind] = true; for (const f of s.foes) if (f.minion && f.isle === o.isle) f.hp = 0; s.kills++; if (!total(s, B.piece)) { const q = s.players[pid] || Object.values(s.players)[0]; give(s, B.piece, 1, q.x, q.y, ev, pid); } learn(s, pid, 'combat', R.FOES[o.kind].xp, 5, ev, o.kind);
+  const B = R.BOSSES[o.kind]; s.beaten[o.kind] = true; (s.met ||= {})[o.kind] = 1; for (const f of s.foes) if (f.minion && f.isle === o.isle) f.hp = 0; s.kills++; if (!total(s, B.piece)) { const q = s.players[pid] || Object.values(s.players)[0]; give(s, B.piece, 1, q.x, q.y, ev, pid); } learn(s, pid, 'combat', R.FOES[o.kind].xp, 5, ev, o.kind);
   for (const q of Object.values(s.players)) { q.hp = heartsOf(s, q); if (q.foe === o.id) q.foe = null; } ev.push({ e: 'poof', x: o.x, y: o.y, kind: o.kind }, { e: 'won', kind: o.kind, x: o.x, y: o.y, item: B.piece, pid });
 }
 function harm(s, p, pid, n, ev) {
@@ -1008,6 +1009,21 @@ export function source(i) {
   if (R.DISHES[i]) return `Cook ${list(q.in)} in a furnace. For ${R.MEAL / 60} minutes: ${R.DISHES[i].does[0].toLowerCase() + R.DISHES[i].does.slice(1)}`;
   if (R.WHERE[i]) return R.WHERE[i]; if (q) return `${q.at === 'pot' ? 'Mix' : 'Smelt'} ${list(q.in)} in a ${q.at === 'pot' ? 'mixing pot' : 'furnace'}.${many(q.n)}` + (Object.values(R.METALS).some(M => M.ore in q.in) ? ' ' + R.WHERE[R.METALS[i].ore].replace(/^Mine it/, 'The ore is').replace(/ with an? .*/, '.') : '');
   return C ? `Make ${C.hand ? 'by hand' : 'at a workbench'} from ${list(C.in)}.${many(C.n)}` : '';
+}
+// ---------- the collection book
+export const inBook = (s, page, k) => !!(page === 'meals' ? s.tried?.[k] : page === 'creatures' ? s.met?.[k] : page === 'places' ? s.found[k] : page === 'friends' ? (Object.hasOwn(R.PEOPLE, k) ? helped(s, k) : s.pets?.[k]) : s.had?.[k]);
+export const pageOf = (s, page) => R.PAGES[page].list.filter(k => inBook(s, page, k)).length;
+// What an unfinished world must already have come across, for worlds that began before the book.
+export function recollect(s) {
+  const see = s.had ||= {}, met = s.met ||= {}, all = i => { if (Object.hasOwn(R.ITEMS, i)) see[i] = 1; }; for (const i in s.inv) if (s.inv[i] > 0) all(i); for (const m of Object.values(s.machines)) { all(m.kind); for (const b of [m.store, m.box]) for (const i in b || {}) if (b[i] > 0) all(i); }
+  for (let n = 1; n <= s.tool; n++) all('tool' + n); for (let n = 1; n <= s.sword; n++) all('sword' + n); for (let n = 1; n <= s.pack; n++) all('pack' + n); for (const f of Object.values(s.floors || {})) all(typeof f === 'string' ? f : f?.k);
+  for (const p of [...Object.values(s.players), ...Object.values(s.guests || {})]) for (const i in p.known || {}) { all(i); if (R.PAGES.creatures.list.includes(i)) met[i] = 1; } for (const k in s.beaten) if (s.beaten[k]) { met[k] = 1; all(R.BOSSES[k]?.piece); } for (const k in s.again || {}) if (s.again[k]) all(R.REMATCH[k].keep);
+  for (const k of R.PAGES.creatures.list) if (R.FOES[k].elite && (s.mines[R.FOES[k].deep]?.done || 0) >= R.FLOORS) met[k] = 1; for (const k in s.tried || {}) k.split('+').forEach(all);
+  for (let again = true; again;) { again = false; for (const i in see) for (const c of [R.RECIPES[i], R.CRAFT[i]]) for (const j in c?.in || {}) if (!see[j]) { all(j); again = see[j] ? true : again; } } // whatever something was made of was in hand once
+}
+function noteDown(s, ev) {
+  const see = s.had ||= {}; for (const i in s.inv) if (s.inv[i] > 0 && !see[i]) see[i] = 1;
+  if (Math.floor(s.time) === s._page) return; s._page = Math.floor(s.time); for (const k in R.PAGES) if (!s.pages?.[k] && R.PAGES[k].list.every(i => inBook(s, k, i))) { (s.pages ||= {})[k] = 1; ev.push({ e: 'page', kind: k }); }
 }
 // Why the next pickaxe or blade is not on offer yet.
 export function heldBack(s, d) { if (d.needs && !s.found[d.needs]) return `Reach ${ISLANDS[d.needs].name.replace('The ', 'the ')} to learn this.`; return null; }

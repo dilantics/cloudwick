@@ -1,4 +1,4 @@
-import { METALS, LOOKS, SETS, CRATES, SHRINES, MINES, SECRETS } from './rules.js';
+import { METALS, LOOKS, SETS, CRATES, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -207,7 +207,7 @@ export function sprites() {
   // Wick, the hero: a storm lantern carrying the beacon's last ember.
   // The flame grows with every beacon repair (stage 0, 1, 2).
   const wick = ({ dir = 'front', step = 0, face = 'open', stage = 0, scarf = '', cap = '', coat = '' }) => {
-    const a = P(28, 33), CO = LOOKS[coat] || ['#26345c', '#35497c', '#4b67a3', '#7d9bcb'], SC = SECRETS[scarf]?.tone || (scarf === 'friend' ? ['#1f6f7a', '#2fa3a8', '#7fd8cf'] : ['#b83a3a', '#e85b45', '#ff8d63']), back = dir === 'back', side = dir === 'side';
+    const a = P(28, 33), CO = LOOKS[coat] || ['#26345c', '#35497c', '#4b67a3', '#7d9bcb'], SC = scarfOf(scarf)?.tone || (scarf === 'friend' ? ['#1f6f7a', '#2fa3a8', '#7fd8cf'] : ['#b83a3a', '#e85b45', '#ff8d63']), back = dir === 'back', side = dir === 'side';
     const up = step === 1 || step === 3 ? 1 : 0, y0 = up;
     // boots
     const L = step === 1 ? 1 : 0, Rr = step === 3 ? 1 : 0, sx = side ? (step === 1 ? 2 : step === 3 ? -2 : 0) : 0;
@@ -273,7 +273,7 @@ export function sprites() {
   I.reach = P(16, 16).r(4, 6, 8, 6, '#c98f3a').r(4, 2, 2, 5, '#e8b34a').r(7, 1, 2, 6, '#e8b34a').r(10, 2, 2, 5, '#e8b34a').r(1, 7, 3, 3, '#c98f3a').r(4, 12, 8, 2, '#e85b45').r(4, 6, 8, 1, '#ffe79a').o().c();
   I.charm = P(16, 16).l(4, 1, 8, 6, '#c98f3a').l(12, 1, 8, 6, '#c98f3a').b(6, 9, 2.6, 2.6, LEAF).b(10.5, 9, 2.6, 2.6, LEAF, 1).b(8, 12.5, 2.6, 2.4, LEAF, 2).p(8, 10, '#ffe79a').o().c();
   I.seeds = P(16, 16).b(8, 10, 5.6, 5, [WOOD[0], WOOD[1], WOOD[2], WOOD[3]]).r(5, 4, 6, 2, WOOD[2]).r(4, 6, 8, 1, '#e85b45').r(6, 2, 4, 2, '#83c252').p(8, 1, '#b3dd6c').o().c();
-  S.scarves = {}; S.scarf = id => S.scarves[id] ||= (C => P(16, 16).r(3, 4, 10, 4, C[1]).r(3, 4, 10, 1, C[2]).r(9, 8, 3, 6, C[1]).r(9, 8, 1, 6, C[2]).r(5, 8, 3, 4, C[0]).r(9, 13, 3, 1, C[0]).o().c())(SECRETS[id]?.tone || ['#b83a3a', '#e85b45', '#ff8d63']);
+  S.scarves = {}; S.scarf = id => S.scarves[id] ||= (C => P(16, 16).r(3, 4, 10, 4, C[1]).r(3, 4, 10, 1, C[2]).r(9, 8, 3, 6, C[1]).r(9, 8, 1, 6, C[2]).r(5, 8, 3, 4, C[0]).r(9, 13, 3, 1, C[0]).o().c())(scarfOf(id)?.tone || ['#b83a3a', '#e85b45', '#ff8d63']);
   I.pin = P(16, 16).r(7, 2, 3, 11, BRASS[2]).r(7, 2, 1, 11, BRASS[3]).r(9, 3, 1, 10, BRASS[0]).r(4, 2, 9, 3, BRASS[1]).r(4, 2, 9, 1, BRASS[3]).r(7, 13, 2, 1, BRASS[0]).r(5, 7, 7, 2, '#e85b45').o().c();
   I.eye = P(16, 16).b(8, 8, 6, 6, ['#3f7f94', '#7cc4cf', '#c3f0ea', '#ffffff']).r(7, 6, 3, 5, '#1c4a55').p(6, 5, '#fff').o().c();
   const bar = c => P(16, 16).r(4, 6, 9, 3, c[3]).r(3, 9, 11, 4, c[1]).r(3, 9, 11, 1, c[2]).r(5, 7, 4, 1, '#ffffff').o().c(), BRONZE = ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], STEEL = ['#343f58', '#54668a', '#8098bc', '#c3d6ee'];
@@ -320,6 +320,9 @@ export function sprites() {
   I.stick = P(16, 16).l(3, 12, 9, 3, WOOD[2], 2).l(7, 13, 12, 6, WOOD[1], 2).p(4, 11, WOOD[3]).p(7, 6, WOOD[3]).p(11, 8, WOOD[3]).o().c();
   I.turf = P(16, 16).r(2, 2, 12, 12, '#8a5846').r(2, 2, 12, 5, LEAF2[1]).r(2, 2, 12, 1, LEAF2[3]).r(3, 7, 2, 1, LEAF2[1]).r(7, 7, 3, 1, LEAF2[1]).r(12, 7, 1, 1, LEAF2[1]).r(5, 10, 2, 1, '#6a4038').r(10, 11, 2, 1, '#6a4038').o().c();
   I.hand = P(16, 16).r(4, 6, 8, 8, '#e85b45').r(4, 6, 8, 2, '#ff8d63').r(4, 3, 2, 4, '#ff8d63').r(7, 2, 2, 5, '#ff8d63').r(10, 3, 2, 4, '#ff8d63').r(2, 8, 2, 3, '#e85b45').r(4, 13, 8, 2, '#4b67a3').o().c();
+  I.book = P(16, 16).r(2, 2, 12, 12, '#a8452f').r(2, 2, 2, 12, '#7a2f24').r(5, 3, 8, 10, '#c95a3e').r(4, 13, 10, 1, '#fff1c4').r(7, 5, 4, 4, '#ffd166').r(8, 6, 2, 2, '#a8452f').r(11, 1, 2, 5, '#7ac0bb').o().c();
+  const GROUND = { turf: ['#3f7a4a', '#69aa4f', '#a3d468'], rock: ['#4d4a5e', '#77748c', '#a9a6bb'], sand: ['#b98a48', '#e2b86c', '#ffe3a4'], reef: ['#2d7f82', '#56b8ae', '#aeeedd'], gloom: ['#221c36', '#3b3258', '#6a5c94'], marsh: ['#4a5a30', '#76894a', '#b0c070'], peak: ['#59608a', '#8a92bc', '#d6dcf4'], frost: ['#7fb0c4', '#bfe3ee', '#ffffff'], ash: ['#4a2a30', '#7d4038', '#ff8a4c'] };
+  for (const k in ISLANDS) if (!ISLANDS[k].floor) { const C = GROUND[ISLANDS[k].kind] || GROUND.turf, a = P(18, 16); a.b(9, 9, 5.5, 5, ['#4a3340', '#6b4a4a', '#8a5f52']).r(1, 5, 16, 4, C[1]).r(2, 4, 14, 1, C[2]).r(1, 8, 16, 1, C[0]).r(5, 6, 3, 1, C[2]).r(11, 7, 3, 1, C[0]); if (ISLANDS[k].boss) a.r(8, 1, 2, 4, '#e85b45').r(6, 1, 6, 1, '#ffd166'); else if (k === 'home') a.r(8, 2, 1, 3, WOOD[1]).b(8.5, 2, 3, 2, ['#2f6b4f', '#5cab54', '#a9e07a']); else if (k === 'beacon') a.r(8, 0, 2, 5, '#c5cad2').r(7, 0, 4, 1, '#ffd166'); I['isle_' + k] = a.o().c(); }
   I.map = P(16, 16).r(2, 3, 12, 10, '#f3dcae').r(2, 3, 12, 1, '#fff1c4').r(6, 3, 1, 10, '#d3ac74').r(10, 3, 1, 10, '#d3ac74').r(3, 6, 3, 2, '#69aa4f').r(4, 8, 1, 1, '#69aa4f').r(8, 9, 2, 1, '#589a4c').r(11, 5, 2, 2, '#e85b45').r(7, 6, 1, 1, '#8a5846').r(8, 5, 1, 1, '#8a5846').o().c();
   [[1, WOOD, BRASS[2]], [2, ['#4d5a3a', '#74834e', '#9aab68', '#c6d393'], '#d9f0ea'], [3, ['#5d6480', '#8d95b3', '#bcc4d8', '#e9edf5'], '#ff9468']].forEach(([n, c, k]) => { const a = P(16, 16).r(3, 5, 10, 9, c[1]).r(3, 5, 3, 9, c[2]).r(6, 1, 4, 1, c[0]).r(5, 2, 1, 3, c[0]).r(10, 2, 1, 3, c[0]).r(3, 4, 10, 4, c[2]).r(3, 4, 10, 1, c[3]).r(7, 7, 2, 2, k).r(5, 10, 6, 3, c[0]).r(5, 10, 6, 1, c[2]); if (n > 1) a.r(1, 8, 2, 5, c[0]).r(13, 8, 2, 5, c[0]); if (n > 2) a.r(4, 1, 8, 2, '#e85b45').r(4, 1, 8, 1, '#ff9468'); I['pack' + n] = a.o().c(); });
   I.bag = P(16, 16).r(3, 5, 10, 9, WOOD[1]).r(3, 5, 10, 4, WOOD[2]).r(3, 5, 10, 1, WOOD[3]).r(5, 2, 6, 1, WOOD[1]).r(5, 2, 1, 3, WOOD[1]).r(10, 2, 1, 3, WOOD[1]).r(7, 8, 2, 3, BRASS[2]).p(7, 8, BRASS[3]).o().c();
