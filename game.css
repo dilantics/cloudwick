@@ -374,6 +374,7 @@ body.titled #sheet, body.titled #toast { z-index: 5; }
 #sheet .qabout { grid-column: 1 / -1; height: 196px; overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px 12px; background: var(--paper2); border-top: 4px solid #8a7350; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 6px 12px; align-content: start; align-items: center; }
 #sheet .qabout.done { border-color: #3f9a45; } #sheet .qabout.note { border-color: var(--teal); }
 #sheet .qabout > img { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; } #sheet .qabout b { display: block; font: 400 26px/1 "Jersey 15", sans-serif; } #sheet .qabout small { font-weight: 600; } #sheet .qabout.done small { color: #2f6b3c; }
+#sheet .qways { grid-column: 1 / -1; } #sheet .qways > div { display: flex; align-items: center; gap: 8px; } #sheet .qways > div + div { margin-top: 4px; } #sheet .qways b { flex: 0 0 46px; font-size: 21px; }
 #sheet .qabout p { grid-column: 1 / -1; margin: 0; color: var(--ink); font-size: 16px; line-height: 1.35; } #sheet .qabout .cost { grid-column: 1 / -1; }
 @media (min-width: 820px) {
   #sheet:has(.qbook) { width: min(860px, calc(100vw / var(--win) - 40px)); height: min(calc(calc(100 * var(--vh)) - 40px), 860px); padding: 16px 16px 18px; }
