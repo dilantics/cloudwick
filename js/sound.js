@@ -14,9 +14,12 @@ export const SONGS = [
 const LEAD = .15, TIMES = 2, REST = 5, MUSIC = .55, SOUND = .8;
 const STAMP = 'cb13c3d2', SHEETS = ['sfx', 'spells'], sheets = []; // effects, then spells once the effects are in
 // STAMP changes whenever the sheets do, so a browser never pairs an old sheet with new positions.
-const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.arrayBuffer(); });
+// Every wait has an end: a download that stalls is dropped after WAIT seconds, so it can be tried again.
+const WAIT = 45, get = async u => { const c = new AbortController(), t = setTimeout(() => c.abort(), WAIT * 1000); try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) throw new Error(u + ' ' + r.status); return await r.arrayBuffer(); } finally { clearTimeout(t); } };
+const decode = raw => new Promise((yes, no) => { setTimeout(no, 30000, new Error('decode took too long')); ac.decodeAudioData(raw).then(yes, no); });
 const file = n => { const u = new URL(`../audio/${n}.mp3`, import.meta.url).href; return SHEETS.includes(n) ? get(u + '?s=' + STAMP).catch(() => get(u)) : get(u); };
-let ac, music, sound, cur = null, idx = 0, loading = false, restUntil = 0, retryAt = 0;
+let ac, music, sound, cur = null, idx = 0, ahead = 1, loading = false, fetching = false, restUntil = 0, retryAt = 0, fetchAt = 0;
+const held = new Map(); // songs already downloaded, still compressed, about 1.4 MB each
 const first = file('sfx').catch(() => null);
 
 export function wake() {
@@ -32,7 +35,7 @@ export function hush(on) { if (ac) on ? ac.suspend?.().catch(() => {}) : ac.resu
 
 async function loadSheet(k, p) {
   try {
-    const raw = await p || await file(SHEETS[k]), b = await ac.decodeAudioData(raw), d = b.getChannelData(0);
+    const raw = await p || await file(SHEETS[k]), b = await decode(raw), d = b.getChannelData(0);
     // Each sheet opens with one click. Finding it gives the true zero on every browser.
     let i = 0; const n = b.sampleRate * .5; while (i < n && Math.abs(d[i]) < .3) i++; sheets[k] = { b, zero: i < n ? i / b.sampleRate : .1 };
     if (k + 1 < SHEETS.length) loadSheet(k + 1);
@@ -53,11 +56,11 @@ export function play(name, level = 1) {
 const BIG = { repair: 2.4, level: 1.2, found: 1.5 };
 
 /** Jump to a song by number. Without a call, each plays twice through, rests a moment, and hands over to the next. */
-export function song(i) { idx = (i + SONGS.length) % SONGS.length; restUntil = 0; if (cur) stop(.6); }
+export function song(i) { idx = (i + SONGS.length) % SONGS.length; ahead = after(idx); restUntil = retryAt = 0; if (cur) stop(.6); }
 /** The song you can hear now, as { id, name, secs }, or null while loading, resting between songs, or off. */
 export function nowPlaying() { return cur?.song ?? null; }
 /** The song that is playing, or the one coming up if none is. */
-export function upNext() { return cur ? SONGS[(idx + 1) % SONGS.length] : SONGS[idx]; }
+export function upNext() { return SONGS[cur ? ahead : idx]; }
 /** Seconds into the current song, and a way to jump there. The game does not need these; the listening page does. */
 export function position() { return cur ? (ac.currentTime - cur.zero) % cur.song.secs : 0; }
 export function seek(at) { if (!cur) return; const { song, src } = cur, b = src.buffer; stop(.08); begin(song, b, at, .06); }
@@ -66,17 +69,26 @@ function begin(song, b, at, fade) {
   gain.gain.setValueAtTime(0, n); gain.gain.linearRampToValueAtTime(1, n + fade); src.connect(gain).connect(music); src.start(n, LEAD + at); cur = { song, src, gain, zero: n - at, until: n - at + song.secs * TIMES - 5 };
 }
 function stop(fade) { const { src, gain } = cur, t = ac.currentTime; cur = null; gain.gain.cancelScheduledValues(t); gain.gain.setTargetAtTime(0, t, fade / 4); src.stop(t + fade * 1.5); src.onended = () => { src.disconnect(); gain.disconnect(); src.buffer = null; }; }
+const after = i => (i + 1) % SONGS.length;
+async function bytes(song) { if (!held.has(song.id)) held.set(song.id, await file(song.id)); return held.get(song.id).slice(0); }
+// While a song plays, the next one is downloaded. If that fails, the one after it is tried, and so on round.
+async function prepare() {
+  fetching = true; const want = ahead;
+  try { await bytes(SONGS[want]); } catch { if (want === ahead) { ahead = after(ahead); if (ahead === idx) ahead = after(ahead); } fetchAt = ac.currentTime + 5; } finally { fetching = false; }
+}
 async function tick() {
   if (ac.state !== 'running') return; const t = ac.currentTime;
   if (!vol.music) { if (cur) stop(.5); return; }
-  if (cur) { if (!vol.repeat && t > cur.until) { stop(5); restUntil = t + 5 + REST; idx = (idx + 1) % SONGS.length; } return; }
+  if (cur) {
+    if (vol.repeat) return; const next = SONGS[ahead];
+    if (!held.has(next.id)) { if (!fetching && t > fetchAt) prepare(); if (t > cur.until) cur.until += cur.song.secs; return; } // not here yet: play this one round again
+    if (t > cur.until) { stop(5); restUntil = t + 5 + REST; idx = ahead; ahead = after(idx); } return;
+  }
   if (loading || t < restUntil || t < retryAt) return; loading = true; const want = idx, song = SONGS[want];
   try {
-    const b = await ac.decodeAudioData(await file(song.id)); // only one song is held in memory at a time
-    if (want === idx && vol.music) {
-      begin(song, b, 0, 1.2);
-    }
-  } catch { retryAt = ac.currentTime + 8; } finally { loading = false; }
+    const b = await decode(await bytes(song)); // only one song is held unpacked at a time
+    if (want === idx && vol.music) begin(song, b, 0, 1.2);
+  } catch { held.delete(song.id); retryAt = ac.currentTime + 3; if (want === idx) { idx = after(idx); ahead = after(idx); } } finally { loading = false; } // move on rather than wait in silence
 }
 /** Where each sound sits: [start, length] in seconds for every take. key: 1 follows the song's key. f: 1 is in spells.mp3, the rest in sfx.mp3. */
 export const MAP = {
