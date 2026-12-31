@@ -233,3 +233,10 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .dropi img { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
 #sheet .dropi.on { background: var(--gold); }
 #sheet .line .pick { padding-left: 12px; padding-right: 12px; }
+#sheet .brew { display: grid; grid-template-columns: 64px auto 64px minmax(0, 1fr); align-items: center; gap: 6px; margin: 12px 0 14px; }
+#sheet .brew .cell.big { width: 64px; height: 64px; } #sheet .brew .cell.big img { width: 40px; height: 40px; }
+#sheet .brew .cell.on { box-shadow: inset 0 0 0 4px var(--gold); }
+#sheet .brew .plus { font: 400 24px/1 "Jersey 15", sans-serif; }
+#sheet .meal2 { padding-left: 8px; min-height: 84px; align-content: center; } #sheet .meal2 b { display: block; font: 400 24px/1 "Jersey 15", sans-serif; } #sheet .meal2 small { display: block; margin-top: 3px; }
+#sheet .grid.tastes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } #sheet .tastes .cell { width: auto; height: 56px; }
+#sheet .tastes .shade img { filter: brightness(0); opacity: .35; }

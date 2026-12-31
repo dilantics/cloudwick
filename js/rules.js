@@ -18,7 +18,7 @@ export const ITEMS = {
   seed:   { name: 'Wheat seeds' },
   wheat:  { name: 'Wheat' },
   bread:  { name: 'Bread' },
-  trough: { name: 'Feeding trough' }, egg: { name: 'Egg' }, wool: { name: 'Wool' }, milk: { name: 'Milk' }, cake: { name: 'Cloudberry cake' }, rug: { name: 'Wool rug' }, board: { name: 'Wood floor' }, brick: { name: 'Stone brick floor' }, claytile: { name: 'Clay tile floor' }, woodwall: { name: 'Wood wall' }, wall: { name: 'Stone wall' }, window: { name: 'Window' }, door: { name: 'Door' },
+  trough: { name: 'Feeding trough' }, kettle: { name: 'Kettle' }, lunch: { name: 'Packed meal' }, egg: { name: 'Egg' }, wool: { name: 'Wool' }, milk: { name: 'Milk' }, cake: { name: 'Cloudberry cake' }, rug: { name: 'Wool rug' }, board: { name: 'Wood floor' }, brick: { name: 'Stone brick floor' }, claytile: { name: 'Clay tile floor' }, woodwall: { name: 'Wood wall' }, wall: { name: 'Stone wall' }, window: { name: 'Window' }, door: { name: 'Door' },
   melonseed: { name: 'Melon seeds' },
   melon:  { name: 'Melon slice' },
   ember:  { name: 'Ember fruit' },
@@ -149,7 +149,7 @@ for (const k in COVERS) Object.assign(COVERS[k], { cost: { [k]: 1 }, blurb: 'Lay
 // A room is up to ROOM tiles of land shut in by walls, with a door.
 export const ROOM = 49;
 // What each item in the hotbar becomes when you place it.
-export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], soup: ['eat', 'soup'], salad: ['eat', 'salad'], bake: ['eat', 'bake'], pie: ['eat', 'pie'], sunroot: ['sow', 'sunroot'], saltleaf: ['sow', 'saltleaf'], windbean: ['sow', 'windbean'], frostberry: ['sow', 'frostberry'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], crate: ['machine', 'crate'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], petallamp: ['machine', 'petallamp'], stormjar: ['machine', 'stormjar'], dynamo: ['machine', 'dynamo'], pipe: ['machine', 'pipe'], homespark: ['home', 'homespark'], trough: ['machine', 'trough'], rug: ['floor', 'rug'], board: ['floor', 'board'], brick: ['floor', 'brick'], claytile: ['floor', 'claytile'], woodwall: ['machine', 'woodwall'], wall: ['machine', 'wall'], window: ['machine', 'window'], door: ['machine', 'door'], cake: ['eat', 'cake'], fence: ['machine', 'fence'], flowers: ['machine', 'flowers'], seat: ['machine', 'seat'], banner: ['machine', 'banner'], stonelamp: ['machine', 'stonelamp'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
+export const PLACE = { stone: ['tile', 'rock'], plank: ['tile', 'plank'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bread: ['eat', 'bread'], lunch: ['eat', 'lunch'], kettle: ['machine', 'kettle'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], soup: ['eat', 'soup'], salad: ['eat', 'salad'], bake: ['eat', 'bake'], pie: ['eat', 'pie'], sunroot: ['sow', 'sunroot'], saltleaf: ['sow', 'saltleaf'], windbean: ['sow', 'windbean'], frostberry: ['sow', 'frostberry'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], crate: ['machine', 'crate'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], petallamp: ['machine', 'petallamp'], stormjar: ['machine', 'stormjar'], dynamo: ['machine', 'dynamo'], pipe: ['machine', 'pipe'], homespark: ['home', 'homespark'], trough: ['machine', 'trough'], rug: ['floor', 'rug'], board: ['floor', 'board'], brick: ['floor', 'brick'], claytile: ['floor', 'claytile'], woodwall: ['machine', 'woodwall'], wall: ['machine', 'wall'], window: ['machine', 'window'], door: ['machine', 'door'], cake: ['eat', 'cake'], fence: ['machine', 'fence'], flowers: ['machine', 'flowers'], seat: ['machine', 'seat'], banner: ['machine', 'banner'], stonelamp: ['machine', 'stonelamp'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
 // Uses that are not simply setting something down.
 export const USES = {
   bed:   { cost: {}, blurb: 'Tap grass to turn it into a garden bed. Hold an empty bed to undo it.' },
@@ -183,6 +183,28 @@ export const FOOD = { melon: { heal: 1, fed: 40 }, bread: { heal: 2, fed: 120 },
 // Dishes cooked in a furnace. Each takes the sting out of one place for a while, one at a time. Never needed.
 export const MEAL = 240, DISHES = { soup: { does: 'Cold ground does not slow you.' }, salad: { does: 'You have one extra heart.' }, bake: { does: 'Gusts and wingbeats do not move you.' }, pie: { does: 'Vents and bursts do not hurt.' } };
 for (const k in DISHES) FOOD[k] = { heal: 3, fed: 120 };
+FOOD.lunch = { heal: 3, fed: 0 };
+// The kettle: any two ingredients make one meal with both effects. All meals are one item; the world remembers which two went in (s.lunch).
+// Order decides the name: the first of the two found here is the describing word, the other the dish. as: which dish or effect it counts as.
+export const KETTLE = { each: 2, makes: 3, most: 9, same: 1.5 };
+export const TASTES = {
+  sunroot:    { word: 'Sunny',   dish: 'soup',      as: 'soup',  does: 'Cold ground does not slow you.' },
+  saltleaf:   { word: 'Salted',  dish: 'salad',     as: 'salad', does: 'You have one extra heart.' },
+  windbean:   { word: 'Windy',   dish: 'bake',      as: 'bake',  does: 'Gusts and wingbeats do not move you.' },
+  frostberry: { word: 'Frosted', dish: 'pie',       as: 'pie',   does: 'Vents and bursts do not hurt.' },
+  ember:      { word: 'Glowing', dish: 'stew',      as: 'full',  does: 'Fills every heart when eaten.' },
+  milk:       { word: 'Creamy',  dish: 'chowder',   as: 'mend',  does: 'Hearts come back twice as fast.' },
+  fish:       { word: 'Smoky',   dish: 'fish cake', as: 'quick', does: 'You swing your blade faster.' },
+  egg:        { word: 'Golden',  dish: 'omelette',  as: 'dig',   does: 'Your pickaxe swings a quarter faster.' },
+  melon:      { word: 'Sweet',   dish: 'pudding',   as: 'heal',  does: 'Heals two more hearts.' },
+  wheat:      { word: 'Hearty',  dish: 'loaf',      as: 'long',  does: 'The other effect lasts twice as long.' },
+};
+export const sameMeal = (a, b) => { const o = Object.keys(TASTES); return [a, b].sort((p, q) => o.indexOf(p) - o.indexOf(q)); };
+export const mealName = (a, b) => { const [x, y] = sameMeal(a, b); return x === y ? `Plain ${TASTES[x].dish}` : `${TASTES[x].word} ${TASTES[y].dish}`; };
+// Seconds a meal's effects last, and whether anything about it lasts at all.
+export const mealLasts = (a, b) => ([a, b].every(i => ['ember', 'melon', 'wheat'].includes(i)) ? 0 : MEAL * (a === b ? KETTLE.same : (a === 'wheat') !== (b === 'wheat') ? 2 : 1));
+export const mealDoes = (a, b) => (a === b ? [a === 'wheat' ? 'It only heals.' : TASTES[a].does] : [a, b].filter(i => i !== 'wheat').map(i => TASTES[i].does));
+export const MEALS = Object.keys(TASTES).length * (Object.keys(TASTES).length + 1) / 2;
 export const SPROUT = 45; // seconds before new ground starts growing
 
 export const MACHINES = {
@@ -203,6 +225,7 @@ export const MACHINES = {
   lamp:    { cost: { lamp: 1 }, safe: 3, blurb: 'Shades and their kin keep 3 tiles away from it.' },
   petallamp: { cost: { petallamp: 1 }, safe: 5, blurb: 'Nothing from the dark comes within 5 tiles of it.' },
   stormjar: { cost: { stormjar: 1 }, blurb: 'A storm that hurries other machines.', v: [{ range: 5.2, speed: 3, volts: 4, does: 'Pickers and kites within 5 tiles work three times as fast. Electric furnaces and pots there run at 480 volts, with no coal.' }] },
+  kettle:  { cost: { kettle: 1 }, blurb: 'Any two ingredients make a meal that does both things.' },
   trough:  { cost: { trough: 1 }, cap: 12, blurb: 'Fill it with wheat, and animals come to live beside it.' },
   // Only for looks.
   woodwall: { cost: { woodwall: 1 }, deco: true, wall: true, blurb: 'Nobody walks through it.' },
@@ -277,6 +300,7 @@ export const CRAFT = {
   dock:    { in: { pearl: 1, cord: 1, plank: 8 }, n: 1, needs: 'reef' },
   gate:    { in: { spark: 3, pane: 1, copper: 2 }, n: 1, needs: 'hollow' },
   trough:  { in: { plank: 6, wheat: 2 }, n: 1, needsTool: 1 },
+  kettle:  { in: { stone: 10, copper: 4 }, n: 1, needs: 'quarry' },
   cake:    { in: { egg: 2, milk: 1, wheat: 3 }, n: 1, needs: 'marsh' },
   rug:     { in: { wool: 2 }, n: 2, needs: 'quarry' },
   board:   { in: { plank: 1 }, n: 2, needsTool: 1 },
@@ -296,7 +320,7 @@ export const CRAFT = {
 const down = (k, n) => Array.from({ length: n }, (_, i) => k + (n - i));
 export const KINDS = { tools: [...down('tool', 8), 'hoe', 'rod'], weapons: [...down('sword', 5), ...down('sling', 4)], ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
   materials: ['embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', 'sand', 'stone', 'wood', 'fibre'], parts: ['mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['lastember', 'snuffwick', 'barnacle', 'tooth', 'whistle', 'firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', ...['emberite', 'moonsilver', 'stormite', 'silver', 'bronze', 'iron'].flatMap(k => [k + 'coat', k + 'cap']), 'coat', 'buckler', 'pack3', 'pack2', 'pack1', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
-  machines: ['stormjar', 'kite', 'jar', 'picker', 'dynamo', 'pipe', 'petallamp', 'lamp', 'gate', 'dock', 'post', 'pot', 'furnace', 'bench', ...['dawnmetal', 'emberite', 'rime', 'moonsilver', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper', ''].map(k => k + 'crate'), 'trough', 'lava', 'ice'], food: ['cake', 'pie', 'bake', 'salad', 'soup', 'ember', 'cooked', 'bread', 'melon', 'egg', 'milk', 'fish', 'wheat'], seeds: ['frostberry', 'windbean', 'saltleaf', 'sunroot', 'melonseed', 'seed', 'sapling'], blocks: ['turf', 'plank', 'stonelamp', 'banner', 'seat', 'flowers', 'rug', 'fence', 'door', 'window', 'wall', 'woodwall', 'claytile', 'brick', 'board'] };
+  machines: ['stormjar', 'kite', 'jar', 'picker', 'dynamo', 'pipe', 'petallamp', 'lamp', 'gate', 'dock', 'post', 'pot', 'furnace', 'bench', ...['dawnmetal', 'emberite', 'rime', 'moonsilver', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper', ''].map(k => k + 'crate'), 'trough', 'kettle', 'lava', 'ice'], food: ['lunch', 'cake', 'pie', 'bake', 'salad', 'soup', 'ember', 'cooked', 'bread', 'melon', 'egg', 'milk', 'fish', 'wheat'], seeds: ['frostberry', 'windbean', 'saltleaf', 'sunroot', 'melonseed', 'seed', 'sapling'], blocks: ['turf', 'plank', 'stonelamp', 'banner', 'seat', 'flowers', 'rug', 'fence', 'door', 'window', 'wall', 'woodwall', 'claytile', 'brick', 'board'] };
 const RANK = Object.fromEntries(Object.values(KINDS).flat().map((i, n) => [i, n]));
 export const byKind = (a, b) => (RANK[a] ?? 999) - (RANK[b] ?? 999);
 // The workbench is sorted into these. Every recipe sits in exactly one.
@@ -307,7 +331,7 @@ export const SHELVES = {
   blocks:  { name: 'Blocks',      icon: 'plank',   items: ['plank', 'turf'] },
   decor:   { name: 'Decor', icon: 'flowers', items: ['fence', 'seat', 'flowers', 'banner', 'stonelamp'] },
   house:   { name: 'House', icon: 'door', items: ['woodwall', 'wall', 'door', 'window', 'board', 'brick', 'claytile', 'rug'] },
-  benches: { name: 'Stations', icon: 'bench',   items: ['bench', 'crate', 'furnace', 'pot', 'trough'] },
+  benches: { name: 'Stations', icon: 'bench',   items: ['bench', 'crate', 'furnace', 'pot', 'kettle', 'trough'] },
   machines: { name: 'Machines',   icon: 'gear',    items: ['pipe', 'dynamo', 'picker', 'jar', 'kite', 'stormjar', 'lamp', 'petallamp'], empty: 'Beat bosses to learn how to make machines.' },
   travel:  { name: 'Travel',      icon: 'post',    items: ['post', 'dock', 'gate', 'homespark'], empty: 'Reach more islands to learn faster ways around.' },
   parts:   { name: 'Materials',   icon: 'stick',   items: ['plank', 'stick', 'gear', 'bracket', 'pane', 'cord', 'coil', 'sail', 'mirror', 'dawnkey'] },
