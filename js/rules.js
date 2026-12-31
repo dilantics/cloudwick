@@ -1,6 +1,7 @@
 // All game data and balance numbers live here. No logic, no drawing.
 import { FISHES, CRABS, LAKES, RODS } from './waters.js';
 export * from './waters.js';
+import { KIN, KIN_ON } from './kin.js';
 export const W = 140, H = 354, VERSION = 2;
 
 export const ITEMS = {
@@ -589,6 +590,8 @@ export const FOES = {
   elder:   { name: 'Elder shade', blade: 1, hp: 24, speed: 1.35, dmg: 2, wind: .95, rest: 1.5, drop: ['spark', 3], xp: 18, big: true },
 };
 
+for (const id of KIN_ON) for (const k in KIN[id]) FOES[k] = KIN[id][k];
+
 // The beacon. Its light is the edge of the buildable world.
 export const LIGHT = [36, 66, 84, 112, 165, 260];
 export const REPAIRS = [
@@ -630,6 +633,7 @@ export const ISLANDS = {
   epit:   { name: 'The Crucible', cx: 38, cy: 180, rx: 4.4, ry: 4, kind: 'gloom', nodes: {}, late: 2, foes: { cinder: 3 } },
   last:   { name: 'The Last Dark', cx: 22, cy: 190, rx: 4.5, ry: 5.5, rects: [[19, 185, 7, 11], [18, 186, 9, 9]], kind: 'gloom', nodes: {}, late: 2, foes: { longdark: 1 }, boss: 'longdark' },
 };
+for (const id of KIN_ON) for (const k in KIN[id]) if (KIN[id][k].n) ISLANDS[id].foes[k] = KIN[id][k].n;
 // Chests that hold supplies rather than a lasting gift.
 export const CHESTS = [{ id: 'start', cx: 24, cy: 59, give: { lava: 1, ice: 1 }, name: 'The old chest', blurb: 'A bucket of lava and a block of ice.' }, { id: 'oasis', cx: 16, cy: 13, give: { melonseed: 3 }, name: 'The sand chest', blurb: 'Melon seeds, for your garden.' }];
 // Off-route islets. Each chest holds one lasting gift.

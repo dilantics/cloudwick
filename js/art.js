@@ -1,3 +1,4 @@
+import { kinSprites } from './kinart.js';
 import { METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, SECRETS, ISLANDS, scarfOf } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
@@ -168,6 +169,7 @@ export function sprites() {
   const golem = (tone, plate) => [0, 1, 2, 3, 4].map(p => { const a = P(40, 40), q = p === 2 ? 3 : p === 4 ? 4 : p === 1 ? 1 : 0; a.r(9, 32, 7, 6, ROCK[0]).r(24, 32 - (p === 1 ? 1 : 0), 7, 6, ROCK[0]).b(20, 21 + q, 15, 13, ROCK, 5).b(20, 11 + q, 9, 7, ROCK, 9); for (const s of [-1, 1]) a.b(20 + s * 16, (p === 3 ? 18 : p === 2 ? 14 : 25) + q, 4.6, 6.5, ROCK, 11 + s);
     a.r(14, 10 + q, 4, 3, INK).r(22, 10 + q, 4, 3, INK).r(15, 11 + q, 2, 1, p === 2 || p === 3 ? '#ff7f66' : tone).r(23, 11 + q, 2, 1, p === 2 || p === 3 ? '#ff7f66' : tone); a.b(20, 23 + q, 5, 5, ['#46337a', tone, '#ffffff'], 2);
     if (plate) { const M = ['#4c5068', '#777d97', '#a4a9ba', '#d5dde8']; a.r(8, 15 + q, 24, 15, M[1]).r(8, 15 + q, 24, 2, M[3]).r(8, 28 + q, 24, 2, M[0]).r(19, 15 + q, 2, 15, M[0]).r(8, 22 + q, 24, 1, M[0]); for (const x of [10, 28]) a.r(x, 18 + q, 2, 2, '#e8bb55').r(x, 25 + q, 2, 2, '#e8bb55'); } else a.l(12, 17 + q, 17, 20 + q, ROCK[0]).l(28, 17 + q, 24, 28 + q, ROCK[0]); return a.o().c(); });
+  kinSprites(S, P, INK);
   for (const m in MINES) { const M = MINES[m]; for (const k of M.foes) S[m + '_' + k] = S[k].map(c => tinted(c, M.tone)); S[m + '_elite'] = golem(M.tone, false); S[m + '_eliteP'] = golem(M.tone, true); }
   // Shrines: an old stone arch with a light that wakes room by room.
   S.shrine = id => S.shrines[id] ||= [0, 1, 2, 3].map(n => { const a = P(36, 44), c = SHRINES[id].gem;
