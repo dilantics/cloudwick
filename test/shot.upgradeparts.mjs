@@ -1,0 +1,14 @@
+// Tap a missing part under Upgrade to make it, with no workbench close by. PORT, and OUT for pictures.
+import { play } from './play.mjs'; import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); import assert from 'assert';
+const b = await chromium.launch(), errs = [], out = process.env.OUT || '/tmp';
+for (const [name, o] of [['phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['wide', { viewport: { width: 1280, height: 760 } }]]) {
+  const p = await (await b.newContext(o)).newPage(), touch = !!o.hasTouch; p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message)); await p.goto(`http://127.0.0.1:${process.env.PORT || 8123}/`); await p.waitForTimeout(400); await play(p); await p.waitForTimeout(500); const G = (f, a) => p.evaluate(f, a), W = (n = 300) => p.waitForTimeout(n);
+  await G(() => { const { state: s, S, R } = game, a = s.players.p1, x = Math.floor(a.x), y = Math.floor(a.y); s.driftIn = 1e9; for (const k in R.ISLANDS) s.found[k] = true; for (const k in R.BOSSES) s.beaten[k] = true; delete s.nodes[S.key(x - 1, y)]; s.machines = { 91: { id: 91, kind: 'hammer', x: x - 1, y, store: {}, cd: 0 } }; s.nextId = 200; }); await W(4000);
+  for (const kind of ['hammer', 'furnace', 'pot', 'drill']) {
+    await G(kind => { const { state: s, S, R } = game; Object.assign(s.machines[91], { kind, v: 0, recipe: kind === 'pot' ? 'bronze' : 'coal', queue: 0, left: 0 }); for (const i in s.inv) if (!/^(tool|sword)/.test(i)) s.inv[i] = 0; for (const i in R.UPGRADES[kind][0].cost) if (i !== 'gear') s.inv[i] = 60; s.inv.copper = 60; S.tidy(s); game.open(91); }, kind); await W(400);
+    const need = await G(k => game.R.UPGRADES[k][0].cost.gear | 0, kind); assert(need, kind + ' takes gears'); const l = p.locator('#sheet .better .cost [data-tip=gear]').first(); await l.scrollIntoViewIfNeeded(); await W(150); assert(await l.evaluate(e => e.classList.contains('can')), 'marked as something a tap makes');
+    if (touch) { await l.tap(); await W(200); assert.match(await G(() => document.getElementById('tip').innerText), /Tap again to make/); if (kind === 'hammer') await p.screenshot({ path: `${out}/${name}_upgradepart.png` }); await l.tap(); } else await l.click(); await W();
+    assert.equal(await G(() => game.state.inv.gear), need, kind); assert(await G(() => !document.getElementById('sheet').hidden), 'the window stays'); const up = p.locator('#sheet .better').getByText('Upgrade', { exact: true }).last(); await up.scrollIntoViewIfNeeded(); await (touch ? up.tap() : up.click()); await W(); assert.equal(await G(() => game.state.machines[91].v), 1, kind + ' is upgraded'); await p.locator('#sheet .x').click(); await W(150);
+  }
+}
+assert.deepEqual(errs, []); console.log('upgrade parts ok'); await b.close();

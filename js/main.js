@@ -22,7 +22,7 @@ import * as Gw from './growth.js'; import * as Gui from './gui.js'; import './zo
 function begin(state, other) { Look.off(); ui.bare = null; host = other || Net.hostFor(state); ME = ui.me = other ? other.me : 'p1'; host.join(ME); if (view) { view.repaint(state); view.snap(me()); view.radius = S.lightOf(state); view.dawn = state.stage >= R.WON ? 1 : 0; view.parts = []; view.floats = []; view.sig = ''; } Snd.vol.stage = state.stage; ui.path = ui.chase = null; news = []; goalSig = barSig = useSig = ''; Quest.begin(); }
 const img = (name, cls = 'i') => { const e = new Image(); e.src = pic(name); e.className = cls; e.alt = ''; e.draggable = false; return e; };
 function pic(n) { if (urls[n]) return urls[n]; let c = view.art.icons[n] || view.art[n] || view.art[n.replace(/\+(\d+)$/, (_, v) => +v + 1)]; if (Array.isArray(c)) c = c.find(Boolean); return urls[n] = c.toDataURL(); }
-function cost(c, short, plain) { const w = el('span', 'cost'); for (const i in c) { const have = S.have(st(), i, me()), e = el('span', have >= c[i] ? 'ok' : 'lack', img(i), short ? String(c[i]) : `${Math.min(have, c[i])}/${c[i]}`); e.dataset.tip = i; if (have < c[i]) { e.dataset.need = c[i] - have; if (Ab.part(st(), me(), i, c[i] - have).how === 'craft') e.classList.add('can'); } w.append(e); }
+function cost(c, short, plain) { const w = el('span', 'cost'); for (const i in c) { const have = S.have(st(), i, me()), e = el('span', have >= c[i] ? 'ok' : 'lack', img(i), short ? String(c[i]) : `${Math.min(have, c[i])}/${c[i]}`); e.dataset.tip = i; if (have < c[i]) { e.dataset.need = c[i] - have; if (Ab.part(st(), me(), i, c[i] - have, atId).how === 'craft') e.classList.add('can'); } w.append(e); }
   const o = !plain && R.EITHER.get(c); if (o) { const two = cost(Object.fromEntries(Object.entries(o).filter(([i]) => !c[i])), short, true), of = (l, i) => [...l.children].filter(e => !i[e.dataset.tip]), mine = of(w, o), theirs = [...two.children], calm = l => l.forEach(e => { if (e.className !== 'ok') { e.className = 'spare'; delete e.dataset.need; } }); // with enough of one, being short of the other is no trouble
     if (theirs.every(e => e.classList.contains('ok'))) calm(mine); else if (mine.every(e => e.classList.contains('ok'))) calm(theirs); w.append(el('i', 'or', 'or'), ...theirs); }
   return w; }
@@ -174,7 +174,7 @@ const tapped = () => performance.now() - finger < 900;
 function showTip(e) {
   const i = e.dataset.tip, box = $('tip'); if (tipOf === e && !box.hidden) return; tipOf = e;
   if (e.dataset.about) { const k = e.dataset.about, n = Ti.asTier(k) ? 0 : S.have(st(), k, me()), into = Ab.goesInto(st(), k); const r = R.RECIPES[e.dataset.recipe], at = st().machines[e.dataset.at]; card(img(k, ''), el('div', '', el('b', '', Ab.nameOf(k)), n > 0 ? el('small', '', `You have ${n}`) : null, el('p', '', Ab.does(k)), into ? el('p', 'into', into) : null), e.classList.contains('part') ? null : takes(r ? (at ? S.costIn(st(), at, r) : r.in) : Ab.madeOf(st(), k, me()))); return placeTip(e); }
-  const need = +e.dataset.need, P = need && e.closest('.cost') ? Ab.part(st(), me(), i, need) : null, made = P?.how === 'craft' ? P.n * (R.CRAFT[i].n || 1) : 0;
+  const need = +e.dataset.need, P = need && e.closest('.cost') ? Ab.part(st(), me(), i, need, atId) : null, made = P?.how === 'craft' ? P.n * (R.CRAFT[i].n || 1) : 0;
   card(img(i, ''), el('div', '', el('b', '', R.ITEMS[i].name), el('small', '', `You have ${S.have(st(), i, me())}`), el('p', '', S.source(i)), made ? el('p', 'into', `${tapped() ? 'Tap again' : 'Click'} to make ${made}.`) : P?.how === 'none' ? el('p', 'short', 'No materials to make it.') : null), takes(Ab.madeOf(st(), i, me())));
   placeTip(e);
 }
@@ -195,11 +195,11 @@ addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || drag || 
 const lineOf = e => !e.target.closest?.('button, .cost [data-tip]') && e.target.closest?.('.part[data-about]'); let lineTap = null, finger = -1e9; // browsers play a tap back as a mouse, which is not hovering
 addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') finger = performance.now(); const q = e.pointerType !== 'mouse' && lineOf(e); lineTap = q && !(tipOf === q && !$('tip').hidden) ? q : null; }, true);
 addEventListener('click', e => { if (lineTap && lineOf(e) === lineTap) { Snd.play('tap'); showTip(lineTap); } lineTap = null; });
-let asPart = { until: 0 }, ready = null; // a machine made as a material stays in the bag instead of going into your hands
+let atId = null; /* the machine whose window is open */ let asPart = { until: 0 }, ready = null; // a machine made as a material stays in the bag instead of going into your hands
 addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; const q = e.target.closest?.('.cost [data-tip]'); if (!q || q.closest('button')) { ready = null; return hideTip(); } ready = tipOf === q && !$('tip').hidden ? q : null; }, true);
 addEventListener('click', e => { const q = e.target.closest?.('.cost [data-tip]'); if (!q || q.closest('button')) return; if (+q.dataset.need && (!tapped() || ready === q)) makePart(q.dataset.tip, +q.dataset.need); else showTip(q); ready = null; });
 function makePart(i, need) {
-  const P = Ab.part(st(), me(), i, need); if (P.how === 'craft') { asPart = { kind: i, until: performance.now() + 1500 }; hideTip(); return send({ t: 'craft', kind: i, n: P.n }); }
+  const P = Ab.part(st(), me(), i, need, atId); if (P.how === 'craft') { asPart = { kind: i, until: performance.now() + 1500 }; hideTip(); return send({ t: 'craft', kind: i, n: P.n, ...(atId == null ? {} : { at: atId }) }); }
   if (P.how === 'from') Snd.play('tap'); else Snd.play('no'); toast(P.how === 'bench' ? 'Stand by a workbench to make it.' : S.source(i), P.how === 'none' ? 'No materials' : R.ITEMS[i].name, P.how === 'from' ? 3.4 : 2.2, true); hideTip();
 }
 document.addEventListener('scroll', hideTip, true);
@@ -313,9 +313,9 @@ function bagSheet() {
 
 // ---------- panels
 function sheet(title, text, ...kids) { const s = $('sheet'); hideTip(); s.classList.remove('gui', 'pulls', 'low', 'drags'); s.classList.toggle('chest', !!kids[0]?.classList?.contains('sides')); s.replaceChildren(...[btn('x', '×', close), el('h2', '', title), text ? el('p', '', text) : null, ...kids].filter(Boolean)); s.querySelector('.x').ariaLabel = 'Close'; if (s.hidden) s.hidden = false; }
-function close() { Look.back(); const made = madeHere; madeHere = null; open = benchId = null; dropped = null; for (const k in chosen) delete chosen[k]; barSig = ''; $('sheet').hidden = true; $('sheet').replaceChildren(); useSig = null; ui.peek = false; if (regrip) { regrip = false; if (st().inv.toolkit && !ui.build && !made) setBuild(piece('toolkit')); } if (made && !ui.build && st().inv[made] > 0) setBuild(piece(made)); }
+function close() { Look.back(); atId = null; const made = madeHere; madeHere = null; open = benchId = null; dropped = null; for (const k in chosen) delete chosen[k]; barSig = ''; $('sheet').hidden = true; $('sheet').replaceChildren(); useSig = null; ui.peek = false; if (regrip) { regrip = false; if (st().inv.toolkit && !ui.build && !made) setBuild(piece('toolkit')); } if (made && !ui.build && st().inv[made] > 0) setBuild(piece(made)); }
 let madeHere = null; // made in an open window: it goes into your hands when you close the window, never before
-let regrip = false; function show(fn) { Look.back(); onBag = false; madeHere = null; const kit = ui.build?.item === 'toolkit'; if (ui.build) setBuild(null); if (kit) regrip = true; ui.peek = kit; ui.path = null; barSig = ''; open = fn; openSig = ''; $('toast').classList.remove('on'); fn(); useSig = null; }
+let regrip = false; function show(fn) { Look.back(); atId = null; onBag = false; madeHere = null; const kit = ui.build?.item === 'toolkit'; if (ui.build) setBuild(null); if (kit) regrip = true; ui.peek = kit; ui.path = null; barSig = ''; open = fn; openSig = ''; $('toast').classList.remove('on'); fn(); useSig = null; }
 let openSig = '';
 // The beacon's seven lights, and which of them burn.
 const sevenLights = s => S.glows(s).map((on, n) => img('el_' + R.GLOWS[n], on ? 'i' : 'i off'));
@@ -332,7 +332,7 @@ let burnPick = 'coal'; // the fuel chosen in a dynamo's window
 let look = null; // the recipe being looked at while the machine is busy with another
 let aim = 0; // the tier being looked at under Upgrade
 function machine(id) { look = null; if (st().machines[id]?.dolly) return toast(st().machines[id].dolly === ME ? 'This tile is kept for the chest on your dolly.' : 'Your friend is moving this chest.', 'Dolly', 2.4); aim = 0; if (st().machines[id]?.kind === 'bench') { show(bagSheet); benchId = id; openSig = ''; bagSheet(); $('sheet').scrollTop = 0; return; } show(() => {
-  const s = st(), m = s.machines[id]; if (!m || m.dolly) return close(); const M = R.MACHINES[m.kind], away = btn('act alt', 'Pick up', () => { send({ t: 'unmachine', id }); close(); });
+  const s = st(), m = s.machines[id]; if (!m || m.dolly) return close(); atId = id; const M = R.MACHINES[m.kind], away = btn('act alt', 'Pick up', () => { send({ t: 'unmachine', id }); close(); });
   const metals = R.TRIMS.includes(m.kind) ? Object.keys(R.LOOKS).filter(k => R.RECIPES[k] && S.unlocked(s, R.RECIPES[k])) : [], trim = () => metals.length ? el('div', 'trim', el('b', '', 'Metal trim'), el('small', '', `One bar, just for looks.${m.kind === 'fence' ? ' Fences that touch change together.' : ''}`), el('div', 'swatches', ...['', ...metals].map(k => { const b = btn('pick', k ? '' : 'Plain', () => send({ t: 'trim', id, look: k }), !!k && m.look !== k && S.have(s, k, me()) < 1); if (k) b.append(img(k, '')); b.ariaLabel = k ? R.ITEMS[k].name.replace(' bar', '') + ' trim' : 'No trim'; if (k) b.dataset.tip = k; b.ariaPressed = (m.look || '') === k; return b; }))) : null;
   if (m.box) {
     boxAt = { id, at: open };

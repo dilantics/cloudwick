@@ -49,16 +49,16 @@ const LADDER = {
     { volts: 5, secs: 9, cap: 960, dig: 4, finds: { ore: 20, ironore: 21, tinore: 20, silverore: 17, stormore: 11, rimeore: 6, emberore: 4, leafore: 1 }, does: '4 ores at a time, more rare ones, and a little leafgold. Takes up to 4,096 volts.' },
     { volts: 6, secs: 9, cap: 1920, dig: 5, finds: { ore: 13, ironore: 18, tinore: 19, silverore: 19, stormore: 13, rimeore: 9, emberore: 6, leafore: 3 }, does: '5 ores at a time, and the most rare ones. Takes up to 16,384 volts.' }],
     up: [['Copper drill', { copper: 16, gear: 8, bracket: 6, core: 4 }, V12], ['Bronze drill', { bronze: 18, gear: 8, amber: 8 }, V48], ['Steel drill', { steel: 18, coil: 3, shell: 8 }, V120], ['Skysteel drill', { skysteel: 20, coil: 5, feather: 12 }, { needs: 'ppit', plans: 'tidecap' }], ['Dawnmetal drill', { dawnmetal: 16, coil: 8, frostcore: 12 }, DAWN], ['Voltsteel drill', { voltsteel: 18, brightcoil: 3, zapwool: 12 }, VOLT]] },
-  // wets = beds it waters at a time.
+  // Sprinklers take no power. Each round waters every growing bed in reach. A gardener reaches as far as the sprinkler that went into it.
   sprinkler: { on: 3, name: 'Sprinkler', blurb: 'Waters beds around it. Watered crops grow twice as fast.',
     in: { copper: 8, plank: 12, gear: 3 }, v: [
-    { volts: 0, secs: 12, wets: 1, range: 1.6, does: 'One bed in 12 seconds, right beside it.' },
-    { volts: 1, secs: 10, wets: 2, range: 2.3, does: 'Two beds at a time, within 2 tiles. Takes up to 16 volts.' },
-    { volts: 2, secs: 9, wets: 3, range: 3.3, does: 'Three beds at a time, within 3 tiles. Takes up to 64 volts.' },
-    { volts: 3, secs: 8, wets: 5, range: 4.3, does: 'Five beds at a time, within 4 tiles. Takes up to 256 volts.' },
-    { volts: 4, secs: 8, wets: 9, range: 5.3, does: 'Nine beds at a time, within 5 tiles. Takes up to 1,024 volts.' },
-    { volts: 5, secs: 8, wets: 14, range: 6.3, does: 'Fourteen beds at a time, within 6 tiles. Takes up to 4,096 volts.' },
-    { volts: 6, secs: 8, wets: 20, range: 7.3, does: 'Twenty beds at a time, within 7 tiles. Takes up to 16,384 volts.' }],
+    { volts: 0, secs: 12, range: 2.3, does: 'Waters everything within 2 tiles.' },
+    { volts: 0, secs: 7, range: 4.3, does: 'Waters everything within 4 tiles.' },
+    { volts: 0, secs: 5, range: 6.3, does: 'Waters everything within 6 tiles.' },
+    { volts: 0, secs: 3, range: 8.3, does: 'Waters everything within 8 tiles.' },
+    { volts: 0, secs: 2.5, range: 10.3, does: 'Waters everything within 10 tiles.' },
+    { volts: 0, secs: 2, range: 12.3, does: 'Waters everything within 12 tiles.' },
+    { volts: 0, secs: 1.5, range: 14.3, does: 'Waters everything within 14 tiles.' }],
     up: [['Copper sprinkler', { copper: 12, gear: 3, bracket: 3 }, V12], ['Bronze sprinkler', { bronze: 12, pane: 4, cord: 2 }, V48], ['Steel sprinkler', { steel: 12, coil: 2, pearl: 4 }, V120], ['Skysteel sprinkler', { skysteel: 14, coil: 4, petal: 8 }, { needs: 'garden', plans: 'tidecap' }], ['Dawnmetal sprinkler', { dawnmetal: 12, coil: 5, petal: 12 }, DAWN], ['Voltsteel sprinkler', { voltsteel: 14, brightcoil: 1, thorn: 8 }, VOLT]] },
   farmhand: { on: 3, name: 'Farmhand', blurb: 'Picks ripe crops and plants them again.',
     in: { plank: 20, stick: 20, gear: 4 }, v: [
@@ -101,10 +101,10 @@ const LADDER = {
     up: [['Steel coil', { steel: 18, coil: 6, feather: 12 }, { needs: 'ppit', plans: 'snuffer' }], ['Skysteel coil', { skysteel: 22, coil: 8, frostcore: 10 }, { needs: 'epit', plans: 'longdark' }], ['Dawnmetal coil', { dawnmetal: 18, coil: 10, frostcore: 14 }, { needs: 'epit', lock: 'crucible', plans: 'longdark' }], ['Voltsteel coil', { voltsteel: 20, brightcoil: 3, zapwool: 12 }, { needs: 'sden', plans: 'longdark' }]] },
   // Not crafted: a steel (or skysteel) sprinkler and farmhand that stand side by side become one of these.
   gardener: { on: 5, name: 'Gardener', blurb: 'Waters, picks and plants, all in one.', v: [
-    { volts: 3, secs: 9, cap: 256, range: 5.3, wets: 6, spray: 8, does: 'Waters, picks and plants within 5 tiles. Takes up to 256 volts.' },
-    { volts: 4, secs: 6, cap: 512, range: 6.3, wets: 12, spray: 8, does: 'Waters, picks and plants within 6 tiles, faster. Takes up to 1,024 volts.' },
-    { volts: 5, secs: 5, cap: 1024, range: 7.3, wets: 18, spray: 8, does: 'Waters, picks and plants within 7 tiles, faster still. Takes up to 4,096 volts.' },
-    { volts: 6, secs: 4, cap: 2048, range: 8.3, wets: 26, spray: 8, does: 'Waters, picks and plants within 8 tiles, fastest of all. Takes up to 16,384 volts.' }],
+    { volts: 3, secs: 9, cap: 256, range: 8.3, spray: 8, does: 'Waters, picks and plants everything within 8 tiles. Takes up to 256 volts.' },
+    { volts: 4, secs: 6, cap: 512, range: 10.3, spray: 8, does: 'Waters, picks and plants everything within 10 tiles. Takes up to 1,024 volts.' },
+    { volts: 5, secs: 5, cap: 1024, range: 12.3, spray: 8, does: 'Waters, picks and plants everything within 12 tiles. Takes up to 4,096 volts.' },
+    { volts: 6, secs: 4, cap: 2048, range: 14.3, spray: 8, does: 'Waters, picks and plants everything within 14 tiles. Takes up to 16,384 volts.' }],
     up: [['Skysteel gardener', { skysteel: 20, coil: 6, petal: 12 }, { needs: 'garden', plans: 'tidecap' }], ['Dawnmetal gardener', { dawnmetal: 18, coil: 8, petal: 18 }, DAWN], ['Voltsteel gardener', { voltsteel: 20, brightcoil: 2, thorn: 12 }, VOLT]] },
 };
 export const JOIN = { steel: 10, coil: 4, gear: 6 }, JOIN_FROM = 3; // what combining costs, and the lowest tier it takes
@@ -127,7 +127,7 @@ export const AUTOS = Object.fromEntries(Object.entries(LADDER).filter(([, L]) =>
 const map = f => Object.fromEntries(Object.entries(AUTOS).map(f).filter(Boolean));
 export const A_ITEMS = { ...map(([k, L]) => [k, { name: L.name }]), ...Object.fromEntries(Object.entries(JUNK).map(([k, J]) => [k, { name: J.name, junk: true }])) };
 export const A_PLACE = map(([k]) => [k, ['machine', k]]);
-export const A_MACHINES = map(([k, L]) => [k, { cost: { [k]: 1 }, draws: true, blurb: L.blurb, v: L.v }]);
+export const A_MACHINES = map(([k, L]) => [k, { cost: { [k]: 1 }, draws: L.v.some(V => V.volts), blurb: L.blurb, v: L.v }]);
 export const A_UPGRADES = map(([k, L]) => [k, L.up.map(([name, cost, at]) => ({ name, cost, ...at }))]);
 export const A_CRAFT = map(([k, L]) => L.in && [k, { in: L.in, n: 1, needs: 'quarry', ...L.at }]);
 export const A_WHERE = { ...Object.fromEntries(Object.keys(JUNK).map(k => [k, 'A recycler makes something of it.'])), ...(AUTOS.gardener ? { gardener: 'Combine a steel sprinkler and a steel farmhand, side by side.' } : {}) };

@@ -59,8 +59,8 @@ export function madeOf(s, i, p) {
   return Object.values(R.RECIPES).find(q => q.out === i && S.unlocked(s, q))?.in || null;
 }
 // A click on a material that a recipe is short of. how: 'craft' (n rounds), 'none' (nothing to make it from), 'bench' (only at a workbench) or 'from' (not made this way, so say where it comes from).
-export function part(s, p, i, short) {
-  const C = R.CRAFT[i]; if (!C || !S.unlocked(s, C) || (R.ONLY(i) && S.total(s, i))) return { how: 'from' }; if (!C.hand && !S.atBench(s, p)) return { how: 'bench' };
+export function part(s, p, i, short, at) { // at = the machine whose window is open
+  const C = R.CRAFT[i]; if (!C || !S.unlocked(s, C) || (R.ONLY(i) && S.total(s, i))) return { how: 'from' }; if (!C.hand && !S.atBench(s, p) && !(at != null && S.shortAt(s, p, at, i))) return { how: 'bench' };
   const can = [C.in, ...(C.or || [])].reduce((a, c) => a + fits(s, p, c), 0); return can < 1 ? { how: 'none' } : { how: 'craft', n: C.once ? 1 : Math.min(99, can, Math.ceil(short / (C.n || 1))) };
 }
 // ---------- things in tiers

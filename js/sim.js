@@ -18,7 +18,7 @@ import * as Hu from './hunger.js'; import * as Te from './teach.js';
 import * as Pk from './packs.js';
 import * as Dl from './dolly.js'; export { loadOf, canSet as dollySpot } from './dolly.js';
 import * as Re from './reach.js'; export { lenders, reachOf, stations as lendsTo, next as nextReach } from './reach.js';
-import * as Ti from './tiers.js';
+import * as Ti from './tiers.js'; import { JOIN } from './autos.js';
 import * as Fe from './feasts.js';
 import * as La from './larder.js'; import * as Fu from './fuels.js';
 import * as Tw from './towers.js'; export { towers, towersMax } from './towers.js';
@@ -170,6 +170,11 @@ const safeAt = (s, x, y) => sheltered(x, y) || Object.values(s.machines).some(m 
 export const boon = (s, id) => !!s.boons?.[id];
 export const safeOf = (s, kind) => MACHINES[kind].safe + (boon(s, 'taper') ? 1.5 : 0);
 export const inReach = (s, p, x, y) => Math.hypot(p.x - x - .5, p.y - y - .5) <= R.REACH + (s.gifts.reach ? 1.3 : 0) + (left(s, 'tool', p) ? TOOLS[held(s, p, 'tool')].reach || 0 : 0);
+// How many of a part the upgrades of the machine you stand by still lack. Those can be made right there, without a workbench.
+export function shortAt(s, p, id, i) {
+  const m = s.machines[id]; if (!m || m.box || Math.hypot(p.x - m.x - .5, p.y - m.y - .5) > 9) return 0; let n = Mk.pairOf(s, m) ? JOIN[i] || 0 : 0;
+  for (let v = (m.v | 0) + 1, P; P = Ti.plan(s, m, v, p); v++) n = Math.max(n, P.cost[i] || 0); return Math.max(0, n - have(s, i, p));
+}
 export const atBench = (s, p) => Mg.benched(s, p) || Object.values(s.machines).some(m => m.kind === 'bench' && Math.hypot(p.x - m.x - .5, p.y - m.y - .5) < 3);
 export const lightOf = s => R.LIGHT[s.stage];
 // Tool wear. gearOf gives the tool in hand; left is how many uses it has before it needs mending.
@@ -696,7 +701,7 @@ function doAct(s, pid, a, ev) {
       if (a.v != null) { const P = Ti.recipe(s, a.kind, a.v, p); if (!P) break; if (!atBench(s, p)) { no('Walk to a workbench first'); break; } if (!canPay(s, P.cost, p)) { no('Not enough ' + missing(s, P.cost, p)); break; } if (!canCarry(s, a.kind)) { no('Your bag is full'); break; }
         for (let v = 0; v < a.v; v++) (s.had ||= {})[R.kitOf(a.kind, v)] = 1; pay(s, P.cost, p); s.inv[a.kind] = (s.inv[a.kind] || 0) + 1; (s.spare[a.kind] ||= []).push(a.v); s.spare[a.kind].sort(); tidy(s); ev.push({ e: 'craft', kind: a.kind, n: 1, v: a.v }, { e: 'gain', item: a.kind, n: 1, x: p.x, y: p.y - 1, pid }); break; } // kept like a better machine that was picked up
       const C = Object.hasOwn(R.CRAFT, a.kind) && R.CRAFT[a.kind]; if (!C || !unlocked(s, C) || (R.ONLY(a.kind) && total(s, a.kind))) break; if (C.once) a = { ...a, n: 1 };
-      if (!C.hand && !atBench(s, p)) { no('Walk to a workbench first'); break; }
+      if (!C.hand && !atBench(s, p)) { const q = a.at == null ? 0 : shortAt(s, p, a.at, a.kind); if (!q) { no('Walk to a workbench first'); break; } a = { ...a, n: Math.min(a.n, Math.ceil(q / (C.n || 1))) }; }
       if (R.ITEMS[a.kind].pack) { // a backpack goes straight on, and takes the place of the last one
         const n = R.ITEMS[a.kind].pack; if (n !== (s.pack | 0) + 1) break; if (!canPay(s, C.in, p)) { no('Not enough ' + missing(s, C.in, p)); break; } pay(s, C.in, p); s.pack = n; tidy(s); ev.push({ e: 'pack', n, slots: roomIn(s), x: p.x, y: p.y, pid }); break; }
       if (R.ITEMS[a.kind].glass) { const n = R.ITEMS[a.kind].glass; if (n !== (s.magic?.glass | 0) + 1) break; if (!canPay(s, C.in, p)) { no('Not enough ' + missing(s, C.in, p)); break; } pay(s, C.in, p); Mg.craftGlass(s, n, ev, p, pid); break; } // it goes straight into Wick's lantern

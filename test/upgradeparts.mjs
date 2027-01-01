@@ -1,0 +1,10 @@
+// Parts an upgrade still lacks can be made beside the machine, and nothing else can.
+import assert from 'node:assert/strict'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import * as Ab from '../js/about.js';
+const s = S.newWorld(5), p = S.join(s, 'a'); for (const k in R.ISLANDS) s.found[k] = true; for (const k in R.BOSSES) s.beaten[k] = true; const x = Math.floor(p.x), y = Math.floor(p.y); s.machines = { 91: { id: 91, kind: 'hammer', x: x - 1, y, store: {}, cd: 0 }, 92: { id: 92, kind: 'hammer', x: x + 30, y, store: {}, cd: 0 } };
+const set = o => { for (const i in s.inv) s.inv[i] = 0; Object.assign(s.inv, o); }, craft = (kind, n, at) => S.act(s, 'a', { t: 'craft', kind, n, at }, []), want = R.UPGRADES.hammer[0].cost.gear; assert(want > 0);
+set({ copper: 90 }); craft('gear', 9); assert.equal(s.inv.gear, 0, 'no workbench, no machine'); craft('gear', 9, 92); assert.equal(s.inv.gear, 0, 'too far'); craft('gear', 9, 'x'); craft('gear', 9, 12345); assert.equal(s.inv.gear, 0);
+assert.equal(Ab.part(s, p, 'gear', want).how, 'bench'); assert.deepEqual(Ab.part(s, p, 'gear', want, 91), { how: 'craft', n: Math.ceil(want / (R.CRAFT.gear.n || 1)) });
+const most = S.shortAt(s, p, 91, 'gear'); assert(most >= want); craft('gear', 2, 91); assert.equal(s.inv.gear, 2); craft('gear', 99, 91); assert(s.inv.gear >= 2 && s.inv.gear <= most, 'never more than the upgrades take'); assert.equal(S.shortAt(s, p, 91, 'gear') > 0 && s.inv.copper > 1, false);
+set({ copper: 90, plank: 90, stone: 90 }); const other = ['furnace', 'cable', 'hammer'].filter(i => R.CRAFT[i] && !R.CRAFT[i].hand); for (const i of other) { craft(i, 1, 91); assert(!(s.inv[i] > 0), i + ' is not part of an upgrade'); }
+for (const k of Object.keys(R.UPGRADES)) { if (!S.unlocked(s, R.UPGRADES[k][0])) continue; s.machines = { 91: { id: 91, kind: k, x: x - 1, y, store: {}, cd: 0 } }; for (const i in R.UPGRADES[k][0].cost) { const C = R.CRAFT[i]; if (!C || C.hand || !S.unlocked(s, C)) continue; set(Object.fromEntries(Object.entries(C.in).map(([j, n]) => [j, n * 2]))); craft(i, 1, 91); assert(s.inv[i] > 0, `${i} for a ${k}`); } }
+console.log('parts for upgrades: ok');

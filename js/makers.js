@@ -34,9 +34,10 @@ const plots = (s, m, V) => { const l = [], r = Math.floor(V.range); for (let y =
 // 9 seconds for each of those. Anything longer and the picker takes it, so putting a drill beside a picker never brings in less.
 const PATIENCE = 9, LOG = 4; // a tree grows back in 24 seconds and gives a picker 5 logs, so a forester may keep one waiting 4 seconds for each log on top
 export const claimed = (s, k) => { const n = s.nodes[k]; if (n?.k === 'tree') return Object.values(s.machines).some(m => { if (m.kind !== 'forester') return false; const V = S.statOf(m), c = SEEN.get(m); return !!c && (m.left ?? V.secs) <= LOG * (V.more || 0) && room(s, m) && !(m.seeds > 0 && c.plots.length) && c.at.filter(q => ripe(s, q)).slice(0, V.trees).some(q => +q === +k); }); if (!n || !isVein(n)) return false; return Object.values(s.machines).some(m => { if (m.kind !== 'drill') return false; const V = S.statOf(m); if (V.dig) return false; return Math.hypot(m.x - k % W, m.y - (k / W | 0)) <= V.range && (m.left ?? V.secs) <= PATIENCE * V.more && mayDrill(s, V, n) && room(s, m) && veins(s, m, V).find(o => up(o.n))?.k === +k; }); };
-const bedsBy = (s, m, V) => { const l = [], r = Math.ceil(V.range); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y), b = d <= V.range && s.beds[S.key(m.x + x, m.y + y)]; if (b) l.push({ b, k: S.key(m.x + x, m.y + y), d }); } return l.sort((a, b) => a.d - b.d); };
+const bedsBy = (s, m, V) => { const l = []; for (const q in s.beds) { const k = +q, d = Math.hypot(k % W - m.x, (k / W | 0) - m.y); if (d <= V.range) l.push({ b: s.beds[k], k, d }); } return l.sort((a, b) => a.d - b.d); };
 const room = (s, m) => S.stored(m) < S.statOf(m).cap;
-const dry = (s, m, V) => bedsBy(s, m, V).filter(o => o.b.crop && o.b.t > 0 && !(o.b.wet > 5)).sort((a, b) => (a.b.wet || 0) - (b.b.wet || 0)).slice(0, V.wets);
+// Every growing bed in reach, once one of them would dry out before the next round is done.
+const dry = (s, m, V) => { const l = bedsBy(s, m, V).filter(o => o.b.crop && o.b.t > 0); return l.some(o => !(o.b.wet > (V.spray || V.secs) + 1)) ? l : []; };
 const tend = (s, m, V) => { const l = bedsBy(s, m, V); return (room(s, m) && l.find(o => o.b.crop && o.b.t <= 0)) || (m.seeds > 0 && l.find(o => !o.b.crop)) || null; };
 const SEEN = new WeakMap();
 const JOBS = {
