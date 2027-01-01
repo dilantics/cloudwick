@@ -11,7 +11,7 @@ import { kept as keptDolly } from './dolly.js';
 import { keep as keepWild } from './green.js';
 import { keep as keepFar } from './places.js';
 import { cleanTube } from './pipes.js'; import { settle, given } from './starters.js'; import { clean as cleanPools } from './pools.js';
-const REV = 28, GEAR = 25, BACK = 'cloudwick.backup';
+const REV = 29, GEAR = 25, BACK = 'cloudwick.backup';
 export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: REV, s: { ...s, cableTiers: 1, addsUp: 1, silverHot: 1, seen: Object.keys(s.seen).map(Number).sort((a, b) => a - b).map((n, i, l) => (n - (l[i - 1] ?? 0)).toString(36)).join('.'), drift: null, _reach: undefined, _loaves: undefined, _net: undefined, spells: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
 
 // Worlds and friends from before hunger: everyone starts full, with bread for the road. The loaves used to wait in the first chest, so a world where nobody opened it gets them too.
@@ -84,7 +84,7 @@ export function unpack(text) {
     if (m.kind !== 'tap') delete s.nodes[S.key(m.x, m.y)];
   }
   settleTaps(s); // taps from before they hung on trees
-  s.beds = {}; for (const k in o.beds || {}) { const b = o.beds[k] || {}; if (S.tileAt(s, k % R.W, k / R.W | 0) !== 'turf' || Object.values(s.machines).some(m => S.key(m.x, m.y) === +k)) continue; const c = R.CROPS[b.crop] ? b.crop : null; s.beds[+k] = { crop: c, t: c ? num(b.t, 0, R.CROPS[c].secs) : 0, wet: num(b.wet, 0, 600), ...(c && b.rich ? { rich: 1 } : {}) }; delete s.nodes[k]; }
+  s.beds = {}; for (const k in o.beds || {}) { const b = o.beds[k] || {}; if (!S.bedGround(s, k % R.W, k / R.W | 0) || Object.values(s.machines).some(m => S.key(m.x, m.y) === +k)) continue; const c = R.CROPS[b.crop] ? b.crop : null; s.beds[+k] = { crop: c, t: c ? num(b.t, 0, R.CROPS[c].secs) : 0, wet: num(b.wet, 0, 600), ...(c && b.rich ? { rich: 1 } : {}) }; delete s.nodes[k]; }
   // Worlds used to start with a chest. One nobody opened hands over its lava and ice here, and its bread in loaves(), once: every save from now on says it was opened.
   s.gifts.start = true; if (!s.made && !o.gifts?.start && !s.inv.lava && !Object.values(s.machines).some(m => m.kind === 'lava' || m.box?.lava)) { s.inv.lava = 1; s.inv.ice = 1; }
   S.generators(s); for (const c of R.CHESTS) if (o.gifts?.[c.id]) s.gifts[c.id] = true;

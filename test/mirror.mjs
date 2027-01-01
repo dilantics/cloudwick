@@ -1,0 +1,20 @@
+// The Magic mirror: made at the Shell Flats with shellvine, one second of holding still, then Home. Not in boss fights, and an old spark is one.
+import assert from 'assert'; import * as R from '../js/rules.js'; import * as S from '../js/sim.js'; import { pack, unpack } from '../js/save.js';
+const world = () => { const s = S.newWorld(5), p = S.join(s, 'a'), I = R.ISLANDS.reef; s.driftIn = s.skyNext = 1e9; s.found.reef = true; p.x = I.cx + .5; p.y = I.cy + .5; p.safe = 999; return { s, p, ev: [], act(a) { const e = S.act(s, 'a', a) || []; this.ev.push(...e); return e; }, run(n) { const e = []; for (let i = 0; i < Math.round(n * 20); i++) S.tick(s, .05, e); this.ev.push(...e); return e; } }; };
+const home = p => Math.hypot(p.x - R.SPAWN.x, p.y - R.SPAWN.y) < .1, C = R.CRAFT.homespark;
+// the price, and when it can be made
+assert.equal(R.ITEMS.homespark.name, 'Magic mirror'); assert.deepEqual(C.in, { silver: 8, pane: 4, pearl: 4, shellvine: 4 });
+{ const w = world(), { s, p } = w; s.machines[900] = { id: 900, kind: 'bench', x: Math.floor(p.x) + 1, y: Math.floor(p.y), store: {}, cd: 0 }; Object.assign(s.inv, { silver: 20, pane: 20, pearl: 20, shellvine: 9 }); const make = () => w.act({ t: 'craft', kind: 'homespark', n: 1 }); s.found.bar = true; make(); assert(!s.inv.homespark, 'not at the Silver Isle yet'); s.found.flats = true; make(); assert.equal(s.inv.homespark, 1); assert.deepEqual([s.inv.silver, s.inv.pane, s.inv.pearl, s.inv.shellvine], [12, 16, 16, 5]); make(); assert.equal(s.inv.homespark, 1, 'one is enough'); assert.equal(s.inv.silver, 12); assert(R.KEEP('homespark')); }
+// one second, and not less
+{ const w = world(), { s, p } = w; w.act({ t: 'home' }); w.run(2); assert(!home(p), 'nothing without one'); s.inv.homespark = 1; w.act({ t: 'home' }); assert(w.ev.some(e => e.e === 'mirror')); w.run(.9); assert(!p.ride && !home(p), 'still waiting'); w.act({ t: 'home' }); w.run(.2); assert(p.ride, 'off after a second, and a second tap does not start over'); w.run(.5); assert(home(p)); assert.equal(s.inv.homespark, 1, 'kept'); assert(!('warpAt' in p)); }
+// walking off or dashing calls it off, and it works again after
+for (const go of [{ t: 'move', dx: 1, dy: 0 }, { t: 'dash', dx: 1, dy: 0 }]) { const w = world(), { s, p } = w; s.inv.homespark = 1; w.act({ t: 'home' }); p.skills.combat = R.LEVELS[9]; w.run(.4); w.act(go); const e = w.run(.1); assert(e.some(q => q.e === 'no' && /Hold still/.test(q.why)), go.t); w.act({ t: 'move', dx: 0, dy: 0 }); w.run(2); assert(!home(p), go.t); w.act({ t: 'home' }); w.run(1.5); assert(home(p)); }
+// tapping it on the run stops Wick first
+{ const w = world(), { s, p } = w; s.inv.homespark = 1; w.act({ t: 'move', dx: 1, dy: 0 }); w.run(.2); w.act({ t: 'home' }); w.run(1.5); assert(home(p)); }
+// not in a boss fight, and a boss that wakes in that second stops it
+{ const w = world(), { s, p } = w, I = R.ISLANDS.reef, f = { id: 1, isle: S.isleAt(Math.floor(p.x), Math.floor(p.y)), kind: 'foreman', x: I.cx + 2, y: I.cy, hp: 99, max: 99, st: 'sleep', t: 99, kx: 0, ky: 0, hurt: 0, dx: 0, dy: 0, rocks: [] }; s.inv.homespark = 1; assert.equal(f.isle, 'reef'); s.foes = [f]; f.st = 'wake'; assert(w.act({ t: 'home' }).some(e => e.e === 'no')); assert(!('warpAt' in p)); s.foes = []; w.act({ t: 'home' }); w.run(.5); s.foes = [f]; S.tick(s, .05, w.ev); assert(!('warpAt' in p) && !p.ride, 'stopped'); assert(w.ev.at(-1).e === 'no' || w.ev.some(e => /this big/.test(e.why))); }
+// out of a mine
+{ const w = world(), { s, p } = w, I = R.ISLANDS.quarry1; s.inv.homespark = 1; p.x = I.cx + .5; p.y = I.cy + .5; w.act({ t: 'home' }); w.run(1.5); assert(home(p), 'out of a mine'); }
+// an old spark is a mirror, and a wait is never saved
+{ const w = world(), { s, p } = w; s.inv.homespark = 1; w.act({ t: 'home' }); w.run(.3); const z = unpack(pack(s)).s, q = z.players.a; assert.equal(z.inv.homespark, 1); assert(!('warpAt' in q)); for (let i = 0; i < 40; i++) S.tick(z, .05, []); assert(!home(q)); S.act(z, 'a', { t: 'home' }); for (let i = 0; i < 40; i++) S.tick(z, .05, []); assert(home(q)); }
+console.log('magic mirror ok');

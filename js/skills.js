@@ -35,7 +35,7 @@ export const SKILLS = {
     ['Deep line', 'Now and then a sunken chest comes up, with metal inside.'],
     ['Quick bite', 'Fish bite twice as fast.'],
     ['Trophy water', 'Prize fish come up twice as often.']] },
-  combat: { name: 'Combat', pace: .35, how: 'Take a blade to the Dusk Patch near Home, or to the dark end of the Quarry.', each: 'Every level makes you hit 2% harder, rounded down. Bosses feel half of it.', big: [
+  combat: { name: 'Combat', pace: .46, how: 'Take a blade to the Dusk Patch near Home, or to the dark end of the Quarry.', each: 'Every level makes you hit 2% harder, rounded down. Bosses feel half of it.', big: [
     ['Wide swing', 'Each swing hits every creature around you.'],
     ['Dash', 'Flick the screen to dash. Nothing can touch you mid-dash.'],
     ['Flare', 'Every fifth hit bursts into light and stuns them.'],

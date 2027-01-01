@@ -337,12 +337,15 @@ export function whyNotPlant(s, x, y) {
   const n = s.nodes[key(x, y)]; if (n?.k) return 'Something grows here';
   return canPay(s, R.PLANT.cost) ? null : 'No saplings left. Trees drop them';
 }
+// The one crop an island's own ground takes, or undefined. Beds go there and on grass.
+export const soilAt = (s, x, y) => tileAt(s, x, y) === Re.SOIL_KIND ? Re.SOIL[isleAt(x, y)] : undefined;
+export const bedGround = (s, x, y) => tileAt(s, x, y) === 'turf' || !!soilAt(s, x, y);
 export function whyNotTill(s, x, y) {
-  if (tileAt(s, x, y) !== 'turf' || s.floors[key(x, y)]) return 'Beds need grass';
+  if (!bedGround(s, x, y) || s.floors[key(x, y)]) return 'Beds need grass'; if (soilAt(s, x, y) && s.nodes[key(x, y)]?.nat) return 'Something grows back here';
   if (isBeacon(x, y) || machineAt(s, x, y) || chestHere(s, x, y) || s.beds[key(x, y)]) return 'Something is already here';
   const n = s.nodes[key(x, y)]; return n?.k && (n.t <= 0 || n.planted || n.gen) ? 'Something grows here' : null;
 }
-export const whyNotSow = (s, kind, x, y) => !s.beds[key(x, y)] ? 'Seeds need a garden bed. Make one with a hoe' : s.beds[key(x, y)].crop ? 'Something grows here' : s.inv[R.CROPS[kind].seed] < 1 ? 'No seeds left' : null;
+export const whyNotSow = (s, kind, x, y) => !s.beds[key(x, y)] ? 'Seeds need a garden bed. Make one with a hoe' : s.beds[key(x, y)].crop ? 'Something grows here' : (soilAt(s, x, y) || kind) !== kind ? `Only ${R.CROPS[soilAt(s, x, y)].name.toLowerCase()} takes root in this ground` : s.inv[R.CROPS[kind].seed] < 1 ? 'No seeds left' : null;
 export const whyNotRich = (s, x, y) => { const b = s.beds[key(x, y)]; return !b?.crop || b.t <= 0 ? 'Fertilizer goes on a crop that is still growing' : b.rich ? 'This one has some already' : s.inv.compost < 1 ? 'No fertilizer left' : null; };
 export const wet = (s, x, y) => best(s, 'farming') >= 20 || !!SOAK[key(x, y)]?.some(q => lakeAt(s, ...q)) || Object.values(s.machines).some(m => We.flows(m) && Math.hypot(m.x - x, m.y - y) <= R.WET) || Pl.near(s, x, y, R.WET);
 export const rodOf = s => Math.min(R.RODS.length - 1, s.rod | 0);
@@ -628,7 +631,7 @@ function doAct(s, pid, a, ev) {
       if (!Number.isInteger(a.x) || !Number.isInteger(a.y) || !s.inv.hoe) break; if (!near(a.x, a.y)) { no('Walk closer first'); break; }
       const why = whyNotTill(s, a.x, a.y); if (why) { no(why); break; } if (worn(s, 'hoe')) { no('The hoe is worn out. Mend it in your bag'); break; } wearOut(s, 'hoe', ev, pid); delete s.nodes[key(a.x, a.y)]; s.beds[key(a.x, a.y)] = { crop: null, t: 0, wet: 0 }; ev.push({ e: 'till', x: a.x, y: a.y }); break;
     }
-    case 'untill': { const k = key(a.x, a.y), b = s.beds[k]; if (!b || b.crop || !near(a.x, a.y)) break; delete s.beds[k]; s.nodes[k] = { k: null, hp: 0, t: R.SPROUT }; ev.push({ e: 'untill', x: a.x, y: a.y }); break; }
+    case 'untill': { const k = key(a.x, a.y), b = s.beds[k]; if (!b || b.crop || !near(a.x, a.y)) break; delete s.beds[k]; bare(s, a.x, a.y); ev.push({ e: 'untill', x: a.x, y: a.y }); break; }
     case 'sow': {
       const C = R.CROPS[a.kind]; if (!C?.seed || !Number.isInteger(a.x) || !Number.isInteger(a.y)) break; if (!near(a.x, a.y)) { no('Walk closer first'); break; }
       const why = whyNotSow(s, a.kind, a.x, a.y); if (why) { no(why); break; } s.inv[C.seed]--; s.beds[key(a.x, a.y)] = { crop: a.kind, t: C.secs / more(p, 'farming'), wet: levelOf(p, 'farming') >= 5 ? R.SOAK : 0 }; learn(s, pid, 'farming', 1, 1, ev); ev.push({ e: 'sow', x: a.x, y: a.y, kind: a.kind }); break;
@@ -643,7 +646,7 @@ function doAct(s, pid, a, ev) {
       break;
     }
     case 'water': { Wc.act(s, p, pid, a, ev, { no, near }); break; }
-    case 'home': { if (!s.inv.homespark || p.ride) break; if (bossAt(s, p)) { no('Not while something this big is awake'); break; } p.mine = p.foe = p.line = null; p.ride = { x0: p.x, y0: p.y, x1: SPAWN.x, y1: SPAWN.y, t: 0, d: .35, kind: 'gate' }; ev.push({ e: 'ride', kind: 'gate', pid, x: p.x, y: p.y }); break; }
+    case 'home': { if (!s.inv.homespark || p.ride || p.warpAt != null) break; if (bossAt(s, p)) { no(BIG); break; } p.mine = p.foe = p.line = null; p.dx = p.dy = 0; p.warpAt = s.time; ev.push({ e: 'mirror', pid, x: p.x, y: p.y }); break; }
     case 'eat': { const F = Object.hasOwn(R.FOOD, a.kind) && R.FOOD[a.kind]; if (!F || a.kind === 'lunch' || !s.inv[a.kind]) break; if (Hu.stuffed(p) && p.hp >= heartsOf(s, p) && !R.mealOf(a.kind) && !R.DISHES[a.kind]) { no('You could not eat another bite'); break; } if (a.kind === 'herb' && p.hp >= heartsOf(s, p)) { no('Your hearts are full already'); break; } s.inv[a.kind]--; if (F.mana) p.mana = Mg.manaMax(s); const L = boon(s, 'ladle');
       for (const q of Object.values(s.players)) if (q === p || (levelOf(p, 'cooking') >= 20 && Math.hypot(q.x - p.x, q.y - p.y) <= 4)) Hu.feed(q, a.kind, (L ? 2 : 1) * more(p, 'cooking')); if (R.mealOf(a.kind)) { eatLunch(s, p, pid, L, ev, R.mealOf(a.kind)); shareTable(s, p, ev); break; } if (R.DISHES[a.kind]) { p.meal = a.kind; p.until = s.time + R.mealSecs(a.kind) * (L ? 2 : 1) * more(p, 'cooking'); } p.hp = Math.min(heartsOf(s, p), p.hp + F.heal + (L ? 1 : 0) + nose(p)); p.fed = Math.max(p.fed, F.fed * (L ? 2 : 1) * more(p, 'cooking')); shareTable(s, p, ev); ev.push({ e: 'eat', kind: a.kind, x: p.x, y: p.y, pid }); break; }
     case 'gulp': Gulp.act(s, p, pid, a, ev, { no, rand, give: (i, n) => give(s, i, n, p.x, p.y, ev, pid) }); break;
@@ -882,7 +885,7 @@ function turn(s, dt, ev, away) {
   for (const k in s.beds) {
     const b = s.beds[k]; if (!b.crop || b.t <= 0) continue; const x = k % W, y = k / W | 0; let v = base * (wet(s, x, y) ? 1 : R.DRY); if (b.wet > 0) { b.wet -= dt; v = base * WATERED_PACE; } else if (!away && sky(s) === 'rain') v = base * WATERED_PACE; v *= rain(x, y); if (boon(s, 'fen')) v *= 1.5; if (b.rich) v *= R.RICH.speed;
     if ((b.t -= v) > 0) continue; b.t = 0;
-    if (b.crop !== 'ember' && best(s, 'farming') >= 10 && D4.some(([c, d]) => { const o = s.beds[key(x + c, y + d)]; return o?.crop && o.crop !== b.crop && o.crop !== 'ember'; }) && rand(s) < R.CROSS) b.crop = 'ember';
+    if (b.crop !== 'ember' && !soilAt(s, x, y) && best(s, 'farming') >= 10 && D4.some(([c, d]) => { const o = s.beds[key(x + c, y + d)]; return o?.crop && o.crop !== b.crop && o.crop !== 'ember'; }) && rand(s) < R.CROSS) b.crop = 'ember';
     ev.push({ e: 'ripe', x, y, kind: b.crop });
   }
   G.begin(s, DT);
@@ -964,7 +967,14 @@ const footing = (s, x, y) => tileAt(s, x, y) || s.slick?.[key(x, y)] > 0;
 export const stands = (s, p, x, y) => footing(s, x, y) || Mg.afloat(s, p, x, y); // or on a raft of cloud
 // Where a ride has got to. Returns 1 when it is over.
 export function glide(p) { const q = p.ride, u = Math.min(1, q.t / q.d), e = q.kind === 'gate' ? (u < .5 ? 0 : 1) : u * u * (3 - 2 * u); if (Math.abs(q.x1 - q.x0) > .3) p.face = Math.sign(q.x1 - q.x0); p.x = q.x0 + (q.x1 - q.x0) * e; p.y = q.y0 + (q.y1 - q.y0) * e; p.swing = 0; return u; }
+// The Magic mirror: a moment of holding still, then Home. Walking or dashing away calls it off, and so does a boss waking up.
+const BIG = 'Not while something this big is awake';
+function mirror(s, p, pid, ev) {
+  const why = bossAt(s, p) ? BIG : Math.hypot(p.dx, p.dy) > .1 || p.dash > 0 ? 'Hold still to use the mirror' : null; if (why) { delete p.warpAt; ev.push({ e: 'no', pid, why }); return; }
+  if (s.time - p.warpAt < R.MIRROR_SECS) return; delete p.warpAt; p.raft = 0; p.mine = p.foe = p.line = null; p.ride = { x0: p.x, y0: p.y, x1: SPAWN.x, y1: SPAWN.y, t: 0, d: .35, kind: 'gate' }; ev.push({ e: 'ride', kind: 'gate', pid, x: p.x, y: p.y });
+}
 function stepPlayer(s, p, pid, dt, ev) {
+  if (p.ride) delete p.warpAt; else if (p.warpAt != null) mirror(s, p, pid, ev);
   if (p.ride) { const q = p.ride; q.t += dt; const u = glide(p); if (u >= 1) { p.ride = null; ev.push({ e: 'arrive', pid, kind: q.kind, x: p.x, y: p.y }); } return; }
   if (tileAt(s, Math.floor(p.x), Math.floor(p.y))) { p.lx = p.x; p.ly = p.y; p.ice = 0; } else if (stands(s, p, Math.floor(p.x), Math.floor(p.y))) p.ice = 1; else if (p.ice && !p.ride) { p.x = p.lx; p.y = p.ly; p.ice = 0; ev.push({ e: 'thaw', pid, x: p.x, y: p.y }); }
   if (temper(s, 'tool') === 'mfrost' && !floorOf(p) && Math.hypot(p.dx, p.dy) > .3) { const l = Math.hypot(p.dx, p.dy), ax = Math.abs(p.dx) >= Math.abs(p.dy), x = Math.floor(p.x + (ax ? p.dx / l * .8 : 0)), y = Math.floor(p.y + (ax ? 0 : p.dy / l * .8)); if (x > 0 && y > 2 && x < W - 1 && y < 272 && !footing(s, x, y) && Object.keys(s.slick ||= {}).length < R.SLICK.tiles) { s.slick[key(x, y)] = R.SLICK.secs; ev.push({ e: 'freeze', x: x + .5, y: y + .5 }); } }
@@ -1127,7 +1137,7 @@ function harm(s, p, pid, n, ev, home) { // home: the light of a camp keeps creat
   const boss = s.foes.find(f => R.FOES[f.kind].boss && f.isle === isleAt(Math.floor(p.x), Math.floor(p.y))); if (boss && !boss.again) s.tries[boss.kind] = Math.min(5, (s.tries[boss.kind] || 0) + 1);
   faint(s, p, pid, ev);
 }
-function faint(s, p, pid, ev) { Dl.back(s, pid, ev); const pack = !!Pk.fall(s, p, pid, ev); Hu.wake(p);
+function faint(s, p, pid, ev) { delete p.warpAt; Dl.back(s, pid, ev); const pack = !!Pk.fall(s, p, pid, ev); Hu.wake(p);
   // Out of light: Wick wakes by the nearest workbench outside the dark, or at Home. The bag stays where Wick fell.
   const b = Object.values(s.machines).filter(m => m.kind === 'bench' && !ISLANDS[isleAt(m.x, m.y)]?.foes).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], q = b && D4.map(([x, y]) => [b.x + x, b.y + y]).find(([x, y]) => tileAt(s, x, y) && !machineAt(s, x, y));
   const F = floorOf(p); if (F) { const h = HATCH[F.mine]; p.x = h[0] + .5; p.y = h[1] + 1.4; if (!tileAt(s, h[0], Math.floor(p.y))) p.y = h[1] + .5; p.hp = heartsOf(s, p); p.safe = 2; p.mine = p.foe = null; ev.push({ e: 'out', pid, pack }); return; }
@@ -1212,7 +1222,7 @@ function stepCrab(s, f, here, near, dt, ev, ok) {
   if (f.st !== 'wake' && !Ac.borrows(f)) V.lays(s, f, R.MOVES.pearls, I, ok, rand, ev, p);
   if (f.st === 'wake') { if (f.t <= 0) { f.st = 'walk'; f.t = 1; f.turns = 0; f.tide = 0; } }
   else if (f.st === 'walk') { if (p) { const x = f.x + Math.sign(p.x - f.x) * F.speed * dt, y = f.y + Math.sign(p.y - f.y) * F.speed * dt; if (Math.abs(p.x - f.x) > .2 && Math.abs(x - mid) < 1.2) f.x = x; if (Math.abs(p.y - f.y) > 1.2 && Math.abs(y - I.cy - .5) < 2.6) f.y = y; if (f.t <= 0) { if (!Ac.borrows(f) && (f.again || f.hp < f.max * R.MOVES.bubbles) && f.turns % 3 === 2 && f.blown !== f.turns) { f.blown = f.turns; f.st = 'cast'; f.t = V.ring(s, f, p, I, ok, rand) + .25; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); return; } f.both = f.mad || Ac.borrows(f) ? 2 : f.turns % 2; if (++f.turns % 3 === 0 && !Ac.borrows(f)) { f.tide = B.tide; ev.push({ e: 'tide', x: f.x, y: f.y }); } claw(side(p)); } } }
-  else if (f.st === 'claw') { if (f.t <= 0) { ev.push(f.ax ? { e: 'slam', x: mid, y: I.cy + .5 + f.side * 2.8 } : { e: 'slam', x: mid + f.side * 2.4, y: f.y }); for (const [id, q] of here) if (side(q) === f.side) harm(s, q, id, F.dmg, ev); if (f.both) { f.both--; claw(f.both || !p ? -f.side : side(p), true); } else { f.st = 'open'; f.t = B.open; } } }
+  else if (f.st === 'claw') { if (f.t <= 0) { ev.push(f.ax ? { e: 'slam', x: mid, y: I.cy + .5 + f.side * 2.8 } : { e: 'slam', x: mid + f.side * 2.4, y: f.y, ...(f.kind === 'tidecap' ? { half: f.side, isle: f.isle } : {}) }); for (const [id, q] of here) if (side(q) === f.side) harm(s, q, id, F.dmg, ev); if (f.both) { f.both--; claw(f.both || !p ? -f.side : side(p), true); } else { f.st = 'open'; f.t = B.open; } } }
   else if (f.t <= 0) { f.st = 'walk'; f.t = 1; }
 }
 export const wading = (f, q) => { const I = ISLANDS[f.isle]; return Math.max(Math.abs(q.x - I.cx - .5) / 2.7, Math.abs(q.y - I.cy - .5) / 3.7) > 1; };
