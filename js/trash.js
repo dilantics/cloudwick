@@ -10,14 +10,12 @@ export function whyKeep(s, i) {
   return S.ONE(i) || R.ONLY(i) || (R.KEEP(i) && !I.gear && !R.CRAFT[i] && i !== 'waterbucket') ? 'There is no other one like it' : null;
 }
 export const mayEat = i => known(i) && !R.KEEP(i) && !R.SINGLE(i) && !R.ONLY(i) && !S.ONE(i);
-// A better machine that is gone for good takes its upgrades along, or the next plain one would get them.
-const settle = (s, i) => { const l = s.spare?.[i]; if (l?.length) { l.sort((a, b) => a - b); while (l.length > Math.max(0, Mk.owned(s, i))) l.shift(); } };
 export function act(s, m, a, pid, ev, { no, near, worn, give, some }) {
   if (!is(m)) return; if (!near(m.x, m.y)) return no('Walk closer to the trash can');
   if (a.t === 'trash') {
     const i = a.item; if (!known(i) || !(s.inv[i] > 0)) return; if (worn(i)) return no('Take it off first'); const why = whyKeep(s, i); if (why) return no(why);
     const one = R.SINGLE(i), n = one ? 1 : some(s.inv[i], a.half), w = one ? s.wear[i] : null, l = m.tossed ||= []; s.inv[i] -= n; if (one && !s.inv[i]) delete s.wear[i];
-    if (l[0]?.i === i && !one) l[0].n += n; else l.unshift({ i, n, ...(w != null ? { w } : {}) }); const gone = l.splice(TOP); S.tidy(s); for (const o of gone) settle(s, o.i); m.at = s.time; ev.push({ e: 'toss', item: i, id: m.id, pid });
+    if (l[0]?.i === i && !one) l[0].n += n; else l.unshift({ i, n, ...(w != null ? { w } : {}) }); l.splice(TOP); S.tidy(s); m.at = s.time; ev.push({ e: 'toss', item: i, id: m.id, pid });
   } else if (a.t === 'untrash') { // the item is sent along, so a friend's tap a moment earlier can't bring back the wrong thing
     const o = Number.isInteger(a.n) && m.tossed?.[a.n]; if (!o || o.i !== a.item) return; if (!S.canCarry(s, o.i)) return no('Your bag is full');
     m.tossed.splice(a.n, 1); const had = s.inv[o.i] > 0; give(o.i, o.n); if (o.w != null && !had) s.wear[o.i] = o.w; S.tidy(s); ev.push({ e: 'stow', id: m.id, out: true, pid });
@@ -26,12 +24,11 @@ export function act(s, m, a, pid, ev, { no, near, worn, give, some }) {
 // Once a second, for each line of pipes: what is marked goes, out of chests and machines alike.
 export function eat(s, ends, takes, gives) {
   let any = false; for (const m of ends) { if (!is(m) || !gives.has(m) || !m.eats?.length) continue;
-    for (const i of m.eats) { if (!mayEat(i)) continue; let left = GULP; for (const o of ends) { const b = takes.has(o) && !is(o) && (o.box || o.store), n = b ? Math.min(left, Math.floor(b[i] || 0)) : 0; if (n > 0) { left -= n; if (o.box) Lk.take(o, i, n); else b[i] -= n; } } if (left < GULP) { any = true; m.at = s.time; settle(s, i); } } }
+    for (const i of m.eats) { if (!mayEat(i)) continue; let left = GULP; for (const o of ends) { const b = takes.has(o) && !is(o) && (o.box || o.store), n = b ? Math.min(left, Math.floor(b[i] || 0)) : 0; if (n > 0) { left -= n; if (o.box) Lk.take(o, i, n); else b[i] -= n; } } if (left < GULP) { any = true; m.at = s.time; } } }
   return any;
 }
 // What is on the pipes that touch it and could be marked.
 export const onLine = (s, m) => { const l = S.linesOf(s, m); if (!l.length) return null; const o = new Set(); for (const L of l) for (const e of L.ends) if (!is(e) && L.takes.has(e)) for (const [i, n] of Object.entries(e.box || e.store || {})) if (n > 0 && mayEat(i)) o.add(i); return [...o]; };
-export const gone = (s, m) => { for (const o of m.tossed || []) settle(s, o.i); };
 export const clean = (m, num) => ({ tossed: (Array.isArray(m.tossed) ? m.tossed : []).filter(o => known(o?.i) && o.n >= 1).slice(0, TOP).map(o => ({ i: o.i, n: Math.floor(num(o.n)), ...(o.w != null ? { w: Math.floor(num(o.w, 0, 1e5)) } : {}) })), eats: [...new Set(Array.isArray(m.eats) ? m.eats : [])].filter(mayEat).slice(0, EATS) });
 // A bag with more rows than the window has room for scrolls under a finger, so there a finger can't drag things about. Taps and holding still work.
 export const long = box => { const r = box.querySelector('.rows'); r.classList.toggle('long', r.scrollHeight > r.clientHeight + 1); };

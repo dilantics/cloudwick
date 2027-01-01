@@ -24,8 +24,6 @@ const WHY = {
 const plain = i => R.ITEMS[i].name.toLowerCase(), times = (i, T) => T.uses ? ` Good for ${T.uses} ${{ tool: 'blocks', sword: 'hits', sling: 'throws' }[R.ITEMS[i].gear] || 'uses'}.` : '';
 export const gearOf = i => ({ tool: R.TOOLS, sword: R.SWORDS, sling: R.SLINGS })[R.ITEMS[i]?.gear]?.[R.ITEMS[i].n];
 export const nameOf = i => { const t = Ti.asTier(i); return t ? R.UPGRADES[t.kind][t.v - 1].name : R.ITEMS[i].name; };
-// A machine in the bag goes by its best tier, because that one goes down first.
-export const inBag = (s, i) => { const v = s.inv[i] > 0 && R.UPGRADES[i] && s.spare?.[i]?.at(-1); return v ? nameOf(i + '+' + v) : R.ITEMS[i].name; };
 // One or two sentences. Empty when nothing is known about it, which test/about.mjs does not allow for anything craftable.
 export function does(i) {
   const tier = Ti.asTier(i); if (tier) return [WHY[tier.kind] || R.MACHINES[tier.kind].blurb, R.MACHINES[tier.kind].v[tier.v].does].join(' ');

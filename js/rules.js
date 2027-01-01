@@ -952,3 +952,5 @@ export const holderOf = i => Object.keys(BOSSES).find(k => BOSSES[k].piece === i
 for (const r of REPAIRS) { const l = Object.keys(r.cost).filter(holderOf); r.cost = { ...Object.fromEntries(l.map(i => [i, r.cost[i]])), ...r.cost }; }
 // The boss item to go for now, where a repair takes two. Someone already on the way to the Snuffer goes on there.
 export const wanted = (s, cost, have) => { const l = Object.keys(cost).filter(i => holderOf(i) && have(i) < cost[i]); return l.includes('nheart') && !stormFirst(s) ? 'nheart' : l[0]; };
+// Last of all: each tier of a machine as an item. UNLISTED = every item that Object.keys(ITEMS) leaves out.
+import * as Tu from './tieritems.js'; export const tierItem = Tu.tierItem, TIER_KEYS = Tu.hang({ UPGRADES, ITEMS, PLACE, RANK }), UNLISTED = [...MEAL_KEYS, ...TIER_KEYS];

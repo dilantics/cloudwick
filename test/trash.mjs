@@ -19,7 +19,7 @@ const can = w => w.add(2, 'trashcan', 1, 0);
 { // a full bag leaves it in the can
   const w = world(), { s, act } = w, m = can(w); s.inv.stone = 5; act({ t: 'trash', id: 2, item: 'stone' }); for (const i in R.ITEMS) if (i !== 'stone' && !R.ARMOR[i] && S.kinds(s) < S.roomIn(s)) s.inv[i] ||= 1; assert.match(act({ t: 'untrash', id: 2, n: 0, item: 'stone' }), /full/); assert.equal(m.tossed[0].n, 5); }
 { // upgrades go with the machine that had them, but not while it can still come back
-  const w = world(), { s, act } = w; can(w); s.inv.pot = 1; s.spare.pot = [2]; act({ t: 'trash', id: 2, item: 'pot' }); assert.deepEqual(s.spare.pot, [2]); act({ t: 'untrash', id: 2, n: 0, item: 'pot' }); assert.deepEqual([s.inv.pot, s.spare.pot], [1, [2]]); act({ t: 'trash', id: 2, item: 'pot' }); act({ t: 'unmachine', id: 2 }); assert.deepEqual(s.spare.pot, []); }
+  const w = world(), { s, act } = w; can(w); s.inv.pot = 1; s.inv['pot+2'] = 1; act({ t: 'trash', id: 2, item: 'pot+2' }); assert.deepEqual([s.inv.pot, s.inv['pot+2']], [1, 0]); act({ t: 'untrash', id: 2, n: 0, item: 'pot+2' }); assert.deepEqual([s.inv.pot, s.inv['pot+2']], [1, 1]); }
 const line = (w, o = {}) => { w.s.tubes = {}; for (const x of [0, 1, 2]) w.s.tubes[S.key(X + x, Y - 2)] = {}; return [w.add(3, 'crate', -1, -2, { box: { stone: 200, plank: 9 }, ...o }), w.add(2, 'trashcan', 3, -2)]; };
 { // pipes: nothing until it is picked, then that and nothing else, out of a chest and out of a machine
   const w = world(), { s, act, run } = w, [box, m] = line(w), stone = () => box.box.stone || 0; run(5); assert.deepEqual(box.box, { stone: 200, plank: 9 }); assert.deepEqual(Tr.onLine(s, m).sort(), ['plank', 'stone']);

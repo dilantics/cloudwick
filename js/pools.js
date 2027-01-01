@@ -37,7 +37,7 @@ export function whyNotPour(s, x, y) {
 }
 export const byHand = (s, m) => !(s.made && (m.kind === 'lava' || (m.kind === 'ice' && m.left <= 0))); // an older world that has not got its generator going yet can still move the pieces
 export const holdsBucket = (s, kind) => kind === 'lava' && s.made;
-export const backs = (s, m) => m.kind === 'ice' && m.left <= 0 && s.made ? { waterbucket: 1 } : R.MACHINES[m.kind].cost;
+export const backs = (s, m) => m.kind === 'ice' && m.left <= 0 && s.made ? { waterbucket: 1 } : m.v && R.UPGRADES[m.kind] ? { [R.tierItem(m.kind, m.v)]: 1 } : R.MACHINES[m.kind].cost;
 export function act(s, p, pid, a, ev, io) {
   const { no, near, give, reachable, generators } = io, { x, y } = a; if (!Number.isInteger(x) || !Number.isInteger(y)) return; if (!near(x, y)) return no('Walk closer first'); const k = key(x, y);
   if (a.t === 'pour') {

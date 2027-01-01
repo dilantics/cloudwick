@@ -11,7 +11,6 @@ export const packBy = (s, p, pid) => p.ride || carried(s, pid) ? null : all(s).f
 // What the owners of the bag in s.inv have lying about, so nothing there is only one of gets made or given twice.
 const mine = (s, k) => { const p = s.players[k.who]; return p ? (p.own ? p.own.inv === s.inv : !Object.values(s.players).some(q => q.own && q.own.inv === s.inv)) : false; };
 export const inPacks = (s, i, every) => all(s).reduce((n, k) => n + (every ? !mine(s, k) : mine(s, k)) * (k.inv[i] || 0), 0);
-export const spareIn = (s, i) => all(s).reduce((n, k) => n + (k.inv[i] || 0), 0);
 
 // ---------- where it lies
 // A boss sleeps in the middle of its room and wakes when someone comes close, so that part counts as covered until it is beaten.

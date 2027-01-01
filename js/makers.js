@@ -6,11 +6,11 @@ export const is = m => Object.hasOwn(AUTOS, m?.kind ?? '');
 const at = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y), has = o => Object.hasOwn(JUNK, o);
 
 // ---------- where they may stand. null, or why not
-export function whyNot(s, kind, x, y) {
+export function whyNot(s, kind, x, y, v = 0) {
   { const w = Lu.whyNot(s, kind, x, y); if (w) return w; }
   if (kind === 'driftnet') { if (!water({ x, y }, s)) return D4.some(([a, b]) => Pl.poured(s, x + a, y + b)) ? `This pool is too small for fish. It needs ${R.POOL.size} tiles` : 'Put it at an edge, right beside clouds, a lake or a pool'; }
   if (kind === 'hammer' && !D4.some(([a, b]) => s.nodes[S.key(x + a, y + b)]?.gen)) return 'Put it right beside the fresh stone of your generator';
-  if (kind === 'drill' && !((s.spare?.drill?.at(-1) | 0) >= DEEP) && !spots(s, { x, y }, AUTOS.drill.v[0].range).some(o => isVein(o.n))) return 'Put it right beside an ore vein';
+  if (kind === 'drill' && !(v >= DEEP) && !spots(s, { x, y }, AUTOS.drill.v[0].range).some(o => isVein(o.n))) return 'Put it right beside an ore vein';
   return null;
 }
 // ---------- finding work
@@ -77,7 +77,7 @@ function strike(s, m, dt, ev, io) {
 const oreName = o => { const n = R.ITEMS[R.NODES[o].drop].name.replace(/ ore$/, ''); return n; };
 export const oreSaid = (why, o) => !o ? 'No ore in this ground.' : why === 'drill' ? oreName(o) + ' needs a better drill.' : why ? oreName(o) + ' joins once you can mine it yourself.' : '';
 // Said while you choose a spot for one. Empty for a drill that works veins.
-export const oreHint = (s, x, y) => { const v = s.spare?.drill?.at(-1) | 0; if (v < DEEP) return ''; const o = oreAt(x, y), why = keeps(s, AUTOS.drill.v[v], o); return o && !why ? oreName(o) + ' here.' : o ? oreSaid(why, o) : 'No ore here, only stone and coal.'; };
+export const oreHint = (s, x, y, v) => { if (!(v >= DEEP)) return ''; const o = oreAt(x, y), why = keeps(s, AUTOS.drill.v[v], o); return o && !why ? oreName(o) + ' here.' : o ? oreSaid(why, o) : 'No ore here, only stone and coal.'; };
 // A deep drill never waits for anything but room.
 function delve(s, m, dt, ev, io) {
   const V = S.statOf(m); if (!room(s, m)) return; const l = finds(s, m); if (!l.length) return; if (!(m.left > 0)) m.left = V.secs; if ((m.left -= dt * io.feed(s, m, dt)) > 0) return; m.left += V.secs;
@@ -108,7 +108,7 @@ export const reach = (s, m) => { const V = S.statOf(m), l = m.kind === 'hammer' 
 const gearCost = i => { const I = R.ITEMS[i]; return I.gear === 'tool' ? R.TOOLS[I.n].cost : I.gear === 'sword' ? R.SWORDS[I.n].cost : null; };
 // Everything an item was made of, as [what, how many come out of that]. Only what is crafted counts: bars and glass are melted, not put together.
 export function madeOf(i) {
-  if (has(i) || !Object.hasOwn(R.ITEMS, i)) return null; const g = gearCost(i); if (g) return [g, 1];
+  if (has(i) || !Object.hasOwn(R.ITEMS, i)) return null; const U = R.ITEMS[i].up; if (U) { const b = madeOf(U.kind); return b && [R.UPGRADES[U.kind].slice(0, U.v).reduce((c, q) => { for (const j in q.cost) c[j] = (c[j] || 0) + q.cost[j] * b[1]; return c; }, { ...b[0] }), b[1]]; } const g = gearCost(i); if (g) return [g, 1];
   if (i === 'gardener') { const c = { ...JOIN }; for (const k of ['sprinkler', 'farmhand']) for (const l of [R.CRAFT[k].in, ...R.UPGRADES[k].slice(0, JOIN_FROM).map(U => U.cost)]) for (const j in l) c[j] = (c[j] || 0) + l[j]; return [c, 1]; }
   const C = R.CRAFT[i]; return C && !C.wild ? [C.in, C.n] : null;
 }
@@ -121,12 +121,11 @@ export function whyKeep(s, i) {
 const amount = l => (l || []).reduce((n, o) => n + o.n, 0);
 export const loadOf = m => amount(m.line);
 const fresh = i => (R.ITEMS[i].gear === 'sling' ? R.SLINGS[R.ITEMS[i].n] : R.ITEMS[i].gear === 'tool' ? R.TOOLS[R.ITEMS[i].n] : R.ITEMS[i].gear === 'sword' ? R.SWORDS[R.ITEMS[i].n] : R.GEAR[i]);
-// What one of these gives, in 1/288ths. w = uses left on a worn tool: what mending it would take is held back. v = upgrades it carries.
-export function yields(i, part, w, v = 0) {
-  const [cost, n] = madeOf(i), c = { ...cost }, F = fresh(i); if (F && w != null && w < F.uses && c[F.fix]) c[F.fix]--; for (const U of (R.UPGRADES[i] || []).slice(0, v)) for (const j in U.cost) c[j] = (c[j] || 0) + U.cost[j] * n;
+// What one of these gives, in 1/288ths. w = uses left on a worn tool: what mending it would take is held back.
+export function yields(i, part, w) {
+  const [cost, n] = madeOf(i), c = { ...cost }, F = fresh(i); if (F && w != null && w < F.uses && c[F.fix]) c[F.fix]--;
   const o = {}; for (const j in c) if (c[j] > 0) o[j] = c[j] * part * UNIT / n; return o;
 }
-import * as Pk from './packs.js';
 export const WHOLE = 12 * UNIT;
 export function scrap(s, m, i, n, ev, no) {
   const on = Object.hasOwn(R.ITEMS, i) && whyKeep(s, i); if (!Object.hasOwn(R.ITEMS, i) || !(s.inv[i] > 0)) return; if (on) return no(on); const one = R.ITEMS[i].gear || R.GEAR[i]; n = Math.min(Math.floor(n) || 0, one ? 1 : 1e9, s.inv[i], HOLDS - loadOf(m)); if (n < 1) return no('It is full');
@@ -134,17 +133,11 @@ export function scrap(s, m, i, n, ev, no) {
 }
 // Everything not taken apart yet comes back. give(item, n) puts it in the bag or on the ground.
 export function unscrap(s, m, give) { for (const o of m.line || []) { if (/^(tool|sword)/.test(o.i) && s.scrapped) delete s.scrapped[o.i]; give(o.i, o.n); if (o.w != null) s.wear[o.i] = o.w; } m.line = []; m.left = 0; }
-// Better machines you picked up share one item, and s.spare remembers how good each of them is. Taking one apart uses up the plainest.
-export function owned(s, i) {
-  let n = (s.inv[i] || 0) + Pk.spareIn(s, i); for (const p of [...Object.values(s.players), ...Object.values(s.guests || {})]) if (p.own && p.own.inv !== s.inv) n += p.own.inv[i] || 0; for (const d of s.drops) if (d.item === i) n += d.n;
-  for (const m of Object.values(s.machines)) { n += m.box?.[i] || 0; for (const o of [...(m.line || []), ...(m.tossed || [])]) if (o.i === i) n += o.n; } return n;
-}
-const plainest = (s, i) => { const l = s.spare?.[i]; return l?.length && l.length >= owned(s, i) ? l.sort((a, b) => a - b).shift() : 0; };
 function grind(s, m, dt, away, ev, io) {
   if (!away && loadOf(m) < 3) for (const [a, b] of D4) { const o = at(s, m.x + a, m.y + b), i = o?.kind === 'driftnet' && Object.keys(o.store).find(i => has(i) && o.store[i] > 0); if (i) { o.store[i]--; queue(m, i); } } // straight from a net beside it
   const l = m.line; if (!l?.length) return; const V = S.statOf(m); if (!(m.left > 0)) m.left = V.secs; if ((m.left -= dt * io.feed(s, m, dt)) > 0) return;
   const { i, w } = l[0], got = {}; if (has(i)) { const L = JUNK[i].out.filter(o => !o[4] || s.found[o[4]]); let v = io.rand(s) * L.reduce((n, o) => n + o[3], 0), o = L.find(o => (v -= o[3]) < 0) || L[0]; got[o[0]] = o[1] + Math.floor(io.rand(s) * (o[2] - o[1] + 1)); }
-  else { const v = plainest(s, i), y = yields(i, V.part, w, v), b = m.bits ||= {}; for (const j in y) { b[j] = Math.round((b[j] || 0) + y[j]); const n = Math.floor(b[j] / WHOLE); if (n) { got[j] = n; b[j] -= n * WHOLE; } if (!b[j]) delete b[j]; } }
+  else { const y = yields(i, V.part, w), b = m.bits ||= {}; for (const j in y) { b[j] = Math.round((b[j] || 0) + y[j]); const n = Math.floor(b[j] / WHOLE); if (n) { got[j] = n; b[j] -= n * WHOLE; } if (!b[j]) delete b[j]; } }
   for (const j in got) put(m, j, got[j]); if (!--l[0].n) l.shift(); m.left = l.length ? m.left + V.secs : 0; ev.push({ e: 'scrapped', id: m.id, x: m.x, y: m.y, item: i, got });
 }
 const queue = (m, i) => { const l = m.line ||= [], z = l.at(-1); if (z?.i === i) z.n++; else l.push({ i, n: 1 }); };
