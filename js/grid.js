@@ -50,9 +50,17 @@ export function pull(s, k) { s.ends ||= {}; delete s.ends[k]; for (let i = 0; i 
 // ---------- volts. Everything is counted in volts, and volts add up: 16 for copper and four times as much for each metal after it (R.VOLTS). A machine wants the volts of its own metal, a source gives some, and a cable holds only so many.
 // Work is volts for a second. A battery's charge and what a source has to give in one tick are both counted that way.
 const VT = t => R.VOLTS[t] || 0, tierOf = v => v <= 0 ? 0 : Math.max(1, R.VOLTS.findLastIndex(n => n <= v + 1e-6)), own = m => VT(voltsOf(m)), FULL = 1 - 1e-6;
-// How fast a machine works on this many volts. It gets faster all the way up; below the first step it also leans on its old way of working (slow), if it has one.
-const speed = (v, slow) => { if (v < VT(1)) return v / VT(1) * R.HASTE[1] + (1 - v / VT(1)) * slow; const top = R.HASTE.length - 1, t = tierOf(v); return t >= top ? R.HASTE[top] : R.HASTE[t] + (R.HASTE[t + 1] - R.HASTE[t]) * (v - VT(t)) / (VT(t + 1) - VT(t)); };
-export const pace = (tier, share, slow) => speed(VT(tier) * share, slow);
+// What one machine has to get, all of it, to run. A lamp needs next to nothing.
+const needs = m => own(m) * (m.kind === 'bulb' ? P.lamp.draw : 1), EPS = 1e-6;
+// Without power these still do their plain work at their plain speed: what they hold coal for, or what never needed power. Everything else stops.
+export const plain = m => S.cooks(m) || m.kind === 'kettle' || m.kind === 'motor';
+// What cooks can turn down: an upgraded furnace, foundry, compressor or kettle on too few volts works as the best older one they are enough for. Else a steel foundry on a bronze dynamo could never make the steel its own dynamo needs.
+const steps = m => plain(m) && m.kind !== 'motor' ? R.MACHINES[m.kind].v.slice(0, (m.v | 0) + 1).map(V => V.volts | 0).filter(Boolean).reverse() : [voltsOf(m)];
+// The least a recipe that needs power runs on, as a step in R.VOLTS, and whether that is here.
+export const heatOf = (m, r) => !S.cooks(m) ? 0 : r?.hot ? R.MACHINES[m.kind].v[r.pot | 0].volts | 0 : steps(m).at(-1) || 0;
+export const heats = (m, r, P) => P.volts > 0 && P.volts >= heatOf(m, r);
+// A machine that ran a battery dry waits until it holds this many seconds of work again (or half of what it can hold), so it doesn't start and stop all the time.
+const REST_SECS = 20;
 // What a source gives this moment. The dawn heart is not in here: it fills its cable up to P.heart and never burns it.
 const nowOf = (s, m) => m.kind === 'dynamo' ? (live(m) ? P.coal * own(m) : 0) : FREE[m.kind] && m.kind !== 'dawnheart' ? gives(s, m) * own(m) : 0;
 // What a source counts for against its cable. The weather leaves this alone, so a storm or a windy day never burns a line that was fine. Sun and moon never shine together.
@@ -71,40 +79,45 @@ const best = (l, f) => l.reduce((a, b) => (b && (!a || f(b) > f(a)) ? b : a), nu
 // The dynamos that get to this machine, through the air or along its line, strongest first.
 function reach(s, m) { const N = nets(s), L = N.of.get(m), l = []; for (const d of N.dyn) { if (!live(d)) continue; const air = d.air !== false && Math.hypot(d.x - m.x, d.y - m.y) <= S.statOf(d).range; if (air || L?.ms.includes(d)) l.push({ d, air }); } l.sort((a, b) => voltsOf(b.d) - voltsOf(a.d)); return { L, dyns: l }; }
 const jarsOf = s => Object.values(s.machines).filter(o => o.kind === 'stormjar'), jarsBy = (s, m) => (s._net?.jars || jarsOf(s)).filter(o => Math.hypot(o.x - m.x, o.y - m.y) <= S.statOf(o).range), JAR = () => P.jar * VT(4);
-// What could reach a machine if it were the only one at work, for the rules and for the screen. volts is a step in R.VOLTS, sum is the real number. from = the strongest thing feeding it.
+// What could reach a machine if it were the only one at work, for the rules and for the screen. volts is the step in R.VOLTS it would work at, 0 if there is too little for it. sum is the real number. from = the strongest thing feeding it.
 export function powerOf(s, m) {
   const can = voltsOf(m); if (!can || !uses(m)) return { volts: 0, from: null, can, gives: 0, sum: 0 }; const jars = jarsBy(s, m), { L, dyns } = reach(s, m), free = L ? freeOf(s, L) : 0, batt = L ? battOf(L) : 0;
   const sum = jars.length * JAR() + dyns.reduce((n, { d, air }) => air ? n + nowOf(s, d) : n, 0) + (L ? Math.min(L.max, free + batt + dyns.reduce((n, { d, air }) => air ? n : n + nowOf(s, d), 0)) : 0);
   const from = jars[0] || best([dyns[0]?.d, ...(free ? L.ms.filter(o => FREE[o.kind] && gives(s, o) > 0) : [])], o => o.kind === 'dawnheart' ? 1e9 : nowOf(s, o)) || (batt ? best(charged(L), push) : null);
-  return { volts: Math.min(can, tierOf(sum)), from, can, gives: tierOf(sum), sum };
+  return { volts: steps(m).find(t => sum >= needs(m) * VT(t) / VT(can) * FULL) || 0, from, can, gives: tierOf(sum), sum, batt };
 }
-// When there is too little, nobody takes more than an even part, and what the small ones leave goes to the big ones. wants: what each asks for. Returns the most any of them gets.
-export function level(wants, has) { let left = has, n = wants.length; for (const w of [...wants].sort((a, b) => a - b)) { if (w > left / n) return left / n; left -= w; n--; } return Infinity; }
-// Each tick: begin() counts what there is, feed() hands it to one machine and says how fast that machine works, end() stores what is left. The even part goes by what was asked for the tick before.
+// Each tick: begin() counts what there is, feed() hands one machine all it needs or nothing, end() stores what is left. Machines are asked in the order they were built, so on a short line the same ones run every time.
 export function begin(s, dt) {
-  const N = nets(s); N.busy = true; N.jars = jarsOf(s); N.dt = dt; N.asked = new Map(); N.pool = new Map([...N.dyn.map(d => [d.id, nowOf(s, d) * dt]), ...N.jars.map(j => [j.id, JAR() * dt])]); N.had = new Map(N.pool);
+  const N = nets(s); N.busy = true; N.jars = jarsOf(s); N.off = new Map(); N.pool = new Map([...N.dyn.map(d => [d.id, nowOf(s, d) * dt]), ...N.jars.map(j => [j.id, JAR() * dt])]); N.had = new Map(N.pool);
   for (const L of N.all) { L.work = freeOf(s, L) * dt; L.flow = L.max * dt; L.batt = 0; N.had.set(L, L.work); for (const b of charged(L)) N.pool.set(b.id, Math.min(b.charge, push(b) * dt)); }
 }
 export function feed(s, m, dt, hot) {
-  const can = voltsOf(m), slow = hot && can ? 0 : 1; m.share = 0; delete m.got; if (!can) return 1; const Q = powerOf(s, m); if (!Q.volts) return slow;
-  const N = nets(s), { L, dyns } = reach(s, m), need = VT(can) * dt; let left = need;
-  const part = id => { if (!N.asked) return left; (N.asked.get(id) || N.asked.set(id, []).get(id)).push(left); return Math.min(left, (N.cut?.get(id) ?? Infinity) * N.dt); }, take = (o, line) => { const k = Math.max(0, Math.min(part(o.id), N.pool?.get(o.id) || 0, line ? L.flow : Infinity)); if (!k) return 0; N.pool.set(o.id, N.pool.get(o.id) - k); if (line) L.flow -= k; left -= k; return k; };
-  for (const j of jarsBy(s, m)) take(j);
-  if (L && (N.had?.get(L) || L.work) > 0) { const k = Math.max(0, Math.min(part(L), L.work)); L.work -= k; L.flow -= k; left -= k; }
-  for (const { d, air } of dyns) { if (left <= need * 1e-9) break; const k = take(d, !air); if (k) { Fu.light(d); d.burn -= k / own(d); } }
-  if (L && left > need * 1e-9) { const cells = charged(L); if (cells.length) { let k = Math.min(part('b' + cells[0].id), L.flow); for (const b of cells) { const t = Math.max(0, Math.min(k, b.charge, N.pool?.get(b.id) ?? 0)); b.charge -= t; N.pool?.set(b.id, (N.pool.get(b.id) || 0) - t); k -= t; left -= t; L.flow -= t; L.batt += t; } } }
-  const v = (need - left) / dt, f = v / VT(Q.volts); m.share = f >= FULL ? 1 : f > 0 ? Math.max(.1, Math.floor(f * 10 + .001) / 10) : 0; m.got = Math.round(v * 10) / 10; return speed(v, slow);
+  const can = voltsOf(m), had = m.off ? 0 : m.got || Infinity; m.share = 0; delete m.got; if (!can) return 1; const N = nets(s), { L, dyns } = reach(s, m), least = hot && S.cooks(m) ? Math.min(can, heatOf(m, R.RECIPES[m.recipe])) : 0;
+  for (const t of steps(m)) {
+    if (t < least) break; const need = VT(t) * dt, got = [], enough = () => left <= need * EPS; let left = need, flow = L ? L.flow ?? Infinity : 0;
+    const take = (o, line) => { const k = Math.max(0, Math.min(left, N.pool?.get(o.id) || 0, line ? flow : Infinity)); if (!k) return; got.push([o, k, line]); left -= k; if (line) flow -= k; };
+    for (const j of jarsBy(s, m)) take(j); const free = L ? Math.max(0, Math.min(left, L.work || 0, flow)) : 0; left -= free; flow -= free;
+    for (const { d, air } of dyns) { if (enough()) break; take(d, !air); }
+    if (L && !enough()) { const cells = charged(L), has = cells.reduce((n, b) => n + b.charge, 0), most = cells.reduce((n, b) => n + holds(b), 0); if (had >= VT(t) || has >= Math.min(left / dt * REST_SECS, most / 2)) for (const b of cells) { if (enough()) break; take(b, true); } }
+    if (!enough()) continue;
+    if (L) { L.work -= free; L.flow = flow; } for (const [o, k] of got) { N.pool.set(o.id, N.pool.get(o.id) - k); if (o.kind === 'dynamo') { Fu.light(o); o.burn -= k / own(o); } else if (o.kind === 'battery') { o.charge = Math.max(0, o.charge - k); L.batt += k; } }
+    m.share = 1; m.got = VT(t); return R.HASTE[t];
+  }
+  const slow = plain(m) && !hot ? 1 : 0; N.off?.set(m.id, slow ? 2 : 1); return slow;
 }
-// For a machine's window: the volts it gets, the volts it wants, and how fast that makes it. At rest it shows what it would get alone.
-export function gets(s, m, P, slow = 1) { const want = VT(P.can), busy = m.got > 0 && (S.cooks(m) ? m.queue > 0 : m.share > 0), got = Math.min(want, busy ? m.got : P.sum); return { got, want, rate: speed(got, slow), short: got < want * .98, shared: busy && P.sum >= want * .98 }; }
+// For a machine's window: the volts it needs, what is left for it when the others have taken theirs, the step it works at (0: none), and who uses the rest when there would be enough without them.
+export function gets(s, m, P) {
+  const want = own(m), runs = !m.off && m.share > 0 && m.got, by = rivals(s, m), used = by.reduce((n, o) => n + o.got, 0), got = runs || Math.min(want, Math.max(0, P.sum - (m.off ? P.batt : 0) - used));
+  return { want, got, step: m.off ? 0 : steps(m).find(t => got >= VT(t) * FULL) || 0, used, by: P.sum - (m.off ? P.batt : 0) >= want * FULL ? by : [] };
+}
 // The other machines at work on the same power, and whether the cable holds no more than its sources already give.
 export function rivals(s, m) { const { L, dyns } = reach(s, m), near = (d, o) => d.air !== false && Math.hypot(d.x - o.x, d.y - o.y) <= S.statOf(d).range; return Object.values(s.machines).filter(o => o !== m && uses(o) && o.kind !== 'bulb' && o.got > 0 && (S.cooks(o) ? o.queue > 0 : o.share > 0) && (L?.ms.includes(o) || dyns.some(({ d, air }) => near(d, o) || (!air ? false : nets(s).of.get(d)?.ms.includes(o))))); }
 export function packed(s, m) { const L = nets(s).of.get(m); return !!L && L.max < own(m) && loadOf(s, L) >= L.max - 1e-6; }
-// Can the power here do at least what a coal fire does, with everyone else at work taking their part? Only then does a load go in without coal.
+// Is there enough here for this machine too, with everyone else at work? Only then does a load go in without coal.
 export function strong(s, m) {
-  const Q = powerOf(s, m); if (!Q.volts) return false; const { L, dyns } = reach(s, m); if (L && charged(L).reduce((n, b) => n + b.charge, 0) > VT(1) * 60) return true;
-  const wants = [own(m)]; for (const id in s.machines) { const o = s.machines[id]; if (o === m || !uses(o) || o.kind === 'bulb' || !(S.cooks(o) ? o.queue > 0 : o.share > 0)) continue; if (L?.ms.includes(o) || dyns.some(({ d }) => d.air !== false && Math.hypot(d.x - o.x, d.y - o.y) <= S.statOf(d).range)) wants.push(own(o)); }
-  return speed(Math.min(own(m), level(wants, Q.sum)), 0) > .99;
+  const Q = powerOf(s, m); if (!Q.volts) return false; const { L, dyns } = reach(s, m); if (L && charged(L).reduce((n, b) => n + b.charge, 0) > own(m) * 60) return true;
+  let has = Q.sum - Q.batt; for (const id in s.machines) { const o = s.machines[id]; if (o === m || o.off || !uses(o) || o.kind === 'bulb' || !(S.cooks(o) ? o.queue > 0 : o.share > 0)) continue; if (L?.ms.includes(o) || dyns.some(({ d }) => d.air !== false && Math.hypot(d.x - o.x, d.y - o.y) <= S.statOf(d).range)) has -= o.got || own(o); }
+  return has >= VT(steps(m).at(-1)) * FULL;
 }
 // For the screen: the volts a line's sources give right now, and the volts its machines want.
 export function supply(s, L) { return { makes: Math.min(L.max, freeOf(s, L) + L.ms.reduce((n, m) => m.kind === 'dynamo' ? n + nowOf(s, m) : n, 0)), wants: L.ms.reduce((n, m) => uses(m) && m.kind !== 'bulb' ? n + own(m) : n, 0) }; }
@@ -116,9 +129,10 @@ export const stoker = (s, L) => stokers(s, L)[0] || null;
 function stoke(s, L) { const pool = nets(s).pool; for (const d of pool ? stokers(s, L) : []) { const k = Math.min(room(L), pool.get(d.id) || 0); if (k <= 0) continue; pool.set(d.id, pool.get(d.id) - k); Fu.light(d); d.burn -= k / own(d); fill(L, k); } }
 export function end(s, dt, ev, away) {
   if (s._net) { s._net.busy = false; s._net.jars = null; }
-  const N = nets(s); for (const L of N.all) { if (N.had) { const c = charged(L)[0]; if (c) N.had.set('b' + c.id, Math.min(Math.max(0, L.flow || 0) + L.batt, battOf(L) * dt)); } if (L.work > 0) fill(L, L.work); L.work = 0; stoke(s, L); }
+  const N = nets(s); for (const L of N.all) { if (L.work > 0) fill(L, L.work); L.work = 0; stoke(s, L); }
   if (N.pool) { if (!away) for (const d of N.dyn) if ((N.pool.get(d.id) ?? 0) < (N.had.get(d.id) || 0) - 1e-9) d.spin = 1; else delete d.spin; // every dynamo that worked turns
-    N.cut = new Map(); for (const [id, l] of N.asked) { const v = level(l, N.had.get(id) || 0); if (v < Infinity) N.cut.set(id, v / N.dt); } N.pool = N.asked = N.had = null; }
+    N.pool = N.had = null; }
+  if (N.off) { for (const id in s.machines) { const m = s.machines[id], o = N.off.get(m.id); if (o) m.off = o; else if (m.off) delete m.off; } N.off = null; }
   if (away) return; for (const L of nets(s).all) tooMuch(s, L, ev); const storm = S.sky(s) === 'storm';
   for (const id in s.machines) { const m = s.machines[id]; if (m.kind !== 'rod480') continue; const every = storm ? P.strike.storm : S.watersAt(s, m.x, m.y).region === 'peaks' ? P.strike.peaks : 0; if (!every) { m.cd = P.strike.storm; continue; } if ((m.cd = Math.min(m.cd, every) - dt) > 0) continue; m.cd = every; let L = nets(s).of.get(m); if (L && L.max < own(m)) { burnOut(s, L, m, own(m), ev); L = null; } const work = P.strike.work * 4 ** (m.v | 0), lost = L ? fill(L, work) : work; ev.push({ e: 'bolt', x: m.x, y: m.y, id: m.id, kept: work - lost }); }
 }

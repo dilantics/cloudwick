@@ -33,10 +33,10 @@ export const U_ITEMS = { compressor: { name: 'Compressor' }, seedoil: { name: 'S
 export const U_PLACE = { compressor: ['machine', 'compressor'] };
 export const U_MACHINES = { compressor: { cost: { compressor: 1 }, blurb: 'Presses oil for steel and dynamos, and sap bricks.', v: [
   { does: 'Works by hand crank, with no power.' },
-  { volts: 1, does: '1.5 times as fast. Takes up to 16 volts.' },
-  { volts: 2, does: '2 times as fast. Takes up to 64 volts.' },
-  { volts: 3, does: '3 times as fast. Takes up to 256 volts.' },
-  { volts: 4, does: '4 times as fast. Takes up to 1,024 volts.' }, { volts: 5, does: '5 times as fast. Takes up to 4,096 volts.' }, { volts: 6, does: '6 times as fast. Takes up to 16,384 volts.' }] } };
+  { volts: 1, does: '1.5 times as fast. Needs 16 volts.' },
+  { volts: 2, does: '2 times as fast. Needs 64 volts.' },
+  { volts: 3, does: '3 times as fast. Needs 256 volts.' },
+  { volts: 4, does: '4 times as fast. Needs 1,024 volts.' }, { volts: 5, does: '5 times as fast. Needs 4,096 volts.' }, { volts: 6, does: '6 times as fast. Needs 16,384 volts.' }] } };
 export const U_CRAFT = { compressor: { in: { stone: 24, copper: 10, gear: 3, bracket: 3 }, n: 1, ...at } };
 export const U_UPGRADES = { compressor: [
   { name: 'Copper compressor', cost: { copper: 12, gear: 4, bracket: 2 }, ...at },

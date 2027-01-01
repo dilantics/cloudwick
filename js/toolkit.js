@@ -1,15 +1,14 @@
-import { carries, supply, laidName, wholeOf, fitFor, gets, loadOf, rivals, packed } from './grid.js';
+import { carries, supply, laidName, wholeOf, fitFor, gets, loadOf, packed, plain } from './grid.js';
 // The panels for pipes, wires and electricity. main.js hands over its helpers once, and asks here for whatever has to do with a line.
 import * as R from './rules.js'; import * as S from './sim.js';
 // A pipe's side, said from the machine: "Into furnace", "Out of chest".
 export const short = m => m.kind === 'trashcan' ? 'trash can' : S.nameOf(m).split(' ').pop().toLowerCase(), wayOf = (q, m) => q.mode === 'auto' ? 'Joined' : q.mode === 'off' || !m ? 'Closed' : `${q.mode === 'in' ? 'Out of' : 'Into'} ${short(m)}`;
 const GLOW = { dusk: 'On at dusk', on: 'Always on', off: 'Off' }, V = v => N(R.VOLTS[v]), N = v => `${(Math.round(v * 10) / 10).toLocaleString('en-US')} volts`, many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
-// Two parts: what it needs and gets, then how fast that is and, when it is short, why and what helps.
-const plainly = m => S.nameOf(m).replace(/ (electric|rail) /, ' ').toLowerCase();
-export function amount(s, m, P, slow) {
-  const G = gets(s, m, P, slow), n = v => (v < 10 ? Math.round(v * 10) / 10 : Math.round(v)).toLocaleString('en-US'), rate = `${Math.round(G.rate * 10) / 10} times as fast`; if (!G.short) return [`Full speed: this ${plainly(m)} gets all ${n(G.want)} volts it needs. `, `It works ${rate}.`];
-  const l = G.got < P.sum * .98 ? rivals(s, m) : [], used = n(l.reduce((v, o) => v + o.got, 0)), why = l.length ? `${l.length > 1 ? 'Other machines are' : `The ${plainly(l[0])} is`} using ${used} volts of the same power. ` : '';
-  return [`This ${plainly(m)} needs ${n(G.want)} volts for full speed, but gets ${n(G.got)}. `, `It works ${rate}. ${why}${packed(s, m) ? 'Its cable is full, so upgrade the cable first.' : 'Add more power sources.'}`];
+// Two parts: whether it has the volts it needs, then what that does or what helps.
+export function amount(s, m, P, coal) {
+  const G = gets(s, m, P), n = v => (v < 10 ? Math.round(v * 10) / 10 : Math.floor(v)).toLocaleString('en-US'); if (G.step === P.can) return [`Has its ${n(G.want)} volts. `, `${R.HASTE[P.can]} times as fast.`];
+  const v = R.MACHINES[m.kind].v.findIndex(V => V.volts === G.step);
+  return [G.step ? `Works as a ${S.nameOf({ kind: m.kind, v }).replace(' electric', '').toLowerCase()}. ` : plain(m) && !(m.off === 1) ? `Works slowly${coal ? ' with coal' : ''}. ` : 'Stopped. ', `Needs ${n(G.want)} volts, gets ${n(G.got)}. ${G.by.length ? `${G.by.length > 1 ? 'Others use' : `The ${S.nameOf(G.by[0]).toLowerCase()} uses`} ${n(G.used)}.` : packed(s, m) ? 'Upgrade the cable.' : 'Add more sources.'}`];
 }
 export function toolkit({ el, btn, img, sheet, again, send, show, close, st, me }) {
   const cell = (dir, ...kids) => { const e = el('div', 'side s' + dir, ...kids); return e; }, side = (name, now, cls, fn) => { const b = btn('pick ' + cls, '', fn); b.append(el('b', '', name), el('small', '', now)); b.ariaLabel = `${name}: ${now}`; return b; };

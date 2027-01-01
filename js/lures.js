@@ -43,7 +43,7 @@ export const clean = (m, o) => { if (m.kind === 'lurelamp' && has(m.wants)) o.wa
 // ---------- the window
 const low = t => t[0].toLowerCase() + t.slice(1), nm = i => low(R.ITEMS[i].name);
 export function panel(h, { item, row, every, holds, held, sig, V, Pw }) {
-  const { s, m, id, send, el, btn, img, sheet, redo, better, away } = h, watts = Pw.volts ? el('p', '', el('b', '', amount(s, m, Pw)[0]), amount(s, m, Pw)[1]) : el('p', '', el('b', '', 'No power, so it does nothing. '), 'Put a source nearby, or plug in a wire.');
+  const { s, m, id, send, el, btn, img, sheet, redo, better, away } = h, watts = el('p', '', el('b', '', amount(s, m, Pw)[0]), amount(s, m, Pw)[1]);
   if (m.kind === 'sparkcoil') {
     const T = target(s, m), lamp = Object.values(s.machines).some(o => o.kind === 'lurelamp' && Math.hypot(o.x - m.x, o.y - m.y) <= V.range), inside = Object.keys(m.store).filter(i => m.store[i] > 0); if (sig(!!T, lamp, JSON.stringify(m.store))) return;
     return sheet(S.nameOf(m), V.does, item(inside[0] || 'sparkcoil', held >= V.cap ? 'It is full.' : !lamp ? 'No lure lamp close enough.' : T ? `Striking ${low(R.FOES[T.c.k].name)}.` : 'Waiting for something to strike.', `${holds}${inside.length ? ` Inside: ${inside.map(i => `${m.store[i]} ${nm(i)}`).join(', ')}.` : ''}`), watts, el('small', '', `Stand it within ${Math.floor(V.range)} tiles of a lure lamp.`), held ? row(btn('act', 'Take everything', () => { send({ t: 'empty', id }); redo(); })) : null, better(), row(away));

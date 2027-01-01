@@ -351,8 +351,8 @@ for (const k in MACHINES) MACHINES[k].name = ITEMS[k].name;
 // Pipes move this many of one thing a second out of each machine. Furnaces rest once the chests on the line hold PIPE_KEEP of what they make.
 export const PIPE_MOVES = 4, PIPE_KEEP = 64;
 export const VOLTS = [0, 16, 64, 256, 1024, 4096, 16384], HASTE = [1, 1.5, 2, 3, 4, 5, 6], COAL_LASTS = 20, FUEL = 50;
-for (const k of ['furnace', 'pot']) for (const V of MACHINES[k].v) if (V.volts) V.does = `${HASTE[V.volts]} times as fast${k === 'pot' ? '' : ', with no coal'}. Takes up to ${VOLTS[V.volts].toLocaleString('en-US')} volts.`;
-for (const V of MACHINES.motor.v) V.does = `Carts go ${(RAILS.drive[V.volts] / 3.9).toFixed(1)} times walking speed. Takes up to ${VOLTS[V.volts].toLocaleString('en-US')} volts.`;
+for (const k of ['furnace', 'pot']) for (const V of MACHINES[k].v) if (V.volts) V.does = `${HASTE[V.volts]} times as fast${k === 'pot' ? '' : ', with no coal'}. Needs ${VOLTS[V.volts].toLocaleString('en-US')} volts.`;
+for (const V of MACHINES.motor.v) V.does = `Carts go ${(RAILS.drive[V.volts] / 3.9).toFixed(1)} times walking speed. Needs ${VOLTS[V.volts].toLocaleString('en-US')} volts.`;
 MACHINES.furnace.v[1].does += ' Hot enough for silver.'; MACHINES.pot.v[1].does += ' Hot enough for steel.'; MACHINES.pot.v[2].does += ' Hot enough for skysteel and moonsilver.'; MACHINES.pot.v[4].does += ' Hot enough for voltsteel.';
 for (const V of MACHINES.dynamo.v) V.does = `Gives ${VOLTS[V.volts].toLocaleString('en-US')} volts to what stands within ${Math.floor(V.range)} tiles. One coal lasts ${COAL_LASTS} seconds.`;
 export const UPGRADES = { ...Ke.K_UPGRADES, ...Fu.U_UPGRADES, ...A.A_UPGRADES, ...E.P_UPGRADES,

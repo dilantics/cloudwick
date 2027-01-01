@@ -7,9 +7,9 @@ const FR = [[1 / 4, '¼'], [1 / 3, '⅓'], [1 / 2, '½'], [2 / 3, '⅔'], [3 / 4
 let sel = null, last = null;
 export function panel(h) {
   const { s, m, id, me, send, el, btn, img, sheet, again, redo, carried, better, away, cost } = h, V = S.statOf(m); if (last !== id) { sel = null; last = id; }
-  const Pw = S.powerOf(s, m), held = S.stored(m), sig = (...l) => again([m.kind, m.v, Pw.volts, Pw.sum, m.got, m.share, held, ...l].join() + carried());
-  const power = () => !Pw.can ? null : el('p', '', el('b', '', Pw.volts ? amount(s, m, Pw)[0] : 'No power, so it works slowly. '), Pw.volts ? amount(s, m, Pw)[1] : 'Power speeds it up.');
-  const every = (secs = V.secs) => { const t = secs / R.HASTE[Pw.volts]; return t < 10 ? t.toFixed(1).replace('.0', '') : Math.round(t); }, holds = V.cap ? `It holds ${held} of ${V.cap}.` : '', item = (i, big, text) => el('div', 'item', img(i, ''), el('p', '', el('b', '', big + ' '), text)), row = (...l) => el('div', 'row', ...l);
+  const Pw = S.powerOf(s, m), held = S.stored(m), sig = (...l) => again([m.kind, m.v, Pw.volts, Pw.sum, m.got, m.off, held, ...l].join() + carried());
+  const power = () => !Pw.can ? null : el('p', '', el('b', '', amount(s, m, Pw)[0]), amount(s, m, Pw)[1]);
+  const every = (secs = V.secs) => { const t = secs / R.HASTE[Pw.can]; return t < 10 ? t.toFixed(1).replace('.0', '') : Math.round(t); }, holds = V.cap ? `It holds ${held} of ${V.cap}.` : '', item = (i, big, text) => el('div', 'item', img(i, ''), el('p', '', el('b', '', big + ' '), text)), row = (...l) => el('div', 'row', ...l);
   const take = () => held ? btn('act', 'Take everything', () => { send({ t: 'empty', id }); redo(); }) : null;
   if (m.kind === 'lurelamp' || m.kind === 'sparkcoil') return Lu.panel(h, { item, row, every, holds, held, sig, V, Pw });
   if (m.kind === 'driftnet') {
@@ -41,7 +41,7 @@ export function panel(h) {
 }
 function recycler(h, V, Pw, power, every, item, row, take) {
   const { s, m, id, send, el, btn, img, sheet, again, redo, carried, better, away } = h, line = m.line || [], n = M.loadOf(m), list = [...new Set((s.bag || []).filter(i => i && s.inv[i] > 0 && !M.whyKeep(s, i)))]; if (sel && !list.includes(sel)) sel = null;
-  if (!again(['rc', m.v, Pw.volts, Pw.sum, m.got, S.stored(m), sel, JSON.stringify([line, m.bits])].join() + carried())) {
+  if (!again(['rc', m.v, Pw.volts, Pw.sum, m.got, m.off, S.stored(m), sel, JSON.stringify([line, m.bits])].join() + carried())) {
     const F = { 3: 'a quarter', 4: 'a third', 6: 'half', 9: 'three quarters', 12: 'all' }[V.part], one = sel && (R.ITEMS[sel].gear || R.GEAR[sel]), max = sel ? Math.min(one ? 1 : 1e9, s.inv[sel], HOLDS - n) : 0;
     const says = i => JUNK[i] ? `Gives ${JUNK[i].out.filter(o => !o[4] || s.found[o[4]]).map(o => (o[1] < o[2] ? `${o[1]} to ${o[2]} ` : o[1] + ' ') + nm(o[0])).join(', or ')}.` : `Each gives ${Object.entries(M.yields(i, V.part, one ? s.wear[i] : null)).map(([j, u]) => `${much(u / M.WHOLE)} ${nm(j)}`).join(', ')}.`;
     const cells = list.map(i => { const b = btn('cell' + (sel === i ? ' on' : ''), '', () => { sel = sel === i ? null : i; redo(); }); b.append(img(i, ''), el('span', '', s.inv[i] > 1 ? String(Math.min(999, s.inv[i])) : '')); b.dataset.tip = i; b.dataset.scrap = i; b.ariaLabel = R.ITEMS[i].name; return b; }), bits = Object.entries(m.bits || {}).map(([j, u]) => `${Math.max(1, Math.floor(u / M.WHOLE * 100))}% of 1 ${nm(j)}`), sc = document.getElementById('sheet').scrollTop;
