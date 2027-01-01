@@ -33,6 +33,7 @@ A vertical-first island building game for the browser. No build step: serve this
 - `js/hunger.js` hunger: ten bars, the reserve behind them, and what each food gives; `js/hungerart.js` its pictures
 - `js/packs.js` the backpack Wick drops on falling (`s.packs`): where it lies, who may empty or carry it; `js/packart.js` its picture
 - `js/sim.js` the world and its rules, no screen or storage. Every change goes through `act(state, player, action)`
+- `js/away.js` the hours the game was closed: what is played out second by second and what is counted in leaps. `catchingUp` in sim.js runs it, `makeUp` in main.js shows the bar
 - `js/host.js` runs the world for one device. Co-op adds a guest version with the same `send` and `step`
 - `js/online.js` the Online panel, `js/cloud.js` accounts and online saves, `js/coop.js` two players in one world, `js/relay.js` the connection between two players, `relay/` the small Cloudflare worker it goes through (not part of the website), `js/config.js` where both live (each part is hidden while it is empty), `js/vendor/supabase.js` Supabase's own library, unchanged (MIT)
 - `supabase/setup.sql` tables, rooms and their protection; run it in the project's SQL editor

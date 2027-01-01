@@ -15,7 +15,7 @@ import { keep as keepWild } from './green.js';
 import { keep as keepFar } from './places.js';
 import { cleanTube, oldSides } from './pipes.js'; import { settle, given } from './starters.js'; import { clean as cleanPools } from './pools.js';
 const REV = 47, GEAR = 25, BACK = 'cloudwick.backup';
-export const pack = s => JSON.stringify({ app: 'cloudwick', at: Date.now(), rev: REV, s: { ...s, pipeAny: 1, pipeSides: 1, cableTiers: 1, addsUp: 1, cleanTwice: 1, silverHot: 1, seen: Object.keys(s.seen).map(Number).sort((a, b) => a - b).map((n, i, l) => (n - (l[i - 1] ?? 0)).toString(36)).join('.'), drift: null, _reach: undefined, _loaves: undefined, _net: undefined, spells: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
+export const pack = (s, at = Date.now()) => JSON.stringify({ app: 'cloudwick', at, rev: REV, s: { ...s, pipeAny: 1, pipeSides: 1, cableTiers: 1, addsUp: 1, cleanTwice: 1, silverHot: 1, seen: Object.keys(s.seen).map(Number).sort((a, b) => a - b).map((n, i, l) => (n - (l[i - 1] ?? 0)).toString(36)).join('.'), drift: null, _reach: undefined, _still: undefined, _loaves: undefined, _net: undefined, spells: undefined, foes: [], players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, line: null, ...(p.ride ? { x: p.ride.x1, y: p.ride.y1, ride: null } : {}) }])) } });
 
 // Worlds and friends from before hunger: everyone starts full, with bread for the road. The loaves used to wait in the first chest, so a world where nobody opened it gets them too.
 function loaves(s, id, p) {
@@ -122,7 +122,7 @@ export const local = {
     const id = W.current(), t = id && W.text(id), w = t && unpack(t); if (w) { try { localStorage.setItem(BACK, t); } catch {} return w; }
     if (t) { let old; try { old = JSON.parse(t).s?.v === 1; } catch {} if (old) { retired = true; try { localStorage.setItem('cloudwick.v1', t); } catch {} W.drop(id); } } W.choose(null); return null; // one that can't be read stays in the list, and a new world gets its own place
   },
-  save(s) { const id = W.current() || W.add(null, { name: W.fresh() }); if (W.current() !== id) W.choose(id); return W.write(id, pack(s), s); },
+  save(s, t) { const id = W.current() || W.add(null, { name: W.fresh() }); if (W.current() !== id) W.choose(id); return W.write(id, t || pack(s), s); },
 };
 
 // Cable used to look only at its strongest source, and before that at nothing. Every line that is too weak for all its sources together becomes a cable that holds them, once. The same again when wind, sun, tide and moon doubled (cleanTwice).

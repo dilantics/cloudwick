@@ -29,7 +29,7 @@ const LIST = {}, listOf = kind => LIST[kind] ||= Object.keys(R.RECIPES).filter(k
 export const turns = m => { const l = listOf(m.kind), i = l.indexOf(R.baseOf(m.recipe)) + 1; return [...l.slice(i), ...l.slice(0, i)].flatMap(R.waysOf); };
 export function flow(s, ev, { loaded, given }) {
   
-  for (const { pipes, ends, takes, gives, pushes, only } of lines(s)) { const may = (c, i) => Pp.spare(only, c, i);
+  for (const { pipes, ends, takes, gives, pushes, only } of s._still ? s._still.lines ||= lines(s) : lines(s)) { const may = (c, i) => Pp.spare(only, c, i);
     if (Tr.eat(s, ends, takes, gives, may)) ev.push({ e: 'flow', k: pipes[0] });
     const chests = ends.filter(m => m.box && Vt.open(s, m)).sort((a, b) => a.id - b.id); if (!chests.length) continue; const from = Mc.once(chests.filter(c => takes.has(c))), to = Mc.once(chests.filter(c => gives.has(c))), count = (l, i) => l.reduce((n, c) => n + (c.box[i] || 0), 0); const held = i => from.reduce((n, c) => n + may(c, i), 0); let moved = false;
     const take = (i, n) => { for (const c of from) { const k = Math.min(n, may(c, i)); if (k) { Lk.take(c, i, k); n -= k; } } }, room = (l, i) => Lk.home(l, i) || l.find(c => Object.keys(c.box).length < R.chestRoom(c));

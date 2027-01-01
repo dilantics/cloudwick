@@ -34,7 +34,7 @@ export function lure(s, m, dt, ev, io) {
 export function target(s, m) { const V = S.statOf(m); for (const id in s.machines) { const o = s.machines[id]; if (o.kind !== 'lurelamp' || !o.lured?.length || Math.hypot(o.x - m.x, o.y - m.y) > V.range) continue; for (const c of o.lured) { const q = where(s, o, c), L = q.there && livesBy(s, o).find(z => z.k === c.k); if (L && L.blade <= V.tier) return { lamp: o, c, q, L }; } } return null; }
 export function zap(s, m, dt, ev, io) {
   const V = S.statOf(m); if (S.stored(m) >= V.cap) return; const T = target(s, m); if (!T) return; const go = io.feed(s, m, dt, true); if (!go) return;
-  m.left ??= V.secs; if ((m.left -= dt * go) > 0) return; m.left = V.secs; const { lamp, c, q, L } = T; c.hp -= V.dmg; c.z = Math.round(s.time * 100) / 100; const done = c.hp <= 0;
+  m.left ??= V.secs; if ((m.left -= dt * go) > 0) return; m.left = V.secs + (dt > .25 ? Math.max(m.left, -2 * dt) : 0); const { lamp, c, q, L } = T; c.hp -= V.dmg; c.z = Math.round(s.time * 100) / 100; const done = c.hp <= 0;
   if (done) { const F = R.FOES[c.k]; note(m, 'combat', F.xp, F.blade > 2 || F.deep ? 5 : 3); lamp.lured = lamp.lured.filter(o => o !== c); m.store[L.drop[0]] = (m.store[L.drop[0]] || 0) + L.drop[1]; } ev.push({ e: 'coil', id: m.id, x: m.x + .5, y: m.y - .5, tx: q.x, ty: q.y - .4, kind: c.k, ...(done ? { done } : {}) });
 }
 export const busy = (s, m) => !!S.powerOf(s, m).volts && (m.kind === 'lurelamp' ? (m.lured?.length || 0) < S.statOf(m).waits && calls(s, m).length > 0 : S.stored(m) < S.statOf(m).cap && !!target(s, m));

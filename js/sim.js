@@ -25,7 +25,7 @@ import * as Ti from './tiers.js'; import { JOIN } from './autos.js';
 import * as Fe from './feasts.js';
 import * as La from './larder.js'; import * as Fu from './fuels.js';
 import * as Tw from './towers.js'; export { towers, towersMax } from './towers.js';
-import * as Gr from './green.js'; import * as Far from './places.js'; import * as Ac from './acts.js'; export * from './farways.js';
+import * as As from './away.js'; import * as Gr from './green.js'; import * as Far from './places.js'; import * as Ac from './acts.js'; export * from './farways.js';
 import { solved } from './puzzles.js'; import * as Lode from './lode.js';
 const { W, H, TILES, NODES, MACHINES, RECIPES, TOOLS, ISLANDS, ISLETS, BEACON, SPAWN, HOME } = R;
 
@@ -237,7 +237,7 @@ export const total = (s, i) => boxes(s).reduce((a, m) => a + (m.box?.[i] || 0), 
 export const canPay = (s, cost, p) => Object.keys(cost).every(i => have(s, i, p) >= cost[i]);
 function pay(s, cost, p, m = 1) { for (const i in cost) { let n = cost[i] * m; const a = Math.min(n, s.inv[i]); s.inv[i] -= a; n -= a; for (const c of n > 0 ? Re.lenders(s, p) : []) { const b = Math.min(n, c.box[i] || 0); if (b) { Lk.take(c, i, b); n -= b; } } } }
 export const bare = (s, x, y) => { if (TILES[tileAt(s, x, y)]?.grows && !s.floors[key(x, y)]) s.nodes[key(x, y)] = { k: null, hp: 0, t: R.SPROUT }; }; // ground that something stood on
-const machineAt = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y);
+const machineAt = (s, x, y) => s._still ? s._still.at.get(key(x, y)) : Object.values(s.machines).find(m => m.x === x && m.y === y);
 // A chest found while exploring. chestAt is where one was made; chestHere is one still waiting, because an opened chest is gone and its tile is free.
 export const chestHere = (s, x, y) => [...R.CHESTS, ...ISLETS].some(c => !s.gifts[c.id] && c.cx === x && c.cy === y);
 export const chestAt = (x, y) => R.CHESTS.some(c => c.cx === x && c.cy === y) || ISLETS.some(i => i.cx === x && i.cy === y);
@@ -371,7 +371,8 @@ export function whyNotTill(s, x, y) {
 }
 export const whyNotSow = (s, kind, x, y) => !s.beds[key(x, y)] ? 'Seeds need a garden bed. Make one with a hoe' : s.beds[key(x, y)].crop ? 'Something grows here' : (soilAt(s, x, y) || kind) !== kind ? `Only ${R.CROPS[soilAt(s, x, y)].name.toLowerCase()} takes root in this ground` : s.inv[R.CROPS[kind].seed] < 1 ? 'No seeds left' : null;
 export const whyNotRich = (s, x, y) => { const b = s.beds[key(x, y)]; return !b?.crop || b.t <= 0 ? 'Fertilizer goes on a crop that is still growing' : b.rich ? 'This one has some already' : s.inv.compost < 1 ? 'No fertilizer left' : null; };
-export const wet = (s, x, y) => best(s, 'farming') >= 20 || !!SOAK[key(x, y)]?.some(q => lakeAt(s, ...q)) || Object.values(s.machines).some(m => We.flows(m) && Math.hypot(m.x - x, m.y - y) <= R.WET) || Pl.near(s, x, y, R.WET);
+export const wet = (s, x, y) => s._still ? As.kept(s._still.wet, key(x, y), () => isWet(s, x, y)) : isWet(s, x, y);
+const isWet = (s, x, y) => best(s, 'farming') >= 20 || !!SOAK[key(x, y)]?.some(q => lakeAt(s, ...q)) || Object.values(s.machines).some(m => We.flows(m) && Math.hypot(m.x - x, m.y - y) <= R.WET) || Pl.near(s, x, y, R.WET);
 export const rodOf = s => Math.min(R.RODS.length - 1, s.rod | 0);
 // ---------- skills
 export const levelOf = (p, k) => R.LEVELS.filter(x => p.skills[k] >= x).length;
@@ -898,12 +899,12 @@ const MK = { rand, feed: feedMk, hit };
 const lend = (s, pid, ev) => ({ give, learn, rand, no: why => ev.push({ e: 'no', pid, why }) });
 export function tick(s, dt, ev = [], away = false) { const n = ev.length; turn(s, dt, ev, away); if (!away) { Mg.step(s, dt, ev); Mg.heed(s, ev, n); } return ev; }
 function turn(s, dt, ev, away) {
-  s.time += dt; s._reach = null; tidyAll(s);
+  s.time += dt; s._reach = null; if (!s._still || s._still.look) tidyAll(s);
   for (const k in s.slick) if ((s.slick[k] -= dt) <= 0) delete s.slick[k];
-  noteDown(s, ev); if (!away) { const h = hour(s), was = h - dt / R.DAY.secs; if (h >= R.DAY.dusk && was < R.DAY.dusk) { s.nights = (s.nights || 0) + 1; ev.push({ e: 'dusk', n: s.nights }); } Gulp.step(s, ev, rand); stepSky(s, ev); Echo.step(s, ev, give); }
+  if (!s._still || s._still.look) noteDown(s, ev); if (!away) { const h = hour(s), was = h - dt / R.DAY.secs; if (h >= R.DAY.dusk && was < R.DAY.dusk) { s.nights = (s.nights || 0) + 1; ev.push({ e: 'dusk', n: s.nights }); } Gulp.step(s, ev, rand); stepSky(s, ev); Echo.step(s, ev, give); }
   if (!away) { for (const id in s.players) as(s, id, () => { stepPlayer(s, s.players[id], id, dt, ev); G.unroll(s, s.players[id], id, i => give(s, i, 1, s.players[id].x, s.players[id].y, ev, id), ev); T.unroll(s, s.players[id], id, ev); shock(s, s.players[id], id, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); }); stepDrops(s, dt, ev); Pk.step(s, dt, ev); Dl.step(s, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
   if (!away) Rail.watch(s, dt); if ((!away || away.leap) && Math.floor(s.time) !== Math.floor(s.time - dt)) T.flow(s, ev, { loaded, given });
-  const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt, rain = (x, y) => { let v = 1; for (const j of jars) { const J = statOf(j); if (J.speed > v && Math.hypot(j.x - x, j.y - y) <= J.range) v = J.speed; } return v; };
+  if (away.late) away.late.clear(); const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away && !away.closed ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt, rain = (x, y) => { let v = 1; for (const j of jars) { const J = statOf(j); if (J.speed > v && Math.hypot(j.x - x, j.y - y) <= J.range) v = J.speed; } return v; };
   const base = dt * (s.gifts.seeds ? 2 : 1);
   for (const k in s.nodes) {
     const n = s.nodes[k]; if (n.t <= 0 || NODES[n.k]?.own) continue; // the Far Sky's ores wake in their own ways
@@ -917,7 +918,7 @@ function turn(s, dt, ev, away) {
       let v = rand(s); n.k = g[g.length - 1][0]; for (const [kind, w] of g) { if ((v -= w) < 0) { n.k = kind; break; } }
     }
     if (n.gen) n.k = 'cobble';
-    n.t = 0; n.hp = NODES[n.k].hp; ev.push({ e: 'grow', x, y, kind: n.k });
+    if (away.late) away.late.set(+k, Math.max(n.t, -dt)); n.t = 0; n.hp = NODES[n.k].hp; ev.push({ e: 'grow', x, y, kind: n.k });
   }
   if (!away) Gr.spread(s, dt, ev, rand); Gr.creep(s, dt, ev, rand); Far.step(s, dt, ev, away, { rand, drop, harm, shove, give, cut });
   for (const k in s.beds) {
@@ -926,10 +927,10 @@ function turn(s, dt, ev, away) {
     if (b.crop !== 'ember' && !soilAt(s, x, y) && best(s, 'farming') >= 10 && D4.some(([c, d]) => { const o = s.beds[key(x + c, y + d)]; return o?.crop && o.crop !== b.crop && o.crop !== 'ember'; }) && rand(s) < R.CROSS) b.crop = 'ember';
     ev.push({ e: 'ripe', x, y, kind: b.crop });
   }
-  G.begin(s, DT);
+  const stormy = m => storms.some(j => Math.hypot(j.x - m.x, j.y - m.y) <= statOf(j).range); G.begin(s, DT);
   for (const m of ms) {
     if (m.kind === 'tap') { G.drip(s, m, DT, away); continue; } if (m.kind === 'bulb') { G.shine(s, m, DT, away); continue; }
-    const M = statOf(m), dt = storms.some(j => Math.hypot(j.x - m.x, j.y - m.y) <= statOf(j).range) ? DT * statOf(storms[0]).speed : DT;
+    const M = statOf(m), dt = storms.length && (s._still ? As.kept(s._still.quick, m, () => stormy(m)) : stormy(m)) ? DT * statOf(storms[0]).speed : DT;
     if (m.kind === 'ice') { if (m.left > 0 && (m.left -= dt) <= 0) { m.left = 0; ev.push({ e: 'melt', x: m.x, y: m.y }); generators(s, ev); } }
     else if (m.kind === 'kettle') { if (Math.floor(s.time) !== Math.floor(s.time - DT)) Ke.reachIn(s, m); Ke.step(m, () => DT * G.feed(s, m, DT), ev); }
     else if (cooks(m)) {
@@ -938,27 +939,27 @@ function turn(s, dt, ev, away) {
         const go = G.feed(s, m, DT, (RECIPES[m.recipe].hot && !m.early) || m.dry >= m.queue); if (!go) { m.left = Math.max(m.left, .01); continue; } m.left -= DT * go;
         while (m.left <= 0 && m.queue > 0) { m.queue--; if (m.dry > m.queue) m.dry = m.queue; const o = RECIPES[m.recipe].out; m.store[o] = (m.store[o] || 0) + (o === 'glass' && boon(s, 'sill') ? 2 : RECIPES[m.recipe].n || 1); Vt.smelted(s, m); ev.push({ e: 'smelt', x: m.x, y: m.y, item: o }); if (!m.queue && m.next?.length) { const o = m.next.shift(); m.recipe = o.r; m.queue = o.n; delete m.dry; addDry(m, o.dry); } m.left = m.queue ? m.left + RECIPES[m.recipe].secs : 0; if (!m.queue) { m.batch = 0; delete m.early; break; } }
       }
-    } else if (Mk.is(m)) { Mk.step(s, m, DT, away && !away.leap, ev, MK);
+    } else if (Mk.is(m)) { const n = away.closed ? Mk.parts(s, m, DT) : 1; if (n < 2) Mk.step(s, m, DT, away && !away.leap, ev, MK); else { let go; const io = { ...MK, feed: (s, m, dt, hot) => go ??= G.feed(s, m, DT, hot) }; for (let i = 0; i < n; i++) Mk.step(s, m, DT / n, false, ev, io); }
     } else if (m.kind === 'motor') { if (!away && Rail.running(s, m)) G.feed(s, m, DT);
     } else if (m.kind === 'nest') {
       if (!m.pet || away || !cozy(s, m) || (m.left -= DT) > 0) continue; const k = m.pet; m.pet = null; m.left = 0; (s.pets ||= {})[k] = { xp: 0 }; const l = Object.keys(s.players).sort((a, b) => Math.hypot(s.players[a].x - m.x, s.players[a].y - m.y) - Math.hypot(s.players[b].x - m.x, s.players[b].y - m.y))[0]; if (l && !s.players[l].pet) s.players[l].pet = k; ev.push({ e: 'hatch', kind: k, x: m.x, y: m.y, pid: l });
     } else if (m.kind === 'trough') {
-      if (!m.hay || (away && away.left <= 0)) continue; const A = R.ANIMALS[m.animal]; let full = stored(m) >= MACHINES.trough.cap; if (full && m.n >= R.HERD) continue;
+      if (!m.hay) continue; const A = R.ANIMALS[m.animal]; let full = stored(m) >= MACHINES.trough.cap; if (full && m.n >= R.HERD) continue;
       if ((m.t -= DT * (m.n || 1) * (!away && picked(s, 'button', 4, 1) && Object.values(s.players).some(p => p.pet === 'button' && Math.hypot(p.x - m.x, p.y - m.y) < 8) ? 1.25 : 1)) > 0) continue;
       if (m.n < R.HERD) { if (grassBy(s, m) >= R.GRASS) { m.n++; ev.push({ e: 'herd', x: m.x, y: m.y, id: m.id }); } m.t = m.n ? m.n < R.HERD ? R.ARRIVE * m.n : A.secs : 5; continue; }
-      m.t += A.secs; m.hay--; m.store[A.out] = (m.store[A.out] || 0) + 1; if (away) away.left--; ev.push({ e: 'lay', x: m.x, y: m.y, id: m.id });
+      m.t += A.secs; m.hay--; m.store[A.out] = (m.store[A.out] || 0) + 1; ev.push({ e: 'lay', x: m.x, y: m.y, id: m.id });
     } else if (m.kind === 'picker') {
-      if ((m.cd -= dt) > 0) continue; m.cd = MACHINES.picker.every;
-      if (stored(m) >= capOf(s, m) || (away && away.left <= 0)) continue; const held = stored(m);
-      const k = nearest(s, m.x + .5, m.y + .5, M.range, M.tier, k => Mk.isVein(s.nodes[k]) || Mk.claimed(s, k) || (s.nodes[k].k === 'tree' && Tp.tapOn(s, k))); const know = away && { ...m.know }; if (k != null) hit(s, +k, M.dmg, ev, m); if (away) m.know = know; if (away) away.left -= stored(m) - held;
+      if ((m.cd -= dt) > 0) continue; m.cd = MACHINES.picker.every + (dt > .25 ? Math.max(m.cd, -dt) : 0);
+      if (stored(m) >= capOf(s, m)) continue;
+      const k = nearest(s, m.x + .5, m.y + .5, M.range, M.tier, k => Mk.isVein(s.nodes[k]) || Mk.claimed(s, k) || (s.nodes[k].k === 'tree' && Tp.tapOn(s, k))); if (k != null) hit(s, +k, M.dmg, ev, m);
     } else if (m.kind === 'kite') {
-      if ((m.cd -= dt) > 0) continue; m.cd = M.every;
+      if ((m.cd -= dt) > 0) continue; m.cd = M.every + (dt > .25 ? Math.max(m.cd, -dt) : 0);
       for (const o of ms) {
         if (o === m || Math.hypot(o.x - m.x, o.y - m.y) > M.range) continue;
         let moved = o.store && collect(s, o, ev, 'kite');
-        const F = o.kind === 'furnace' && o.auto && !away && RECIPES[o.recipe]; // tops up a small stock, and never takes your last few materials
+        const F = o.kind === 'furnace' && o.auto && (!away || away.closed) && RECIPES[o.recipe]; // tops up a small stock, and never takes your last few materials
         if (F && !o.next?.length && mixes(o, F) && (!F.hot || G.heats(o, F, powerOf(s, o)))) { const c = costIn(s, o, F); while (o.queue < 3 && s.inv[F.out] < 20 && Object.keys(c).every(i => s.inv[i] >= c[i] + 8)) { pay(s, c); o.queue++; if (c !== F.in) addDry(o, 1); moved = true; } }
-        if (o.kind === 'dynamo' && !away) for (const i of Fu.PIPED) while (Fu.count(o) < Fu.topUp(o) && s.inv[i] > (i === 'coal' ? 16 : i === 'seedoil' && unlocked(s, RECIPES.steel) ? R.STEEL_OIL : 0)) { s.inv[i]--; Fu.add(o, i, 1); moved = true; }
+        if (o.kind === 'dynamo' && (!away || away.closed)) for (const i of Fu.PIPED) while (Fu.count(o) < Fu.topUp(o) && s.inv[i] > (i === 'coal' ? 16 : i === 'seedoil' && unlocked(s, RECIPES.steel) ? R.STEEL_OIL : 0)) { s.inv[i]--; Fu.add(o, i, 1); moved = true; }
         if (moved) ev.push({ e: 'kite', x: m.x, y: m.y, tx: o.x, ty: o.y });
       }
     }
@@ -992,7 +993,7 @@ function hit(s, k, dmg, ev, m, pid, chained) {
     if (c) drop(s, bar || N.drop, c + bonus, x + .5, y + .6); if (N.extra) drop(s, N.extra, 1, x + .5, y + .8); if (n.k === 'tuft' && pid && Re.inGrass(s)) { drop(s, 'cling', 1, x + .7, y + .7); if (!s.had?.cling) ev.push({ e: 'newcrop', item: 'cling', pid }); } if (n.k === 'tuft' && pid && La.inGrass(s)) { drop(s, 'flax', 1, x + .3, y + .7); if (!s.had?.flax) ev.push({ e: 'newcrop', item: 'flax', pid }); } learn(s, pid, N.xp[0], N.xp[1] / (chained ? 3 : 1), capFor(n), ev, N.drop); count(s, 'broke:' + n.k); const P = N.vein && s.players[pid]; if (P && has(s, P, 'bronze')) { if (!(P.vein > s.time)) ev.push({ e: 'charge', pid, x: P.x, y: P.y }); P.vein = s.time + R.SETS.bronze.secs; } }
   if (N.vein && pid && !chained && !n.gen && temper(s, 'tool') === 'mstorm') { const l = []; for (let b = -5; b < 6; b++) for (let a = -5; a < 6; a++) { const q = key(x + a, y + b), o = s.nodes[q]; if ((a || b) && Math.hypot(a, b) <= 5 && o?.k === n.k && o.t <= 0 && !sealed(s, o.k)) l.push([Math.hypot(a, b), q]); } for (const [, q] of l.sort((a, b) => a[0] - b[0]).slice(0, 3)) { ev.push({ e: 'zap', x: x + .5, y: y + .5, tx: q % W + .5, ty: (q / W | 0) + .5 }); hit(s, q, 99, ev, null, pid, true); } }
   if (pid && !chained && temper(s, 'tool') === 'mstone' && (s.shook = (s.shook || 0) + 1) % 4 === 0) { ev.push({ e: 'quake', x: x + .5, y: y + .5 }); for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) { const q = key(x + a, y + b), o = s.nodes[q]; if ((a || b) && o?.k && o.t <= 0 && !o.gen && NODES[o.k].fx === 'stone' && NODES[o.k].tool <= s.tool && !sealed(s, o.k)) hit(s, q, 99, ev, null, pid, true); } }
-  ev.push({ e: 'broke', x, y, kind: n.k }); n.t = n.gen ? NODES.cobble.regrow : N.regrow * (N.vein && !m && s.players[pid] && levelOf(s.players[pid], 'mining') >= 10 ? R.QUICK : 1); Gr.broke(s, k, n, c, !m && s.players[pid], { drop }); if (n.lode) delete s.nodes[k]; else Far.broke(s, +k, n, c, !m && s.players[pid], { drop, hit, ev, pid, chained, m });
+  ev.push({ e: 'broke', x, y, kind: n.k }); n.t = (shut?.late.get(+k) || 0) + (n.gen ? NODES.cobble.regrow : N.regrow * (N.vein && !m && s.players[pid] && levelOf(s.players[pid], 'mining') >= 10 ? R.QUICK : 1)); Gr.broke(s, k, n, c, !m && s.players[pid], { drop }); if (n.lode) delete s.nodes[k]; else Far.broke(s, +k, n, c, !m && s.players[pid], { drop, hit, ev, pid, chained, m });
   if (N.vein && !m && !chained && !n.gen && levelOf(s.players[pid], 'mining') >= 15 && !worn(s, 'tool', s.players[pid])) for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) { const q = key(x + a, y + b), o = s.nodes[q]; if ((a || b) && o?.k === n.k && o.t <= 0) hit(s, q, 99, ev, null, pid, true); }
   // Only what a pickaxe breaks, and only around what you broke yourself.
   if (!m && !chained && !n.gen && N.fx === 'stone' && s.players[pid]?.mine === k && levelOf(s.players[pid], 'mining') >= 20 && !worn(s, 'tool', s.players[pid])) for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const q = key(x + a, y + b), o = s.nodes[q]; if (o?.k && o.t <= 0 && !o.gen && NODES[o.k].fx === 'stone' && NODES[o.k].tool <= s.tool && !sealed(s, o.k)) hit(s, q, 999, ev, null, pid, true); }
@@ -1008,7 +1009,7 @@ const footing = (s, x, y) => tileAt(s, x, y) || s.slick?.[key(x, y)] > 0;
 export function finish(s, m, most) { const got = {}; while (m.queue > 0 && most-- > 0) { const q = RECIPES[m.recipe], o = q.out, k = o === 'glass' && boon(s, 'sill') ? 2 : q.n || 1; m.store[o] = (m.store[o] || 0) + k; got[o] = (got[o] || 0) + k; m.queue--; m.left = 0; if (m.dry > m.queue) m.dry = m.queue; if (!m.queue && m.next?.length) { const a = m.next.shift(); m.recipe = a.r; m.queue = a.n; delete m.dry; addDry(m, a.dry); } } if (!m.queue) { m.batch = 0; delete m.early; delete m.dry; } return got; }
 // Long sleep: what grows and what works gets further by up to this many seconds, a second at a time, and stops after ms of real time so a big world never stands still.
 // The clock itself stays, so nothing that waits for it comes sooner. from = how far this sleep has got already. Returns how much was done.
-export function leapAhead(s, secs, from, ms) { const was = s.time, t0 = performance.now(), ahead = { left: Infinity, leap: true }, shift = d => { for (const m of Object.values(s.machines)) for (const c of m.lured || []) { c.at += d; if (c.z) c.z += d; } }; let n = 0; shift(from); s.time += from; while (n < secs) { turn(s, 1, NULL, ahead); n++; if (performance.now() - t0 > ms) break; } s.time = was; s._reach = null; shift(-from - n); return n; }
+export function leapAhead(s, secs, from, ms) { const was = s.time, t0 = performance.now(), ahead = { leap: true }, shift = d => { for (const m of Object.values(s.machines)) for (const c of m.lured || []) { c.at += d; if (c.z) c.z += d; } }; let n = 0; shift(from); s.time += from; while (n < secs) { turn(s, 1, NULL, ahead); n++; if (performance.now() - t0 > ms) break; } s.time = was; s._reach = null; shift(-from - n); return n; }
 export const stands = (s, p, x, y) => footing(s, x, y) || Mg.afloat(s, p, x, y); // or on a raft of cloud
 // Where a ride has got to. Returns 1 when it is over.
 export function glide(p) { const q = p.ride, u = Math.min(1, q.t / q.d), e = q.kind === 'gate' ? (u < .5 ? 0 : 1) : u * u * (3 - 2 * u); if (Math.abs(q.x1 - q.x0) > .3) p.face = Math.sign(q.x1 - q.x0); p.x = q.x0 + (q.x1 - q.x0) * e; p.y = q.y0 + (q.y1 - q.y0) * e; p.swing = 0; return u; }
@@ -1376,15 +1377,16 @@ function noteDown(s, ev) {
 }
 // Why the next pickaxe or blade is not on offer yet.
 export function heldBack(s, d) { if (d.needs && !s.found[d.needs]) return `Reach ${ISLANDS[d.needs].name.replace('The ', 'the ')} to learn this.`; return null; }
-export function catchUp(s, secs) {
-  secs = Math.min(secs, 8 * 3600); const before = { ...s.inv }, had = Object.values(s.machines).reduce((a, m) => (Object.entries(m.store).forEach(([i, n]) => a[i] = (a[i] || 0) + n), a), {});
-  const away = { left: R.AWAY_TOTAL };
-  const dt = secs > 3600 ? 1.25 : .5, played = s.time; for (let t = 0; t < secs; t += dt) tick(s, dt, NULL, away);
-  s.time = played;
-  const now = { ...s.inv }; for (const m of Object.values(s.machines)) for (const i in m.store) now[i] += m.store[i];
-  const out = {}; for (const i in now) { const d = now[i] - before[i] - (had[i] || 0); if (d > 0) out[i] = d; }
-  return out;
+// While the game was closed. away.js decides what is played out; the clock itself stays where it was. Hands back what there is more of, in machines and chests too.
+let shut = null;
+const holdings = s => { const o = {}, add = (b, n = 1) => { for (const i in b || {}) if (b[i] > 0) o[i] = (o[i] || 0) + b[i] * n; }; add(s.inv); const ms = Object.values(s.machines); for (const m of ms) { add(m.store); for (const q of m.orders || []) add(q.pool); } for (const m of Mc.once(ms.filter(m => m.box))) add(m.box); return o; };
+export function* catchingUp(s, secs) {
+  const before = holdings(s), away = { leap: true, closed: true, late: new Map() }, was = s.time; let at = was;
+  const end = () => { shut = null; for (const m of Object.values(s.machines)) for (const c of m.lured || []) { c.at += was - at; if (c.z) c.z += was - at; } s._reach = null; };
+  try { for (const part of As.run(s, secs, dt => { shut = away; s.time = at; try { turn(s, dt, NULL, away); } finally { shut = null; at = s.time; s.time = was; } })) yield part; } finally { end(); }
+  tidyAll(s); const now = holdings(s), out = {}; for (const i in now) { const d = Math.floor(now[i] - (before[i] || 0)); if (d > 0) out[i] = d; } return out;
 }
+export function catchUp(s, secs) { const g = catchingUp(s, secs); let q; while (!(q = g.next()).done); return q.value; }
 const NULL = { push() {} };
 Mg.wire({ cut, reap, give, wornBy, harm });
 

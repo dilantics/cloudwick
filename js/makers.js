@@ -1,9 +1,9 @@
 // What the machines in autos.js do. sim.js calls step() once a tick for each of them and passes in what it keeps to itself.
 import * as R from './rules.js'; import * as S from './sim.js';
-import * as Te from './teach.js'; import * as Lu from './lures.js'; import * as Fb from './fishbook.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, DEEP, LOCAL, SHARE, COALS, EDGE, POUCH, HOLDS, hooked } from './autos.js';
+import * as Te from './teach.js'; import { kept } from './away.js'; import * as Lu from './lures.js'; import * as Fb from './fishbook.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, DEEP, LOCAL, SHARE, COALS, EDGE, POUCH, HOLDS, hooked } from './autos.js';
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], { W } = R, UNIT = 24; // recyclers count in 1/288ths, so thirds and quarters of a third all come out even
 export const is = m => Object.hasOwn(AUTOS, m?.kind ?? '');
-const at = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y), has = o => Object.hasOwn(JUNK, o);
+const at = (s, x, y) => s._still ? s._still.at.get(S.key(x, y)) : Object.values(s.machines).find(m => m.x === x && m.y === y), has = o => Object.hasOwn(JUNK, o);
 
 // ---------- where they may stand. null, or why not
 export function whyNot(s, kind, x, y, v = 0) {
@@ -16,7 +16,8 @@ export function whyNot(s, kind, x, y, v = 0) {
 // ---------- finding work
 const water = (m, s) => { const l = D4.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => !S.tileAt(s, x, y) || S.bridgeAt(s, x, y)); return l.find(([x, y]) => S.lakeAt(s, x, y)) || l.find(([x, y]) => !Pl.poured(s, x, y)) || l.find(([x, y]) => Pl.fishy(s, x, y)) || null; };
 // Every tile with a node within reach, nearest first.
-const spots = (s, m, range) => { const l = [], r = Math.ceil(range); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y), k = S.key(m.x + x, m.y + y), n = d <= range && s.nodes[k]; if (n) l.push({ n, k, d }); } return l.sort((a, b) => a.d - b.d); };
+const spots = (s, m, range) => s._still && m.id ? kept(s._still.spots, m, () => tiles(m, range)).map(({ k, d }) => ({ n: s.nodes[k], k, d })).filter(o => o.n) : tiles(m, range, k => s.nodes[k]).map(({ k, d }) => ({ n: s.nodes[k], k, d }));
+const tiles = (m, range, has = () => true) => { const l = [], r = Math.ceil(range); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y), k = S.key(m.x + x, m.y + y); if (d <= range && has(k)) l.push({ k, d }); } return l.sort((a, b) => a.d - b.d); };
 export const isVein = n => R.ORES.has(n.k) && !n.gen, up = n => !(n.t > 0);
 // Two hammers never share a block: the older one has it.
 const blocks = (s, m, V) => D4.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => s.nodes[S.key(x, y)]?.gen && !D4.some(([c, d]) => { const o = at(s, x + c, y + d); return o?.kind === 'hammer' && o.id < m.id; })).slice(0, V.blocks).map(([x, y]) => S.key(x, y));
@@ -34,10 +35,12 @@ const veins = (s, m, V) => spots(s, m, V.range).filter(o => mayDrill(s, V, o.n))
 const tapped = (s, k) => !!S.tapOn(s, k);
 const trees = (s, m, V) => spots(s, m, V.range).filter(o => o.n.k === 'tree' && !tapped(s, o.k));
 // Every other tile of open grass, counted from the machine.
-const plots = (s, m, V) => { const l = [], r = Math.floor(V.range); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if ((x || y) && !(x % 2) && !(y % 2) && Math.hypot(x, y) <= V.range && !S.whyNotPlant({ ...s, inv: { ...s.inv, sapling: 1 } }, m.x + x, m.y + y)) l.push({ plot: S.key(m.x + x, m.y + y) }); return l; };
+const plots = (s, m, V) => s._still ? kept(s._still.plots, m, () => lawn({ ...s, nodes: {} }, m, V)).filter(o => !s.nodes[o.plot]?.k) : lawn(s, m, V);
+const lawn = (s, m, V) => { const l = [], r = Math.floor(V.range), with1 = { ...s, inv: { ...s.inv, sapling: 1 } }; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if ((x || y) && !(x % 2) && !(y % 2) && Math.hypot(x, y) <= V.range && !s.nodes[S.key(m.x + x, m.y + y)]?.k && !S.whyNotPlant(with1, m.x + x, m.y + y)) l.push({ plot: S.key(m.x + x, m.y + y) }); return l; };
 const LOG = 4; // a tree grows back in 24 seconds and gives a picker 5 logs, so a forester may keep one waiting 4 seconds for each log on top
 export const claimed = (s, k) => { const n = s.nodes[k]; if (n?.k === 'tree') return Object.values(s.machines).some(m => { if (m.kind !== 'forester' || m.off) return false; const V = S.statOf(m), c = SEEN.get(m); return !!c && (m.left ?? V.secs) <= LOG * (V.more || 0) && room(s, m) && !(m.seeds > 0 && c.plots.length) && c.at.filter(q => ripe(s, q)).slice(0, V.trees).some(q => +q === +k); }); return false; };
-const bedsBy = (s, m, V) => { const l = []; for (const q in s.beds) { const k = +q, d = Math.hypot(k % W - m.x, (k / W | 0) - m.y); if (d <= V.range) l.push({ b: s.beds[k], k, d }); } return l.sort((a, b) => a.d - b.d); };
+const bedsBy = (s, m, V) => s._still ? kept(s._still.beds, m, () => lieBy(s, m, V).map(({ k, d }) => ({ k, d, get b() { return s.beds[k]; } }))) : lieBy(s, m, V);
+const lieBy = (s, m, V) => { const l = []; for (const q in s.beds) { const k = +q, d = Math.hypot(k % W - m.x, (k / W | 0) - m.y); if (d <= V.range) l.push({ b: s.beds[k], k, d }); } return l.sort((a, b) => a.d - b.d); };
 const room = (s, m) => S.stored(m) < S.statOf(m).cap;
 // Every growing bed in reach, once one of them would dry out before the next round is done.
 const dry = (s, m, V) => { const l = bedsBy(s, m, V).filter(o => o.b.crop && o.b.t > 0); return l.some(o => !(o.b.wet > (V.spray || V.secs) + 1)) ? l : []; };
@@ -68,11 +71,14 @@ function haul(s, m, V, [x, y], ev, { rand }) {
   put(m, i, n); Te.note(m, 'fishing', R.FISH.xp, 5); ev.push({ e: 'hauled', id: m.id, x: m.x, y: m.y, item: i, n });
 }
 // Hammers and drills wind up first, which takes the power, then strike the moment something is there to hit.
+// Away, a tick is a whole second. What a job ran over by counts for the next one. parts: how often a quick machine gets its turn in such a tick.
+export const behind = (m, dt) => dt > .25 ? Math.max(m.left, -2 * dt) : 0;
+export const parts = (s, m, dt) => { const V = S.statOf(m); return Math.max(1, Math.ceil(dt * R.HASTE[V.volts | 0] / Math.min(V.secs, V.spray || V.secs))); };
 const REACH = { hammer: (s, m, V) => blocks(s, m, V).map(k => ({ k, n: s.nodes[k] })), drill: veins };
 function strike(s, m, dt, ev, io) {
   const V = S.statOf(m); if (!room(s, m)) return; let c = SEEN.get(m); if (!c || !(s.time < c.till) || c.till - s.time > 1) SEEN.set(m, c = { till: s.time + .5, at: REACH[m.kind](s, m, V).map(o => o.k) }); if (!c.at.length) return;
-  m.left ??= V.secs; if (m.left > 0 && (m.left -= dt * io.feed(s, m, dt)) > 0) return; m.left = 0; const l = c.at.filter(k => { const n = s.nodes[k]; return n?.k && up(n) && (m.kind === 'hammer' ? n.gen : mayDrill(s, V, n)); }); if (!l.length) return;
-  for (const k of m.kind === 'hammer' ? l : l.slice(0, 1)) { put(m, R.NODES[s.nodes[k].k].drop, V.more || 0); io.hit(s, k, 999, ev, m); } m.left = V.secs;
+  m.left ??= V.secs; if (m.left > 0 && (m.left -= dt * io.feed(s, m, dt)) > 0) return; const late = behind(m, dt); m.left = 0; const l = c.at.filter(k => { const n = s.nodes[k]; return n?.k && up(n) && (m.kind === 'hammer' ? n.gen : mayDrill(s, V, n)); }); if (!l.length) return;
+  for (const k of m.kind === 'hammer' ? l : l.slice(0, 1)) { put(m, R.NODES[s.nodes[k].k].drop, V.more || 0); io.hit(s, k, 999, ev, m); } m.left = V.secs + late;
 }
 const oreName = o => { const n = R.ITEMS[R.NODES[o].drop].name.replace(/ ore$/, ''); return n; };
 export const oreSaid = (why, o) => !o ? 'No ore in this ground.' : why === 'drill' ? oreName(o) + ' needs a better drill.' : why ? oreName(o) + ' joins once you can mine it yourself.' : '';
@@ -88,9 +94,9 @@ const ripe = (s, k) => s.nodes[k]?.k === 'tree' && up(s.nodes[k]);
 const woods = (s, m, V) => { let c = SEEN.get(m); if (!c || !(s.time < c.till) || c.till - s.time > 1) SEEN.set(m, c = { till: s.time + .5, at: trees(s, m, V).map(o => o.k), plots: m.seeds > 0 ? plots(s, m, V).map(o => o.plot) : [] }); return c; };
 function fell(s, m, dt, ev, io) {
   const V = S.statOf(m), c = woods(s, m, V), sow = m.seeds > 0 && c.plots.length; if (!sow && !(room(s, m) && c.at.length)) return;
-  m.left ??= V.secs; if (m.left > 0 && (m.left -= dt * io.feed(s, m, dt)) > 0) return; m.left = 0;
+  m.left ??= V.secs; if (m.left > 0 && (m.left -= dt * io.feed(s, m, dt)) > 0) return; const late = behind(m, dt); m.left = 0;
   if (sow) { for (const k of c.plots.splice(0, V.trees)) { if (!(m.seeds > 0)) break; if (s.nodes[k]?.k) continue; m.seeds--; s.nodes[k] = { k: 'tree', hp: 0, t: R.NODES.tree.regrow, planted: 1 }; ev.push({ e: 'tended', id: m.id, x: m.x, y: m.y, k, kind: 'sapling' }); } c.till = 0; m.left = V.secs; return; }
-  const l = c.at.filter(k => ripe(s, k) && !tapped(s, k)).slice(0, V.trees); if (!l.length) return; for (const k of l) { put(m, 'wood', V.more || 0); io.hit(s, k, 999, ev, m); } m.left = V.secs;
+  const l = c.at.filter(k => ripe(s, k) && !tapped(s, k)).slice(0, V.trees); if (!l.length) return; for (const k of l) { put(m, 'wood', V.more || 0); io.hit(s, k, 999, ev, m); } m.left = V.secs + late;
 }
 // ---------- one tick. io: { rand, feed, hit }. feed is only called while there is work, so nobody burns coal for nothing.
 export function step(s, m, dt, away, ev, io) {

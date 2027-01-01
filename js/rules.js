@@ -498,9 +498,6 @@ SHELVES.machines.items.push(...Jv.J_PARTS); SHELVES.upgrades.items.push(...UPGRA
 for (const k in F.F_WAYS) CRAFT[k].or = [...(CRAFT[k].or || []), ...F.F_WAYS[k]]; SHELVES.parts.items.push('thread', 'glow'); Re.ways(CRAFT); SHELVES.parts.items.push(...Object.keys(Re.V_CRAFT)); SHELVES.armor.items.unshift(...Object.keys(Wo.WONDERS));
 SHELVES.machines.items = SHELVES.machines.items.filter(i => !SHELVES.cables.items.includes(i) && !SHELVES.energy.items.includes(i));
 if (!KIT_SHELF) delete SHELVES.upgrades;
-// Everything machines can gather while the game is closed, for the whole world.
-export const AWAY_TOTAL = 30;
-
 export const MELT = 3; // seconds for ice to become a spring
 export const REACH = 2.7; // how far you can mine
 export const PLANT = { name: 'Sapling', cost: { sapling: 1 }, blurb: 'Grows into a tree on grass.' };

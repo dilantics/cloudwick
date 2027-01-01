@@ -590,7 +590,7 @@ $('gear').onclick = () => { Snd.play('tap'); open ? close() : settings(); };
 // After the sun has gone down for the first time.
 function sundown() { const s = st(), m = Math.round(s.stats.sunAt / 60); show(() => { if (again('sundown')) return; sheet('The sun sets', '', el('div', 'item', img('wick', ''), el('p', '', 'Tomorrow it will rise again. Every light is home.')), el('div', 'seven', ...sevenLights(s)), el('div', 'line', 'Time', `${Math.floor(m / 60)} h ${m % 60} min`), el('div', 'line', 'Land placed', String(s.stats.placed)), el('div', 'row', btn('act', 'Keep building', close))); }); }
 function ending() { const s = st(), n = R.ISLETS.filter(i => s.gifts[i.id]).length, m = Math.round(s.stats.wonAt / 60); show(() => { if (again('end')) return; sheet('The beacon is lit', '', el('div', 'item', img('wick', ''), el('p', '', 'Wick\u2019s flame burns tall again. Far off, two more lights answer.')), el('div', 'line', 'Time', `${m} ${m === 1 ? 'minute' : 'minutes'}`), el('div', 'line', 'Land placed', String(s.stats.placed)), el('div', 'line', 'Gifts found', `${n} of ${R.ISLETS.length}`), el('div', 'row', btn('act', 'Keep building', close))); }); }
-function welcomeBack(gain, secs) { const l = Object.entries(gain); if (!l.length || secs < 60) return; show(() => { if (again('back')) return; const c = el('span', 'cost'); for (const [i, n] of l) c.append(el('span', 'ok', img(i), '+' + n)); sheet('While you were away', 'The machines kept working a little.', c, el('div', 'row', btn('act', 'Carry on', close))); }); }
+function welcomeBack(gain, secs) { const l = Object.entries(gain); if (!l.length || secs < 60) return; show(() => { if (again('back')) return; const c = el('span', 'cost'); for (const [i, n] of l) c.append(el('span', 'ok', img(i), '+' + n.toLocaleString('en-US'))); sheet('While you were away', '', c, el('div', 'row', btn('act', 'Carry on', close))); }); }
 
 // ---------- input
 const hi = $('high'), keys = {}; let dir = [0, 0];
@@ -696,7 +696,7 @@ function rails() {
   if (stood && ui.build?.cat === 'floor' && !p.ride && !open) for (const [x, y] of Rail.trail(st(), ui.build.kind, stood, at)) if (!S.whyNotFloor(st(), ui.build.kind, x, y)) send({ t: 'floor', kind: ui.build.kind, x, y }); stood = at;
 }
 // ---------- running
-let keptAt = 0, kept = true, saving = false; function save() { savedAt = performance.now(); if (started && host && !dead && !host.remote) { kept = local.save(st()); if (kept) keptAt = Date.now(); Net.saved(kept); } }
+let keptAt = 0, kept = true, saving = false; function save() { savedAt = performance.now(); if (started && host && !dead && !host.remote) { kept = local.save(st(), late?.text); if (kept) keptAt = Date.now(); Net.saved(kept); } }
 // When the world was last saved, in words. A friend's bag is kept by the host.
 const ago = t => { const n = Math.floor((Date.now() - t) / 60000); return n < 1 ? 'just now' : `${n} min ago`; };
 function savedWords() {
@@ -708,15 +708,23 @@ async function saveNow() { if (saving || host.remote) return; saving = true; ope
 // Closing the page. The browser asks in its own words, and only while the last few minutes are not safe yet. Staying saves them.
 addEventListener('beforeunload', e => { if (!started || !host || host.remote || dead) return; save(); if (kept && !Net.unsaved()) return; Net.lastWord(); e.preventDefault(); e.returnValue = ''; setTimeout(async () => { if (await saveNow()) toast('You can close the page now.', 'Saved', 4); else toast(kept ? 'Saved on this device, but not online yet.' : 'This browser would not keep it. Copy your save code in the settings.', 'Not saved everywhere', 5); }, 400); });
 let away = null, hidAt = 0; const hide = e => { if (!host) return; const first = !hidAt; if (first) hidAt = Date.now(); letGo(); if (first) { save(); Net.pause(true, 0, e?.type === 'pagehide'); } if (e?.type === 'pagehide') Net.closing(); Snd.hush(true); };
-const back = () => { if (!hidAt) return; const secs = (Date.now() - hidAt) / 1000; hidAt = 0; prev = performance.now(); if (started) { Snd.hush(false); if (secs > 5 && !host.remote) welcomeBack(S.catchUp(st(), secs), secs); } Net.pause(false, secs); };
+const back = () => { if (!hidAt) return; const secs = (Date.now() - hidAt) / 1000; hidAt = 0; prev = performance.now(); if (started) { Snd.hush(false); if (late) { late.more += secs; return; } if (secs > 5 && !host.remote) return makeUp(st(), secs, gain => { welcomeBack(gain, secs); Net.pause(false, secs); }); } Net.pause(false, secs); };
 document.addEventListener('visibilitychange', () => document.hidden ? hide() : back()); addEventListener('pagehide', hide);
-const rouse = w => { const secs = w?.at ? Math.max(0, (Date.now() - w.at) / 1000) : 0; return secs > 5 ? [S.catchUp(w.s, secs), secs] : null; };
+// What went on while the game was closed (away.js), a piece at a time so the page never stands still. Until it is done the world waits, and every save is the one from before, so closing the page halfway loses nothing.
+let late = null; const packed = s => late?.s === s ? late.text : pack(s);
+function makeUp(s, secs, done) {
+  const me = { s, more: 0, text: pack(s, Date.now() - secs * 1000) }, g = S.catchingUp(s, secs); let q; const work = ms => { const t = performance.now(); do q = g.next(); while (!q.done && performance.now() - t < ms); return q.done; };
+  const over = () => { late = null; $('late').hidden = true; prev = performance.now(); done(q.value); if (me.more > 5) makeUp(s, me.more, gain => { if (started) welcomeBack(gain, me.more); Net.pause(false, me.more); }); };
+  late = me; if (work(150)) return over();
+  const next = () => { if (late !== me || st() !== s) { g.return(); if (late === me) { late = null; $('late').hidden = true; } return; } if (work(document.hidden ? 300 : 40)) return over(); $('late').hidden = !started; $('late').lastElementChild.value = q.value; setTimeout(next); }; setTimeout(next);
+}
+const rouse = w => { const secs = w?.at ? Math.max(0, (Date.now() - w.at) / 1000) : 0; away = null; if (secs > 5) makeUp(w.s, secs, gain => { if (started) welcomeBack(gain, secs); else away = [gain, secs]; }); };
 Quest.setup({ el, btn, img, sheet, show, close, again, redo, cost, state: st, me, art: () => view.art, have: i => S.have(st(), i, me()), isOpen: () => !!open, tap: () => Snd.play('tap'), news: n => news.push(n) });
 Rune.setup({ el, btn, img, sheet, again, redo, send, fx, state: st, me });
 Book.setup({ quest: (t, at) => Quest.open(t, at), el, btn, img, sheet, show, close, again, send, state: st, me, id: () => ME, redo, machine, measure, tap: () => Snd.play('tap'), news: n => news.push(n), later: fn => setTimeout(fn, host.remote ? 700 : 60), live: () => started && !open && !ui.focus });
-Net.setup({ reads: t => !!unpack(t), el, btn, img, play, lobby, send: a => send(a),  sheet, show, close, toast, again, pack, begin, save, sheetEl: () => $('sheet'), state: st, started: () => started, remote: () => !!host?.remote, swap: h => { host = h; }, repaint: () => view.repaint(st()), redraw: () => { openSig = ''; if (open) open(); },
-  adopt: t => { const w = unpack(t); if (!w) return false; const gain = rouse(w); begin(w.s); local.save(w.s); if (started) { if (gain) welcomeBack(...gain); } else away = gain; return true; },
-  home: () => { const w = local.load(); const gain = rouse(w); begin(w ? w.s : S.newWorld()); if (!started) away = gain; else if (gain) welcomeBack(...gain); } }); addEventListener('pageshow', back);
+Net.setup({ reads: t => !!unpack(t), el, btn, img, play, lobby, send: a => send(a),  sheet, show, close, toast, again, pack: packed, begin, save, sheetEl: () => $('sheet'), state: st, started: () => started, remote: () => !!host?.remote, swap: h => { host = h; }, repaint: () => view.repaint(st()), redraw: () => { openSig = ''; if (open) open(); },
+  adopt: t => { const w = unpack(t); if (!w) return false; begin(w.s); rouse(w); local.save(w.s, late?.text); return true; },
+  home: () => { const w = local.load(); begin(w ? w.s : S.newWorld()); rouse(w); } }); addEventListener('pageshow', back);
 let afterShow = null; const lookSetup = () => Look.setup({ view, state: st, close, tap: () => Snd.play('tap'), win: () => Gui.size('win'), sheet: () => $('sheet').hidden ? null : $('sheet'), inset: () => parseFloat(getComputedStyle($('top')).top) - 10 || 0,
   landed: () => { view.events([{ e: 'repair' }]); }, over: () => { ui.focus = 0; view.snap(me()); view.cam.y += Math.max(-60, Math.min(60, (ui.pad.bottom - ui.pad.top) / 2 / view.z)); }, done: () => { const f = afterShow; afterShow = null; f?.(); } });
 Gui.setup({ el, btn, sheet, show, again, measure, redo, done: settings, tap: () => Snd.play('tap'), quest: () => ui.goal?.pack ? mapSheet() : Quest.open('main') }); addEventListener('resize', () => { if (!document.activeElement?.matches('input, textarea')) Gui.fit(); view?.resize(); measure(); }); // a keyboard sliding up is not a smaller phone
@@ -732,7 +740,7 @@ function reeling(dt) {
 const near = (o, d) => Math.hypot(o.x - me().x, o.y - me().y) < d, lively = () => { const s = st(), p = me(); return !!(dir[0] || dir[1] || ui.path || ui.chase || ui.stick || ui.focus || ui.sunset || p.ride || p.dash > 0 || p.line?.fish || p.foe != null || Look.active() || view.shake > 0 || s.blasts?.length || s.foes.some(f => f.st !== 'sleep' && near(f, 9)) || Object.values(s.players).some(q => q !== p && (q.dx || q.dy || q.ride) && near(q, 12))); };
 let owed = 0;
 function frame(now) {
-  Pace.next(frame, now); if (!started && (menuT -= now - prev) <= 0) { menuT = 100; menu(); } const dt = Math.min(.05, Math.max(0, (now - prev) / 1000)); prev = now; steer(dt); if (started) reeling(dt); const evs = started ? host.step(dt) : []; if (started) { rails(); if (ui.bare !== bare()) send({ t: 'unhand', on: ui.bare = bare() }); } Thumbs.frame(); if (evs.length) react(evs); guardButton(); Book.frame(dir);
+  Pace.next(frame, now); if (!started && (menuT -= now - prev) <= 0) { menuT = 100; menu(); } const dt = Math.min(.05, Math.max(0, (now - prev) / 1000)); prev = now; steer(dt); if (started && !late) reeling(dt); const evs = started && !late ? host.step(dt) : []; if (started && !late) { rails(); if (ui.bare !== bare()) send({ t: 'unhand', on: ui.bare = bare() }); } Thumbs.frame(); if (evs.length) react(evs); guardButton(); Book.frame(dir);
   if (ui.sunset && Home.since(st()) > 2.5) { ui.sunset = false; ui.focus = Math.max(1, Home.SCENE.end - Home.since(st())); } // a moment beside the sun, then home to the beacon
   if (ui.focus) { ui.focus = Math.max(0, ui.focus - dt); if (!ui.focus && document.body.classList.contains('ending')) { document.body.classList.remove('ending'); st().stats.sunAt > 0 ? sundown() : ending(); } }
   ui.box = boxOpen(); ui.cover = ui.box && innerWidth < 820 ? $('sheet').offsetHeight * Gui.size('win') : 0; ui.aside = ui.box && innerWidth >= 820 ? $('sheet').offsetWidth * Gui.size('win') + 20 : 0; if (started) { Look.frame(dt); if (!open && !ui.focus && Math.hypot(R.BEACON.x + .5 - me().x, R.BEACON.y + .5 - me().y) < 4) Look.warm(); } owed += dt; if (!Pace.skip()) { view.back.slow = Pace.slow(); if (Look.shade() < 1) view.draw(st(), ME, owed, ui); else view.idle(st(), owed); owed = 0; } Pace.set({ busy: started && lively(), open: open && !Look.looking(), title: !started, cam: view.cam }); if ((hudT -= dt) <= 0) { hudT = .1; hud(); if (started) Quest.frame(); if (open) open(); } if (now - savedAt > 5000 && started) save();
@@ -746,10 +754,10 @@ function quit() { if (!started || host.remote) return; close(); setBuild(null); 
 function lobby() { Look.off(); ui.focus = 0; document.body.classList.remove('ending'); started = false; $('title').hidden = false; $('title').classList.remove('gone'); $('toast').classList.remove('on'); stage(); menu(); }
 function start(hot) {
   for (const k of ['sound', 'music']) try { if (localStorage.getItem('cloudwick.' + k) === '0') Snd.vol[k] = false; } catch {}
-  const w = (hot?.save && unpack(hot.save)) || local.load(); begin(w ? w.s : S.newWorld()); if (w && w.at) { const secs = Math.max(0, (Date.now() - w.at) / 1000); if (secs > 5) away = [S.catchUp(w.s, secs), secs]; }
+  const w = (hot?.save && unpack(hot.save)) || local.load(); begin(w ? w.s : S.newWorld()); rouse(w);
   view = new View($('low'), hi); view.reading = () => !$('sheet').hidden; lookSetup(); $('bagb').append(img('bag', ''), el('span', '')); $('skills').append(img('star', '')); $('mapb').append(img('map', '')); $('bookb').append(img('book', '')); $('questb').append(img('quests', '')); $('linesb').append(img('toolkit', '')); $('guardb').append(img('buckler', ''), el('span', '', 'Guard')); begin(st()); stage(); hud(); if (retired) toast('Your old world does not fit the new map. This one is new.', 'A brand-new beginning', 5); menu(); Net.start();
   Pace.next(frame); if (hot?.started) play();
   window.game = { get state() { return st(); }, Quest, Mg, Book, view, ui, send, open: machine, shrine, runes: Rune.test, rooms, S, R };
 }
-const hot = window.claude?.hot; hot?.snapshot?.(() => host ? { save: pack(st()), started } : {}); let begun = false; const once = d => { if (!begun) { begun = true; start(d); } };
+const hot = window.claude?.hot; hot?.snapshot?.(() => host ? { save: packed(st()), started } : {}); let begun = false; const once = d => { if (!begun) { begun = true; start(d); } };
 if (hot?.ready) { hot.ready(once); setTimeout(once, 2500); } else if (TRIES.includes(new URLSearchParams(location.search).get('try'))) import('./trial.js').then(m => m.trial()).catch(() => {}).then(() => once()); else once(hot?.data);
