@@ -25,7 +25,7 @@ export const X_BOSSES = {
 };
 const still = { speed: 0, dmg: 0, still: true, big: true, drop: ['thorn', 1], xp: 0 };
 export const X_FOES = {
-  greenkeeper: { name: 'The Greenkeeper', blade: 8, hp: 3300, speed: 0, dmg: 2, big: true, boss: true, size: 1, drop: ['greenheart', 1], xp: 240 },
+  greenkeeper: { name: 'The Greenkeeper', blade: 8, hp: 3300, speed: 0, dmg: 4, big: true, boss: true, size: 1, drop: ['greenheart', 1], xp: 240 },
   kroot: { name: 'Feeding root', blade: 8, hp: 78, ...still },
   // Stamps, and a row of thorns runs along the ground towards you.
   briarling: { name: 'Briarling', trick: 'briar', blade: 8, hp: 65, speed: 1.6, dmg: 1, wind: 1.2, rest: 2, row: { n: 6, gap: .95, step: .1, r: .56 }, far: 5.6, drop: ['thorn', 1], xp: 24, tip: 'Its thorns run in a straight line. Step to the side.' },

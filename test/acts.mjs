@@ -7,7 +7,7 @@ function hits(g, done, most = 20) { const { s, p, f, C, isle } = g, l = [], had 
   for (; t < most; t += .05) { at(p, px, py); p.shove = 0; p.safe = 9; for (const b of s.blasts) know(b, { on: (x, y) => Math.hypot(b.x - x, b.y - y) < b.r, seen: t, at: t + b.t });
     if (f.seq) { const Q = M.A.order, n = f.seq.length, w = f.mad ? Q.madsecs : Q.secs; if (f.hit === 0) f.seq.forEach((q, i) => know('q' + i, { on: (x, y) => M.quarter(C, x, y) === q, seen: t, at: t + f.t + i * w, i, n })); }
     if (f.spot) { const { x: a, y: b } = f.spot; know('s' + f.k, { on: (x, y) => Math.hypot(x - a, y - b) > M.A.spot.r, seen: t, at: t + f.t }); }
-    if (f.st === 'breath') { const all = [f, ...(f.twins || [])].map(o => ({ ...o })); know('b', { on: (x, y) => all.some(o => S.inCone(o, x, y)), seen: t, at: t + f.t }); }
+    if (f.st === 'breath') { const all = [{ ...f }]; know('b', { on: (x, y) => all.some(o => S.inCone(o, x, y)), seen: t, at: t + f.t }); }
     if (f.st === 'claw') { const { ax, side } = f; know('c' + f.turns + f.both + ax, { on: (x, y) => (ax ? y < C.cy + .5 ? -1 : 1 : x < C.cx + .5 ? -1 : 1) === side, seen: t, at: t + f.t }); }
     if (f.st === 'blaze') know('z', { on: (x, y) => !M.inShade(x, y), seen: t, at: t + f.t });
     if (done(f, t)) break; S.tick(s, .05); if (!s.foes.includes(f)) break; }
@@ -23,7 +23,6 @@ check('barrels', move('keelback', 'roll'), doing());
 check('order', move('twinswan', 'order'), doing());
 check('wind edge', move('stormcrown', 'wind'), doing());
 check('walking light', (dx, dy, share) => ring('longdark', .2, dx, dy, { part: 3, st: 'more', t: 0, again: share > .5 }), doing(), .97, true);
-check('copies', (dx, dy) => ring('longdark', .4, dx, dy, { part: 2, st: 'walk', t: 0, turn: 0, x: I.last.cx + .5 - dx * .3, y: I.last.cy + .5 - dy * .3 }), doing('breath'), .97, true);
 check('tall sweeps', (dx, dy) => ring('longdark', .7, dx, dy, { part: 1, st: 'walk', t: 0 }), doing('claw'), .97, true);
 check('blaze', (dx, dy, share) => ring('darksun', share > .5 ? .9 : .2, dx, dy, { st: 'blaze', t: 2.7, w: 2.7 }), doing('blaze'));
 { // the wind pushes, but anyone who walks against it stays
@@ -33,7 +32,7 @@ check('blaze', (dx, dy, share) => ring('darksun', share > .5 ? .9 : .2, dx, dy, 
 // The end: hit it when it opens, it goes out, and seven lights bring it back. Then somebody has to stay, as before.
 function home(again, pace, react) { const g = ring('darksun', .001, 0, 3, { st: 'open', t: 6, ...(again ? { again: true } : {}) }), { s, p, f } = g, [hx, hy] = M.hearth(); s.beaten = again ? { darksun: true } : {}; s.stage = 11; s.tool = 14; s.sword = 13; s.inv.sword13 = 1; s.kit = { tool: 13, sword: 13 }; let hurt = 0, evs = [], t = 0; const pid = 'p1';
   at(p, hx, hy + 2); for (; t < 5 && f.st !== 'last'; t += .05) { f.hp = Math.min(f.hp, 9); S.tick(s, .05, evs); } ok(f.st === 'last' && s.foes.includes(f) && !evs.some(e => e.e === 'won'), 'it goes out, and that is not the end'); ok(S.bossShare(f) === 0, 'hitting it does nothing now');
-  for (t = 0; t < 200 && s.foes.includes(f); t += .05) { const k = f.spark; let g = k ? k.by ? [hx, hy] : [k.x, k.y] : [hx, hy + 2.4], u = g[0] - p.x, v = g[1] - p.y, l = Math.hypot(u, v) || 1; u /= l; v /= l; for (const h of f.hunts) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < react && !(h.t > 0)) { const c = (react - d) * .9; u += (p.x - h.x) / d * c; v += (p.y - h.y) / d * c; } } const m = Math.hypot(u, v) || 1; S.act(s, pid, { t: 'move', dx: u / m * pace, dy: v / m * pace }); const ev = S.tick(s, .05); evs.push(...ev); hurt += ev.filter(e => e.e === 'hurt').length; p.hp = Math.max(p.hp, 6); }
+  for (t = 0; t < 200 && s.foes.includes(f); t += .05) { const k = f.spark; let g = k ? k.by ? [hx, hy] : [k.x, k.y] : [hx, hy + 2.4], u = g[0] - p.x, v = g[1] - p.y, l = Math.hypot(u, v) || 1; u /= l; v /= l; for (const h of f.hunts) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < react && !(h.t > 0)) { const c = (react - d) * .9; u += (p.x - h.x) / d * c; v += (p.y - h.y) / d * c; } } const m = Math.hypot(u, v) || 1; S.act(s, pid, { t: 'move', dx: u / m * pace, dy: v / m * pace }); const ev = S.tick(s, .05); evs.push(...ev); hurt += ev.filter(e => e.e === 'hurt').length; p.hp = Math.max(p.hp, 9); }
   return { hurt, t, won: evs.some(e => e.e === 'won'), evs, s, p, f }; }
 for (const again of [false, true]) { const h = home(again, 1, 2.6); ok(h.won, 'the lights are home'); ok(h.f.given === M.need(h.f), 'all of them'); if (!again) ok(h.s.beaten.darksun && h.s.inv.sunember === 1, 'and it counts as beaten'); sum.push(`carrying home${again ? ' again' : ''} ${h.t.toFixed(0)}s hurt ${h.hurt}`); } { const h = home(false, 1, 0); sum.push(`never dodging ${h.t.toFixed(0)}s hurt ${h.hurt}`); ok(h.hurt > 0, 'the shadows are worth running from'); }
 { // A hit knocks the light out of your hands: you have to wait a moment, a friend does not.

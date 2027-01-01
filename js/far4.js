@@ -15,7 +15,7 @@ export const X_BOSSES = { twinswan: { isle: 'mlake', piece: 'swanplume', tag: 'S
   row: { r: .8, gap: 1.15, secs: 1, every: .62, n: 3, mad: 5 }, // both of them look along your row
   wings: { at: [6.9, 5.7, 4.5, 3.3, 2.1], r: .82, secs: 1.05, every: .36, last: 1.1 } } }; // light closes in from both sides, then the middle goes
 export const X_FOES = {
-  twinswan: { name: 'Twinswan', blade: 12, hp: 13500, speed: 2.4, dmg: 3, big: true, boss: true, size: 1, drop: ['swanplume', 1], xp: 420 },
+  twinswan: { name: 'Twinswan', blade: 12, hp: 13500, speed: 2.4, dmg: 5, big: true, boss: true, size: 1, drop: ['swanplume', 1], xp: 420 },
   // Always where your reflection would be. Points a line of light along the row you both stand on.
   glimmer: { name: 'Glimmer', trick: 'reflect', blade: 11, hp: 170, speed: 3.6, dmg: 3, wind: .9, rest: 1.5, far: 9, r: .6, drop: ['glassfeather', 1], xp: 38, tip: 'It mirrors your moves. Step up or down when it points, then meet it in the middle.' },
   // Splits light into a fan, then fills the gaps.

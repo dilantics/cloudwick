@@ -14,7 +14,7 @@ export const X_BOSSES = { keelback: { isle: 'flagship', piece: 'shiplamp', tag: 
   haul: { at: [1.5, 2.9, 4.3, 5.7], r: .8, secs: 1.05, turn: .5, every: .32, n: 13 }, // the anchor, swung round on its chain
   side: { r: .95, gap: 1.4, secs: 2.5, then: 2 } } }; // every gun at half the deck, then the other half
 export const X_FOES = {
-  keelback: { name: 'Old Keelback', blade: 10, hp: 5400, speed: 1.1, dmg: 2, big: true, boss: true, size: 1.1, drop: ['shiplamp', 1], xp: 300 },
+  keelback: { name: 'Old Keelback', blade: 10, hp: 5400, speed: 1.1, dmg: 4, big: true, boss: true, size: 1.1, drop: ['shiplamp', 1], xp: 300 },
   // A shot whose fuse is still burning. Hit it and it goes back where it came from.
   dud: { name: 'Burning shot', blade: 1, hp: 4, speed: 0, dmg: 0, still: true, big: true, drop: ['tarrope', 1], xp: 0, hatch: 6 },
   // Throws its anchor, then drags itself after it.

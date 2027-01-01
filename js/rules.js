@@ -667,20 +667,26 @@ export const MOVES = {
   dusk: { at: [.6, .3], again: [.8, .5, .2], r: [2.4, 1.3], secs: 6, near: 1.3, hold: 2.6, grace: 1, stun: 3 }, // the Snuffer
   last: { every: 1.1, rest: 1.3 }, thud: { from: 11, every: 1.5 },
 };
+// Hearts taken by a boss's main blows and its small ones, and how much faster its warnings run. Bosses before Topplestone are not in here and stay as they are.
+export const FIERCE = {
+  topplestone: { big: 3, small: 2, pace: 1 }, snuffer: { big: 3, small: 2, pace: 1.15 }, hushfang: { big: 4, small: 2, pace: 1 }, greenkeeper: { big: 4, small: 2, pace: 1.08 }, keelback: { big: 4, small: 2, pace: 1.04 },
+  longdark: { big: 4, small: 2, pace: 1.05 }, stormcrown: { big: 4, small: 2, pace: 1.06 }, twinswan: { big: 5, small: 2, pace: 1.08 }, darksun: { big: 5, small: 3, pace: 1.08 } };
+export const bites = (kind, n) => { const Z = FIERCE[kind]; return Z ? n > 1 ? Z.big : Z.small : n; };
 export const BOSSES = {
   foreman: { isle: 'yard', piece: 'pin', tag: 'Make it run into a boulder', rocks: [[25, 21], [29, 21], [25, 26], [29, 26]], rockBack: 8, armour: .25, open: 3.5, lane: .9, run: 10.5, ring: 2.4, warn: 1.05, set: .55, turn: 5, full: ['open'] },
   swallower: { isle: 'basin', piece: 'eye', tag: 'Lead it under a stone slab', slabs: [[12, 24], [17, 23], [15, 29]], armour: 1, open: 3.5, up: 1.5, ring: 1.7, warn: 1.05, spit: 1.05, blot: .95, full: ['open', 'up', 'spit'] },
   tidecap: { isle: 'shoal', piece: 'bell', tag: 'Dodge the claw, then strike', armour: 0, open: 2.8, warn: 1.05, tide: 7, slow: .55, full: ['open'] },
   topplestone: { isle: 'crag', piece: 'singstone', tag: 'Hit the stone that glows', armour: .05, warn: 1.15, full: ['open'] }, // topple.js
   // Hits count for more the more lamps are lit. Its breath puts lamps out; stand by one to light it again.
-  snuffer: { isle: 'court', piece: 'nheart', tag: 'Keep the lamps lit', lock: 'court', lamps: [[29, 150], [35, 150], [29, 156], [35, 156]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: .95, cone: 4.6, wide: .6, lane: .9, run: 10, rest: 1.35, helpers: 2, full: [] },
+  snuffer: { isle: 'court', piece: 'nheart', tag: 'Keep the lamps lit', lock: 'court', lamps: [[29, 150], [35, 150], [29, 156], [35, 156]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: .8, blow: [1.05, .95], aim: [.9, .8], cone: 4.6, wide: .5, lane: .9, run: 11.5, rest: .9, calm: [.6, .4], helpers: 2, full: [],
+    gulp: .9, puts: [2, 3], first: 3.6, every: 3.2, cold: 1.6 }, // gulp: how long it draws the light in, puts: how many lamps go out at once (more in a rage). first, every: when a dark lamp's corner is struck, cold: how long that shows
   hushfang: { isle: 'still', piece: 'huntclaw', tag: 'Don\u2019t move when it stares', armour: .05, warn: 1.1, full: ['open'] }, // hush.js
   // Everything so far, one after another. Each part borrows an earlier fight; losing keeps the part you reached.
   // It only wakes for the Dawn key. The key is shown, not spent.
   longdark: { isle: 'last', key: 'dawnkey', piece: 'firstlight', tag: '', parts: [
     { as: 'foreman', tag: 'It hates stone. Don\u2019t step back where it ran', rocks: [[19, 187], [25, 187], [19, 193], [25, 193]], rockBack: 8, armour: .25, open: 3.5, lane: .9, run: 10.5, ring: 2.4, warn: 1.05, set: .55, turn: 5, full: ['open'] },
     { as: 'tidecap', tag: 'It strikes from every side. Then its heart shows', armour: 0, open: 2.8, warn: 1.05, tide: 7, full: ['open'] },
-    { as: 'snuffer', tag: 'Keep the last lamps lit. Its copies breathe too', lamps: [[19, 187], [25, 187], [19, 193], [25, 193]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: .95, cone: 4.6, wide: .6, lane: .9, run: 10, rest: 1.35, helpers: 0, full: [] },
+    { as: 'halo', tag: 'Draw your light around it', armour: .2, ring: 2.1, warn: .9, full: ['open'] }, // halo.js
     { as: 'last', tag: 'It is almost out. So are you', armour: .35, ring: 2.4, warn: 1.05, full: ['slam', 'rest'] }] },
 };
 export const FOES = {
@@ -696,10 +702,10 @@ export const FOES = {
   icebound: { name: 'Icebound', blade: 5, hp: 45, speed: 1.2, dmg: 1, wind: 1, rest: 1.6, drop: ['frostcore', 1], xp: 20, big: true, ice: { r: 1.7, secs: 4 } },
   // Bursts a second after it falls.
   cinder:  { name: 'Cinder', blade: 8, hp: 52, speed: 1.8, dmg: 1, wind: .9, rest: 1.3, drop: ['embercore', 1], xp: 22, burst: 1.6 },
-  longdark: { name: 'The Long Dark', blade: 10, hp: 6000, speed: 1.8, dmg: 3, big: true, boss: true, size: .9, drop: ['firstlight', 1], xp: 200 },
-  topplestone: { name: 'Topplestone', blade: 5, hp: 900, speed: 1.5, dmg: 2, big: true, boss: true, size: .8, drop: ['singstone', 1], xp: 140 },
-  hushfang: { name: 'Hushfang', blade: 7, hp: 1000, speed: 2.2, dmg: 2, big: true, boss: true, size: .8, drop: ['huntclaw', 1], xp: 170 },
-  snuffer: { name: 'The Snuffer', blade: 5, hp: 630, speed: 1.7, dmg: 2, big: true, boss: true, size: .7, drop: ['nheart', 1], xp: 150 },
+  longdark: { name: 'The Long Dark', blade: 10, hp: 6000, speed: 1.8, dmg: 4, big: true, boss: true, size: .9, drop: ['firstlight', 1], xp: 200 },
+  topplestone: { name: 'Topplestone', blade: 5, hp: 900, speed: 1.5, dmg: 3, big: true, boss: true, size: .8, drop: ['singstone', 1], xp: 140 },
+  hushfang: { name: 'Hushfang', blade: 7, hp: 1000, speed: 2.2, dmg: 4, big: true, boss: true, size: .8, drop: ['huntclaw', 1], xp: 170 },
+  snuffer: { name: 'The Snuffer', blade: 5, hp: 1100, speed: 1.7, dmg: 3, big: true, boss: true, size: .7, drop: ['nheart', 1], xp: 150 },
   // Things a boss leaves lying about. They never move.
   egg:    { name: 'Sand egg', blade: 1, hp: 8, speed: 0, dmg: 0, still: true, big: true, hatch: 8, into: 'spitter', drop: ['dust', 1], xp: 0 },
   tpearl: { name: 'Tide pearl', blade: 1, hp: 1, speed: 0, dmg: 0, still: true, big: true, plate: 3, feeds: .008, drop: ['dust', 1], xp: 0 },

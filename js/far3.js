@@ -15,7 +15,7 @@ export const X_BOSSES = { stormcrown: { isle: 'seye', piece: 'stormcrest', tag: 
   sheet: { gap: 1.3, r: .74, secs: 1.1, every: .42, n: 11, hole: 1.45, drift: 1.2 }, // a wall of sparks crosses the island, with one way through that wanders
   eye: { near: 2.5, gap: 1.35, r: .9, secs: 1.5, pace: 3 } } }; // lightning everywhere but close to it, then a stomp
 export const X_FOES = {
-  stormcrown: { name: 'Stormcrown', blade: 11, hp: 9000, speed: 1.35, dmg: 3, big: true, boss: true, size: 1.1, drop: ['stormcrest', 1], xp: 360 },
+  stormcrown: { name: 'Stormcrown', blade: 11, hp: 9000, speed: 1.35, dmg: 4, big: true, boss: true, size: 1.1, drop: ['stormcrest', 1], xp: 360 },
   // Swoops past, and the air it went through catches fire a moment later.
   voltray: { name: 'Voltray', trick: 'swoop', blade: 10, hp: 135, speed: 2.1, dmg: 3, wind: .9, rest: 1.5, back: .7, far: 5.5, swoop: 12, secs: .5, r: .6, burn: .8, drop: ['zapwool', 1], xp: 32, tip: 'Stay off the line it just flew along.' },
   // Stamps, and lightning runs out from it in a cross. Then it turns and stamps again.

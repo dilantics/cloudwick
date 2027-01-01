@@ -10,7 +10,7 @@ await q(() => { game.state.sword = 5; }); await go(110.5, 194.5); await until(()
 await go(124.5, 204.5, 99); await until(() => game.state.blasts?.some(b => b.r > 1)); await W(250); await shot('q_cinder');
 await go(72.5, 218, 99); await W(120); await shot('q_sleep'); await boss("f.st === 'aim' && f.t < .5"); await shot('q_one');
 await set({ f: { st: 'open', t: 9 } }); await W(300); await shot('q_open'); await q(() => { const f = game.state.foes.find(f => f.kind === 'longdark'); f.hp = f.max * 2 / 3 + 3; }); await boss('f.part === 1'); await boss("f.st === 'claw' && f.t < .5"); await shot('q_two');
-await q(() => { const f = game.state.foes.find(f => f.kind === 'longdark'); f.st = 'open'; f.t = 9; f.hp = f.max / 3 + 3; }); await set({}); await boss('f.part === 2'); await boss("f.st === 'breath' && f.t < .5"); await shot('q_three');
+await q(() => { const f = game.state.foes.find(f => f.kind === 'longdark'); f.st = 'open'; f.t = 9; f.hp = f.max / 3 + 3; }); await set({}); await boss('f.part === 2'); await boss("f.st === 'slam' && f.t < .5"); await shot('q_three');
 await set({ f: { hp: 3, st: 'rest', t: 9, lit: [1, 1, 1, 1] } }); await until(() => game.state.beaten.longdark); await W(500); await shot('q_won');
 await p.tap('#bagb'); await W(400); await shot('q_bag'); await p.tap('#sheet .x'); await q(() => game.send({ t: 'home' })); await W(900); assert.equal(await q(() => Math.floor(game.state.players.p1.y) < 81), true);
 await go(64, 67); await q(() => { const s = game.state; for (const i of ['dawnmetal', 'wheat', 'reed', 'oil']) s.inv[i] = 30; game.send({ t: 'repair' }); }); await W(4500); await shot('q_lit'); await W(5000); await shot('q_end'); assert.equal(await q(() => game.state.stage), 5);

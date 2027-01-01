@@ -3,10 +3,10 @@
 // The pictures are in hushart.js. Whatever hurts shows on the ground first.
 import * as R from './rules.js'; import * as P from './places.js';
 export const Q = {
-  step: .7, keep: 7, old: 3.2, r: .62, first: .95, apart: .13, after: .8, still: .5, track: [2.4, 3, 3.6], // your tracks: how far apart, how many it finds, when the first bursts and how long each new one takes
-  warn: [1.8, 1.65, 1.5], hold: [1.3, 1.5, 1.8], grace: .3, ice: 1.2, spots: [2, 4, 6], land: .55,       // the stare: how long you have to find your place, then how long to hold it; icicles land meanwhile
-  runs: [2, 3, 5], gap: [1, .85, .65], run: 1.2, wide: .75,                                              // through the snow
-  leap: 1.1, again: .95, paw: 1.55, open: 3, rise: .7, calm: [1, .8, .55],
+  step: .7, keep: 7, old: 3.2, r: .62, first: .75, apart: .12, after: .65, still: .5, track: [2.4, 3, 3.6], // your tracks: how far apart, how many it finds, when the first bursts and how long each new one takes
+  warn: [1.5, 1.35, 1.2], hold: [1.3, 1.5, 1.8], grace: .3, ice: 1.2, spots: [2, 4, 6], land: .55,       // the stare: how long you have to find your place, then how long to hold it; icicles land meanwhile
+  runs: [2, 3, 5], gap: [.9, .75, .6], run: .95, wide: .75,                                              // through the snow
+  leap: .95, again: .8, paw: 1.55, open: 3, rise: .7, calm: [.8, .6, .45],
 };
 const pi2 = 6.283;
 export const part = f => f.again || f.hp < f.max / 2 ? 2 : f.hp < f.max * .78 ? 1 : 0;

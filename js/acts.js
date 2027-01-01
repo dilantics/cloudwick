@@ -5,9 +5,9 @@ export const A = {
   roll: { n: 2, mad: 3, v: 3.4, every: .16, lead: 1.15, steps: 28, r: .62 },                   // Keelback: loose barrels bounce about the deck
   wind: { warn: 1.1, blow: 3, n: 2, mad: 3, push: .42, every: .25, edge: 2.5, again: .9, r: .74 }, // Stormcrown: walk against the wind, the far edge crackles
   order: { n: 3, mad: 5, show: .62, wait: .4, secs: 1.15, madsecs: 1 },                        // Twinswan: quarters flash in an order, then break in that order
-  trail: { gap: .8, r: .8, secs: .95 }, tall: 1.6, broad: 1.3, breath: 1.55, twins: [2.7, -2.7], from: 3.7,             // the Long Dark: its run, its tall sweeps, its copies
+  trail: { gap: .8, r: .8, secs: .95 }, tall: 1.6, broad: 1.3,             // the Long Dark: its run, its tall sweeps
   spot: { n: 5, again: 7, r: 1.4, first: 1.7, secs: 1.15, step: 2.2, dmg: 3 },                 // and one light that walks
-  steps: { late: [1.7, 2.9], hit: .55, n: 2, every: .05 },                                         // the Long Dark: your own steps come after you. late: how long after you
+  steps: { late: [1.7, 4.3], hit: .55, n: 1, every: .05 },                                         // the Long Dark: your own steps come after you. late: how long after you
   ball: { first: 4, again: 5, v: 2.3, faster: .12, secs: 9, hit: .6, n: 3, burst: 1.5, warn: 1.1 },  // Stormcrown: a ball of lightning hunts you while it does everything else
   flip: { n: 1, mad: 2, least: 2, pace: 3.4, think: .8, r: 1.5, dmg: 3, gap: .5 },                // Twinswan: you and your reflection trade places, and only one spot is safe
   gaps: { every: 3.4, n: [0, 2, 3], r: 1.2, warn: 1.3, secs: 9, dmg: 2, sun: 3, bowl: 2.3 },          // the Dark Sun: pieces of the floor go out and stay out for a while
@@ -47,7 +47,6 @@ export function order(s, f, here, I, ev, L, calm) { const Q = A.order, n = f.mad
 // ---------- the Long Dark. It borrows, but never the same way twice.
 export const borrows = f => f.kind === 'longdark';
 export function trail(s, f, ok) { const Q = A.trail; if (f.mark && dist(f, ...f.mark) < Q.gap) return; f.mark = [f.x, f.y]; P.blast(s, ok, f.x, f.y, Q.r, Q.secs, 'night', { n: 1 }); }
-export function copies(f, p, ok) { f.twins = []; if (!p) return; const a0 = Math.atan2(f.y - p.y, f.x - p.x); for (const o of A.twins) for (const r of [A.from, 3, 2.3]) { const x = p.x + Math.cos(a0 + o) * r, y = p.y + Math.sin(a0 + o) * r; if (!ok(x, y)) continue; f.twins.push({ x, y, dx: -Math.cos(a0 + o), dy: -Math.sin(a0 + o) }); break; } }
 export function spot(s, f, here, p, ok, ev, L, over) { const Q = A.spot, n = f.again ? Q.again : Q.n, hop = (o, far) => { for (let i = 0; i < 30; i++) { const a = L.rand(s) * pi2, r = far * (.6 + L.rand(s) * .4), x = o.x + Math.cos(a) * r, y = o.y + Math.sin(a) * r; if (ok(x, y) && ok(x + .8, y) && ok(x - .8, y) && ok(x, y + .8) && ok(x, y - .8)) return { x, y }; } return { x: R.ISLANDS[f.isle].cx + .5, y: R.ISLANDS[f.isle].cy + .5 }; };
   if (!f.spot) { if (!p) return over(); f.k = 0; f.spot = hop(p, 2); f.next = hop(f.spot, Q.step); f.w = f.t = Math.max(Q.first, .6 + Math.max(0, ...here.map(([, q]) => dist(q, f.spot.x, f.spot.y) - Q.r)) / 3.6); return; } if (f.t > 0) return;
   ev.push({ e: 'gasp', x: f.spot.x, y: f.spot.y }); for (const [id, q] of here) if (dist(q, f.spot.x, f.spot.y) > Q.r) L.harm(s, q, id, Q.dmg, ev);

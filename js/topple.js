@@ -2,10 +2,10 @@
 // It also drops stone by stone, and hides the singing stone among others. The pictures are in toppleart.js. Whatever hurts shows on the ground first.
 import * as R from './rules.js'; import * as P from './places.js';
 export const Q = {
-  n: 5, len: 4.3, wide: .95, turn: 3.4, warn: 1.15, set: .72, next: .98, flips: [1, 2, 3], fall: .16, // the fall: how long and wide, when it stops turning, and how many times it goes over
-  rings: [1.45, 2.8, 4.15], first: 1.05, each: [.8, .72, .64], ringdmg: 1,                            // stone by stone: under it first, then farther and farther out
-  cups: [3, 3, 4], far: 2.7, show: 1.25, swaps: [3, 4, 5], swap: [.8, .68, .55], burst: 1.45, secs: 1.05, // the singing stone among others
-  open: 3, rise: .7, calm: [1.1, .9, .6],
+  n: 5, len: 4.3, wide: .95, turn: 4, warn: .88, set: .62, next: .74, flips: [1, 2, 3], fall: .16, // the fall: how long and wide, when it stops turning, and how many times it goes over
+  rings: [1.45, 2.8, 4.15], first: .8, each: [.6, .54, .48], ringdmg: 1,                            // stone by stone: under it first, then farther and farther out
+  cups: [3, 3, 4], far: 2.7, show: 1.25, swaps: [3, 4, 5], swap: [.8, .68, .55], hum: [1.2, 1.05, .95], safe: 1.55, secs: .5, // the singing stone among others
+  open: 3, rise: .7, calm: [.85, .65, .45],
 };
 const pi2 = 6.283, turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const part = f => f.again || f.hp < f.max / 2 ? 2 : f.hp < f.max * .78 ? 1 : 0;
@@ -34,12 +34,13 @@ export function topplestone(s, f, B, here, near, dt, ev, ok, L) {
     f.row = Array.from({ length: Q.n }, (_, i) => ({ x: f.x + c * f.len * i / (Q.n - 1), y: f.y + z * f.len * i / (Q.n - 1) })); f.heart = 1 + Math.floor(L.rand(s) * (Q.n - 2)); ({ x: f.x, y: f.y } = f.row[f.heart]); open(); return; }
   // Stone by stone: each lands on the last, and the blow runs out from it one ring at a time. Step in behind it.
   if (f.st === 'drop') { if (f.t > 0) return; const [a, b] = band(f); ev.push({ e: 'slam', x: f.x, y: f.y, soft: f.k > 0 }); for (const [id, q] of here) { const d = Math.hypot(q.x - f.x, q.y - f.y); if (d >= a && d < b) L.harm(s, q, id, Q.ringdmg, ev); } if (++f.k >= Q.rings.length) { calm(); return; } f.w = f.t = Q.each[n]; return; }
-  // Which stone sings? They change places, then all the others burst.
+  // Which stone sings? They change places, then the whole crag shakes, and only beside the one that sang is it safe.
   if (f.st === 'cups') {
     if (f.swap) { const { i, j, a, b } = f.swap, u = Math.max(0, Math.min(1, 1 - f.t / f.w)), e = u * u * (3 - 2 * u), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, go = (c, from, d) => { const w = Math.atan2(from[1] - my, from[0] - mx) + d * e * Math.PI, r = Math.hypot(from[0] - mx, from[1] - my), flat = 1 - .45 * Math.sin(e * Math.PI); c.x = mx + Math.cos(w) * r * flat; c.y = my + Math.sin(w) * r * flat; }; go(f.cups[i], a, 1); go(f.cups[j], b, 1); }
     if (f.t > 0) return; if (f.swap) { const { i, j, a, b } = f.swap; [f.cups[i].x, f.cups[i].y] = b; [f.cups[j].x, f.cups[j].y] = a; f.swap = null; }
     if (f.left-- > 0) { const k = f.cups.length, i = f.left % 2 ? f.heart : Math.floor(L.rand(s) * k), j = (i + 1 + Math.floor(L.rand(s) * (k - 1))) % k; f.swap = { i, j, a: [f.cups[i].x, f.cups[i].y], b: [f.cups[j].x, f.cups[j].y] }; f.w = f.t = Q.swap[n]; ev.push({ e: 'roll', x: f.x, y: f.y }); return; }
-    const h = f.cups[f.heart]; f.cups.forEach((c, i) => { if (i !== f.heart) P.blast(s, ok, c.x, c.y, Q.burst, Q.secs, 'topple', { n: 1 }); }); f.x = h.x; f.y = h.y; open(); return; }
+    f.st = 'hum'; f.w = f.t = Q.hum[n]; warn(); return; }
+  if (f.st === 'hum') { if (f.t > 0) return; const h = f.cups[f.heart]; for (const c of f.cups) ev.push({ e: 'slam', x: c.x, y: c.y }); for (const [id, q] of here) if (Math.hypot(q.x - h.x, q.y - h.y) > Q.safe) L.harm(s, q, id, R.FOES[f.kind].dmg, ev); f.x = h.x; f.y = h.y; open(); return; }
   if (f.st === 'open') { if (f.cups?.length > 1 && f.t < Q.open - Q.secs) { f.cups = null; } if (f.t <= 0) { f.st = 'rise'; f.t = Q.rise; } return; }
   if (f.t <= 0) calm();
 }

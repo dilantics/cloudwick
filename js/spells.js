@@ -178,7 +178,7 @@ export const TURNS = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) =
 export const ROOT = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) => [el, Object.keys(E.tree)[0]]));
 export const GIFT = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) => [el, Object.keys(E.tree).find(id => id !== ROOT[el] && !E.tree[id].pts && !E.tree[id].cap && !E.tree[id].lv)])); // comes with the flame too, to be of use right away
 // The element each boss is weak to. Its spells aren't halved there, and for SOFT.secs after one lands, everything hits that boss harder. Helps, never needed.
-export const WEAK = { foreman: 'water', swallower: 'fire', tidecap: 'earth', topplestone: 'wind', hushfang: 'moon', snuffer: 'fire', greenkeeper: 'fire', keelback: 'wind', stormcrown: 'earth', twinswan: 'water', darksun: 'light', last: 'fire' }, SOFT = { times: 1.25, secs: 6 };
+export const WEAK = { foreman: 'water', swallower: 'fire', tidecap: 'earth', topplestone: 'wind', hushfang: 'moon', snuffer: 'fire', greenkeeper: 'fire', keelback: 'wind', stormcrown: 'earth', twinswan: 'water', darksun: 'light', halo: 'fire', last: 'fire' }, SOFT = { times: 1.25, secs: 6 };
 export const GREET = { come: 1, stay: 4, go: 1.2, r: 1.7 }; // a wild flame comes up to whoever sets foot on its island for the first time
 // Lantern glasses. mana = how much Wick can hold, tier = what a spell can hurt even without the blade for it, dmg = how hard.
 export const GLASSES = [null,
