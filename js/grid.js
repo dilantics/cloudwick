@@ -97,6 +97,9 @@ export function feed(s, m, dt, hot) {
 }
 // For a machine's window: the volts it gets, the volts it wants, and how fast that makes it. At rest it shows what it would get alone.
 export function gets(s, m, P, slow = 1) { const want = VT(P.can), busy = m.got > 0 && (S.cooks(m) ? m.queue > 0 : m.share > 0), got = Math.min(want, busy ? m.got : P.sum); return { got, want, rate: speed(got, slow), short: got < want * .98, shared: busy && P.sum >= want * .98 }; }
+// The other machines at work on the same power, and whether the cable holds no more than its sources already give.
+export function rivals(s, m) { const { L, dyns } = reach(s, m), near = (d, o) => d.air !== false && Math.hypot(d.x - o.x, d.y - o.y) <= S.statOf(d).range; return Object.values(s.machines).filter(o => o !== m && uses(o) && o.kind !== 'bulb' && o.got > 0 && (S.cooks(o) ? o.queue > 0 : o.share > 0) && (L?.ms.includes(o) || dyns.some(({ d, air }) => near(d, o) || (!air ? false : nets(s).of.get(d)?.ms.includes(o))))); }
+export function packed(s, m) { const L = nets(s).of.get(m); return !!L && L.max < own(m) && loadOf(s, L) >= L.max - 1e-6; }
 // Can the power here do at least what a coal fire does, with everyone else at work taking their part? Only then does a load go in without coal.
 export function strong(s, m) {
   const Q = powerOf(s, m); if (!Q.volts) return false; const { L, dyns } = reach(s, m); if (L && charged(L).reduce((n, b) => n + b.charge, 0) > VT(1) * 60) return true;
