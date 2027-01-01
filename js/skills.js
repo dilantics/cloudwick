@@ -14,41 +14,41 @@ export const QUICK = .75; // Mining 10: how much of its usual time a vein broken
 export const EACH = { mining: .01, farming: .01, fishing: .01, combat: .02, boss: .01, cooking: .02 };
 // pace: how many points one unit of teaching is worth, because a crop or a fish takes longer than a stone. Mining is under 1 because it is what everyone does most.
 export const SKILLS = {
-  mining: { name: 'Mining', pace: .7, how: 'Break stone, coal and ore.', each: 'Every level swings your pickaxe 1% faster. From level 5, only ore veins give Mining points. Stone, trees and the generator stop counting.', big: [
-    ['Third strike', 'Every third pickaxe hit counts double.'],
+  mining: { name: 'Mining', pace: .7, how: 'Break stone, coal and ore.', each: 'Your pickaxe swings 1% faster.', big: [
+    ['Third strike', 'Every third hit counts double.'],
     ['Light hands', 'Your pickaxe wears out half as fast.'],
-    ['Quick veins', 'Ore you mine by hand grows back a quarter sooner.'],
+    ['Quick veins', 'Ore you mine grows back a quarter sooner.'],
     ['Whole vein', 'Breaking an ore takes its neighbours too.'],
-    ['Shatter', 'Breaking a rock or an ore breaks every stone around it.'],
-    ['Fortune', 'Every second ore you break drops one more.']] },
-  farming: { name: 'Farming', pace: 1, how: 'Cut tall grass for seeds, make a hoe, then sow and harvest. The Meadow near Home has ripe wheat.', each: 'Every level makes your crops grow 1% faster.', big: [
-    ['Green mitten', 'Harvesting replants the bed by itself.'],
-    ['Wet roots', 'Seeds are watered the moment they are planted, also when a harvest replants the bed.'],
-    ['Cross-breeding', 'Two different crops side by side can become an emberbloom.'],
-    ['Giant harvest', 'Four ripe beds of one crop in a square give double, all at once.'],
-    ['Rainmaker', 'Every garden bed waters itself.'],
+    ['Shatter', 'Breaking a rock or ore breaks the stone around it.'],
+    ['Fortune', 'Every second ore drops one more.']] },
+  farming: { name: 'Farming', pace: 1, how: 'Cut tall grass for seeds, make a hoe, then sow and harvest. The Meadow near Home has ripe wheat.', each: 'Your crops grow 1% faster.', big: [
+    ['Green mitten', 'Harvesting replants the bed.'],
+    ['Wet roots', 'Seeds are watered as you plant them.'],
+    ['Cross-breeding', 'Two different crops side by side can grow an emberbloom.'],
+    ['Giant harvest', 'Four ripe beds of one crop in a square give double.'],
+    ['Rainmaker', 'Garden beds water themselves.'],
     ['Bumper crop', 'Every harvest gives one more.']] },
-  fishing: { name: 'Fishing', pace: 1.5, how: 'Make a rod and cast into the clouds or a lake. Prize fish fight back.', each: 'Every level makes fish bite 1% sooner and prize fish strain your line 1% less.', big: [
-    ['Patient hands', 'You get twice as long to answer a bite.'],
+  fishing: { name: 'Fishing', pace: 1.5, how: 'Make a rod and cast into the clouds or a lake. Prize fish fight back.', each: 'Fish bite 1% sooner and strain your line 1% less.', big: [
+    ['Patient hands', 'Twice as long to answer a bite.'],
     ['Crate hook', 'Cast at a drifting balloon to reel it in.'],
     ['Twin hooks', 'Every catch brings two.'],
-    ['Deep line', 'Now and then a sunken chest comes up, with metal inside.'],
+    ['Deep line', 'Sometimes you pull up a chest of metal.'],
     ['Quick bite', 'Fish bite twice as fast.'],
     ['Trophy water', 'Prize fish come up twice as often.']] },
-  combat: { name: 'Combat', pace: .46, how: 'Take a blade to the Dusk Patch near Home, or to the dark end of the Quarry.', each: 'Every level makes you hit 2% harder, rounded down. Bosses feel half of it.', big: [
-    ['Wide swing', 'Each swing hits every creature around you.'],
-    ['Dash', 'Flick the screen to dash. Nothing can touch you mid-dash.'],
-    ['Flare', 'Every fifth hit bursts into light and stuns them.'],
-    ['Second wind', 'Once a minute, a blow that would put Wick out leaves two hearts instead.'],
-    ['Dawn', 'The burst comes every third hit, and beating a creature mends a heart.'],
-    ['Last light', 'A creature under a quarter of its health goes down in one hit. Bosses do not.']] },
-  cooking: { name: 'Cooking', pace: 1, how: 'Bake bread, cook in a furnace, or mix a meal in a kettle.', each: 'Every level makes the food you eat work 2% longer.', big: [
-    ['Good nose', 'Food you eat mends one more heart.'],
-    ['Bigger pot', 'A kettle makes four meals instead of three.'],
+  combat: { name: 'Combat', pace: .46, how: 'Take a blade to the Dusk Patch near Home, or to the dark end of the Quarry.', each: 'You hit 2% harder.', big: [
+    ['Wide swing', 'Swings hit every creature around you.'],
+    ['Dash', 'Flick to dash. Nothing can hit you mid-dash.'],
+    ['Flare', 'Every fifth hit stuns.'],
+    ['Second wind', 'Once a minute, a deadly blow leaves you two hearts.'],
+    ['Dawn', 'Every third hit stuns, and each win mends a heart.'],
+    ['Last light', 'One hit finishes creatures under a quarter health. Not bosses.']] },
+  cooking: { name: 'Cooking', pace: 1, how: 'Bake bread, cook in a furnace, or mix a meal in a kettle.', each: 'Food works 2% longer.', big: [
+    ['Good nose', 'Food mends one more heart.'],
+    ['Bigger pot', 'Kettles make four meals, not three.'],
     ['Big portions', 'What a kettle meal gives you lasts half again as long.'],
-    ['Second helping', 'Every third dish you take from a furnace comes with one more.'],
-    ['Shared table', 'What you eat also works for friends close by.'],
-    ['Master cook', 'The kettle needs one of each ingredient instead of two.']] },
+    ['Second helping', 'Every third furnace dish gives one more.'],
+    ['Shared table', 'Your food also works for friends close by.'],
+    ['Master cook', 'Kettles need one of each ingredient, not two.']] },
 };
 // Junk on a hand rod, by Fishing level: [from this level, share of casts]. Nets have their own.
 export const JUNK_ODDS = [[0, 1 / 6], [1, 1 / 10], [5, 1 / 15], [10, 1 / 20], [15, 0]];

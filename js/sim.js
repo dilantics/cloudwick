@@ -341,7 +341,7 @@ export function whyNotPlant(s, x, y) {
 export const soilAt = (s, x, y) => tileAt(s, x, y) === Re.SOIL_KIND ? Re.SOIL[isleAt(x, y)] : undefined;
 export const bedGround = (s, x, y) => tileAt(s, x, y) === 'turf' || !!soilAt(s, x, y);
 export function whyNotTill(s, x, y) {
-  if (!bedGround(s, x, y) || s.floors[key(x, y)]) return 'Beds need grass'; if (soilAt(s, x, y) && s.nodes[key(x, y)]?.nat) return 'Something grows back here';
+  if (!bedGround(s, x, y) || s.floors[key(x, y)]) return 'Beds need grass'; const stays = soilAt(s, x, y) && Gd.whyStays(s, x, y); if (stays) return stays;
   if (isBeacon(x, y) || machineAt(s, x, y) || chestHere(s, x, y) || s.beds[key(x, y)]) return 'Something is already here';
   const n = s.nodes[key(x, y)]; return n?.k && (n.t <= 0 || n.planted || n.gen) ? 'Something grows here' : null;
 }

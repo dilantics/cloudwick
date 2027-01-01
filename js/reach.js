@@ -14,19 +14,19 @@ export const HAD = 2;        // chests from before clingvine lent to anything wi
 export const IN_GRASS = 8;   // every eighth tall grass cut by hand hides some, once the Quarry is reached. The first one does too
 // The five vines, weakest first. Clingvine is found in grass. Each later one starts as the one before it, grafted at a workbench with
 // something from its place, and then grows in beds like any crop: one gives two. from = the graft, at = the place, also = what else it is good for.
-// soil = an island whose own ground takes a hoe too, for this vine and nothing else.
+// soil = an island whose own ground takes a hoe too, for this vine and nothing else. on = the same in words.
 export const VINES = {
   cling:     { name: 'Clingvine', secs: 375, xp: 10, also: 'Four twist into a cord.' },
-  shellvine: { name: 'Shellvine', secs: 525, xp: 16, at: 'flats', soil: 'flats',  from: { cling: 4, shell: 2 },          also: 'Two weave into sailcloth.', say: 'Clingvine that learned to hold on in salt water.' },
-  moonvine:  { name: 'Moonvine',  secs: 675, xp: 20, at: 'garden', from: { shellvine: 4, petal: 3 },      also: 'Pressed, one gives three glow drops.', say: 'It only opens in the dark, and shines a little.' },
-  goldvine:  { name: 'Goldvine',  secs: 788, xp: 24, at: 'gpit',   from: { moonvine: 4, leafgold: 1 },    also: 'One makes three fertilizer.', say: 'Its leaves are thin gold, and the ground loves them.' },
-  twinvine:  { name: 'Twinvine',  secs: 900, xp: 28, at: 'mden',   from: { goldvine: 4, twinsilver: 1 },  also: 'Two make a night mirror.', say: 'Both ends are the same end.' } };
+  shellvine: { name: 'Shellvine', secs: 525, xp: 16, at: 'flats', soil: 'flats', on: 'on the Shell Flats',  from: { cling: 4, shell: 2 },          also: 'Two weave into sailcloth.', say: 'Clingvine that learned to hold on in salt water.' },
+  moonvine:  { name: 'Moonvine',  secs: 675, xp: 20, at: 'garden', soil: 'garden', on: 'in the Night Garden', from: { shellvine: 4, petal: 3 },      also: 'Pressed, one gives three glow drops.', say: 'It only opens in the dark, and shines a little.' },
+  goldvine:  { name: 'Goldvine',  secs: 788, xp: 24, at: 'gpit', soil: 'gpit', on: 'in the Gold Roots',   from: { moonvine: 4, leafgold: 1 },    also: 'One makes three fertilizer.', say: 'Its leaves are thin gold, and the ground loves them.' },
+  twinvine:  { name: 'Twinvine',  secs: 900, xp: 28, at: 'mden', soil: 'mden', on: 'in the Gallery',   from: { goldvine: 4, twinsilver: 1 },  also: 'Two make a night mirror.', say: 'Both ends are the same end.' } };
 export const SOIL = Object.fromEntries(Object.entries(VINES).filter(([, V]) => V.soil).map(([k, V]) => [V.soil, k])), SOIL_KIND = 'gloom';
 const each = f => Object.fromEntries(Object.entries(VINES).map(([k, V]) => [k, f(k, V)])), grafts = Object.keys(VINES).filter(k => VINES[k].from);
 export const span = n => n >= ANY ? 'anywhere' : `within ${n} tiles`;
 const feeds = k => REACHES.filter(T => T.cost?.[k]).map(T => span(T.reach)).join(', then ');
 export const V_ITEMS = each((k, V) => ({ name: V.name })), V_PLACE = each(k => ['sow', k]);
-export const V_USES = each((k, V) => ({ cost: { [k]: 1 }, blurb: `${V.soil ? 'Plant it in a garden bed, on grass or on the Shell Flats.' : 'Tap a garden bed to plant it.'} One gives two. Chests use it to lend to things ${feeds(k)}.` }));
+export const V_USES = each((k, V) => ({ cost: { [k]: 1 }, blurb: `${V.soil ? `Plant it in a garden bed, on grass or ${V.on}.` : 'Tap a garden bed to plant it.'} One gives two. Chests use it to lend to things ${feeds(k)}.` }));
 export const V_CROPS = each((k, V) => ({ name: V.name, secs: V.secs, seed: k, out: { [k]: 2 }, xp: [V.xp, 5] }));
 // alt: nothing else in the game needs one, so nothing plans on making it.
 export const V_CRAFT = Object.fromEntries(grafts.map(k => [k, { in: VINES[k].from, n: 1, needs: VINES[k].at, seen: Object.keys(VINES[k].from)[0], alt: true }]));

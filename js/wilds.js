@@ -26,13 +26,13 @@ export const WILD = { sets: 2, day: { home: 2 }, usual: 3, rare: 5, earth: 3, ne
 export const EARTH = { ...FAR_EARTH, n: 3, treasure: 4, home: ['fibre', 'wood', 'seed'], quarry: ['stone', 'coal', 'ore'], dunes: ['sand', 'thread', 'stone'], reef: ['sand', 'pearl', 'stone'], marsh: ['clay', 'reed'], hollow: ['coal', 'stone'], peaks: ['coal', 'stone'], garden: ['petal', 'coal'], frost: ['coal', 'stone'], ember: ['coal', 'stone'] };
 // The Exploring skill. Walking faster is kept tiny on purpose: rails, ferries and magic are how you travel. It never makes a rail or a ride faster.
 export const STRIDE = .002, SIGHT = 14, THIRD = 3, STROLL = 1.5;
-export const EXPLORING = { name: 'Exploring', pace: 2, how: 'Pick wild berries, mushrooms and herbs. New ones come up every morning and afternoon.', each: 'You walk a tiny bit faster, 5% by level 25.', big: [
-  ['Long light', 'Your lantern uncovers the map from farther away, and finds close by are marked on it.'],
+export const EXPLORING = { name: 'Exploring', pace: 2, how: 'Pick wild berries, mushrooms and herbs. New ones come up every morning and afternoon.', each: 'You walk a tiny bit faster.', big: [
+  ['Long light', 'You uncover more of the map, and it marks finds close by.'],
   ['Full hands', 'Every third find gives two.'],
-  ['Wild seeds', 'You can make wild seeds, and grow berries, mushrooms and herbs in a garden bed.'],
-  ['Easy picking', 'Walk past a find and it comes along by itself.'],
-  ['Rare nose', 'The map marks every rare find on islands you have reached.'],
-  ['Wild harvest', 'Every find gives one more, even the rare ones.']] };
+  ['Wild seeds', 'Make wild seeds to grow finds in a garden bed.'],
+  ['Easy picking', 'You pick finds by walking past.'],
+  ['Rare nose', 'The map marks rare finds on islands you have reached.'],
+  ['Wild harvest', 'Every find gives one more.']] };
 
 export const F_ITEMS = { berries: { name: 'Wild berries' }, shroom: { name: 'Wild mushroom' }, herb: { name: 'Wild herb' }, rarefind: { name: 'Rare find' }, wildseed: { name: 'Wild seeds' }, specimen: { name: 'Specimen jar' } };
 export const F_PLACE = { berries: ['eat', 'berries'], shroom: ['eat', 'shroom'], herb: ['eat', 'herb'], rarefind: ['eat', 'rarefind'], wildseed: ['sow', 'wild'], specimen: ['machine', 'specimen'] };
