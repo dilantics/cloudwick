@@ -522,7 +522,7 @@ export const RECIPES = { ...Fu.U_RECIPES, ...L.L_RECIPES, ...E.P_RECIPES,
   // at = the machine that makes it, n = how many come out. hot = only electricity gets a foundry that hot. Iron melts far above copper and tin.
   // pot = how good the foundry must be: 1 bronze electric, 2 steel electric. Each one opens the next metal.
   bronze: { name: 'Bronze', in: { copper: 1, tin: 1, coal: 1 }, out: 'bronze', n: 2, secs: 6, at: 'pot', needs: 'marsh' },
-  skysteel: { name: 'Skysteel', in: { iron: 1, stormite: 1 }, out: 'skysteel', n: 2, secs: 6, at: 'pot', needs: 'ppit', hot: true, pot: 2 },
+  skysteel: { name: 'Skysteel', in: { steel: 2, stormite: 1 }, out: 'skysteel', n: 2, secs: 6, at: 'pot', needs: 'ppit', hot: true, pot: 2 },
   // Only the crucible's own fire is hot enough. Once its keepers are beaten, any foundry can borrow it.
   dawnmetal: { name: 'Dawnmetal', in: { moonsilver: 1, rime: 1, emberite: 1 }, out: 'dawnmetal', secs: 6, at: 'pot', needs: 'epit', lock: 'crucible' },
   // For machines only, like steel and skysteel. Each tier of pot opens the metal of the next.
