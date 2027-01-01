@@ -784,9 +784,10 @@ import { PEOPLE } from './skyfolk.js'; export { PEOPLE, wishOf } from './skyfolk
 
 // ---------- mines. Three floors far below an island, past where any light can reach, so nobody can build down there.
 // opens: what the hatch asks for, always from an island after this one. blade: the one its creatures are measured against.
+// quiet: this mine never says how a floor is won, on screen or at the hatch. Floor 1 keeps one faint nudge, by the owner's choice.
 // foes: two old enemies, grown tough. The second one can break the wall on floor 2.
 export const MINES = {
-  quarry: { name: 'The Quarry Mine', isle: 'quarry', off: [-4, 2], opens: { tool: 5 }, blade: 2, mark: 'mstone', foes: ['snuff', 'brute'], elite: 'Old Plate', tone: '#b48cff', twist: { twice: .7 } },
+  quarry: { name: 'The Quarry Mine', isle: 'quarry', off: [-4, 2], opens: { tool: 5 }, blade: 2, mark: 'mstone', foes: ['snuff', 'brute'], elite: 'Old Plate', tone: '#b48cff', twist: { twice: .7 }, quiet: true },
   dunes:  { name: 'The Glass Mine',   isle: 'dunes',  off: [2, -2], opens: { tool: 6 },  blade: 4, mark: 'msand',  foes: ['snuff', 'spitter'],     elite: 'The Kiln',         tone: '#efca82', twist: { lob: 5, wind: 1.2, rest: 2 } },
   reef:   { name: 'The Salt Mine',    isle: 'bar',    off: [2, 0],  opens: { tool: 7 },  blade: 5, mark: 'mtide',  foes: ['spitter', 'shellback'], elite: 'Barnacle Jack',    tone: '#6fd6c8', twist: { dmg: 2, wind: 1.2, rest: 2.2 } },
   peaks:  { name: 'The Thunder Mine', isle: 'peaks',  off: [2, -2], opens: { tool: 8 },  blade: 5, mark: 'mstorm', foes: ['brute', 'moth'],        elite: 'The Bellows',      tone: '#8fa0ee', twist: { push: 3, speed: 1.9 } },
