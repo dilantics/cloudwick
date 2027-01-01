@@ -36,13 +36,13 @@ export const U_MACHINES = { compressor: { cost: { compressor: 1 }, blurb: 'Press
   { volts: 1, does: 'Takes up to 16 volts, which makes it 1.5 times as fast.' },
   { volts: 2, does: 'Takes up to 64 volts, which makes it 2 times as fast.' },
   { volts: 3, does: 'Takes up to 256 volts, which makes it 3 times as fast.' },
-  { volts: 4, does: 'Takes up to 1,024 volts, which makes it 4 times as fast.' }] } };
+  { volts: 4, does: 'Takes up to 1,024 volts, which makes it 4 times as fast.' }, { volts: 5, does: 'Takes up to 4,096 volts, which makes it 5 times as fast.' }, { volts: 6, does: 'Takes up to 16,384 volts, which makes it 6 times as fast.' }] } };
 export const U_CRAFT = { compressor: { in: { stone: 24, copper: 10, gear: 3, bracket: 3 }, n: 1, ...at } };
 export const U_UPGRADES = { compressor: [
   { name: 'Copper compressor', cost: { copper: 12, gear: 4, bracket: 2 }, ...at },
   { name: 'Bronze compressor', cost: { bronze: 12, gear: 4, amber: 4 }, needs: 'marsh', plans },
   { name: 'Steel compressor', cost: { steel: 12, coil: 2, shell: 4 }, needs: 'flats', plans },
-  { name: 'Skysteel compressor', cost: { skysteel: 12, coil: 4, feather: 6 }, needs: 'ppit', plans }] };
+  { name: 'Skysteel compressor', cost: { skysteel: 12, coil: 4, feather: 6 }, needs: 'ppit', plans }, { name: 'Dawnmetal compressor', cost: { dawnmetal: 10, coil: 5, embercore: 6 }, needs: 'epit', lock: 'crucible', plans }, { name: 'Voltsteel compressor', cost: { voltsteel: 12, brightcoil: 1, zapwool: 6 }, needs: 'sden', plans }] };
 export const U_RECIPES = {
   seedoil:  { name: 'Seed oil', in: { seed: 3 }, out: 'seedoil', secs: 5, at: 'compressor', ...at },
   flaxoil:  { name: 'Flax oil', in: { flax: 2 }, out: 'seedoil', secs: 5, at: 'compressor', ...at, seen: 'flax', alt: true },

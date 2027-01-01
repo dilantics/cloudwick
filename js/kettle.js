@@ -5,12 +5,12 @@ import { keyOf } from './meals.js'; import { reachOf } from './reach.js';
 export const SECS = 20, HOLD = 36; // seconds for a batch at normal speed, and the most meals in it, cooking ones counted
 
 const plans = 'foreman', fast = (v, n) => `Takes up to ${v} volts, which makes it ${n} times as fast. It can keep cooking one meal by itself.`;
-export const K_STATS = { draws: true, v: [{ does: 'Cooks over its own small fire.' }, { volts: 1, does: fast(16, 1.5) }, { volts: 2, does: fast(64, 2) }, { volts: 3, does: fast(256, 3) }, { volts: 4, does: fast('1,024', 4) }] };
+export const K_STATS = { draws: true, v: [{ does: 'Cooks over its own small fire.' }, { volts: 1, does: fast(16, 1.5) }, { volts: 2, does: fast(64, 2) }, { volts: 3, does: fast(256, 3) }, { volts: 4, does: fast('1,024', 4) }, { volts: 5, does: fast('4,096', 5) }, { volts: 6, does: fast('16,384', 6) }] };
 export const K_UPGRADES = { kettle: [
   { name: 'Copper electric kettle', cost: { copper: 12, gear: 4, bracket: 2 }, needs: 'pit', plans },
   { name: 'Bronze electric kettle', cost: { bronze: 12, gear: 4, pane: 4 }, needs: 'marsh', plans },
   { name: 'Steel electric kettle', cost: { steel: 12, coil: 2, shell: 4 }, needs: 'flats', plans },
-  { name: 'Skysteel electric kettle', cost: { skysteel: 12, coil: 4, moonsilver: 4 }, needs: 'garden', plans }] };
+  { name: 'Skysteel electric kettle', cost: { skysteel: 12, coil: 4, moonsilver: 4 }, needs: 'garden', plans }, { name: 'Dawnmetal electric kettle', cost: { dawnmetal: 10, coil: 4, embercore: 6 }, needs: 'epit', lock: 'crucible', plans }, { name: 'Voltsteel electric kettle', cost: { voltsteel: 12, brightcoil: 1, thorn: 6 }, needs: 'sden', plans }] };
 
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 export const coming = m => (m.pots || []).reduce((n, q) => n + q.n, 0);

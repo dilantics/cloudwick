@@ -47,26 +47,26 @@ export const wiresBy = (s, m) => { const l = []; for (const i of [4, 0, 1, 2, 3]
 export const plugged = (s, m) => wiresBy(s, m).some(({ k, b }) => (s.ends?.[k] | 0) & b);
 export function plug(s, m, on = !plugged(s, m)) { s.ends ||= {}; const l = wiresBy(s, m); if (!electric(m) || !l.length) return null; if (!on) for (const { k, b } of l) bit(s, k, b, false); else if (!plugged(s, m)) bit(s, l[0].k, l[0].b, true); return on; }
 export function pull(s, k) { s.ends ||= {}; delete s.ends[k]; for (let i = 0; i < 4; i++) if (s.ends[tileBy(k, i)]) bit(s, tileBy(k, i), CUT << (i ^ 1), false); } // a wire was taken up
-// ---------- volts. Everything is counted in volts, and volts add up: 16, 64, 256 and 1024 for the four metals (R.VOLTS). A machine wants the volts of its own metal, a source gives some, and a cable holds only so many.
+// ---------- volts. Everything is counted in volts, and volts add up: 16 for copper and four times as much for each metal after it (R.VOLTS). A machine wants the volts of its own metal, a source gives some, and a cable holds only so many.
 // Work is volts for a second. A battery's charge and what a source has to give in one tick are both counted that way.
 const VT = t => R.VOLTS[t] || 0, tierOf = v => v <= 0 ? 0 : Math.max(1, R.VOLTS.findLastIndex(n => n <= v + 1e-6)), own = m => VT(voltsOf(m)), FULL = 1 - 1e-6;
 // How fast a machine works on this many volts. It gets faster all the way up; below the first step it also leans on its old way of working (slow), if it has one.
-const speed = (v, slow) => { if (v < VT(1)) return v / VT(1) * R.HASTE[1] + (1 - v / VT(1)) * slow; const t = Math.min(4, tierOf(v)); return t > 3 ? R.HASTE[4] : R.HASTE[t] + (R.HASTE[t + 1] - R.HASTE[t]) * (v - VT(t)) / (VT(t + 1) - VT(t)); };
+const speed = (v, slow) => { if (v < VT(1)) return v / VT(1) * R.HASTE[1] + (1 - v / VT(1)) * slow; const top = R.HASTE.length - 1, t = tierOf(v); return t >= top ? R.HASTE[top] : R.HASTE[t] + (R.HASTE[t + 1] - R.HASTE[t]) * (v - VT(t)) / (VT(t + 1) - VT(t)); };
 export const pace = (tier, share, slow) => speed(VT(tier) * share, slow);
-// What a source gives this moment. The dawn heart is not in here: it gives whatever its cable can still hold.
+// What a source gives this moment. The dawn heart is not in here: it fills its cable up to P.heart and never burns it.
 const nowOf = (s, m) => m.kind === 'dynamo' ? (live(m) ? P.coal * own(m) : 0) : FREE[m.kind] && m.kind !== 'dawnheart' ? gives(s, m) * own(m) : 0;
 // What a source counts for against its cable. The weather leaves this alone, so a storm or a windy day never burns a line that was fine. Sun and moon never shine together.
 const countOf = (s, m, day) => m.kind === 'mill' ? windAt(m.x, m.y).n * own(m) : m.kind === 'sun' ? (day ? P.sun * own(m) : 0) : m.kind === 'moon' ? (day ? 0 : P.moon * own(m)) : nowOf(s, m);
 export const loadOf = (s, L) => Math.max(...[true, false].map(day => L.ms.reduce((n, m) => n + countOf(s, m, day), 0)));
 const heart = L => L.ms.some(m => m.kind === 'dawnheart'), charged = L => L.ms.filter(m => m.kind === 'battery' && m.charge > .01), push = m => VT(voltsOf(m)) * P.push;
-const freeOf = (s, L) => heart(L) ? L.max : Math.min(L.max, L.ms.reduce((n, m) => m.kind === 'dynamo' ? n : n + nowOf(s, m), 0)), battOf = L => Math.min(L.max, charged(L).reduce((n, b) => n + push(b), 0));
+const freeOf = (s, L) => Math.min(L.max, (heart(L) ? P.heart : 0) + L.ms.reduce((n, m) => m.kind === 'dynamo' ? n : n + nowOf(s, m), 0)), battOf = L => Math.min(L.max, charged(L).reduce((n, b) => n + push(b), 0));
 // For the screen and for bare wire: what a line carries right now, what its sources count for, and what it holds. Batteries only show when nothing else gives.
 export function carries(s, L) { const now = Math.min(L.max, freeOf(s, L) + L.ms.reduce((n, m) => m.kind === 'dynamo' ? n + nowOf(s, m) : n, 0)), load = loadOf(s, L); return { volts: now || battOf(L), load, max: L.max, held: load > L.max + 1e-6 }; }
 // More than the line can hold burns out one piece at a time: the one the strongest source is plugged into, and of two alike the one built last.
 function burnOut(s, L, m, volts, ev) { for (const { k, b } of wiresBy(s, m)) { if (!((s.ends?.[k] | 0) & b)) continue; const kind = s.wires[k]; delete s.wires[k]; pull(s, k); ev.push({ e: 'burn', x: k % R.W, y: k / R.W | 0, kind, id: m.id, volts, max: L.max }); } }
 function tooMuch(s, L, ev) { const load = loadOf(s, L); if (load <= L.max + 1e-6) return; const day = sunUp(s), most = m => Math.max(countOf(s, m, day), countOf(s, m, !day)), m = L.ms.filter(m => most(m) > 0).sort((a, b) => most(b) - most(a) || b.id - a.id)[0]; if (m) burnOut(s, L, m, load, ev); }
 // The cable to reach for when a line has to hold this much: the plainest that does.
-export const LADDER = ['cable', 'bronzewire', 'steelwire', 'skywire', 'skycable4', 'skycable16'], fitFor = v => LADDER.find(k => P.wires[k].max >= v - 1e-6) || LADDER.at(-1), laidName = kind => R.ITEMS[wholeOf(kind)].name;
+export const LADDER = ['cable', 'bronzewire', 'steelwire', 'skywire', 'skycable4', 'skycable16', 'voltcable4', 'voltcable16'], fitFor = v => LADDER.find(k => P.wires[k].max >= v - 1e-6) || LADDER.at(-1), laidName = kind => R.ITEMS[wholeOf(kind)].name;
 const best = (l, f) => l.reduce((a, b) => (b && (!a || f(b) > f(a)) ? b : a), null);
 // The dynamos that get to this machine, through the air or along its line, strongest first.
 function reach(s, m) { const N = nets(s), L = N.of.get(m), l = []; for (const d of N.dyn) { if (!live(d)) continue; const air = d.air !== false && Math.hypot(d.x - m.x, d.y - m.y) <= S.statOf(d).range; if (air || L?.ms.includes(d)) l.push({ d, air }); } l.sort((a, b) => voltsOf(b.d) - voltsOf(a.d)); return { L, dyns: l }; }

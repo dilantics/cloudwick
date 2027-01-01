@@ -23,7 +23,7 @@ export function panel(h) {
   }
   if (m.kind === 'forester') {
     const Q = M.reach(s, m), mine = S.have(s, 'sapling', me), more = Math.min(POUCH - (m.seeds | 0), mine); if (sig(JSON.stringify([Q, m.store]), m.seeds)) return;
-    return sheet(S.nameOf(m), V.does, item(inside[0] || 'wood', held >= V.cap ? 'It is full.' : `${['', 'One tree', 'Two trees', 'Three trees', 'Four trees'][V.trees]} every ${every()} seconds.`, `${Q.n} tree${Q.n === 1 ? '' : 's'} within reach, ${Q.up || 'none'} grown now. ${holds}${list}`), power(),
+    return sheet(S.nameOf(m), V.does, item(inside[0] || 'wood', held >= V.cap ? 'It is full.' : `${['', 'One tree', 'Two trees', 'Three trees', 'Four trees', 'Five trees', 'Six trees'][V.trees]} every ${every()} seconds.`, `${Q.n} tree${Q.n === 1 ? '' : 's'} within reach, ${Q.up || 'none'} grown now. ${holds}${list}`), power(),
       el('div', '', el('h3', '', 'Sapling pouch'), el('small', '', `Trees it chops are planted again for free. Saplings from the pouch go on open grass, with room to walk between. ${Q.plots ? `Room for ${Q.plots} more here.` : 'No open grass left in reach.'} It leaves a tree with a sap tap on it alone.`), row(btn('act', more > 1 ? `Add ${more} saplings` : 'Add a sapling', () => { send({ t: 'pouch', id, crop: 'sapling', n: more }); redo(); }, more < 1), el('small', '', `${m.seeds | 0} of ${POUCH} in the pouch`))), better(), row(away));
   }
   if (m.kind === 'recycler') return recycler(h, V, Pw, power, every, item, row, take);

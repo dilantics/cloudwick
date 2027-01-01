@@ -2,8 +2,8 @@
 // or the view turned on, they show through everything, and what stands on them turns faint but keeps its outline.
 import * as R from './rules.js'; import * as S from './sim.js'; import { INK, canvas } from './art.js'; import { carries, laidName } from './grid.js';
 const n0 = v => (Math.round(v * 10) / 10).toLocaleString('en-US'); const step = v => v <= 0 ? 0 : Math.max(1, R.VOLTS.findLastIndex(n => n <= v)); // the color of an amount
-// One color for each strength: nothing, then 16, 64, 256 and 1024 volts and up. Dark, body, light. The number is always written beside it.
-export const TINT = [['#3a3648', '#77718c', '#aaa4bd'], ['#8a3f26', '#f08a3c', '#ffd09a'], ['#1f6b3a', '#4fd06a', '#c8ffc0'], ['#1c4f96', '#48a8ff', '#c4ecff'], ['#6a2a96', '#d07aff', '#f6dcff']];
+// One color for each strength: nothing, then one for each step of R.VOLTS. Dark, body, light. The number is always written beside it.
+export const TINT = [['#3a3648', '#77718c', '#aaa4bd'], ['#8a3f26', '#f08a3c', '#ffd09a'], ['#1f6b3a', '#4fd06a', '#c8ffc0'], ['#1c4f96', '#48a8ff', '#c4ecff'], ['#6a2a96', '#d07aff', '#f6dcff'], ['#8a1f4a', '#ff5f8f', '#ffd0de'], ['#7a6a1e', '#ffe04a', '#fffbd0']];
 const D = [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]], MARK = { in: '#8ff0ff', out: '#ffb347', auto: '#fff6da', off: '#ef6a4c' };
 export const beneath = ui => !!(ui.under || ui.peek || ['pipe', 'wire', 'lines'].includes(ui.build?.cat));
 export const has = (s, x, y) => { const k = S.key(x, y); return !!(s.tubes?.[k] || s.wires?.[k]); };
