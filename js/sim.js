@@ -465,7 +465,7 @@ function doAct(s, pid, a, ev) {
       if (!Number.isInteger(a.x) || !Number.isInteger(a.y)) break; if (!near(a.x, a.y)) { no('Walk closer to build there'); break; } if (s.tubes?.[key(a.x, a.y)]) { T.liftPipe(s, key(a.x, a.y), i => give(s, i, 1, p.x, p.y, ev, pid), ev); break; }
       const why = T.whyNotPipe(s, a.x, a.y); if (why) { no(why); break; } T.layPipe(s, a.x, a.y, ev); break;
     }
-    case 'lay': { p.lay = a.kind === 'pipe' || Object.hasOwn(R.POWER.wires, a.kind ?? '') ? a.kind : null; break; }
+    case 'lay': { p.lay = a.kind === 'pipe' || (Object.hasOwn(R.POWER.wires, a.kind ?? '') && R.ITEMS[a.kind]) ? a.kind : null; break; }
     case 'side': { if (!Number.isInteger(a.x) || !Number.isInteger(a.y) || !s.tubes?.[key(a.x, a.y)]) break; if (!near(a.x, a.y)) { no('Walk closer to the pipe'); break; } if (T.setSide(s, key(a.x, a.y), a.dir, a.mode)) ev.push({ e: 'side', x: a.x, y: a.y, dir: a.dir, mode: a.mode }); break; }
     case 'trim': {
       const m = s.machines[a.id], look = a.look; if (!m || !R.TRIMS.includes(m.kind) || (m.look || '') === look) break; if (look !== '' && !(Object.hasOwn(R.LOOKS, look) && RECIPES[look] && unlocked(s, RECIPES[look]))) break;
