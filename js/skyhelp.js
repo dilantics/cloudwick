@@ -13,7 +13,7 @@ export const TASKS = { ...R.X_TASKS,
   clover: [['Cut thickets', 'The tangles of vine on this island.'], ['Beat briarlings', 'They live in the Gold Roots, beside this island.'], ['Bring leafgold', 'Mine gold roots in the Gold Roots with a rime pickaxe, then smelt them.']],
 };
 // What a helped creature did for good before rewards became things to use. Worlds where it was already helped keep this (s.boons, js/save.js).
-export const KEPT = { cobb: 'Your picker machines hold twice as much.', sill: 'Your furnaces make 2 glass from each load.', tully: 'Rope lines and ferries carry you twice as fast.', fen: 'Your crops grow 50% faster.', wren: 'Wind can\u2019t push you, and you walk 12% faster.', taper: 'Your lamps keep dark creatures 1.5 tiles farther away.', ladle: 'Food heals 1 more heart and lasts twice as long.', tongs: 'Mending your tools and blades costs nothing.' };
+export const KEPT = { cobb: 'Your picker machines hold twice as much.', sill: 'Your furnaces make 2 glass from each load.', tully: 'Rope lines and ferries carry you twice as fast.', fen: 'Your crops grow 50% faster.', wren: 'Wind can\u2019t push you, and you walk 12% faster.', taper: 'Your lamps keep dark creatures 1.5 tiles farther away.', ladle: 'Potions mend 1 more heart, and food lasts twice as long.', tongs: 'Mending your tools and blades costs nothing.' };
 export const things = c => Object.entries(c).map(([k, n]) => `${n} ${R.ITEMS[k].name.toLowerCase()}${n > 1 && / (bar|petal|core|feather|pearl|lamp|seed|thorn)$/i.test(R.ITEMS[k].name) ? 's' : ''}`).join(', ').replace(/, (?=[^,]*$)/, ' and ');
 export const prize = id => things(R.PEOPLE[id].gift);
 export const thanked = (s, id) => S.boon(s, id) ? KEPT[id] : `It gave you ${prize(id)}.`;

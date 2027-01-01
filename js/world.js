@@ -91,6 +91,7 @@ export class View {
       else if (e.e === 'poof') this.burst(e.x, e.y - .5, ['#434b78', '#6a75a6', '#ffb347'], 26);
       else if (e.e === 'flare') { this.flares.push({ x: e.x, y: e.y, l: .4 }); this.burst(e.x, e.y - .8, ['#fff0a8', '#ffb347', '#fff'], 30, 1.4); }
       else if (e.e === 'hurt') { this.shake = .25; if (e.by === 'wire') this.burst(e.x, e.y - .4, ['#fff6b8', '#ffe08c', '#8ff0ff'], 16); this.burst(e.x, e.y - 1, ['#f47b34', '#ffb347'], 12); }
+      else if (e.e === 'drink') this.burst(e.x, e.y - .5, ['#ff9aa8', '#e23b3f', '#ffffff'], 14);
       else if (e.e === 'dash' || e.e === 'arrive' || e.e === 'ride' || e.e === 'spawn' || e.e === 'eat') this.burst(e.x, e.y - .3, e.e === 'spawn' ? ['#2c3154', '#434b78'] : ['#fff', '#ffe08c'], 10);
       else if (e.e === 'cast' || e.e === 'bite' || e.e === 'caught') this.burst(e.x, e.y, ['#fff', '#d3f3ea'], e.e === 'cast' ? 6 : 14, .8);
       else if (e.e === 'gulp' && e.what === 'fed') this.burst(e.x, e.y, ['#8fd4ec', '#d3f3ea', '#ffe08c'], 22);

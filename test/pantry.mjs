@@ -1,10 +1,9 @@
 // Forageables as food and as material, and the ones on the smaller islands.
 import assert from 'assert'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import * as Fo from '../js/forage.js'; import { pack, unpack } from '../js/save.js'; import * as Mk from '../js/makers.js'; import { manaMax } from '../js/magic.js';
 const world = () => { const s = S.newWorld(5), p = S.join(s, 'a'); s.driftIn = s.skyNext = 1e9; s.pack = 3; return [s, p]; }, act = (s, a) => { const ev = []; S.act(s, 'a', a, ev); return ev; };
-{ const [s, p] = world(); s.magic = { ...(s.magic || {}), glass: 2 }; for (const k in R.ISLANDS) s.found[k] = true; const max = S.heartsOf(s, p);
+{ const [s, p] = world(); s.magic = { ...(s.magic || {}), glass: 2 }; for (const k in R.ISLANDS) s.found[k] = true;
   const eat = (k, hp = 1, food = 3) => { p.hp = hp; p.food = food; p.sated = 0; p.mana = 0; s.inv[k] = 2; act(s, { t: 'eat', kind: k }); return [p.hp, p.food, p.sated, p.mana, s.inv[k]]; };
-  assert.deepEqual(eat('berries'), [2, 3.5, 0, 0, 1]); assert.deepEqual(eat('shroom'), [1, 4.5, 0, 0, 1]); assert.deepEqual(eat('herb'), [3, 3.5, 0, 0, 1]); assert.deepEqual(eat('rarefind'), [max, 5, 1, manaMax(s), 1]); assert(manaMax(s) > 0);
-  assert.equal(eat('herb', max)[4], 2, 'a herb is not wasted on full hearts');
+  assert.deepEqual(eat('berries'), [1, 3.5, 0, 0, 1]); assert.deepEqual(eat('shroom'), [1, 4.5, 0, 0, 1]); assert.deepEqual(eat('herb'), [1, 3.5, 0, 0, 1]); assert.deepEqual(eat('rarefind'), [1, 5, 1, manaMax(s), 1]); assert(manaMax(s) > 0);
   for (const k of ['berries', 'shroom', 'herb', 'rarefind']) { assert.equal(R.PLACE[k][0], 'eat'); assert(S.source(k).includes(R.FOOD[k].does)); } }
 // Crafting: fertilizer and bait by hand, thread and glow drops at a bench, and nothing before its time.
 { const [s, p] = world(); s.found.dunes = false; delete s.found.dunes; const make = (kind, inv, n = 1) => { for (const i in s.inv) s.inv[i] = 0; Object.assign(s.inv, inv); act(s, { t: 'craft', kind, n }); return s.inv[kind]; };

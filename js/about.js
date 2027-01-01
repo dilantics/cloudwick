@@ -1,5 +1,5 @@
 // What a craftable thing does, and why anyone would want one: the card on a line at the workbench, and the picture lists for things in tiers.
-import * as R from './rules.js'; import * as S from './sim.js'; import * as Hu from './hunger.js'; import * as Ti from './tiers.js';
+import * as R from './rules.js'; import * as S from './sim.js'; import * as Hu from './hunger.js'; import * as Po from './potions.js'; import * as Ti from './tiers.js';
 // Said here only where the rules have no words of their own. Anything else speaks for itself through its blurb.
 const WHY = {
   tool1: 'Breaks rocks and fresh stone, which bare hands can’t.',
@@ -30,8 +30,9 @@ export function does(i) {
   const T = gearOf(i), P = R.PLACE[i], M = R.MACHINES[i], K = R.KITS[i], F = R.FOOD[i], fed = F ? Hu.says(i) : '', first = WHY[i];
   if (T) return (first || (i.startsWith('sling') ? S.source(i) : T.blurb)) + times(i, T);
   if (K) return S.source(i).replace(/ Made at a workbench from .*$/, '');
-  if (R.DISHES[i]) return `Mends ${F.heal} hearts. ` + S.source(i).replace(/^Cook .*? in a furnace\. /, '');
-  if (F) return [first, F.does || (F.heal ? `Mends ${F.heal > 1 ? F.heal + ' hearts' : 'a heart'}.` : ''), fed].filter(Boolean).join(' ');
+  if (R.POTIONS[i]) return Po.says(i);
+  if (R.DISHES[i]) return S.source(i).replace(/^Cook .*? in a furnace\. /, '');
+  if (F) return [first, F.does, fed].filter(Boolean).join(' ');
   if (first) return first; if (/crate$/.test(i)) return S.source(i);
   if (M) return [M.blurb, M.v?.[0]?.does].filter(Boolean).join(' ');
   const said = S.source(i); if (said && !/^Make (at|by) /.test(said)) return said;

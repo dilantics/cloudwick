@@ -31,7 +31,7 @@ export function setup(o) {
 // Browsers only make a click out of the first finger down. While one thumb walks, the other still has to reach the hotbar, the bag and the rest.
 function second() {
   let held = new Map(), done = null; const at = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#top button, #bottom button');
-  addEventListener('pointerdown', e => { const b = e.pointerType === 'touch' && !e.isPrimary && e.target.closest?.('#top button, #bottom button'); if (b && !/^(castb|guardb|buildb)$/.test(b.id) && !b.closest('#spells')) held.set(e.pointerId, { b, in: b.parentNode, x: e.clientX, y: e.clientY }); }, true);
+  addEventListener('pointerdown', e => { const b = e.pointerType === 'touch' && !e.isPrimary && e.target.closest?.('#top button, #bottom button'); if (b && !/^(castb|guardb|buildb|potionb)$/.test(b.id) && !b.closest('#spells')) held.set(e.pointerId, { b, in: b.parentNode, x: e.clientX, y: e.clientY }); }, true);
   addEventListener('pointercancel', e => held.delete(e.pointerId), true);
   addEventListener('pointerup', e => { const h = held.get(e.pointerId); if (!h) return; held.delete(e.pointerId); const b = at(e); if (!b || (b !== h.b && (h.b.isConnected || b.parentNode !== h.in))) return; done = { x: e.clientX, y: e.clientY, t: now() }; b.click(); }, true); // a slot may have been drawn again meanwhile
   addEventListener('click', e => { if (e.isTrusted && done && now() - done.t < 500 && Math.hypot(e.clientX - done.x, e.clientY - done.y) < 30) { done = null; e.stopImmediatePropagation(); e.preventDefault(); } }, true); // in case this browser did make one

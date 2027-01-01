@@ -10,7 +10,7 @@ import * as A from './autos.js';
 import * as Re from './reach.js'; export { REACHES, VINES, ANY, span, vineOf } from './reach.js';
 import { settle as settleLife } from './farlife.js';
 import { slow } from './growth.js'; import * as T from './feasts.js'; export { FEASTS, TUCKS, HARDER, HEARTY, SIPS, feastHint } from './feasts.js';
-import * as Fu from './fuels.js'; export { FUELS } from './fuels.js'; import * as L from './larder.js'; export { BAIT, RICH } from './larder.js';
+import * as Po from './potions.js'; export { POTIONS } from './potions.js'; import * as Fu from './fuels.js'; export { FUELS } from './fuels.js'; import * as L from './larder.js'; export { BAIT, RICH } from './larder.js';
 import * as F from './wilds.js'; export { FINDS, WILD, WILD_REGIONS, EARTH, STRIDE, SIGHT, THIRD, STROLL } from './wilds.js';
 import * as X from './far.js'; import { NEAR as WATERS } from './waters.js'; export { WON, GREEN, CREEP, STEPS, FAR, FOUND_SAY, RAISED, X_SAY, X_TASKS, BORROWS } from './far.js';
 import { SKILLS as ALL_SKILLS } from './skills.js'; ALL_SKILLS.exploring = F.EXPLORING;
@@ -25,7 +25,7 @@ import { KIN, KIN_ON } from './kin.js';
 // The sky was 140 tiles wide until saves of rev 8 (see widen in save.js). Everything keeps its place; the new sky is all to the east.
 export const W = 480, OLD_W = 140, H = 354, VERSION = 2;
 
-export const ITEMS = { ...A.A_ITEMS,
+export const ITEMS = { ...Po.O_ITEMS, ...A.A_ITEMS,
   wood:   { name: 'Log' },
   plank:  { name: 'Planks' },
   bridge: { name: 'Wooden bridge' },
@@ -230,14 +230,14 @@ export const HERD = 3, ARRIVE = 40, GRASS = 5, HAY = 24, ANIMALS = {
   goat: { name: 'Bell goats', one: 'bell goat', out: 'milk', secs: 90, needs: 'marsh' },
 };
 export const WET = 4, DRY = .35, WATERED = 25, CROSS = .4;
-// Eating heals, and being well fed makes Wick swing faster for a while.
-export const FOOD = { ...F.F_FOOD, melon: { heal: 1, fed: 40 }, bread: { heal: 2, fed: 120 }, cooked: { heal: 3, fed: 120 }, ember: { heal: 5, fed: 300 }, cake: { heal: 6, fed: 400 } };
+// Food fills hunger (hunger.js), and being well fed makes Wick swing faster for a while. It never mends hearts: potions do (potions.js).
+export const FOOD = { ...F.F_FOOD, melon: { fed: 40 }, bread: { fed: 120 }, cooked: { fed: 120 }, ember: { fed: 300 }, cake: { fed: 400 } };
 // Dishes cooked in a furnace. Each takes the sting out of one place for a while, one at a time. Never needed.
 export const MEAL = 240, DISHES = { soup: { does: 'Cold ground does not slow you.' }, salad: { does: 'You have one extra heart.' }, bake: { does: 'Gusts and wingbeats do not move you.' }, pie: { does: 'Vents and bursts do not hurt.' } };
 for (const k in T.FEASTS) DISHES[k] = { does: T.FEASTS[k].does };
 export const mealSecs = k => Object.hasOwn(T.FEASTS, k) ? T.FEAST_SECS : MEAL; // a feast lasts longer
-for (const k in DISHES) FOOD[k] = { heal: 3, fed: 120 };
-FOOD.lunch = { heal: 3, fed: 0 };
+for (const k in DISHES) FOOD[k] = { fed: 120 };
+FOOD.lunch = { fed: 0 };
 // The kettle: any two ingredients make one meal with both effects. Each pair is an item of its own (meals.js).
 // Order decides the name: the first of the two found here is the describing word, the other the dish. as: which dish or effect it counts as.
 export const KETTLE = { each: 2, makes: 3, same: 1.5 };
@@ -246,20 +246,20 @@ export const TASTES = {
   saltleaf:   { word: 'Salted',  dish: 'salad',     as: 'salad', does: 'You have one extra heart.' },
   windbean:   { word: 'Windy',   dish: 'bake',      as: 'bake',  does: 'Gusts and wingbeats do not move you.' },
   frostberry: { word: 'Frosted', dish: 'pie',       as: 'pie',   does: 'Vents and bursts do not hurt.' },
-  ember:      { word: 'Glowing', dish: 'stew',      as: 'full',  does: 'Fills every heart when eaten.' },
+  ember:      { word: 'Glowing', dish: 'stew',      as: 'full',  does: 'Potions mend two more hearts.' },
   milk:       { word: 'Creamy',  dish: 'chowder',   as: 'mend',  does: 'Hearts come back twice as fast.' },
   fish:       { word: 'Smoky',   dish: 'fish cake', as: 'quick', does: 'You swing your blade faster.' },
   crab:       { word: 'Briny',   dish: 'bisque',    as: 'lure',  does: 'Fish bite twice as soon.' },
   egg:        { word: 'Golden',  dish: 'omelette',  as: 'dig',   does: 'Your pickaxe swings a quarter faster.' },
-  melon:      { word: 'Sweet',   dish: 'pudding',   as: 'heal',  does: 'Heals two more hearts.' },
+  melon:      { word: 'Sweet',   dish: 'pudding',   as: 'heal',  does: 'The wait between potions is 10 seconds shorter.' },
   wheat:      { word: 'Hearty',  dish: 'loaf',      as: 'long',  does: 'The other effect lasts twice as long.' },
   ...F.F_TASTES,
 };
 export const sameMeal = (a, b) => { const o = Object.keys(TASTES); return [a, b].sort((p, q) => o.indexOf(p) - o.indexOf(q)); };
 export const mealName = (a, b) => { const [x, y] = sameMeal(a, b); return x === y ? `Plain ${TASTES[x].dish}` : `${TASTES[x].word} ${TASTES[y].dish}`; };
 // Seconds a meal's effects last, and whether anything about it lasts at all.
-export const mealLasts = (a, b) => ([a, b].every(i => ['ember', 'melon'].includes(i) || F.LONG[i]) ? 0 : MEAL * (a === b ? KETTLE.same : F.LONG[a] || F.LONG[b] || 1));
-export const mealDoes = (a, b) => { const l = [...new Set([a, b])].filter(i => !F.LONG[i]); return l.length ? l.map(i => TASTES[i].does) : ['It only heals.']; };
+export const mealLasts = (a, b) => ([a, b].every(i => F.LONG[i]) ? 0 : MEAL * (a === b ? KETTLE.same : F.LONG[a] || F.LONG[b] || 1));
+export const mealDoes = (a, b) => { const l = [...new Set([a, b])].filter(i => !F.LONG[i]); return l.length ? l.map(i => TASTES[i].does) : ['It only fills you up.']; };
 export const LONGER = F.LONG; // these only stretch the other half of a meal
 export const MEALS = Object.keys(TASTES).length * (Object.keys(TASTES).length + 1) / 2;
 // Pets. Never hurt, never hungry, never needed. One comes along with each player; the others wait at the nest.
@@ -386,7 +386,7 @@ MACHINES.lava.name = 'Lava'; MACHINES.ice.name = 'Ice';
 // Machines that work for you cost a lot, because they are worth it. plans = the boss whose defeat teaches you to build one.
 // Materials become a part, a part goes into a machine or repair: never deeper than that.
 // Recipes appear as you get further: needs = an island reached, plans = a boss beaten, needsTool = a pickaxe made. What is in the bag never hides one.
-export const CRAFT = { ...Jv.J_CRAFT, ...Wo.W_CRAFT, ...Rn.N_CRAFT, ...Tr.B_CRAFT, ...We.N_CRAFT, ...Fu.U_CRAFT, ...Re.V_CRAFT, ...C.CAN_CRAFT, ...L.L_CRAFT, ...F.F_CRAFT, ...A.A_CRAFT, ...E.P_CRAFT,
+export const CRAFT = { ...Po.O_CRAFT, ...Jv.J_CRAFT, ...Wo.W_CRAFT, ...Rn.N_CRAFT, ...Tr.B_CRAFT, ...We.N_CRAFT, ...Fu.U_CRAFT, ...Re.V_CRAFT, ...C.CAN_CRAFT, ...L.L_CRAFT, ...F.F_CRAFT, ...A.A_CRAFT, ...E.P_CRAFT,
   dolly:   { in: { iron: 4, cling: 4 }, n: 1, needs: 'pit', once: true },
   toolkit: { in: { copper: 4, stick: 2, bracket: 1 }, n: 1, needs: 'pit', plans: 'foreman', once: true },
   plank:   { in: { wood: 1 }, n: 4, hand: true },
@@ -476,7 +476,7 @@ export const KINDS = { tools: [...down('tool', 9), 'toolkit', 'dolly', ...C.CAN_
   machines: ['stormjar', 'kite', 'jar', 'picker', 'dynamo', ...E.P_KINDS, 'pipe', ...Jv.J_PARTS.toReversed(), 'trashcan', 'runetable', 'wellspring', 'lighttower', 'petallamp', 'lamp', 'gate', 'dock', 'post', 'motor', 'erail', 'rail', 'pot', 'furnace', 'bench', ...['dawnmetal', 'emberite', 'rime', 'moonsilver', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper', ''].map(k => k + 'crate'), 'cot', 'trough', 'nest', 'nappip', 'napflutter', 'napbutton', 'kettle', 'lava', 'ice'], kits: Object.keys(KITS).reverse(), food: ['lunch', 'cake', 'pie', 'bake', 'salad', 'soup', 'ember', 'cooked', 'bread', 'melon', 'egg', 'milk', 'prize', 'crab', 'fish', 'wheat'], seeds: ['frostberry', 'windbean', 'saltleaf', 'sunroot', 'melonseed', 'seed', 'sapling'], blocks: ['turf', 'plank', 'bridge', 'mount', 'bustlongdark', 'bustsnuffer', 'busttidecap', 'bustswallower', 'bustforeman', 'birdbath', 'scarecrow', 'pinwheel', 'campfire', 'hedge', 'tank', 'clock', 'potplant', 'bookcase', 'chair', 'table', 'starlamp', 'stonelamp', 'banner', 'seat', 'flowers', 'rug', 'fence', 'door', 'window', 'wall', 'woodwall', 'claytile', 'path', 'brick', 'board'] };
 KINDS.materials.splice(KINDS.materials.indexOf('oil'), 0, 'seedoil', 'sapbrick'); KINDS.machines.splice(KINDS.machines.indexOf('dynamo'), 0, 'compressor'); KINDS.materials.push(...Object.keys(A.JUNK)); KINDS.machines.unshift(...Object.keys(A.AUTOS));
 KINDS.materials.unshift(...Wo.W_KINDS, 'evercore'); KINDS.tools.push(...Object.keys(Wo.WONDERS)); KINDS.machines.splice(KINDS.machines.indexOf('crate'), 0, 'moonchest'); KINDS.machines.splice(KINDS.machines.indexOf('petallamp'), 0, 'prismlamp');
-KINDS.food.push('rarefind', 'berries', 'shroom', 'herb'); KINDS.seeds.unshift('wildseed'); KINDS.seeds.unshift(...Object.keys(Re.VINES).reverse()); KINDS.blocks.push('specimen');
+KINDS.food.push('rarefind', 'berries', 'shroom', 'herb'); KINDS.food.unshift(...Object.keys(Po.POTIONS).reverse()); KINDS.seeds.unshift('wildseed'); KINDS.seeds.unshift(...Object.keys(Re.VINES).reverse()); KINDS.blocks.push('specimen');
 KINDS.materials.unshift('glow', 'scale', 'flax'); KINDS.materials.push('compost', 'bait'); KINDS.machines.splice(KINDS.machines.indexOf('lamp'), 0, 'glowlamp'); KINDS.keepsakes.splice(KINDS.keepsakes.indexOf('coat'), 0, 'scalecoat', 'scalecap');
 KINDS.food.unshift(...Object.keys(T.FEASTS)); KINDS.seeds.unshift(...Object.values(T.TUCKS));
 const RANK = Object.fromEntries(Object.values(KINDS).flat().map((i, n) => [i, n]));
@@ -498,7 +498,7 @@ export const SHELVES = {
   upgrades: { name: 'Upgrades',   icon: 'kitpot2', items: ['pot', 'furnace', 'dynamo', ...Object.keys(E.P_UPGRADES), 'picker', 'jar', 'kite'].flatMap(k => UPGRADES[k].map((_, v) => kitOf(k, v))), empty: 'Beat the Foreman to learn how to make machines better.' },
   travel:  { name: 'Travel',      icon: 'post',    items: ['rail', 'erail', 'motor', 'post', 'dock', 'homespark', 'gate', 'lighttower'], empty: 'Reach more islands to learn faster ways around.' },
   parts:   { name: 'Materials',   icon: 'stick',   items: ['plank', 'stick', 'gear', 'bracket', 'pane', 'cord', 'coil', 'sail', 'mirror', 'brazier', 'dawnkey'] },
-  food:    { name: 'Food',        icon: 'bread',   items: ['bread', 'cake'], empty: 'Grow some wheat first.' },
+  food:    { name: 'Food',        icon: 'bread',   items: [...Object.keys(Po.POTIONS), 'bread', 'cake'], empty: 'Grow some wheat first.' },
 };
 SHELVES.benches.items.splice(SHELVES.benches.items.indexOf('crate') + 1, 0, 'moonchest'); SHELVES.benches.items.splice(SHELVES.benches.items.indexOf('pot') + 1, 0, 'compressor'); SHELVES.upgrades.items.push(...UPGRADES.compressor.map((_, v) => kitOf('compressor', v))); SHELVES.upgrades.items.push(...UPGRADES.motor.map((_, v) => kitOf('motor', v))); SHELVES.food.items.push('wildseed'); SHELVES.decor.items.push('specimen');
 SHELVES.upgrades.items.push(...UPGRADES.kettle.map((_, v) => kitOf('kettle', v))); SHELVES.machines.items.unshift(...Object.keys(A.A_CRAFT)); for (const k in A.A_UPGRADES) SHELVES.upgrades.items.push(...UPGRADES[k].map((_, v) => kitOf(k, v)));

@@ -7,7 +7,7 @@ import { kettleArt } from './kettleart.js';
 import * as Ml from './meals.js'; import * as R from './rules.js';
 import { HUES } from './hues.js';
 import { kinSprites } from './kinart.js'; import { skyArt } from './skyart.js';
-import { gulpArt } from './gulpart.js'; import { dollyArt } from './dollyart.js'; import { canArt } from './canart.js'; import { CANS } from './cans.js'; import { greenArt, MOSS, MOSS_ICON } from './greenart.js'; import { farArt, FAR_GROUND, FAR_ICONS } from './farart.js'; import { wildArt } from './wildart.js'; import { POND_TINTS } from './ponds.js'; import { questArt } from './questart.js'; import { reachArt } from './reachart.js'; import { larderArt } from './larderart.js'; import { feastArt } from './feastart.js'; import { hungerArt } from './hungerart.js'; import { railArt } from './railart.js'; import { makerArt } from './makerart.js'; import { fuelArt } from './fuelart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, LODES, SECRETS, ISLANDS, scarfOf } from './rules.js';
+import { gulpArt } from './gulpart.js'; import { dollyArt } from './dollyart.js'; import { canArt } from './canart.js'; import { CANS } from './cans.js'; import { greenArt, MOSS, MOSS_ICON } from './greenart.js'; import { farArt, FAR_GROUND, FAR_ICONS } from './farart.js'; import { wildArt } from './wildart.js'; import { POND_TINTS } from './ponds.js'; import { questArt } from './questart.js'; import { reachArt } from './reachart.js'; import { larderArt } from './larderart.js'; import { potionArt } from './potionart.js'; import { feastArt } from './feastart.js'; import { hungerArt } from './hungerart.js'; import { railArt } from './railart.js'; import { makerArt } from './makerart.js'; import { fuelArt } from './fuelart.js'; import { magicArt } from './magicart.js'; import { ELEMENTS } from './spells.js'; import { wattArt } from './wattart.js'; import { KITS, METALS, LOOKS, SETS, CRATES, LAKES, FISHES, CRABS, SHRINES, MINES, LODES, SECRETS, ISLANDS, scarfOf } from './rules.js';
 // Every picture in the game is drawn here, pixel by pixel, from code.
 const INK = '#2a2237';
 const hash = (x, y = 0, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -461,7 +461,7 @@ export function sprites() { const FIRE = FIRE0;
   wildArt(P, S, I, { WOOD, INK });
   canArt(P, I, { WOOD, INK, LOOKS }, CANS);
   hungerArt(P, I, INK);
-  larderArt(P, S, I, { INK, WOOD });
+  larderArt(P, S, I, { INK, WOOD }); potionArt(P, I);
   feastArt(P, S, I, INK);
   reachArt(P, S, I); dollyArt(P, I);
   greenArt(P, S, I, { WOOD, BRASS }); farArt(P, S, I, { WOOD, BRASS });

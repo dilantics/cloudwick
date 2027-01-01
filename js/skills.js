@@ -43,7 +43,7 @@ export const SKILLS = {
     ['Dawn', 'Every third hit stuns, and each win mends a heart.'],
     ['Last light', 'One hit finishes creatures under a quarter health. Not bosses.']] },
   cooking: { name: 'Cooking', pace: 1, how: 'Bake bread, cook in a furnace, or mix a meal in a kettle.', each: 'Food works 2% longer.', big: [
-    ['Good nose', 'Food mends one more heart.'],
+    ['Good nose', 'Potions mend one more heart.'],
     ['Bigger pot', 'Kettles make four meals, not three.'],
     ['Big portions', 'What a kettle meal gives you lasts half again as long.'],
     ['Second helping', 'Every third furnace dish gives one more.'],

@@ -39,12 +39,12 @@ export const F_PLACE = { berries: ['eat', 'berries'], shroom: ['eat', 'shroom'],
 export const F_USES = { wild: { cost: { wildseed: 1 }, blurb: 'Tap a garden bed to sow it. You get one of each.' } };
 export const F_CROPS = { wild: { name: 'Wild patch', secs: 120, seed: 'wildseed', out: { berries: 1, shroom: 1, herb: 1 }, xp: [4, 5] } };
 // Eaten as they are, each does one plain thing. How filling they are is in hunger.js.
-export const F_FOOD = { berries: { heal: 1, fed: 40, does: 'Mends a heart.' }, shroom: { heal: 0, fed: 60, does: 'A filling bite.' }, herb: { heal: 2, fed: 0, does: 'Mends two hearts.' }, rarefind: { heal: 99, fed: 120, mana: true, does: 'Mends every heart and fills your mana.' } };
+export const F_FOOD = { berries: { fed: 40, does: 'You swing your blade faster for 40 seconds.' }, shroom: { fed: 60, does: 'A filling bite.' }, herb: { fed: 60, does: 'You swing your blade faster for a minute.' }, rarefind: { fed: 120, mana: true, does: 'Fills your mana.' } };
 // Second ways to make what the garden and the fish give, for whoever would rather go walking.
 export const F_WAYS = { bait: [{ berries: 3 }], compost: [{ shroom: 3 }] };
 export const F_MACHINES = { specimen: { cost: { specimen: 1 }, deco: true, blurb: 'Under glass, it never fades.' } };
 export const F_CRAFT = { thread: { in: { herb: 1 }, n: 2, needs: 'dunes', seen: 'herb', alt: true, wild: true }, glow: { in: { rarefind: 1 }, n: 3, needs: 'dunes', seen: 'rarefind', alt: true, wild: true }, wildseed: { in: { berries: 1, shroom: 1, herb: 1 }, n: 3, skill: ['exploring', 10] }, specimen: { in: { glass: 2, rarefind: 1 }, n: 1, needs: 'dunes' } };
-export const F_WHERE = { berries: 'They grow wild on most islands. Good for bait.', shroom: 'They grow wild on most islands. Good for fertilizer.', herb: 'It grows wild on most islands. Twists into thread.', rarefind: 'One grows on each island every few days. Gives glow drops at a workbench.' };
+export const F_WHERE = { berries: 'They grow wild on most islands. Good for bait and weak potions.', shroom: 'They grow wild on most islands. Good for fertilizer.', herb: 'It grows wild on most islands. For potions and thread.', rarefind: 'One grows on each island every few days. Gives glow drops at a workbench.' };
 export const F_TASTES = {
   berries:  { word: 'Tangy',    dish: 'crumble', as: 'sturdy', does: 'Your tools wear out half as fast.' },
   shroom:   { word: 'Earthy',   dish: 'risotto', as: 'crops',  does: 'Every harvest gives one more.' },

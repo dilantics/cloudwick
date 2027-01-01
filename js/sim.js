@@ -8,7 +8,7 @@ import * as We from './wellspring.js';
 // sound or storage. Every change comes in through act(), so a second player's
 // actions can arrive over a network later and go through exactly the same door.
 import * as Ke from './kettle.js';
-import * as R from './rules.js'; import * as V from './moves.js'; import * as Mg from './magic.js'; import * as Cr from './crowns.js'; import * as G from './grid.js'; export { nets, stoker, windAt, sunUp, gives as sourceGives, holds, treesBy, whyNotWire, lineAt, endsOf, plugged, wiresBy, lampsBy, laidAs, shocks, heats, heatOf } from './grid.js'; import * as T from './pipes.js'; import * as Tp from './taps.js'; export { tapOn } from './taps.js'; export { lines, lineOf, linesOf, sidesOf, whyNotPipe, outlets } from './pipes.js'; import * as K from './kinds.js'; import * as Echo from './haunt.js'; import * as Rail from './rails.js';
+import * as Po from './potions.js'; import * as R from './rules.js'; import * as V from './moves.js'; import * as Mg from './magic.js'; import * as Cr from './crowns.js'; import * as G from './grid.js'; export { nets, stoker, windAt, sunUp, gives as sourceGives, holds, treesBy, whyNotWire, lineAt, endsOf, plugged, wiresBy, lampsBy, laidAs, shocks, heats, heatOf } from './grid.js'; import * as T from './pipes.js'; import * as Tp from './taps.js'; export { tapOn } from './taps.js'; export { lines, lineOf, linesOf, sidesOf, whyNotPipe, outlets } from './pipes.js'; import * as K from './kinds.js'; import * as Echo from './haunt.js'; import * as Rail from './rails.js';
 import * as Wc from './watering.js'; export { thirsty, source as waterFor, pick as canOf, water as canLeft } from './watering.js';
 import * as Mk from './makers.js'; import { settle, firstIsle, STARTERS } from './starters.js';
 import * as Gd from './ground.js'; export { whyStays, isOwn, hole } from './ground.js';
@@ -408,13 +408,13 @@ export const reachSet = reachable;
 // ---------- actions: the only way anything outside changes the world
 const nose = p => levelOf(p, 'cooking') >= 1 ? 1 : 0;
 // Shared table: whoever stands close when a cook eats gets the same good out of it.
-function shareTable(s, p, ev) { if (levelOf(p, 'cooking') < 20) return; for (const id in s.players) { const q = s.players[id]; if (q === p || Math.hypot(q.x - p.x, q.y - p.y) > 4) continue; if (p.until > s.time) { q.meal = p.meal; q.until = p.until; if (p.ma) { q.ma = p.ma; q.mb = p.mb; } } q.fed = Math.max(q.fed, p.fed); if (q.hp < heartsOf(s, q)) { q.hp++; ev.push({ e: 'heal', pid: id }); } } }
+function shareTable(s, p, ev) { if (levelOf(p, 'cooking') < 20) return; for (const id in s.players) { const q = s.players[id]; if (q === p || Math.hypot(q.x - p.x, q.y - p.y) > 4) continue; if (p.until > s.time) { q.meal = p.meal; q.until = p.until; if (p.ma) { q.ma = p.ma; q.mb = p.mb; } } q.fed = Math.max(q.fed, p.fed); } }
 export const kettleFor = p => ({ each: levelOf(p, 'cooking') >= 25 ? 1 : R.KETTLE.each, makes: levelOf(p, 'cooking') >= 5 ? 4 : R.KETTLE.makes });
 // Seconds a kettle meal's buffs last for whoever eats it.
 export const mealTime = (s, p, a, b) => R.mealLasts(a, b) * (boon(s, 'ladle') ? 2 : 1) * more(p, 'cooking') * (levelOf(p, 'cooking') >= 10 ? R.PORTIONS : 1);
 function eatLunch(s, p, pid, L, ev, [x, y]) {
-  const secs = mealTime(s, p, x, y), has = k => [x, y].includes(k); if (secs) { p.meal = 'lunch'; p.ma = x; p.mb = y; p.until = s.time + secs; }
-  p.hp = has('ember') ? heartsOf(s, p) : Math.min(heartsOf(s, p), p.hp + R.FOOD.lunch.heal + (L ? 1 : 0) + nose(p) + (x === 'melon' ? 2 : 0) + (y === 'melon' ? 2 : 0)); ev.push({ e: 'eat', kind: 'lunch', a: x, b: y, x: p.x, y: p.y, secs, pid });
+  const secs = mealTime(s, p, x, y); if (secs) { p.meal = 'lunch'; p.ma = x; p.mb = y; p.until = s.time + secs; }
+  ev.push({ e: 'eat', kind: 'lunch', a: x, b: y, x: p.x, y: p.y, secs, pid });
 }
 // Where a fight stands at a given moment. Worked out from when the thumb last changed, so nothing has to be stored every frame.
 export function tug(l, now) {
@@ -685,8 +685,9 @@ function doAct(s, pid, a, ev) {
     }
     case 'water': { Wc.act(s, p, pid, a, ev, { no, near }); break; }
     case 'home': { if (!s.inv.homespark || p.ride || p.warpAt != null) break; if (bossAt(s, p)) { no(BIG); break; } p.mine = p.foe = p.line = null; p.dx = p.dy = 0; p.warpAt = s.time; ev.push({ e: 'mirror', pid, x: p.x, y: p.y }); break; }
-    case 'eat': { const F = Object.hasOwn(R.FOOD, a.kind) && R.FOOD[a.kind]; if (!F || a.kind === 'lunch' || !s.inv[a.kind]) break; if (Hu.stuffed(p) && p.hp >= heartsOf(s, p) && !R.mealOf(a.kind) && !R.DISHES[a.kind]) { no('You could not eat another bite'); break; } if (a.kind === 'herb' && p.hp >= heartsOf(s, p)) { no('Your hearts are full already'); break; } s.inv[a.kind]--; if (F.mana) p.mana = Mg.manaMax(s); const L = boon(s, 'ladle');
-      for (const q of Object.values(s.players)) if (q === p || (levelOf(p, 'cooking') >= 20 && Math.hypot(q.x - p.x, q.y - p.y) <= 4)) Hu.feed(q, a.kind, (L ? 2 : 1) * more(p, 'cooking')); if (R.mealOf(a.kind)) { eatLunch(s, p, pid, L, ev, R.mealOf(a.kind)); shareTable(s, p, ev); break; } if (R.DISHES[a.kind]) { p.meal = a.kind; p.until = s.time + R.mealSecs(a.kind) * (L ? 2 : 1) * more(p, 'cooking'); } p.hp = Math.min(heartsOf(s, p), p.hp + F.heal + (L ? 1 : 0) + nose(p)); p.fed = Math.max(p.fed, F.fed * (L ? 2 : 1) * more(p, 'cooking')); shareTable(s, p, ev); ev.push({ e: 'eat', kind: a.kind, x: p.x, y: p.y, pid }); break; }
+    case 'drink': { Po.drink(s, p, pid, a.kind, ev, { no, dining, hearts: heartsOf, more: (s, p) => nose(p) + (boon(s, 'ladle') ? 1 : 0) }); break; }
+    case 'eat': { const F = Object.hasOwn(R.FOOD, a.kind) && R.FOOD[a.kind]; if (!F || a.kind === 'lunch' || !s.inv[a.kind]) break; if (Hu.stuffed(p) && !(F.mana && Mg.manaOf(s, p) < Mg.manaMax(s)) && !R.mealOf(a.kind) && !R.DISHES[a.kind]) { no('You could not eat another bite'); break; } s.inv[a.kind]--; if (F.mana) p.mana = Mg.manaMax(s); const L = boon(s, 'ladle');
+      for (const q of Object.values(s.players)) if (q === p || (levelOf(p, 'cooking') >= 20 && Math.hypot(q.x - p.x, q.y - p.y) <= 4)) Hu.feed(q, a.kind, (L ? 2 : 1) * more(p, 'cooking')); if (R.mealOf(a.kind)) { eatLunch(s, p, pid, L, ev, R.mealOf(a.kind)); shareTable(s, p, ev); break; } if (R.DISHES[a.kind]) { p.meal = a.kind; p.until = s.time + R.mealSecs(a.kind) * (L ? 2 : 1) * more(p, 'cooking'); } p.fed = Math.max(p.fed, F.fed * (L ? 2 : 1) * more(p, 'cooking')); shareTable(s, p, ev); ev.push({ e: 'eat', kind: a.kind, x: p.x, y: p.y, pid }); break; }
     case 'gulp': Gulp.act(s, p, pid, a, ev, { no, rand, teach: n => learn(s, pid, 'fishing', n, 5, ev), give: (i, n) => give(s, i, n, p.x, p.y, ev, pid) }); break;
     case 'cast': {
       if (!s.inv.rod || !Number.isFinite(a.x) || !Number.isFinite(a.y) || p.line) break;
@@ -1360,7 +1361,7 @@ function stepDrift(s, dt, ev) {
 // What the machines made while the game was closed. A small welcome-back gift, never a reason to leave:
 // one total for the whole world, no parts, and furnaces only finish what you loaded yourself.
 // One or two sentences on where something comes from.
-export const source = i => [whence(i), R.FOOD[i]?.does, Hu.says(i)].filter(Boolean).join(' ');
+export const source = i => [R.POTIONS[i] && Po.says(i), whence(i), R.FOOD[i]?.does, Hu.says(i)].filter(Boolean).join(' ');
 const only = (a, b) => Object.fromEntries(Object.entries(a).filter(([k]) => !b[k]));
 function whence(i) {
   { const U = R.ITEMS[i]?.up; if (U) return MACHINES[U.kind].v[U.v].does; }

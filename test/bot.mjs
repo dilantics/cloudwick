@@ -1,11 +1,20 @@
 // Plays the real rules from start to finish using only the actions a player has.
-import * as S from '../js/sim.js'; import * as Ac from '../js/acts.js'; import * as To from '../js/topple.js'; import * as Hu from '../js/hush.js'; import * as Z from '../js/puzzles.js'; import { LEVELS } from '../js/levels.js'; import * as R from '../js/rules.js'; import * as Pk from '../js/packs.js'; import * as H from '../js/hunger.js';
+import * as S from '../js/sim.js'; import * as Ac from '../js/acts.js'; import * as To from '../js/topple.js'; import * as Hu from '../js/hush.js'; import * as Z from '../js/puzzles.js'; import { LEVELS } from '../js/levels.js'; import * as R from '../js/rules.js'; import * as Pk from '../js/packs.js'; import * as Po from '../js/potions.js'; import * as H from '../js/hunger.js';
 const all = process.argv[4] === 'all';
 const s = S.newWorld(+process.argv[2] || 5), p = S.join(s, 'a'), dt = 1 / 20, SLOW = +process.argv[3] || 1, log = [];
 let fixes = 0; const mark = m => log.push(`${(s.time / 60).toFixed(1)}m  ${m}`);
 const go = (evs) => { for (const e of evs) if (e.e === 'found' || e.e === 'gift') mark(e.e + ' ' + (e.isle || e.id)); };
+// Potions: drinks under half its hearts, and picks wild herbs for more before a boss. NOSIP=1 plays without any.
+let sips = 0, brewed = 0, spent = 0; const sip = () => { if (!process.env.NOSIP && p.hp <= S.heartsOf(s, p) / 2 && Po.best(s) && !Po.wait(s, p) && act({ t: 'drink' })) sips++; };
+const tick = (s, dt) => { sip(); return S.tick(s, dt); };
+function potions(n = 3) {
+  if (process.env.NOSIP || Po.count(s) >= n) return; const from = s.time, k = Object.keys(R.POTIONS).findLast(k => S.unlocked(s, R.CRAFT[k]) && !(R.CRAFT[k].in.embercore > s.inv.embercore)) || 'potion1', C = R.CRAFT[k], runs = Math.ceil((n - Po.count(s)) / C.n), want = { ...C.in }; for (const i in want) want[i] *= runs;
+  const can = () => k === 'potion1' ? Math.floor(s.inv.berries / 3) + Math.floor(s.inv.herb / 2) >= runs : s.inv.herb >= want.herb; if (S.kinds(s) >= S.roomIn(s) - 3) store(['herb', 'berries']);
+  wants.add('herb'); wants.add('berries'); while (!can() && s.time - from < 900) { const f = S.wilds(s).filter(f => /^(herb|berries)$/.test(R.FINDS[f.find]?.item) && (f.region === 'home' || s.found[f.region]) && !R.ISLANDS[S.isleAt(Math.floor(f.x), Math.floor(f.y))]?.foes && (k === 'potion1' || R.FINDS[f.find].item === 'herb')).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).find(f => S.reachSet(s).has(S.key(Math.floor(f.x), Math.floor(f.y)))); if (!f) { idle(10); continue; } if (!walk(Math.floor(f.x), Math.floor(f.y), 1) || !act({ t: 'forage', id: f.id })) idle(2); }
+  if (can()) { const rest = Object.fromEntries(Object.entries(want).filter(([i]) => i !== 'herb' && i !== 'berries')); if (Object.keys(rest).length) need(rest); toBench(); const was = Po.count(s); act({ t: 'craft', kind: k, n: runs }); brewed += Po.count(s) - was; } wants.delete('herb'); wants.delete('berries'); spent += s.time - from; mark(`${Po.count(s)} potions, best ${Po.best(s)}, ${Math.round(s.time - from)} s`);
+}
 let look = 0; const meals = () => Object.keys(H.FILLS).filter(i => s.inv[i] > 0 && i !== 'ember').sort((a, b) => H.FILLS[a][0] - H.FILLS[b][0]); let ate = 0, starved = 0;
-const step = () => { if (p.food <= 7 && !p.ride) { const f = meals()[0]; if (f) { act({ t: 'eat', kind: f }); ate++; } } if (p.food <= 0) starved += dt; { const evs = S.tick(s, dt); go(evs); if (evs.some(e => e.e === 'out')) { falls++; packUp(); } } if (!(look++ % 40)) { const c = S.goal(s).craft; if (R.CRAFT[c] && !S.unlocked(s, R.CRAFT[c])) throw Error('the goal asks for a hidden recipe: ' + c); } if (s.time > 99999) { console.log(log.join('\n')); throw Error('stuck ' + JSON.stringify({ inv: s.inv, p, goal: S.goal(s) })); } };
+const step = () => { if (p.food <= 7 && !p.ride) { const f = meals()[0]; if (f) { act({ t: 'eat', kind: f }); ate++; } } if (p.food <= 0) starved += dt; { const evs = tick(s, dt); go(evs); if (evs.some(e => e.e === 'out')) { falls++; packUp(); } } if (!(look++ % 40)) { const c = S.goal(s).craft; if (R.CRAFT[c] && !S.unlocked(s, R.CRAFT[c])) throw Error('the goal asks for a hidden recipe: ' + c); } if (s.time > 99999) { console.log(log.join('\n')); throw Error('stuck ' + JSON.stringify({ inv: s.inv, p, goal: S.goal(s) })); } };
 const act = a => { const ev = S.act(s, 'a', a); go(ev); return !ev.some(e => e.e === 'no') };
 function path(tx, ty, r = 1, shy = true) { const here = [S.isleAt(tx, ty), S.isleAt(Math.floor(p.x), Math.floor(p.y))], den = (x, y) => { const i = S.isleAt(x, y); return s.stage > 4 && R.ISLANDS[i]?.foes && !here.includes(i); };
   const st = S.key(Math.floor(p.x), Math.floor(p.y)), prev = new Map([[st, -1]]), q = [st];
@@ -100,11 +109,11 @@ let hits = 0, outs = 0;
 function hunt(id, done) {
   const from = s.time, i = I[id], k0 = s.kills, h0 = hits, o0 = outs; if (!i.floor && !S.reachSet(s).has(S.key(i.cx, i.cy))) bridge(i.cx, i.cy);
   while (!done()) {
-    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== id) { if (i.floor) into(i.mine, i.floor); else walk(i.cx, i.cy, 1.5); } if (s.sword && S.left(s, 'sword') < 8) act({ t: 'fix', kind: 'sword' }); if (p.hp < 3) { const f = Object.keys(R.FOOD).find(f => s.inv[f]); if (f) act({ t: 'eat', kind: f }); }
+    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== id) { if (i.floor) into(i.mine, i.floor); else walk(i.cx, i.cy, 1.5); } if (s.sword && S.left(s, 'sword') < 8) act({ t: 'fix', kind: 'sword' });
     const f = s.foes.filter(f => f.isle === id && R.FOES[f.kind].blade <= s.sword && !['under', 'wait', 'sleep'].includes(f.st)).map(f => [Math.hypot(f.x - p.x, f.y - p.y), f]).sort((a, b) => a[0] - b[0])[0], warn = (b => b && { tx: b.x, ty: b.y })((s.blasts || []).find(b => b.t < .8 && Math.hypot(b.x - p.x, b.y - p.y) < b.r + .2)) || (o => o && { tx: o.x, ty: o.y })(s.foes.find(o => o.st === 'wait' && o.t < .6 && Math.hypot(o.x - p.x, o.y - p.y) < 1.4)) || s.foes.find(f => f.st === 'roll' && (p.x - f.x) * f.dx + (p.y - f.y) * f.dy > 0 && Math.abs((p.x - f.x) * f.dy - (p.y - f.y) * f.dx) < 1) || s.foes.find(f => f.st === 'wind' && f.t < .5 * (R.FOES[f.kind].lob ? 1.4 : 1) && (f.tx != null ? Math.hypot(f.tx - p.x, f.ty - p.y) < 1.3 : Math.hypot(f.x - p.x, f.y - p.y) < 3)), d = s.drops.find(d => d.age > 1);
     let dx = 0, dy = 0; if (warn) { dx = warn.tx != null ? (p.x - warn.tx || .3) : -warn.dy; dy = warn.tx != null ? p.y - warn.ty : warn.dx; const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n; if (!S.tileAt(s, Math.floor(p.x + dx), Math.floor(p.y + dy))) { dx = -dx; dy = -dy; } } else if (f && f[0] > 1.2) { dx = (f[1].x - p.x) / f[0]; dy = (f[1].y - p.y) / f[0]; } else if (!f && d) { dx = d.x - p.x; dy = d.y - p.y; }
     if (i.floor === 2 && !warn) { const gx = i.cx + .5, gy = i.cy - 2.3; dx = gx - p.x; dy = gy - p.y; if (Math.hypot(dx, dy) < .3) dx = dy = 0; }
-    S.act(s, 'a', { t: 'move', dx, dy }); for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } if (e.e === 'unseal') mark(R.LOCKS[e.kind].name + ' opens'); } if (s.time > 99999) throw Error('stuck in ' + id + JSON.stringify({ inv: s.inv, foes: s.foes, p }));
+    S.act(s, 'a', { t: 'move', dx, dy }); for (const e of tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } if (e.e === 'unseal') mark(R.LOCKS[e.kind].name + ' opens'); } if (s.time > 99999) throw Error('stuck in ' + id + JSON.stringify({ inv: s.inv, foes: s.foes, p }));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); idle(1); mark(`${id}: ${s.kills - k0} kills in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
@@ -144,19 +153,19 @@ const deeper = (g, f, B, isle) => { if (p.food <= 7 && !p.ride) { const q = meal
   if (f.st === 'aim' || f.st === 'run') return g; const bl = (s.blasts || []).filter(b => b.t < b.max - REACT).concat(orbiting(f) ? [.05, .25, .45, .7, 1].flatMap(t => Ac.orbs({ ...f, orb: f.orb + Ac.A.sun.orb.v * t }).map(([x, y]) => ({ x, y, r: Ac.A.sun.orb.hit + .1, t }))) : [], besides(f)); if (!bl.length) return g;
   const at = (a, t) => { const u = a ? a[0] : g[0] - p.x, v = a ? a[1] : g[1] - p.y, l = Math.hypot(u, v) || 1, m = Math.min(l, 5 * t); return [p.x + u / l * m, p.y + v / l * m]; }, cost = a => { let c = 0; for (const b of bl) { const q = at(a, b.t); if (Math.hypot(q[0] - b.x, q[1] - b.y) < b.r + .12) c += 10 / (.4 + b.t); } const w = at(a, 9); if (!inn(...w)) c += 40; if (f.st === 'claw' && !f.ax) { const q = at(a, f.t); if ((q[0] < C.cx + .4 ? -1 : q[0] > C.cx + .6 ? 1 : f.side) === f.side) c += 20 / (.4 + f.t); } return a ? c + Math.hypot(w[0] - g[0], w[1] - g[1]) * .05 : c; };
   let best = [cost(null), null]; if (best[0] < 1) return g; for (let i = 0; i < 24; i++) for (const m of [.05, .8, 1.6, 2.6, 3.8, 5]) { const a = [Math.cos(i / 24 * 6.283) * m, Math.sin(i / 24 * 6.283) * m], c = cost(a); if (c < best[0]) best = [c, a]; } return best[1] ? [p.x + best[1][0], p.y + best[1][1]] : g; };
-function foreman() {
+function foreman() { potions();
   const B = R.BOSSES.foreman, i = I.yard, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy + 5); let out = true;
   while (!s.beaten.foreman) {
     if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'yard') { if (S.left(s, 'sword') < 40) { need({ iron: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy + 3, 1); }
     const f = s.foes.find(f => f.kind === 'foreman'); let gx = p.x, gy = p.y;
     [gx, gy] = deeper(brains.foreman(f, B, 'yard', gx, gy), f, B, 'yard');
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
-    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } if (e.e === 'crack') mark('  cracked'); } if (s.time - from > 900) throw Error('foreman ' + JSON.stringify(s.foes));
+    for (const e of tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } if (e.e === 'crack') mark('  cracked'); } if (s.time - from > 900) throw Error('foreman ' + JSON.stringify(s.foes));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Foreman falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
 // The Dune Swallower: wait on a slab, step off when the sand stops, hit it while it is dazed.
-function swallower() {
+function swallower() { potions();
   const B = R.BOSSES.swallower, i = I.basin, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy + 5); let n = 0, still = 0;
   while (!s.beaten.swallower) {
     if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'basin') { if (S.left(s, 'sword') < 60) { need({ iron: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy + 3, 1); }
@@ -167,19 +176,19 @@ function swallower() {
     else if (f.st === 'spit' && late(f, { warn: B.spit }) && f.shots.some(([a, b]) => Math.hypot(a - p.x, b - p.y) < 1.2)) { const [a, b] = f.shots.find(([a, b]) => Math.hypot(a - p.x, b - p.y) < 1.2); [gx, gy] = away(a, b, 1.5); }
     else if (Math.hypot(p.x - f.x, p.y - f.y) > 1.4) { gx = f.x; gy = f.y; }
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
-    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('swallower ' + JSON.stringify([s.foes, p]));
+    for (const e of tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('swallower ' + JSON.stringify([s.foes, p]));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Dune Swallower falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
 // Old Tidecap: cross to the half that is not glowing, then hit it while it lies open.
-function tidecap() {
+function tidecap() { potions();
   const B = R.BOSSES.tidecap, i = I.shoal, m = i.cx + .5, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy - 5);
   while (!s.beaten.tidecap) {
     if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'shoal') { if (S.left(s, 'sword') < 80) { need({ silver: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 3, 1); }
     const f = s.foes.find(f => f.kind === 'tidecap'); let gx = p.x, gy = p.y;
     [gx, gy] = deeper(brains.tidecap(f, B, 'shoal', gx, gy), f, B, 'shoal');
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
-    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('tidecap ' + JSON.stringify([s.foes, p]));
+    for (const e of tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('tidecap ' + JSON.stringify([s.foes, p]));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`Old Tidecap falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
@@ -192,12 +201,12 @@ brains.topplestone = (f, B, isle, gx, gy) => { const C = I[isle], inn = (x, y) =
   if (bad) { if (!seen || !bad(p.x, p.y)) return [p.x, p.y]; let best = 99; for (let i = 0; i < 24; i++) for (let r = .3; r < 5; r += .3) { const c = Math.cos(i / 24 * 6.283), z = Math.sin(i / 24 * 6.283), x = p.x + c * r, y = p.y + z * r; if (r < best && inn(x, y) && !bad(x, y) && !bad(x + c * .2, y + z * .2)) { best = r; gx = x; gy = y; } } return [gx, gy]; }
   if (f.st === 'cups' || f.st === 'hum') { const c = f.cups[f.heart], l = Math.hypot(c.x - C.cx - .5, c.y - C.cy - .5) || 1; return [c.x - (c.x - C.cx - .5) / l * .9, c.y - (c.y - C.cy - .5) / l * .9]; }
   return Math.hypot(p.x - f.x, p.y - f.y) > (f.st === 'open' ? 1.2 : 2.4) ? [f.x, f.y] : [gx, gy]; };
-function topplestone() {
+function topplestone() { potions();
   const B = R.BOSSES.topplestone, i = I.crag, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy + 5);
   while (!s.beaten.topplestone) {
     if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'crag') { if (S.left(s, 'sword') < 120) { need({ [R.SWORDS[s.sword].fix]: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy + 3, 1); }
     const f = s.foes.find(f => f.kind === 'topplestone'), [gx, gy] = deeper(brains.topplestone(f, B, 'crag', p.x, p.y), f, B, 'crag'), l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
-    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('topplestone ' + JSON.stringify([s.foes, p]));
+    for (const e of tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('topplestone ' + JSON.stringify([s.foes, p]));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`Topplestone falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
@@ -206,34 +215,34 @@ brains.hushfang = (f, B, isle, gx, gy) => { const C = I[isle], inn = (x, y) => S
   const seen = (s.blasts || []).filter(b => b.t < b.max - REACT).map(b => [(x, y) => Math.hypot(x - b.x, y - b.y) < b.r + .15, b.t]); for (const o of f.runs || []) if (!o.done && o.t < Hu.Q.run - REACT) seen.push([(x, y) => Hu.inRun(o, x, y), o.t]); if (f.st === 'pounce' && f.t < f.w - REACT) seen.push([(x, y) => Math.hypot(x - f.tx, y - f.ty) < Hu.Q.paw + .15, f.t]);
   const circle = () => { const a = Math.atan2((p.y - C.cy - .5) / 5, (p.x - C.cx - .5) / 4) + .35; return [C.cx + .5 + Math.cos(a) * 4, C.cy + .5 + Math.sin(a) * 5]; }, to = f.st === 'track' ? circle() : Math.hypot(p.x - f.x, p.y - f.y) > (f.st === 'open' ? 1.2 : 3) ? [f.x, f.y] : [p.x, p.y]; if (f.st === 'stare') { to[0] = p.x; to[1] = p.y; } if (!seen.length) return to;
   let best = 1e9; for (let i = -1; i < 24; i++) for (let r = i < 0 ? 0 : .5; r < (i < 0 ? .1 : 5); r += .5) { const c = Math.cos(i / 24 * 6.283), z = Math.sin(i / 24 * 6.283); let v = Math.hypot(p.x + c * r - to[0], p.y + z * r - to[1]) * (f.st === 'track' ? 1 : .15) + r * .05; if (i < 0 && f.st === 'track') v += 9; if (!inn(p.x + c * r, p.y + z * r) || r && !inn(p.x + c * (r + .2), p.y + z * (r + .2))) v += 99; for (const [bad, t] of seen) { const m = Math.min(r, t * 3.7); if (bad(p.x + c * m, p.y + z * m)) v += 30 / (.3 + t); } if (v < best) { best = v; gx = p.x + c * r; gy = p.y + z * r; } } return [gx, gy]; };
-function hushfang() {
+function hushfang() { potions();
   const B = R.BOSSES.hushfang, i = I.still, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy - 7);
   while (!s.beaten.hushfang) {
     if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'still') { if (S.left(s, 'sword') < 120) { need({ [R.SWORDS[s.sword].fix]: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 5, 1); }
     const f = s.foes.find(f => f.kind === 'hushfang'), [gx, gy] = brains.hushfang(f, B, 'still', p.x, p.y), l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
-    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('hushfang ' + JSON.stringify([s.foes, p]));
+    for (const e of tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('hushfang ' + JSON.stringify([s.foes, p]));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`Hushfang falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
 // The Snuffer: hit it while three lamps burn, relight the ones it blows out, step out of the breath and the lane.
-function snuffer() {
+function snuffer() { potions();
   const B = R.BOSSES.snuffer, i = I.court, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy - 5); const inn = (x, y) => S.isleAt(Math.floor(x), Math.floor(y)) === 'court';
   while (!s.beaten.snuffer) {
     if (!inn(p.x, p.y)) { if (S.left(s, 'sword') < 120) { need({ [R.SWORDS[s.sword].fix]: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 3, 1); }
     const f = s.foes.find(f => f.kind === 'snuffer'); let gx = p.x, gy = p.y; [gx, gy] = deeper(brains.snuffer(f, B, 'court', gx, gy), f, B, 'court');
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
-    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('snuffer ' + JSON.stringify([s.foes, p]));
+    for (const e of tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('snuffer ' + JSON.stringify([s.foes, p]));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Snuffer falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
 // The Long Dark: the three fights above, one after another.
-function longdark() {
+function longdark() { potions();
   const i = I.last, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy - 5); let part = 0;
   while (!s.beaten.longdark) {
     if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'last') { if (S.left(s, 'sword') < 250) { need({ [R.SWORDS[s.sword].fix]: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 3, 1); }
     const f = s.foes.find(f => f.kind === 'longdark'), B = S.bossOf(f || { kind: 'longdark' }), [gx, gy] = deeper(brains[B.as](f, B, 'last', p.x, p.y), f, B, 'last'), l = Math.hypot(gx - p.x, gy - p.y); if (f && f.part !== part) { part = f.part; mark('  part ' + (part + 1)); }
     S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
-    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 1500) throw Error('longdark ' + JSON.stringify([s.foes, p]));
+    for (const e of tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 1500) throw Error('longdark ' + JSON.stringify([s.foes, p]));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Long Dark falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
@@ -241,13 +250,13 @@ function farm(n) { need({ hoe: 1 }); walk(62, 74, 1); for (let y = 71; y < 77; y
   while (s.inv.wheat < n) { for (const k in s.beds) { const b = s.beds[k], x = k % R.W, y = k / R.W | 0; if (b.crop && b.t > 0) continue; if (!b.crop) need({ seed: 1 }); walk(x, y, 1); act(b.crop ? { t: 'harvest', x, y } : { t: 'sow', kind: 'wheat', x, y }); } idle(2); if (s.time > 99999) throw Error('farm'); } mark('wheat ' + n); }
 // ---- the second half. The sixth upgrade, then the Greenwild and its keeper.
 brains.greenkeeper = (f, B, isle, gx, gy) => { const C = I[isle]; if (!f || f.st === 'sleep') return [C.cx + .5, C.cy + 1]; if (f.st === 'open') return Math.hypot(p.x - f.x, p.y - f.y) > 1.6 ? [f.x, f.y] : [gx, gy]; const r = s.foes.filter(o => o.isle === isle && o.kind === 'kroot').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; return r && Math.hypot(r.x - p.x, r.y - p.y) > 1.2 ? [r.x, r.y] : [gx, gy]; };
-function greenkeeper() {
+function greenkeeper() { potions();
   const B = R.BOSSES.greenkeeper, i = I.grove, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy - 5);
   while (!s.beaten.greenkeeper) {
     if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'grove') { if (S.left(s, 'sword') < 250) { need({ leafgold: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 4, 1); }
     const f = s.foes.find(f => f.kind === 'greenkeeper'); let g = brains.greenkeeper(f, B, 'grove', p.x, p.y); const q = deeper(g, f, B, 'grove'); if (f?.st !== 'open' || (s.blasts || []).length) g = q; const l = Math.hypot(g[0] - p.x, g[1] - p.y);
     S.act(s, 'a', { t: 'move', dx: l > .15 ? (g[0] - p.x) / l : 0, dy: l > .15 ? (g[1] - p.y) / l : 0 });
-    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 1500) throw Error('greenkeeper ' + JSON.stringify([s.foes, p]));
+    for (const e of tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') outs++; } if (s.time - from > 1500) throw Error('greenkeeper ' + JSON.stringify([s.foes, p]));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`the Greenkeeper falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
@@ -281,7 +290,8 @@ var ways = {
 const round = { mirror: ['storm', [18, 1], [34, 0]], dark: ['dark', [-62, -3], [-42, -2], [-17, 0]], ddeep: ['dark', [-17, -3], [-17, -8], [-8, -13], [13, -14]], dsun: ['dark', [-15, 0], [-15, 24]], fleet: ['fleet', [-18, 0]], fhold: ['fleet', [17, 0]], flagship: ['fleet', [-2, 5], [-2, 13]] }, way = (id, x, y) => { const Z = round[id]; if (Z) for (const [a, b] of Z.slice(1)) bridge(I[Z[0]].cx + a, I[Z[0]].cy + b); bridge(x, y); };
 brains.twinswan = (f, B, isle, gx, gy) => { const C = I[isle], mid = C.cx + .5; if (!f || f.st === 'sleep' || f.st === 'wake') return [C.cx + .5, C.cy + 1.5]; if (f.st === 'open') return openTo(f) || [gx, gy]; if (f.flip) return [2 * mid - f.flip.x, f.flip.y]; if (f.seq) { const q = f.seq[Math.max(0, f.hit)], o = f.hit > 0 ? f.seq[f.hit - 1] : q ^ 1; return [mid + (o % 2 ? 1 : -1), C.cy + .5 + (o > 1 ? 1 : -1)]; } return f.st === 'dive' ? [gx, gy] : [mid, Math.max(C.cy - 2, Math.min(C.cy + 3, gy))]; };
 const round0 = (f, x, y, r = 2.6) => { const u = (x + p.x) / 2 - f.x, v = (y + p.y) / 2 - f.y, l = Math.hypot(u, v) || 1; return Math.hypot(x - p.x, y - p.y) > 2 && l < r ? [f.x + (u || .1) / l * 4.4, f.y + v / l * 4.4] : [x, y]; };
-const lightHome = f => { const k = f.spark; if (!k) return [f.x, f.y + 2.3]; let u = (k.by ? f.x : k.x) - p.x, v = (k.by ? f.y : k.y) - p.y, l = Math.hypot(u, v) || 1; u /= l; v /= l; for (const h of f.hunts) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < 2.4 && !(h.t > 0)) { const c = (2.4 - d) * .9; u += (p.x - h.x) / d * c; v += (p.y - h.y) / d * c; } } return [p.x + u * 2, p.y + v * 2]; };
+const stood = { t: -9, x: 0, y: 0, till: 0, way: 1 };
+const lightHome = f => { const k = f.spark; if (!k) return [f.x, f.y + 2.3]; let u = (k.by ? f.x : k.x) - p.x, v = (k.by ? f.y : k.y) - p.y, l = Math.hypot(u, v) || 1; u /= l; v /= l; for (const h of f.hunts) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < 2.4 && !(h.t > 0)) { const c = (2.4 - d) * .9; u += (p.x - h.x) / d * c; v += (p.y - h.y) / d * c; } } if (s.time - stood.t > 1.5) { if (s.time - stood.t < 3 && s.time > stood.till && Math.hypot(p.x - stood.x, p.y - stood.y) < .6) { stood.till = s.time + 1; stood.way *= -1; } stood.t = s.time; stood.x = p.x; stood.y = p.y; } if (s.time < stood.till) [u, v] = [-v * stood.way, u * stood.way]; return [p.x + u * 2, p.y + v * 2]; };
 const shade = (f, B) => { const l = B.bowls.map(([a, b]) => { const n = Math.hypot(a, b), r = n + .9; return [f.x + a / n * r, f.y + b / n * r]; }).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0]; return Math.hypot(l[0] - p.x, l[1] - p.y) < .3 ? [p.x, p.y] : round0(f, ...l); };
 brains.darksun = (f, B, isle, gx, gy) => { if (f?.st === 'last') return lightHome(f); if (f?.st === 'blaze') return shade(f, B); { const o = f && f.st !== 'dim' && s.foes.filter(o => o.kind === 'gloam').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (o) return Math.hypot(o.x - p.x, o.y - p.y) > 1.2 ? round0(f, o.x, o.y) : [gx, gy]; } const C = I[isle], at = i => [C.cx + .5 + B.bowls[i][0], C.cy + .5 + B.bowls[i][1]], far = i => Math.hypot(at(i)[0] - p.x, at(i)[1] - p.y), side = i => { const [x, y] = at(i), l = Math.hypot(x - p.x, y - p.y); if (l < 1.2) return [gx, gy]; const u = (x + p.x) / 2 - f.x, v = (y + p.y) / 2 - f.y; const wide = orbiting(f) ? 5 : 4; return Math.hypot(u, v) < wide * .6 ? [f.x + (u || .1) * wide / (Math.hypot(u, v) || 1), f.y + v * wide / (Math.hypot(u, v) || 1)] : [x, y]; }; if (!f || f.st === 'sleep' || f.st === 'wake') return [C.cx + .5, C.cy + 2.4]; if (f.st === 'open') return Math.hypot(p.x - f.x, p.y - f.y) > 2.4 ? [f.x, f.y] : [gx, gy]; const by = l => l.sort((a, b) => far(a) - far(b))[0], lit = by([0, 1, 2, 3].filter(i => f.fire?.[i] > (f.st === 'dim' ? f.t : 0))), out = by([0, 1, 2, 3].filter(i => !(f.fire?.[i] > 0))); return f.st === 'dim' ? side(lit ?? out ?? 0) : side(out ?? lit ?? 0); };
 const before = { // what a place needs built before its ore can be mined
@@ -289,13 +299,13 @@ const before = { // what a place needs built before its ore can be mined
   mirror() { const C = I.twins; bridge(C.cx - 6, C.cy); bridge(C.cx + 6, C.cy); mark('a way between the halves'); },
   dark() { const C = I.dark; for (const [a, b] of LAMPS) { if (Object.values(s.machines).some(m => m.x === C.cx + a && m.y === C.cy + b)) continue; { const c = R.MACHINES.stonelamp.cost, n = LAMPS.length; if (!Object.keys(c).every(k => s.inv[k] >= c[k])) need(Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v * n]))); } burn(); if (!walk(C.cx + a, C.cy + b, 1.5)) throw Error('no way to ' + a + ',' + b + JSON.stringify([p.x - C.cx, p.y - C.cy, s.time, s.dark, s.inv.stonelamp, Object.values(s.machines).filter(m => m.kind === 'stonelamp').map(m => [m.x - C.cx, m.y - C.cy])])); if (!act({ t: 'machine', kind: 'stonelamp', x: C.cx + a, y: C.cy + b })) throw Error('lamp ' + a + ',' + b + ' ' + S.whyNotMachine(s, 'stonelamp', C.cx + a, C.cy + b)); idle(.3); } mark('lamps out'); },
 };
-function faceIt(Q) {
+function faceIt(Q) { potions();
   const i = I[Q.lair], B = R.BOSSES[Q.boss]; if (S.dim(s, Q.boss)) throw Error('lamps ' + S.lamps(s)); if ((s.inv.bread || 0) < 8) need({ bread: 8 }); way(Q.lair, i.cx, i.cy - 3); const from = s.time, h0 = hits, o0 = outs; let n = 0;
   while (!s.beaten[Q.boss]) {
     if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== Q.lair) { if (S.left(s, 'sword') < 250) { need({ [Q.metal]: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 2, 1); }
     const f = s.foes.find(f => f.kind === Q.boss); let g = brains[Q.boss](f, B, Q.lair, p.x, p.y); const q = deeper(g, f, B, Q.lair), hot = (s.blasts || []).length || orbiting(f) || besides(f).length; if (hot) g = q; if (f?.st === 'slam' && f.t < f.w - REACT && f.t < .7) { const l = Math.hypot(p.x - f.x, p.y - f.y) || 1, w = [f.x + (p.x - f.x) / l * 3.2, f.y + (p.y - f.y) / l * 3.2]; g = S.isleAt(Math.floor(w[0]), Math.floor(w[1])) === Q.lair ? w : [i.cx + .5, i.cy + .5]; }
     const l = Math.hypot(g[0] - p.x, g[1] - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (g[0] - p.x) / l : 0, dy: l > .15 ? (g[1] - p.y) / l : 0 });
-    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (p.food < 6 && !(n++ % 40)) { const m = meals()[0]; if (m) act({ t: 'eat', kind: m }); } if (s.time - from > 1500) throw Error(Q.boss + ' ' + JSON.stringify([s.foes, p]));
+    for (const e of tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (p.food < 6 && !(n++ % 40)) { const m = meals()[0]; if (m) act({ t: 'eat', kind: m }); } if (s.time - from > 1500) throw Error(Q.boss + ' ' + JSON.stringify([s.foes, p]));
   }
   S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`${R.FOES[Q.boss].name} falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
 }
@@ -327,10 +337,10 @@ hunt('flats', () => !S.sealed(s, 'wreck') && s.inv.shell >= 3); satchel(); shrin
 if (all) { bridge(I.hollow.cx, I.hollow.cy - 5); hunt('hollow', () => s.inv.spark >= 3); }
 if (s.inv.fish < 10) angle('reef', 12); hunt('flats', () => s.inv.shell >= 8); need(R.TOOLS[6].cost); tool(); mark('silver pickaxe'); if (all) delve('dunes');
 careful = true; // the Storm Ledge with a silver blade: clear it before mining, as a person would
-bridge(I.peaks.cx, I.peaks.cy); mark('peaks'); hunt('ppit', () => !S.sealed(s, 'stormore') && s.inv.feather >= 2); need(R.TOOLS[7].cost); tool(); mark('stormite pickaxe'); blade(); need({ skysteel: 8 }); mark('skysteel'); topplestone(); if (all) delve('reef');
+bridge(I.peaks.cx, I.peaks.cy); mark('peaks'); potions(); hunt('ppit', () => !S.sealed(s, 'stormore') && s.inv.feather >= 2); need(R.TOOLS[7].cost); tool(); mark('stormite pickaxe'); blade(); need({ skysteel: 8 }); mark('skysteel'); topplestone(); if (all) delve('reef');
 bridge(I.garden.cx, I.garden.cy); hunt('garden', () => !S.sealed(s, 'court')); need({ petal: 6 }); shrine('garden'); if (S.dim(s, 'snuffer')) { bridge(I.peaks.cx, I.peaks.cy); shrine('peaks'); } snuffer();
 need(R.REPAIRS[3].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 4');
 bridge(I.frost.cx, I.frost.cy); hunt('fpit', () => !S.sealed(s, 'rimeore') && s.inv.frostcore >= 2); need(R.TOOLS[8].cost); tool(); mark('rime pickaxe'); blade(); if (all) delve('peaks');
 hushfang(); bridge(I.ember.cx, I.ember.cy); { const h = p.hp, o = outs; blade(); mark('hearts on the Ember ' + h + ' to ' + p.hp + ', out ' + (outs - o)); } if (all) delve('frost'); hunt('epit', () => !S.sealed(s, 'crucible')); if (all) delve('ember'); hunt('epit', () => s.inv.embercore >= 6); need(R.TOOLS[9].cost); tool(); mark('emberite pickaxe'); need(R.REPAIRS[4].cost); mark('all for the fire ring'); walk(64, 67, 1); tryOut('greenwild'); act({ t: 'repair' }); if (s.stage !== 5) throw Error('the fire ring'); mark('repair 5'); farm(12); need({ reed: 6 }); if (s.inv.fish < 8) angle('reef', 8); need({ oil: 4 }); if (!S.blessed(s, 'peaks')) shrine('peaks'); shrine('frost'); shrine('ember'); mark('lamps ' + S.lamps(s)); greenwild(); visit(R.STEPS[0]); lastly(); if (process.env.KEEP) (await import('fs')).writeFileSync(process.env.KEEP, (await import('../js/save.js')).pack(s)); if (all) beyond();
-console.log(log.join('\n')); console.log('meals', ate, 'starved', Math.round(starved), 's'); console.log('chests', crates().length, 'trips', stows, 'mended', fixes, 'placed', s.stats.placed, 'gathered', s.stats.gathered, 'save bytes', JSON.stringify(s).length);
+console.log(log.join('\n')); console.log('potions brewed', brewed, 'drunk', sips, 'gathering', Math.round(spent), 's, sent home', falls); console.log('meals', ate, 'starved', Math.round(starved), 's'); console.log('chests', crates().length, 'trips', stows, 'mended', fixes, 'placed', s.stats.placed, 'gathered', s.stats.gathered, 'save bytes', JSON.stringify(s).length);
 export { s };
