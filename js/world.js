@@ -1,3 +1,4 @@
+import { glows } from './vaultui.js';
 import { drawHome, evening } from './homeward.js';
 import { drawDolly } from './dollyart.js';
 import { tendrils } from './reachart.js';
@@ -17,7 +18,7 @@ const T = 16, { W, H, BEACON } = R;
 
 const SPIN = { runetable: 1.2, wellspring: 4, tank: .8, campfire: 6, pinwheel: 5 }; // pictures a second
 // Which picture of an electric machine to show right now.
-const POSE = { trashcan: (s, m) => s.time - (m.at ?? -9) < LID ? 1 : 0, tap: (s, m) => S.stored(m) ? 1 : 0, mill: (s, m, t) => Math.floor(t * S.sourceGives(s, m) * 4 + m.x) % 4, battery: (s, m) => Math.ceil((m.charge || 0) / S.holds(m) * 4), sun: (s, m, t) => S.sunUp(s) && (t * .5 + m.x * .3) % 4 < .5 ? 1 : 0, bulb: (s, m) => m.lit ? 1 : 0, lightswitch: (s, m) => ({ off: 1, on: 2 })[m.glow] || 0, tide: (s, m, t) => (t * 5 | 0) % 2, moon: s => S.sunUp(s) ? 0 : 1, rod480: () => 0, dawnheart: (s, m, t) => (t * 1.6 | 0) % 2 };
+const POSE = { vault: glows, vterm: glows, trashcan: (s, m) => s.time - (m.at ?? -9) < LID ? 1 : 0, tap: (s, m) => S.stored(m) ? 1 : 0, mill: (s, m, t) => Math.floor(t * S.sourceGives(s, m) * 4 + m.x) % 4, battery: (s, m) => Math.ceil((m.charge || 0) / S.holds(m) * 4), sun: (s, m, t) => S.sunUp(s) && (t * .5 + m.x * .3) % 4 < .5 ? 1 : 0, bulb: (s, m) => m.lit ? 1 : 0, lightswitch: (s, m) => ({ off: 1, on: 2 })[m.glow] || 0, tide: (s, m, t) => (t * 5 | 0) % 2, moon: s => S.sunUp(s) ? 0 : 1, rod480: () => 0, dawnheart: (s, m, t) => (t * 1.6 | 0) % 2 };
 const HOLES = new Map(); // soft round holes in the dark, by size
 const seventh = s => { const u = s.stats.sunAt > 0 ? s.time - s.stats.sunAt : 99; return Math.max(0, Math.min(1, (u - 6) / 1.5)); };
 export class View {

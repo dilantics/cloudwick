@@ -1,4 +1,5 @@
 import * as Pp from './pipepick.js';
+import * as Vt from './vault.js';
 import * as Lk from './locks.js'; import * as Tr from './trash.js'; import * as Mc from './moonchest.js';
 import * as Ke from './kettle.js';
 import * as Mk from './makers.js'; import * as Fu from './fuels.js';
@@ -30,7 +31,7 @@ export function flow(s, ev, { loaded, given }) {
   
   for (const { pipes, ends, takes, gives, pushes, only } of lines(s)) { const may = (c, i) => Pp.spare(only, c, i);
     if (Tr.eat(s, ends, takes, gives, may)) ev.push({ e: 'flow', k: pipes[0] });
-    const chests = ends.filter(m => m.box).sort((a, b) => a.id - b.id); if (!chests.length) continue; const from = Mc.once(chests.filter(c => takes.has(c))), to = Mc.once(chests.filter(c => gives.has(c))), count = (l, i) => l.reduce((n, c) => n + (c.box[i] || 0), 0); const held = i => from.reduce((n, c) => n + may(c, i), 0); let moved = false;
+    const chests = ends.filter(m => m.box && Vt.open(s, m)).sort((a, b) => a.id - b.id); if (!chests.length) continue; const from = Mc.once(chests.filter(c => takes.has(c))), to = Mc.once(chests.filter(c => gives.has(c))), count = (l, i) => l.reduce((n, c) => n + (c.box[i] || 0), 0); const held = i => from.reduce((n, c) => n + may(c, i), 0); let moved = false;
     const take = (i, n) => { for (const c of from) { const k = Math.min(n, may(c, i)); if (k) { Lk.take(c, i, k); n -= k; } } }, room = (l, i) => Lk.home(l, i) || l.find(c => Object.keys(c.box).length < R.chestRoom(c));
     for (const m of ends) {
       if (m.box) continue;

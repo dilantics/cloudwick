@@ -1,4 +1,5 @@
 import * as Pp from './pipepick.js';
+import * as Vt from './vault.js'; import * as Vu from './vaultui.js';
 import * as Lk from './locks.js'; import * as Tr from './trash.js'; import * as Wo from './wonders.js';
 import { fitFor, laidName } from './grid.js';
 import * as Ke from './kettle.js'; import * as Mb from './mealbuffs.js';
@@ -40,6 +41,7 @@ function react(evs) {
     Book.react(e, fx, toast, n => view.cheer(e.pid || ME, n), save); if (bare()) { /* a last swing may still come in, but the hands stay empty */ } else if (e.e === 'strike' && !e.pet && e.pid === ui.me && ui.hold !== 'sling') hold('sword', ui.kept); else if (e.e === 'hit' && !e.m && me().mine != null && Math.hypot(e.x + .5 - me().x, e.y + .5 - me().y) < 4) hold('tool');
     if (e.e === 'hit') { const p = me(); if (!e.m || Math.hypot(e.x - p.x, e.y - p.y) < 4) fx(/coal|ore/.test(e.kind) ? 'ore' : R.NODES[e.kind].fx, R.NODES[e.kind].fx); }
     else if (e.e === 'gain') { Snd.play('gain'); bump = e.item; }
+    else if (e.e === 'vorder') Snd.play('craft'); else if (e.e === 'vdone') { if (boxOpen() === e.id || Math.hypot(e.x - me().x, e.y - me().y) < 12) Snd.play('craft'); }
     else if (e.e === 'pour') { view.repaint(s, e.x, e.y); fx('plop', 'tile'); if (!(s.inv.waterbucket > 0)) setBuild(s.inv.bucket > 0 ? piece('bucket') : null); if (e.n <= R.POOL.size) toast(e.lake ? 'The water is back, and its fish with it.' : e.n < R.POOL.size ? `${e.n} of ${R.POOL.size} tiles. Then fish move in.` : `Big enough for fish.`, e.lake ? 'Lake' : 'Your pool', e.n < R.POOL.size ? 1.6 : 3.6); if (e.n === R.POOL.size) view.cheer(ME, 1.6); }
     else if (e.e === 'scoop') { if (e.from !== 'spring') view.repaint(s, e.x, e.y); fx('water', 'sand'); setBuild(piece(s.inv.bucket > 0 ? 'bucket' : 'waterbucket')); if (e.from === 'lake' && !tipped.has('dry')) { tipped.add('dry'); toast('Pour it back in the gap to fill the lake again.', '', 4); } }
     else if (e.e === 'tile' || e.e === 'untile') { view.repaint(s, e.x, e.y); if (!e.run) Snd.play('tile'); }
@@ -118,7 +120,7 @@ function hud() {
   $('skills').hidden = !Object.values(p.skills).some(Boolean); sig = Object.keys(R.SKILLS).map(k => S.levelOf(p, k)).join(); if (sig !== skillSig) { skillSig = sig; measure(); }
   if (news.length && !open && !ui.focus && !Look.active() && performance.now() > newsT && !$('toast').classList.contains('on')) { const [d, n] = news.shift(); newsT = performance.now() + 4300; fx('level', 'tool'); toast(d, n, 4); view.cheer(ME, 2); }
   if (ui.build && !(s.inv[ui.build.item] > 0)) setBuild(null); hotbar(); windHint(); oreHint();
-  const near = Object.values(s.machines).filter(m => 'bench furnace pot crate trashcan kettle nest cot'.includes(m.kind) && !m.dolly).map(m => [Math.hypot(m.x + .5 - me().x, m.y + .5 - me().y), m]).filter(a => a[0] < 2.3).sort((a, b) => a[0] - b[0])[0]?.[1];
+  const near = Object.values(s.machines).filter(m => 'bench furnace pot crate trashcan vault vterm kettle nest cot'.includes(m.kind) && !m.dolly).map(m => [Math.hypot(m.x + .5 - me().x, m.y + .5 - me().y), m]).filter(a => a[0] < 2.3).sort((a, b) => a[0] - b[0])[0]?.[1];
   const stash = !!near?.box && S.toPutAway(s, me()).length > 0;
   const bird = s.found[Gulp.GULP.isle] && !S.floorOf(p) && Gulp.by(me()) && (!s.gulp || !!s.gulp.id); const bea = Math.hypot(R.BEACON.x + .5 - me().x, R.BEACON.y + .5 - me().y) < 2.4 && s.stage < R.REPAIRS.length, who = Object.keys(S.SPOTS).find(id => Math.hypot(S.SPOTS[id][0] + .5 - me().x, S.SPOTS[id][1] + .5 - me().y) < 1.9 && !S.helped(s, id)), pit = Object.keys(S.HATCH).find(m => (q => Math.hypot(q[0] + .5 - me().x, q[1] + .5 - me().y) < 1.8)(S.hatchAt(s, m))) || (Lode.by(s, me()) ? 'lode' : undefined), way = ways(), hid = S.secretBy(s, me()), old = Object.keys(S.SHRINE_AT).find(id => Math.hypot(S.SHRINE_AT[id][0] + .5 - me().x, S.SHRINE_AT[id][1] + .5 - me().y) < 2 && !S.blessed(s, id)), pk = Pk.carried(s, ME) ? 'down' : Pk.packBy(s, me(), ME)?.id || (S.loadOf(s, ME) ? 'dolly' : ''); sig = ui.build || open || !(pk || near || bea || who || old || pit || way || hid || bird) ? '' : (bird ? 'gulp' + !!s.gulp?.got : '') + (near?.id || '') + '|' + stash + bea + who + old + pit + hid + (way?.to ?? '') + '~' + pk;
   const laying = ui.build && /^(pipe|wire)$/.test(ui.build.cat) && !open, want = offered && s.machines[offered.id] && offered.till > s.time && !S.plugged(s, s.machines[offered.id]) && S.wiresBy(s, s.machines[offered.id]).length && !open ? s.machines[offered.id] : null; if (laying || want) sig = 'lay' + laying + (p.lay || '') + (want?.id || '') + '|' + sig;
@@ -156,7 +158,7 @@ function press(i, n) {
   if (!i) { setBuild(null); ui.empty = n; if (me().mine != null) send({ t: 'mine' }); hold('none'); return hotbar(); } if (gear(i)) { setBuild(null); send({ t: 'hold', item: i }); hold(gear(i), gear(i) !== 'tool'); if (gear(i) !== 'tool' && me().mine != null) send({ t: 'mine' }); return; }
   if (R.PLACE[i]) return pickItem(i); setBuild(null); toast(S.source(i), R.ITEMS[i].name, 2.6);
 }
-const pickItem = i => { if (R.PLACE[i][0] === 'eat') return send({ t: 'eat', kind: i }); if (i === 'homespark') { close(); setBuild(null); return send({ t: 'home' }); } setBuild(ui.build?.item === i ? null : piece(i)); };
+const pickItem = i => { if (R.PLACE[i][0] === 'eat') return send({ t: 'eat', kind: i }); if (i === 'homespark') { close(); setBuild(null); return send({ t: 'home' }); } if (i === 'vpocket') return pocket(); setBuild(ui.build?.item === i ? null : piece(i)); };
 // Something picked from the rows below comes up into the hotbar, if there is a slot nobody needs.
 function toFront(i) { const b = st().bag || [], n = b.indexOf(i); if (n < R.HOT) return; let to = b.indexOf(null); if (to < 0 || to >= R.HOT) to = b.findLastIndex((x, k) => k < R.HOT && !gear(x) && !R.PLACE[x]); if (to >= 0) send({ t: 'swap', a: n, b: to }); }
 // A thin bar for how much life a tool has left. Hidden while it is new.
@@ -273,7 +275,7 @@ function half(e, c) {
 const putHalf = e => { const i = grab.item, out = outside(e); unhand(); if (out) send({ t: 'drop', item: i, half: true }); };
 addEventListener('pointerdown', e => {
   swallow = false; offHold(); if (grab) { e.preventDefault(); e.stopPropagation(); swallow = true; return putHalf(e); } const c = e.target.closest?.('#sheet .pack .cell[data-tip], #slots .slot[data-item]'); if (!c) return;
-  if (lockOn()) return; if (c.dataset.out && boxOpen() && e.isPrimary && e.button === 0 && !e.ctrlKey) return void (hold1 = { x: e.clientX, y: e.clientY, t: setTimeout(() => { if (!drag?.im) holdLock(c); }, 400) });
+  if (lockOn()) return; if (c.dataset.out && boxOpen() && !Vt.is(st().machines[boxOpen()]) && e.isPrimary && e.button === 0 && !e.ctrlKey) return void (hold1 = { x: e.clientX, y: e.clientY, t: setTimeout(() => { if (!drag?.im) holdLock(c); }, 400) });
   if (e.pointerType === 'mouse') { if (e.button === 2 || (e.button === 0 && e.ctrlKey)) { e.preventDefault(); e.stopPropagation(); half(e, c); } } else if (e.isPrimary) hold1 = { x: e.clientX, y: e.clientY, t: setTimeout(() => { if (!drag?.im) half(e, c); }, 380) };
 }, true);
 addEventListener('pointermove', e => { if (hold1 && Math.hypot(e.clientX - hold1.x, e.clientY - hold1.y) > 8) offHold(); if (!grab || (grab.id != null && grab.id !== e.pointerId)) return; moveGrab(e); if (Math.hypot(e.clientX - grab.x, e.clientY - grab.y) > 14) grab.far = true; }, true);
@@ -320,7 +322,7 @@ function bagSheet() {
 }
 
 // ---------- panels
-function sheet(title, text, ...kids) { const s = $('sheet'); hideTip(); s.classList.remove('gui', 'pulls', 'low', 'drags'); s.classList.toggle('chest', !!kids[0]?.classList?.contains('sides')); s.replaceChildren(...[btn('x', '×', close), el('h2', '', title), text ? el('p', '', text) : null, ...kids].filter(Boolean)); s.querySelector('.x').ariaLabel = 'Close'; if (s.hidden) s.hidden = false; }
+function sheet(title, text, ...kids) { const s = $('sheet'); hideTip(); s.classList.remove('gui', 'pulls', 'low', 'drags', 'vaulted'); s.classList.toggle('chest', !!kids[0]?.classList?.contains('sides')); s.replaceChildren(...[btn('x', '×', close), el('h2', '', title), text ? el('p', '', text) : null, ...kids].filter(Boolean)); s.querySelector('.x').ariaLabel = 'Close'; if (s.hidden) s.hidden = false; }
 function close() { Look.back(); atId = null; const made = madeHere; madeHere = null; open = benchId = null; dropped = null; for (const k in chosen) delete chosen[k]; barSig = ''; $('sheet').hidden = true; $('sheet').replaceChildren(); useSig = null; ui.peek = false; if (regrip) { regrip = false; if (st().inv.toolkit && !ui.build && !made) setBuild(piece('toolkit')); } if (made && !ui.build && st().inv[made] > 0) setBuild(piece(made)); }
 let madeHere = null; // made in an open window: it goes into your hands when you close the window, never before
 let regrip = false; function show(fn) { Look.back(); atId = null; onBag = false; madeHere = null; const kit = ui.build?.item === 'toolkit'; if (ui.build) setBuild(null); if (kit) regrip = true; ui.peek = kit; ui.path = null; barSig = ''; open = fn; openSig = ''; $('toast').classList.remove('on'); fn(); useSig = null; }
@@ -337,11 +339,16 @@ function beacon() { Look.lower(); show(() => {
 }); Look.look(); }
 const kit = toolkit({ el, btn, img, sheet: (...x) => sheet(...x), again: x => again(x), send, show: f => show(f), close: () => close(), st, me });
 let burnPick = 'coal'; // the fuel chosen in a dynamo's window
+// The Vault's window, at the Vault, at a terminal (desk) or out of the pocket.
+const vaultAt = (v, desk) => { boxAt = { id: v.id, at: open }; const s = st(), m = v; Vu.panel({ s, me: me(), send, el, btn, img, fill, sheet, again, carried, redo, sortBag, kit, close, better: () => Ti.box({ s, m, me: me(), aim, pick: n => { aim = n; redo(); }, send, el, btn, img, cost, boss: bossName }) }, v, desk); };
+const pocket = () => { const v = Vt.pocketOf(st(), me()); if (!v) return toast('You have no Vault yet.', R.ITEMS.vpocket.name, 2); setBuild(null); aim = 0; Vu.reset(); show(() => { const m = st().machines[v.id]; if (!m || m.dolly || !(st().inv.vpocket > 0)) return close(); vaultAt(m); }); };
 let look = null; // the recipe being looked at while the machine is busy with another
 let aim = 0; // the tier being looked at under Upgrade
-function machine(id) { look = null; if (st().machines[id]?.dolly) return toast(st().machines[id].dolly === ME ? 'This tile is kept for the chest on your dolly.' : 'Your friend is moving this chest.', 'Dolly', 2.4); aim = 0; Pp.reset(); if (st().machines[id]?.kind === 'bench') { show(bagSheet); benchId = id; openSig = ''; bagSheet(); $('sheet').scrollTop = 0; return; } show(() => {
+function machine(id) { look = null; if (st().machines[id]?.dolly) return toast(st().machines[id].dolly === ME ? 'This tile is kept for the chest on your dolly.' : 'Your friend is moving this chest.', 'Dolly', 2.4); aim = 0; Pp.reset(); if (/^v(ault|term)$/.test(st().machines[id]?.kind)) { Vu.reset(); Vu.show(Vt.isDesk(st().machines[id]) ? 'make' : 'items'); } if (st().machines[id]?.kind === 'bench') { show(bagSheet); benchId = id; openSig = ''; bagSheet(); $('sheet').scrollTop = 0; return; } show(() => {
   const s = st(), m = s.machines[id]; if (!m || m.dolly) return close(); atId = id; const M = R.MACHINES[m.kind], away = btn('act alt', 'Pick up', () => { send({ t: 'unmachine', id }); close(); });
   const metals = R.TRIMS.includes(m.kind) ? Object.keys(R.LOOKS).filter(k => R.RECIPES[k] && S.unlocked(s, R.RECIPES[k])) : [], trim = () => metals.length ? el('div', 'trim', el('b', '', 'Metal trim'), el('small', '', `One bar, just for looks.${m.kind === 'fence' ? ' Fences that touch change together.' : ''}`), el('div', 'swatches', ...['', ...metals].map(k => { const b = btn('pick', k ? '' : 'Plain', () => send({ t: 'trim', id, look: k }), !!k && m.look !== k && S.have(s, k, me()) < 1); if (k) b.append(img(k, '')); b.ariaLabel = k ? R.ITEMS[k].name.replace(' bar', '') + ' trim' : 'No trim'; if (k) b.dataset.tip = k; b.ariaPressed = (m.look || '') === k; return b; }))) : null;
+  if (Vt.is(m)) return vaultAt(m);
+  if (Vt.isDesk(m)) { const v = Vt.vaultOf(s, m); if (v) return vaultAt(v, m); if (again('desk')) return; return sheet(M.name, 'Stand it beside a Vault, or join the two with pipe.', el('div', 'row', away)); }
   if (m.box) {
     boxAt = { id, at: open };
     if (again('box' + Pp.sig(s, m) + (innerWidth >= 820) + m.link + m.look + m.tier + m.reach + S.lendsTo(s, m).length + !!m.sorted + lockOn() + (m.locks || '') + '|' + JSON.stringify(m.box) + (s.bag || []).join() + carried())) return; const b = s.bag || [], move = (i, out) => () => lockOn() ? lockIt(i) : send({ t: 'stow', id, item: i, ...(out ? { out: true } : {}) }), list = Object.keys(m.box), sc = $('sheet').scrollTop, inside = m.sorted ? list.sort(R.byKind) : list;

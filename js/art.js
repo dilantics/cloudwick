@@ -1,3 +1,4 @@
+import { vaultArt } from './vaultart.js';
 import { runeArt } from './runeart.js';
 import { foundry } from './foundryart.js';
 import { trashArt } from './trashart.js';
@@ -466,7 +467,7 @@ export function sprites() { const FIRE = FIRE0;
   greenArt(P, S, I, { WOOD, BRASS }); farArt(P, S, I, { WOOD, BRASS });
   makerArt(P, S, I, { WOOD, INK, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel, LOOKS.dawnmetal, LOOKS.voltsteel] });
   kettleArt(P, S, { ROCK, BRASS, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel, LOOKS.dawnmetal, LOOKS.voltsteel] });
-  trashArt(P, S, I);
+  trashArt(P, S, I); vaultArt(P, S, I, { INK, LOOKS });
   runeArt(P, S, I);
   wellArt(P, S, I); wonderArt(P, S, I);
   fuelArt(P, S, I, { INK, WOOD, TIERS: [LOOKS.copper, LOOKS.bronze, LOOKS.steel, LOOKS.skysteel, LOOKS.dawnmetal, LOOKS.voltsteel] });
