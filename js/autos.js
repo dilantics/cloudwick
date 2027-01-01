@@ -112,6 +112,27 @@ export const JOIN = { steel: 10, coil: 4, gear: 6 }, JOIN_FROM = 3; // what comb
 // The ore under each place. Where nothing is named there is none, so a drill digs stone. test/deep.mjs checks it against the veins on the map.
 const under = { ore: 'quarry yard', ironore: 'pit', tinore: 'dunes dpit basin', silverore: 'reef bar flats shoal', stormore: 'peaks ppit crag', rimeore: 'frost fpit still', emberore: 'ember epit', leafore: 'greenwild gpit grove' };
 export const LOCAL = Object.fromEntries(Object.entries(under).flatMap(([ore, l]) => l.split(' ').map(i => [i, ore]))), SHARE = { ore: 65, ironore: 60, tinore: 60, silverore: 50, stormore: 40, rimeore: 30, emberore: 25, leafore: 20 }, COALS = .2, EDGE = 6; // COALS = coal in whatever is not ore. EDGE = how far ground built onto an island still counts as that island
+// What a picker from steel on finds, in every hundred finds. A find is as much as any picker gets for breaking one: 4 stone, 2 cloth, 1 wild berry. First what stands on that island to break, then its wild finds. Ore and coal are for drills.
+// Ground you built far from any island counts as Home, and so does an island nobody has been to.
+const wild = (berries, shroom, herb) => ({ berries, shroom, herb });
+export const GROWN = [
+  ['home meadow dusk beacon', { wood: 30, fibre: 25, seed: 15, ...wild(10, 10, 10) }],
+  ['quarry pit yard', { stone: 70, ...wild(10, 10, 10) }],
+  ['dunes dpit basin', { sand: 50, thread: 20, ...wild(10, 10, 10) }],
+  ['reef bar shoal', { sand: 70, ...wild(10, 10, 10) }],
+  ['flats', { sand: 40, cloth: 30, ...wild(10, 10, 10) }],
+  ['marsh', { clay: 40, reed: 30, ...wild(10, 10, 10) }],
+  ['hollow last', { stone: 40, ...wild(10, 40, 10) }],
+  ['peaks ppit crag', { stone: 40, ...wild(10, 10, 40) }],
+  ['garden court', { petal: 70, ...wild(10, 10, 10) }],
+  ['frost fpit still', { stone: 40, ...wild(40, 10, 10) }],
+  ['ember epit', { stone: 40, ...wild(10, 40, 10) }],
+  ['greenwild gpit grove', { wood: 30, vine: 20, fibre: 20, ...wild(10, 10, 10) }],
+  ['fleet wrecks fhold flagship', { cloth: 30, wood: 20, thread: 20, ...wild(10, 10, 10) }],
+  ['storm sden seye', { stone: 40, ...wild(40, 10, 10) }],
+  ['mirror twins mden mlake', { sand: 40, ...wild(10, 10, 40) }],
+  ['dark ddeep dsun', { stone: 40, ...wild(10, 40, 10) }],
+];
 export const DEEP = 3; // the first drill that needs no vein
 export const POUCH = 24, HOLDS = 50;        // seeds a farmhand or saplings a forester carries, things a recycler takes at once
 // Share of casts by hand that bring junk, from a fishing level up. Set by the owner. rules.js wins if it has junkAt(level) of its own.

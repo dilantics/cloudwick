@@ -27,3 +27,14 @@ export function split(o, R) {
   }
   return any;
 }
+// When tiers come in between, everything an older world says about that machine moves along: was[v] is where tier v is now. Items and kits are found wherever they are: bags, chests, backpacks, orders, locks, marks.
+export function reseat(o, kind, was) {
+  const name = t => t.replace(new RegExp('(^|\\|)' + kind + '\\+(\\d+)(?=$|\\|)', 'g'), (q, a, v) => was[v] ? a + tierItem(kind, was[v]) : q).replace(new RegExp('^kit' + kind + '(\\d+)$'), (q, v) => was[v] ? 'kit' + kind + was[v] : q);
+  const walk = q => {
+    if (typeof q === 'string') return q.length < 99 ? name(q) : q; if (!q || typeof q !== 'object') return q;
+    if (Array.isArray(q)) { q.forEach((x, n) => { q[n] = walk(x); }); return q; }
+    if (q.kind === kind && was[q.v]) q.v = was[q.v];
+    const l = Object.entries(q), other = l.some(([k]) => name(k) !== k); if (other) for (const [k] of l) delete q[k]; for (const [k, x] of l) q[other ? name(k) : k] = walk(x); return q;
+  };
+  if (Array.isArray(o.spare?.[kind])) o.spare[kind] = o.spare[kind].map(v => was[v] || v); return walk(o);
+}

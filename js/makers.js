@@ -1,6 +1,6 @@
 // What the machines in autos.js do. sim.js calls step() once a tick for each of them and passes in what it keeps to itself.
 import * as R from './rules.js'; import * as S from './sim.js';
-import * as Te from './teach.js'; import { kept } from './away.js'; import * as Lu from './lures.js'; import * as Fb from './fishbook.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, DEEP, LOCAL, SHARE, COALS, EDGE, POUCH, HOLDS, hooked } from './autos.js';
+import * as Te from './teach.js'; import { kept } from './away.js'; import * as Lu from './lures.js'; import * as Fb from './fishbook.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, DEEP, LOCAL, SHARE, COALS, EDGE, GROWN, POUCH, HOLDS, hooked } from './autos.js';
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], { W } = R, UNIT = 24; // recyclers count in 1/288ths, so thirds and quarters of a third all come out even
 export const is = m => Object.hasOwn(AUTOS, m?.kind ?? '');
 const at = (s, x, y) => s._still ? s._still.at.get(S.key(x, y)) : Object.values(s.machines).find(m => m.x === x && m.y === y), has = o => Object.hasOwn(JUNK, o);
@@ -23,7 +23,8 @@ export const isVein = n => R.ORES.has(n.k) && !n.gen, up = n => !(n.t > 0);
 const blocks = (s, m, V) => D4.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => s.nodes[S.key(x, y)]?.gen && !D4.some(([c, d]) => { const o = at(s, x + c, y + d); return o?.kind === 'hammer' && o.id < m.id; })).slice(0, V.blocks).map(([x, y]) => S.key(x, y));
 // The ore a deep drill finds under x, y, or null. Ground you built goes with the nearest island.
 const PLACE = new Map();
-export function oreAt(x, y) { const k = S.key(x, y); if (PLACE.has(k)) return PLACE.get(k); let isle = S.isleAt(x, y), far = EDGE + .01; if (!isle) for (let b = -EDGE; b <= EDGE; b++) for (let a = -EDGE; a <= EDGE; a++) { const d = Math.hypot(a, b), i = d < far && S.isleAt(x + a, y + b); if (i) { isle = i; far = d; } } const o = LOCAL[isle] || null; PLACE.set(k, o); return o; }
+const isleBy = (x, y) => { const k = S.key(x, y); if (PLACE.has(k)) return PLACE.get(k); let isle = S.isleAt(x, y), far = EDGE + .01; if (!isle) for (let b = -EDGE; b <= EDGE; b++) for (let a = -EDGE; a <= EDGE; a++) { const d = Math.hypot(a, b), i = d < far && S.isleAt(x + a, y + b); if (i) { isle = i; far = d; } } PLACE.set(k, isle || null); return isle || null; };
+export const oreAt = (x, y) => LOCAL[isleBy(x, y)] || null;
 // Why that ore stays in the ground for now: 'drill' (this one is too weak), 'you' (you could not mine it yourself yet) or null.
 const metalOf = Object.fromEntries(Object.values(R.METALS).map(M => [M.ore, M]));
 export const keeps = (s, V, o) => !o ? null : R.NODES[o].tool > V.tier ? 'drill' : R.NODES[o].tool > s.tool || S.sealed(s, o) || (metalOf[o]?.needs && !s.found[metalOf[o].needs]) ? 'you' : null;
@@ -83,7 +84,18 @@ function strike(s, m, dt, ev, io) {
 const oreName = o => { const n = R.ITEMS[R.NODES[o].drop].name.replace(/ ore$/, ''); return n; };
 export const oreSaid = (why, o) => !o ? 'No ore in this ground.' : why === 'drill' ? oreName(o) + ' needs a better drill.' : why ? oreName(o) + ' joins once you can mine it yourself.' : '';
 // Said while you choose a spot for one. Empty for a drill that works veins.
+export const hint = (s, x, y, b) => { if (b.kind === 'drill') return oreHint(s, x, y, b.v); if (b.kind !== 'picker' || !R.MACHINES.picker.v[b.v | 0].dig) return ''; const l = grownAt(s, x, y).filter(q => q[1] > .1).map(([i], n) => { const t = R.ITEMS[i].name; return n ? t[0].toLowerCase() + t.slice(1) : t; }); return (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0]) + ' here.'; };
 export const oreHint = (s, x, y, v) => { if (!(v >= DEEP)) return ''; const o = oreAt(x, y), why = keeps(s, AUTOS.drill.v[v], o); return o && !why ? oreName(o) + ' here.' : o ? oreSaid(why, o) : 'No ore here, only stone and coal.'; };
+// ---------- pickers from steel on. What one finds at x, y, as [item, share of 1], and how many of it at once: one more than by hand, like every picker.
+const GROWS = Object.fromEntries(GROWN.flatMap(([l, o]) => l.split(' ').map(i => [i, Object.entries(o).map(([k, n]) => [k, n / 100])]))), FROM = {}; for (const k in R.NODES) if (k !== 'cobble') FROM[R.NODES[k].drop] ??= k;
+export const grownAt = (s, x, y) => { const i = isleBy(x, y); return (s.found[i] && GROWS[i]) || GROWS.home; };
+export const lump = i => FROM[i] ? R.NODES[FROM[i]].n + 1 : 1;
+export function gather(s, m, dt, ev, io) {
+  const V = S.statOf(m); if (S.stored(m) >= S.capOf(s, m)) return; if (!(m.left > 0)) m.left = V.secs; if ((m.left -= dt * io.feed(s, m, dt)) > 0) return; m.left += V.secs;
+  const l = grownAt(s, m.x, m.y); let v = io.rand(s); const i = (l.find(([, q]) => (v -= q) < 0) || l[0])[0], N = R.NODES[FROM[i]], n = lump(i); put(m, i, n); if (N) Te.note(m, N.xp[0], N.xp[1], N.xp[2]); ev.push({ e: 'dug', id: m.id, x: m.x, y: m.y, item: i, n });
+}
+// The ones before that only use power while there is something to pick. find() looks for it, twice a second at most.
+export const picks = (s, m, find) => { if (S.stored(m) >= S.capOf(s, m)) return false; let c = SEEN.get(m); if (!c || !(s.time < c.till) || c.till - s.time > 1) SEEN.set(m, c = { till: s.time + .5, on: find() != null }); return c.on; };
 // A deep drill never waits for anything but room.
 function delve(s, m, dt, ev, io) {
   const V = S.statOf(m); if (!room(s, m)) return; const l = finds(s, m); if (!l.length) return; if (!(m.left > 0)) m.left = V.secs; if ((m.left -= dt * io.feed(s, m, dt)) > 0) return; m.left += V.secs;

@@ -949,9 +949,12 @@ function turn(s, dt, ev, away) {
       if (m.n < R.HERD) { if (grassBy(s, m) >= R.GRASS) { m.n++; ev.push({ e: 'herd', x: m.x, y: m.y, id: m.id }); } m.t = m.n ? m.n < R.HERD ? R.ARRIVE * m.n : A.secs : 5; continue; }
       m.t += A.secs; m.hay--; m.store[A.out] = (m.store[A.out] || 0) + 1; ev.push({ e: 'lay', x: m.x, y: m.y, id: m.id });
     } else if (m.kind === 'picker') {
+      if (M.dig) { if (!away || away.leap || away.closed) Mk.gather(s, m, DT, ev, MK); continue; }
+      const seek = () => nearest(s, m.x + .5, m.y + .5, M.range, M.tier, k => Mk.isVein(s.nodes[k]) || Mk.claimed(s, k) || (s.nodes[k].k === 'tree' && Tp.tapOn(s, k)));
+      if (M.volts && !(Mk.picks(s, m, seek) && MK.feed(s, m, DT) > 0)) continue;
       if ((m.cd -= dt) > 0) continue; m.cd = MACHINES.picker.every + (dt > .25 ? Math.max(m.cd, -dt) : 0);
       if (stored(m) >= capOf(s, m)) continue;
-      const k = nearest(s, m.x + .5, m.y + .5, M.range, M.tier, k => Mk.isVein(s.nodes[k]) || Mk.claimed(s, k) || (s.nodes[k].k === 'tree' && Tp.tapOn(s, k))); if (k != null) hit(s, +k, M.dmg, ev, m);
+      const k = seek(); if (k != null) hit(s, +k, M.dmg, ev, m); for (let n = 1; k != null && n < (M.hits || 1); n++) { const o = seek(); if (o != null) hit(s, +o, M.dmg, ev, m); }
     } else if (m.kind === 'kite') {
       if ((m.cd -= dt) > 0) continue; m.cd = M.every + (dt > .25 ? Math.max(m.cd, -dt) : 0);
       for (const o of ms) {

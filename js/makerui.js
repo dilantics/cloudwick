@@ -17,6 +17,11 @@ export function panel(h) {
     return sheet(S.nameOf(m), V.does, item(l[0] || 'fish', !w ? 'No water here any more.' : held >= V.cap ? 'It is full.' : `One catch every ${every()} seconds.`, `${holds}${l.length ? ' Inside: ' + l.map(i => `${m.store[i]} ${nm(i)}`).join(', ') + '.' : ''}`), power(), el('small', '', 'Walk by to collect. A recycler beside it takes the junk.'), row(...[take(), away].filter(Boolean)), better());
   }
   const inside = Object.keys(m.store).filter(i => m.store[i] > 0), list = inside.length ? ` Inside: ${inside.map(i => `${m.store[i]} ${nm(i)}`).join(', ')}.` : '';
+  if (m.kind === 'picker') {
+    const cap = S.capOf(s, m), F = V.dig ? M.grownAt(s, m.x, m.y) : []; if (sig(cap, JSON.stringify([F, m.store]))) return; const text = `It holds ${held} of ${cap}.${list}`;
+    return sheet(S.nameOf(m), V.does, item(inside[0] || F[0]?.[0] || 'picker', held >= cap ? 'It is full.' : V.dig ? `One find every ${every()} seconds.` : '', text), power(),
+      F.length ? el('div', '', el('h3', '', 'What it makes'), el('div', 'finds', ...F.map(([i, q]) => { const c = el('span', '', img(i, ''), `${M.lump(i) > 1 ? M.lump(i) + ' at a time, ' : ''}${Math.round(q * 100)}%`); c.dataset.tip = i; return c; }))) : null, better(), row(...[take(), away].filter(Boolean)));
+  }
   if (m.kind === 'drill' && V.dig) {
     const F = M.finds(s, m), o = M.oreAt(m.x, m.y), why = M.keeps(s, V, o); if (sig(JSON.stringify([F, why, m.store]))) return;
     return sheet(S.nameOf(m), V.does, item(inside[0] || R.NODES[F[0][0]].drop, held >= V.cap ? 'It is full.' : `${V.dig} every ${every()} seconds.`, `${holds}${list}`), power(),

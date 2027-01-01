@@ -137,7 +137,7 @@ const gear = i => R.ITEMS[i]?.gear, holding = () => ui.build ? ui.build.item : u
 const carried = () => { const s = st(), p = me(); return JSON.stringify([s.inv, s.pack, s.coatOff, p.wcap, p.wcoat, s.gifts, p.scarf, s.bag, p.pick, p.blade, p.aim, s.wear, S.cratesBy(s, p).map(m => [m.box, m.reach]), S.lenders(s, p).map(m => m.box)]); };
 // Before a windmill goes up: how it blows where you stand.
 let windSig = ''; function windHint() { if (ui.build?.kind !== 'mill') return; const p = me(), at = ui.hover || [p.x, p.y], w = S.windAt(Math.floor(at[0]), Math.floor(at[1])), t = `${w.name} here. A copper windmill gives ${w.n * R.VOLTS[1]} volts here.`; if (t !== windSig || !$('hint').textContent.includes(t)) { windSig = t; $('hint').replaceChildren(el('b', '', t), ' ' + ui.build.def.blurb); } }
-let oreSig = ''; function oreHint() { if (ui.build?.kind !== 'drill') return; const p = me(), at = ui.hover || ui.front || [p.x, p.y], t = Mk.oreHint(st(), Math.floor(at[0]), Math.floor(at[1]), ui.build.v); if (t && (t !== oreSig || !$('hint').textContent.includes(t))) { oreSig = t; $('hint').replaceChildren(el('b', '', t)); } }
+let oreSig = ''; function oreHint() { if (!['drill', 'picker'].includes(ui.build?.kind)) return; const p = me(), at = ui.hover || ui.front || [p.x, p.y], t = Mk.hint(st(), Math.floor(at[0]), Math.floor(at[1]), ui.build); if (t && (t !== oreSig || !$('hint').textContent.includes(t))) { oreSig = t; $('hint').replaceChildren(el('b', '', t)); } }
 function hotbar() {
   if (drag) return; // not from under a finger
   const s = st(), want = ui.goal?.build, full = S.kinds(s), on = holding(), bag = (s.bag || []).slice(0, R.HOT), sig = on + want + (ui.goal?.craft || '') + full + !!open + JSON.stringify([s.wear, bag.map(i => i && [i, s.inv[i]])]); if (sig === barSig) return; barSig = sig;
@@ -370,7 +370,7 @@ function machine(id) { look = null; if (st().machines[id]?.dolly) return toast(s
   const U = S.upgradeOf(m), V = S.statOf(m), better = () => Ti.box({ s, m, me: me(), aim, pick: v => { aim = v; redo(); }, send, el, btn, img, cost, boss: bossName, lent });
   if (kit.machine(m, { better, sig: carried }, () => el('div', 'row', away))) return;
   if (Tr.is(m)) { boxAt = { id, at: open }; return Tr.panel({ s, m, id, me: me(), send, el, btn, img, sheet, again, carried, fill, away, sortBag }); }
-  if (Mk.is(m)) return panel({ s, m, id, me: me(), send, el, btn, img, sheet, again, redo, carried, better, away, cost, close });
+  if (Mk.is(m) || m.kind === 'picker') return panel({ s, m, id, me: me(), send, el, btn, img, sheet, again, redo, carried, better, away, cost, close });
   if (m.kind === 'cot') {
     const h = S.hour(s), late = h >= R.DAY.dusk; if (again('cot' + late)) return;
     return sheet(M.name, late ? 'It is dark out. Sleep, and wake up with every heart.' : 'You can sleep here once it gets dark.', el('div', 'row', btn('act', 'Sleep until morning', () => { send({ t: 'sleep', id }); close(); }, !late), away));
@@ -437,7 +437,7 @@ function machine(id) { look = null; if (st().machines[id]?.dolly) return toast(s
     const by = Math.hypot(m.x + .5 - me().x, m.y + .5 - me().y) <= 3, l = S.stops(s, id); if (again('t' + by + l.length)) return; const names = {}; return sheet(M.name, l.length ? (by ? 'Where to?' : 'Walk up to it to travel.') : `Build another ${M.name.toLowerCase()} somewhere else to travel between them.`, ...l.sort((a, b) => a.y - b.y).map(o => { let n = S.placeName(o.x, o.y); names[n] = (names[n] || 0) + 1; if (names[n] > 1) n += ' ' + names[n]; const b = btn('go', '', () => send({ t: 'travel', id, to: o.id }), !by); b.append(img(m.kind, ''), n); return b; }), el('div', 'row', away));
   }
   if (again('m' + m.v + m.look + S.stored(m) + (U || metals.length ? carried() : ''))) return;
-  sheet(S.nameOf(m), (V.does || M.blurb) + (m.kind === 'picker' ? ` It holds ${S.stored(m)} of ${S.capOf(s, m)}.` : ''), better(), trim(), el('div', 'row', away));
+  sheet(S.nameOf(m), (V.does || M.blurb), better(), trim(), el('div', 'row', away));
 }); }
 // The pelican on the Meadow pond: today's fish, what it pays, and how many it has had.
 function gulp() { if (!st().gulp) send({ t: 'gulp' }); show(() => {
