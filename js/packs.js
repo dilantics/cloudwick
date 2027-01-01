@@ -33,7 +33,7 @@ export function lieAt(s, x, y, from = [x, y], but) {
 // ---------- dropping, collecting, carrying
 // Called where Wick falls, before waking somewhere else. Says how it went in the 'out' event.
 export function fall(s, p, pid, ev) { return S.as(s, pid, () => {
-  putDown(s, p, pid, ev); if (s.wonders?.nightstrap) return null; if (p.own ? p.own.inv !== s.inv : Object.values(s.players).some(q => q.own && q.own.inv === s.inv)) return null; // never empty someone else's bag
+  putDown(s, p, pid, ev); if (p.own ? p.own.inv !== s.inv : Object.values(s.players).some(q => q.own && q.own.inv === s.inv)) return null; // never empty someone else's bag
   S.tidy(s); const on = new Set(R.WORN_IN.map(k => S.wears(s, p, k)).filter(Boolean)), inv = {}; for (const i in s.inv) { const n = s.inv[i] - (on.has(i) ? 1 : 0); if (n > 0) { inv[i] = n; s.inv[i] -= n; } } if (!some(inv)) return null;
   const solid = S.tileAt(s, Math.floor(p.x), Math.floor(p.y)), from = solid || p.lx == null ? [p.x, p.y] : [p.lx, p.ly], [x, y] = lieAt(s, p.x, p.y, from), id = s.nextId++;
   const k = (s.packs ||= {})[id] = { id, who: pid, x, y, inv, slots: [...(s.bag || [])], at: s.time }; S.tidy(s); p.mine = p.line = null; p.lay = null; ev.push({ e: 'packdown', x: x + .5, y: y + .5, pid }); return k;

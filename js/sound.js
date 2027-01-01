@@ -17,7 +17,8 @@ export const BOSS = {
   swallower: { id: 'boss-sparks', name: 'Flying Sparks', secs: 52, key: 0 },
   tidecap: { id: 'boss-undertow', name: 'Undertow', secs: 64, key: 5 },
   snuffer: { id: 'boss-low', name: 'Low Flame', secs: 60, key: 0 },
-  hushfang: { id: 'boss-paws', name: 'Held Breath', secs: 72, key: 4 },
+  // Hushfang's follows the hunt, by what it is doing (st). parts: where the stalking, the snow and the pounce sit in the song, moved a hair so that each repeats without a click. hush: almost nothing while it stares.
+  hushfang: { id: 'boss-paws', name: 'Held Breath', secs: 72, key: 4, bar: 1.8, parts: [[-.015, 28.8], [43.1971, 14.4], [57.5965, 14.4]], at: { prowl: 1, pounce: 2, open: 2, rise: 2 }, hush: ['stare', 'hold'] },
   longdark: { id: 'boss-dark', name: 'Almost Out', secs: 72, key: -2 },
   topplestone: { id: 'boss-stones', name: 'Five Stones', secs: 64, key: -3 },
   greenkeeper: { id: 'boss-roots', name: 'Old Roots', secs: 60, key: -3 },
@@ -27,7 +28,7 @@ export const BOSS = {
   // The last song comes in pieces that follow the fight. cuts: how long each piece is. All share one beat and the same chords, so any can follow any.
   darksun: { id: 'boss-sun-fight', name: 'Every Last Wick', key: 0, rate: 32000, cuts: [16, 32, 32, 32], then: { id: 'boss-sun-lights', name: 'Every Last Wick', key: 0, rate: 32000, cuts: [16, 16, 16, 16, 16, 16, 16, 32] } },
 };
-const length = (song, c) => song.cuts ? song.cuts[c] : song.secs, offset = (song, c) => (song.cuts || []).slice(0, c).reduce((a, b) => a + b + .6, 0); // each piece has .3 s spare at both ends
+const length = (song, c) => song.cuts ? song.cuts[c] : song.parts?.[c]?.[1] ?? song.secs, offset = (song, c) => song.parts ? song.parts[c]?.[0] ?? 0 : (song.cuts || []).slice(0, c).reduce((a, b) => a + b + .6, 0); // each piece has .3 s spare at both ends
 const LEAD = .15, TIMES = 2, REST = 5, MUSIC = .55, SOUND = .8;
 const STAMP = '6c17da00', SHEETS = ['sfx', 'spells'], sheets = []; // effects, then spells once the effects are in
 // STAMP changes whenever the sheets do, so a browser never pairs an old sheet with new positions.
@@ -112,34 +113,42 @@ export function song(i) { idx = (i + SONGS.length) % SONGS.length; ahead = after
 /** Hold the songs back, and let them go on later from the same place. Effects keep playing. */
 export function pause(on) { on = !!on; if (on === paused) return; paused = on; if (on && cur && !duel) { kept = { song: cur.song, at: position(), left: cur.until - ac.currentTime }; stop(1.4); } }
 /** In a boss's arena: on holds the songs back, boss says whose song to play there. Without one it stays quiet.
-    stage is for a song in pieces: 0 asleep, 1 to 3 the parts of the fight, 4 to 10 gone out with 0 to 6 lights carried home, 11 won. */
+    stage is for a song in pieces: 0 asleep, 1 to 3 the parts of the fight, 4 to 10 gone out with 0 to 6 lights carried home, 11 won.
+    For Hushfang it is the boss's st instead; anything but a word plays the whole song. */
 export function arena(on, boss = null, stage = 0) {
   if (on) pause(true); let d = (on && BOSS[boss]) || null, c = 0; if (d?.cuts) { const n = d.cuts.length; if (stage >= n) { d = d.then; c = Math.min(stage - n, d.cuts.length - 1); } else c = stage; }
-  if (d !== duel) { if (cur && paused && (duel || d)) stop(on ? 2.5 : 1.6); duel = d; cut = c; if (d) retryAt = 0; } else if (c !== cut) { cut = c; if (cur?.song === d) turn(); }
+  const word = typeof stage === 'string', was = low; if (d?.parts) c = word ? d.at[stage] ?? 0 : -1; low = !!(word && d?.hush?.includes(stage));
+  if (d !== duel) { if (cur && paused && (duel || d)) stop(on ? 2.5 : 1.6); duel = d; cut = c; place = 0; if (d) retryAt = 0; } else if (c !== cut) { cut = c; if (cur?.song === d) turn(); }
+  else if (low !== was && cur && cur.song === d) { const g = cur.gain.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(low ? LOW : 1, t, .05); }
   if (d?.then && ac && cur && c === d.cuts.length - 1 && held.has(d.then.id) && warm?.id !== d.then.id) unpacked(d.then).catch(() => { warm = null; }); // the end can come at any moment now, so have its music ready
   if (!on) pause(false);
 }
 // Go over to another piece of the same song without losing the beat.
-function turn() { const { song, src } = cur, b = src.buffer, at = position() % length(song, cut); stop(.5); begin(song, b, at, .25); }
+function turn() { 
+  const { song, src } = cur, b = src.buffer, p = position(); if (song.parts && !cur.cut) place = p; // the stalking goes on from the bar it had reached
+  const leap = song.parts && cut === 2, at = leap ? 0 : song.parts && cut >= 0 ? (cut ? 0 : Math.floor(place / song.bar) * song.bar) + p % song.bar : p % length(song, cut); // a pounce does not wait for the beat
+  stop(leap ? .2 : .5); begin(song, b, at, leap ? .02 : .25);
+}
 /** The boss whose arena is close, or null. Its song is downloaded then, and no other boss's is kept. */
 export function near(boss) {
   const d = BOSS[boss] || null; if (d !== close) { close = d; closeAt = 0; for (const b of Object.values(BOSS)) if (b !== d && b !== duel) { held.delete(b.id); held.delete(b.then?.id); } }
   const w = !d || !vol.music ? null : !held.has(d.id) ? d : d.then && !held.has(d.then.id) ? d.then : null;
   if (w && !coming.has(w.id) && Date.now() > closeAt) { const at = closeAt = Date.now() + 8000; bytes(w).then(() => { if (closeAt === at) closeAt = 0; }).catch(() => {}); }
 }
+const LOW = .05; let low = false, place = 0; // low: the song is held down to almost nothing. place: how far the stalking had got
 let cut = 0, paused = false, kept = null, duel = null, close = null, closeAt = 0; // kept: the song that was playing, and where. duel: the boss song wanted now, and cut the piece of it
 /** The song you can hear now, as { id, name, secs }, or null while loading, resting between songs, or off. */
 export function nowPlaying() { return cur?.song ?? null; }
 /** The song that is playing, or the one coming up if none is. */
 export function upNext() { return duel || SONGS[cur ? ahead : idx]; }
 /** Which file is playing, and which piece of it. For tests. */
-export function piece() { return cur && cur.song.id + (cur.song.cuts ? ' ' + cur.cut : ''); }
+export function piece() { return cur && cur.song.id + (cur.song.cuts || cur.song.parts ? ' ' + cur.cut : '') + (low ? ' low' : ''); }
 /** Seconds into the current song, and a way to jump there. The game does not need these; the listening page does. */
 export function position() { return cur ? (ac.currentTime - cur.zero) % cur.secs : 0; }
 export function seek(at) { if (!cur) return; const { song, src } = cur, b = src.buffer; stop(.08); begin(song, b, at, .06); }
 function begin(song, b, at, fade) {
   const src = ac.createBufferSource(), gain = ac.createGain(), n = ac.currentTime + .03; src.buffer = b; src.loop = true; const secs = length(song, cut), base = LEAD + offset(song, cut); src.loopStart = base; src.loopEnd = base + secs;
-  gain.gain.setValueAtTime(0, n); gain.gain.linearRampToValueAtTime(1, n + fade); src.connect(gain).connect(music); src.start(n, base + at); cur = { song, src, gain, secs, cut, zero: n - at, until: n - at + secs * TIMES - 5 };
+  gain.gain.setValueAtTime(0, n); gain.gain.linearRampToValueAtTime(low && song === duel ? LOW : 1, n + fade); src.connect(gain).connect(music); src.start(n, base + at); cur = { song, src, gain, secs, cut, zero: n - at, until: n - at + secs * TIMES - 5 };
 }
 function stop(fade) { const { src, gain } = cur, t = ac.currentTime; cur = null; gain.gain.cancelScheduledValues(t); gain.gain.setTargetAtTime(0, t, fade / 4); src.stop(t + fade * 1.5); src.onended = () => { src.disconnect(); gain.disconnect(); src.buffer = null; }; }
 const after = i => (i + 1) % SONGS.length;

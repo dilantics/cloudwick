@@ -165,6 +165,7 @@ export const ELEMENTS = {
       dawn2: { name: 'Shared dawn', pts: 2, col: 1, tier: 3, after: 'dawn', plus: 'dawn', does: 'Second dawn covers friends close by.' },
       golden: { name: 'Golden hour', pts: 3, col: 2, mana: 8, tier: 3, after: 'harvest2', does: 'All other spells are free for 15 seconds.' },
       golden2: { name: 'Long gold', pts: 3, col: 2, tier: 4, after: 'golden', plus: 'golden', does: 'Golden hour lasts 25 seconds.' },
+      sungild: { name: 'Sungild', pts: 0, lv: 10, col: 3, mana: 3, tier: 0, turn: ['sunmetal', 2, 'sunstone'], does: 'Turns 2 sunmetal into a sunstone, up to 3 times.' },
       zenith: { name: 'New day', pts: 0, cap: true, col: 1.5, mana: 0, tier: 5, does: 'Every other last spell is ready again.' } } },
 };
 // The two rows of the Magic page.

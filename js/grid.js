@@ -1,6 +1,6 @@
 // Power lines. Wires join each other by themselves. A machine is on a line only once a wire is plugged into it. Dynamos also keep their old reach through the air, which can be turned off (d.air).
 // What every source gives adds up, in volts. Free power is used first, then coal, and batteries make up what is still missing. Whatever is left over fills them, and a dynamo burns extra coal to top them up.
-import * as R from './rules.js'; import * as S from './sim.js'; import * as Fu from './fuels.js';
+import * as R from './rules.js'; import * as S from './sim.js'; import * as Fu from './fuels.js'; import * as Wo from './wonders.js';
 import { standing, whyNot as noTap } from './taps.js';
 const P = R.POWER, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], FREE = { mill: 1, sun: 1, tide: 1, moon: 1, dawnheart: 1 };
 const machineAt = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y);
@@ -17,7 +17,7 @@ export const laidAs = kind => P.wires[kind]?.as || kind;
 // Wire of any metal bites while its line has power, whether or not anything is using it.
 export function shocks(s, x, y) { const k = S.key(x, y); if (!P.wires[s.wires?.[k]]?.open) return false; const L = nets(s).all.find(L => L.tiles.has(k)); return !!L && carries(s, L).volts > 0; }
 // How many machines a source keeps running right now.
-export const gives = (s, m) => m.kind === 'mill' ? windAt(m.x, m.y).n * (S.sky(s) === 'wind' ? P.tailwind : 1) : m.kind === 'sun' ? (sunUp(s) ? P.sun : 0) : m.kind === 'moon' ? (sunUp(s) ? 0 : P.moon) : m.kind === 'tide' ? (S.tideStuck(s, m) ? 0 : P.tide) : m.kind === 'dawnheart' ? 1e6 : 0;
+export const gives = (s, m) => m.kind === 'mill' ? windAt(m.x, m.y).n * (S.sky(s) === 'wind' ? P.tailwind : 1) : m.kind === 'sun' ? (sunUp(s) || Wo.shone(s, m.x, m.y) ? P.sun : 0) : m.kind === 'moon' ? (sunUp(s) ? 0 : P.moon) : m.kind === 'tide' ? (S.tideStuck(s, m) ? 0 : P.tide) : m.kind === 'dawnheart' ? 1e6 : 0;
 export const holds = m => P.store[m.v | 0];
 
 // The lines as they stand. Kept until something is built or taken away.
@@ -62,7 +62,7 @@ export const heats = (m, r, P) => P.volts > 0 && P.volts >= heatOf(m, r);
 // A machine that ran a battery dry waits until it holds this many seconds of work again (or half of what it can hold), so it doesn't start and stop all the time.
 const REST_SECS = 20;
 // What a source gives this moment. The dawn heart is not in here: it fills its cable up to P.heart and never burns it.
-const nowOf = (s, m) => m.kind === 'dynamo' ? (live(m) ? P.coal * own(m) : 0) : FREE[m.kind] && m.kind !== 'dawnheart' ? gives(s, m) * own(m) : 0;
+const nowOf = (s, m) => m.kind === 'dynamo' ? (live(m) ? P.coal * own(m) * (Fu.cored(m) ? .5 : 1) : 0) : FREE[m.kind] && m.kind !== 'dawnheart' ? gives(s, m) * own(m) : 0;
 // What a source counts for against its cable. The weather leaves this alone, so a storm or a windy day never burns a line that was fine. Sun and moon never shine together.
 const countOf = (s, m, day) => m.kind === 'mill' ? windAt(m.x, m.y).n * own(m) : m.kind === 'sun' ? (day ? P.sun * own(m) : 0) : m.kind === 'moon' ? (day ? 0 : P.moon * own(m)) : nowOf(s, m);
 export const loadOf = (s, L) => Math.max(...[true, false].map(day => L.ms.reduce((n, m) => n + countOf(s, m, day), 0)));

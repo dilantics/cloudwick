@@ -21,6 +21,8 @@ export function near(s, x, y, n) { if (!s.pools) return false; for (const _ in s
 // Water a bucket can be filled from: a pool or a lake is taken away tile by tile, a spring never runs dry.
 export const dried = (s, x, y) => !!s.dry?.[key(x, y)] && !S.groundAt(s, x, y) && !poured(s, x, y);
 export const lakeNear = (s, x, y, n) => { for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) if (Math.abs(a) + Math.abs(b) <= n && S.lakeAt(s, x + a, y + b)) return true; return false; };
+// Whether there is water on this tile or on one of the eight around it.
+export const beside = (s, x, y) => { for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (poured(s, x + a, y + b) || S.lakeAt(s, x + a, y + b)) return true; return Object.values(s.machines).some(m => We.flows(m) && Math.abs(m.x - x) < 2 && Math.abs(m.y - y) < 2); };
 // A tide wheel stops only when every lake tile beside it has been scooped out.
 export const stranded = (s, m) => { if (!s.dry) return false; const l = D4.map(([a, b]) => key(m.x + a, m.y + b)).filter(k => S.LAKE[k]); return l.length > 0 && l.every(k => s.dry[k]); };
 export const waterAt = (s, x, y) => poured(s, x, y) ? 'pool' : S.lakeAt(s, x, y) ? 'lake' : Object.values(s.machines).some(m => We.flows(m) && m.x === x && m.y === y) ? 'spring' : null;

@@ -111,12 +111,12 @@ function draw() {
 export function row() { const s = st(); if (!Object.keys(EL).some(el => s.found[EL[el].isle])) return null; const n = Object.keys(EL).filter(known).length, b = U.btn('go' + (news(s) ? ' dot' : ''), '', () => tree()); b.append(U.img('el_' + (Object.keys(EL).find(known) || 'fire'), ''), U.el('span', '', n ? `Magic: ${n} of ${shown().length} elements` + (news(s) ? ', points to spend' : '') : 'Magic')); b.id = 'magicrow'; return b; }
 
 // ---------- what to say when something magical happens
-const BORROWED = { kindle: 'sp_smelt', tidemelt: 'sp_stream', stonepress: 'sp_skin', silkspin: 'sp_gust', moonbath: 'sp_bench', lightcatch: 'sp_day', shadowspin: 'sp_cloak' }; // until each has a sound of its own
+const BORROWED = { kindle: 'sp_smelt', tidemelt: 'sp_stream', stonepress: 'sp_skin', silkspin: 'sp_gust', moonbath: 'sp_bench', lightcatch: 'sp_day', shadowspin: 'sp_cloak', sungild: 'sp_harvest' }; // until each has a sound of its own
 const slipped = new Set(), told = new Set();
 export function react(e, fx, toast, cheer, save) {
   const mine = !e.pid || e.pid === U.id(), E = e.el && EL[e.el];
   // Every spell has its own sound, and so do the moments that come later. Only what happens close by is heard.
-  const LATER = { rise: 'sp_rise', shown: 'sp_shown', halohit: 'sp_halohit', gulp: 'sp_gulp', eclipseend: 'sp_eclipseend', doorway: 'sp_doorway', lampout: 'sp_lampout', stirred: 'sp_stirred', undoor: 'till', blast: 'sp_blast', moonfall: 'sp_moonhit', sting: 'sp_sting', skinhit: 'sp_skinhit', unburrow: 'sp_unburrow', leapt: 'sp_leapt', starhit: 'sp_starhit', doublegone: 'sp_doublegone', unmark: 'till' };
+  const LATER = { rise: 'sp_rise', shown: 'sp_shown', halohit: 'sp_halohit', cloakhit: 'sp_halohit', gulp: 'sp_gulp', eclipseend: 'sp_eclipseend', doorway: 'sp_doorway', lampout: 'sp_lampout', stirred: 'sp_stirred', undoor: 'till', blast: 'sp_blast', moonfall: 'sp_moonhit', sting: 'sp_sting', skinhit: 'sp_skinhit', unburrow: 'sp_unburrow', leapt: 'sp_leapt', starhit: 'sp_starhit', doublegone: 'sp_doublegone', unmark: 'till' };
   if (e.e === 'spell' || LATER[e.e]) { if (Math.hypot(e.x - me().x, e.y - me().y) < 12) fx(LATER[e.e] || BORROWED[e.k] || 'sp_' + e.k); }
   if (e.e === 'shadowback') { fx('sp_shadowback'); if (mine && !told.has('back')) { told.add('back'); toast(e.won ? 'You beat it. It is only your shadow again.' : 'It is only your shadow again.', '', 3); } }
   else if (e.e === 'loose' && mine) { fx('sp_loose'); toast('Too many marks. Beat it, or lead it to a lamp.', 'Your shadow is loose!', 4); }

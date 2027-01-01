@@ -3,7 +3,9 @@
 export const FUELS = { coal: 20, sapbrick: 40, seedoil: 25, oil: 30, embercore: 40 };
 // Every better dynamo burns whatever it is given this many times as fast as the one before. Its volts grow four times, so each piece still does twice the work.
 // It holds that much more too, and pipes and kites keep that much more in it, so a full one lasts as long at every tier.
-export const HUNGER = 2, pace = d => HUNGER ** (d.v | 0), most = d => 50 * pace(d), topUp = d => 10 * pace(d);
+export const HUNGER = 2, pace = d => HUNGER ** (d.v | 0), most = d => 50 * pace(d), topUp = d => cored(d) ? 0 : 10 * pace(d);
+// Everburning cores. A better dynamo takes as many more of them as it burns fuel faster. With all of them in it needs no fuel and gives half its volts; what was loaded stays in it.
+export const CORE = 'evercore', cored = d => (d.cores | 0) >= pace(d);
 // How many of one fuel a dynamo burns in a minute at full power.
 export const aMinute = (d, i) => Math.round(600 * pace(d) / FUELS[i]) / 10;
 export const LONGEST = Math.max(...Object.values(FUELS));
@@ -15,12 +17,12 @@ export const isFuel = i => Object.hasOwn(FUELS, i ?? '');
 // Coal is counted in d.fuel, as it always was. Everything else is in d.fuels.
 export const held = (d, i) => (i === 'coal' ? d.fuel : d.fuels?.[i]) || 0;
 export const count = d => ORDER.reduce((n, i) => n + held(d, i), 0);
-export const live = d => d.burn > 0 || count(d) > 0;
+export const live = d => cored(d) || d.burn > 0 || count(d) > 0;
 export function add(d, i, n) { if (i === 'coal') d.fuel = (d.fuel || 0) + n; else { (d.fuels ||= {})[i] = held(d, i) + n; if (!(d.fuels[i] > 0)) delete d.fuels[i]; } }
 // Lights the next piece once the last one is spent.
-export function light(d) { if (d.burn > 0) return; const i = ORDER.find(i => held(d, i) > 0); if (!i) return; add(d, i, -1); d.burn = (d.burn || 0) + FUELS[i]; }
+export function light(d) { if (d.burn > 0 || cored(d)) return; const i = ORDER.find(i => held(d, i) > 0); if (!i) return; add(d, i, -1); d.burn = (d.burn || 0) + FUELS[i]; }
 // Burns what a copper dynamo would burn in this many seconds, times the pace of this one. A big one can go through more than one piece at a time.
-export function spend(d, secs) { light(d); d.burn -= secs * pace(d); while (d.burn < -1e-9 && count(d) > 0) { const was = d.burn; light(d); if (d.burn === was) break; } }
+export function spend(d, secs) { if (cored(d)) return; light(d); d.burn -= secs * pace(d); while (d.burn < -1e-9 && count(d) > 0) { const was = d.burn; light(d); if (d.burn === was) break; } }
 export const next = d => ORDER.find(i => held(d, i) > 0) || 'coal';
 export function clean(m, num, most) { let left = most - (num(m.fuel, 0, most) | 0); const o = {}; for (const i of ORDER) { if (i === 'coal') continue; const n = Math.min(left, num(m.fuels?.[i], 0, most) | 0); if (n > 0) { o[i] = n; left -= n; } } return Object.keys(o).length ? { fuels: o } : {}; }
 
