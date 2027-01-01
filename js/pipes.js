@@ -1,4 +1,4 @@
-import * as Tr from './trash.js';
+import * as Lk from './locks.js'; import * as Tr from './trash.js';
 import * as Ke from './kettle.js';
 import * as Mk from './makers.js'; import * as Fu from './fuels.js';
 // Pipes. They lie on a layer of their own, s.tubes (tile -> { sides }), so anything can stand on top of them and a cable can share the tile.
@@ -22,23 +22,26 @@ export function lines(s) {
 }
 export const linesOf = (s, m) => lines(s).filter(L => L.pipes.includes(m) || L.ends.includes(m)); // a machine, or a tile with a pipe on it
 export const lineOf = (s, m) => linesOf(s, m).reduce((a, L) => a && a.ends.length >= L.ends.length ? a : L, undefined); // the one with the most on it
+// Every recipe of this station, in the order of the list, starting behind the one it made last: so what it has parts for takes turns.
+const LIST = {}, listOf = kind => LIST[kind] ||= Object.keys(R.RECIPES).filter(k => !R.RECIPES[k].of && (R.RECIPES[k].at || 'furnace') === kind);
+export const turns = m => { const l = listOf(m.kind), i = l.indexOf(R.baseOf(m.recipe)) + 1; return [...l.slice(i), ...l.slice(0, i)].flatMap(R.waysOf); };
 export function flow(s, ev, { loaded, given }) {
   
   for (const { pipes, ends, takes, gives, pushes } of lines(s)) {
     if (Tr.eat(s, ends, takes, gives)) ev.push({ e: 'flow', k: pipes[0] });
     const chests = ends.filter(m => m.box).sort((a, b) => a.id - b.id); if (!chests.length) continue; const from = chests.filter(c => takes.has(c)), to = chests.filter(c => gives.has(c)), count = (l, i) => l.reduce((n, c) => n + (c.box[i] || 0), 0); const held = i => count(from, i); let moved = false;
-    const take = (i, n) => { for (const c of from) { const k = Math.min(n, c.box[i] || 0); if (k) { c.box[i] -= k; n -= k; if (!c.box[i]) delete c.box[i]; } } }, room = (l, i) => l.find(c => c.box[i]) || l.find(c => Object.keys(c.box).length < R.chestRoom(c));
+    const take = (i, n) => { for (const c of from) { const k = Math.min(n, c.box[i] || 0); if (k) { Lk.take(c, i, k); n -= k; } } }, room = (l, i) => Lk.home(l, i) || l.find(c => Object.keys(c.box).length < R.chestRoom(c));
     for (const m of ends) {
       if (m.box) continue;
       const i = takes.has(m) && Object.keys(m.store).find(i => m.store[i] > 0), c = i && room(to, i); if (c) { const n = Math.min(R.PIPE_MOVES, m.store[i]); m.store[i] -= n; if (m.kind === 'trough') given(s, i, n, m.x, m.y, ev); c.box[i] = (c.box[i] || 0) + n; moved = true; }
       if (!gives.has(m)) continue;
-      if (S.cooks(m) && m.auto && !m.next?.length && loaded(m) < 3) { for (const w of R.waysOf(m.recipe)) { const r = R.RECIPES[w]; if (r && S.unlocked(s, r) && S.mixes(m, r) && (!r.hot || S.powerOf(s, m).volts) && count(chests, r.out) < R.PIPE_KEEP) { const c = S.costIn(s, m, r); if (Object.keys(c).every(k => count(from, k) >= c[k])) { for (const k in c) take(k, c[k]); if (!m.queue) m.recipe = w; if (w === m.recipe) { m.queue++; if (c !== r.in) S.addDry(m, 1); } else m.next = [{ r: w, n: 1, ...(c !== r.in ? { dry: 1 } : {}) }]; moved = true; break; } } } }
+      if (S.cooks(m) && m.auto && !m.next?.length && loaded(m) < 3) { for (const w of turns(m)) { const r = R.RECIPES[w]; if (S.unlocked(s, r) && S.mixes(m, r) && (!r.hot || S.heats(m, r, S.powerOf(s, m))) && count(chests, r.out) < R.PIPE_KEEP) { const c = S.costIn(s, m, r); if (Object.keys(c).every(k => count(from, k) >= c[k])) { for (const k in c) take(k, c[k]); if (!m.queue) m.recipe = w; if (w === m.recipe) { m.queue++; if (c !== r.in) S.addDry(m, 1); } else m.next = [{ r: w, n: 1, ...(c !== r.in ? { dry: 1 } : {}) }]; moved = true; break; } } } }
       if (m.kind === 'dynamo' && Fu.count(m) < Fu.topUp(m)) { const i = Fu.PIPED.find(i => held(i) > (i === 'seedoil' && ends.some(o => gives.has(o) && S.wantsOil(s, o)) ? R.STEEL_OIL : 0)); if (i) { const spare = i === 'seedoil' && ends.some(o => gives.has(o) && S.wantsOil(s, o)) ? R.STEEL_OIL : 0, n = Math.min(Fu.pace(m), Fu.topUp(m) - Fu.count(m), held(i) - spare); take(i, n); Fu.add(m, i, n); moved = true; } }
-      if (m.kind === 'kettle' && Ke.keeps(m) && count(chests, R.mealKey(m.dish.a, m.dish.b)) < R.PIPE_KEEP && Ke.refill(m, held, take)) moved = true;
+      if (m.kind === 'kettle' && Ke.piped(m, held, take, q => count(chests, R.mealKey(q.a, q.b)) < R.PIPE_KEEP, R)) moved = true;
       if (Mk.is(m) && Mk.fromPipes(m, held, take)) moved = true;
     }
     // A chest set to "into the pipe" sends what it holds to the other chests.
-    for (const c of chests) { if (!pushes.has(c)) continue; const l = to.filter(o => !pushes.has(o)), i = Object.keys(c.box).find(i => c.box[i] > 0 && room(l, i)); if (!i) continue; const o = room(l, i), n = Math.min(R.PIPE_MOVES, c.box[i]); c.box[i] -= n; if (!c.box[i]) delete c.box[i]; o.box[i] = (o.box[i] || 0) + n; moved = true; }
+    for (const c of chests) { if (!pushes.has(c)) continue; const l = to.filter(o => !pushes.has(o)), i = Object.keys(c.box).find(i => c.box[i] > 0 && room(l, i)); if (!i) continue; const o = room(l, i), n = Math.min(R.PIPE_MOVES, c.box[i]); Lk.take(c, i, n); o.box[i] = (o.box[i] || 0) + n; moved = true; }
     if (moved) ev.push({ e: 'flow', k: pipes[0] });
   }
 }

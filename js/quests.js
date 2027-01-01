@@ -200,7 +200,7 @@ const VOLTS = [
   stack('What gives power', [ladder('dynamo'), ladder('mill'), ladder('sun'), ladder('tide'), ladder('moon'), ladder('rod480'), ladder('battery')]), stack('What takes it', [ladder('furnace', { open: elec }), ladder('pot'), ladder('kettle', { open: elec }), ladder('compressor'), ladder('motor')])];
 const MACHINES = [
   { name: 'Pipes', ...grid(['pipe pipeset pipejoin pipehammer pipeoven'], {
-    pipe: thing('pipe', 'Lay pipes from a chest to machines. Goods flow into the chest, and furnaces, foundries and dynamos take what they need.'),
+    pipe: thing('pipe', 'Lay pipes from a chest to machines. Furnaces, foundries, compressors and electric kettles make whatever it holds the parts for. Dynamos take fuel.'),
     pipeset: note('toolkit', 'Set each side', 'Hold the toolkit and tap a machine or chest with pipes. Tap a side to change it: Joined, Out of, Into, Closed.', known('toolkit'), ['pipe']),
     pipejoin: note('crate', 'Joined and Closed', `Joined lets goods go where they are needed. Closed stops everything. Every line needs a storage chest, and furnaces stop once it holds ${R.PIPE_KEEP} of what they make.`, known('toolkit'), ['pipeset']),
     pipehammer: { ...note('hammer', 'Stone hammer to chest', 'Lay pipe from the hammer to a storage chest. Set the pipe to Out of hammer at one end, and Into chest at the other.', s => known('hammer')(s) && known('toolkit')(s), ['pipejoin']), path: [['hammer', 'Out of hammer'], ['pipe', 'Into chest'], ['crate']] },

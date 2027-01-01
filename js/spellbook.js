@@ -48,7 +48,7 @@ export function mine() { U.show(() => { const s = st(), p = me(), F = Lode.here(
 // The nearest workbench opens here, wherever it stands.
 function bench() { const p = me(), b = Object.values(st().machines).filter(m => m.kind === 'bench').sort((a, z) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(z.x - p.x, z.y - p.y))[0]; if (b) U.machine(b.id); }
 function chests() { U.show(() => { const s = st(), l = Object.values(s.machines).filter(m => m.box); if (U.again('chests' + l.map(m => m.id + ':' + Object.keys(m.box).length))) return;
-  U.sheet('Moon pocket', 'Every chest you own.', ...l.map(m => { const b = U.btn('go', '', () => U.machine(m.id)), top = Object.keys(m.box).sort((a, z) => m.box[z] - m.box[a]).slice(0, 3); b.append(U.img(m.tier ? m.tier + 'crate' : 'crate', ''), U.el('span', '', S.placeName(m.x, m.y) + (top.length ? ': ' + top.map(i => R.ITEMS[i].name.toLowerCase()).join(', ') : ': empty'))); return b; })); }); }
+  U.sheet('Moon pocket', 'Every chest you own.', ...l.map(m => { const b = U.btn('go', '', () => U.machine(m.id)), top = Object.keys(m.box).filter(i => m.box[i] > 0).sort((a, z) => m.box[z] - m.box[a]).slice(0, 3); b.append(U.img(m.tier ? m.tier + 'crate' : 'crate', ''), U.el('span', '', S.placeName(m.x, m.y) + (top.length ? ': ' + top.map(i => R.ITEMS[i].name.toLowerCase()).join(', ') : ': empty'))); return b; })); }); }
 
 // ---------- the tree screen
 const known = el => !!st().magic?.awake[el], shown = () => Object.keys(EL).filter(el => !M.hidden(st(), el) && (!EL[el].late || EL[el].last || st().found[EL[el].isle] || known(el))); // Light and Dark only show once their islands are found, Sun after the ending

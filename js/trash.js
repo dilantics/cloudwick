@@ -1,6 +1,6 @@
 // The trash can. By hand: tap a thing in its window and it is thrown away. The last few stay on top and can be taken back (m.tossed, newest first).
 // By pipe: only the things marked in its window (m.eats) are taken off the line, and those are gone at once.
-import * as R from './rules.js'; import * as S from './sim.js'; import * as Mk from './makers.js';
+import * as Lk from './locks.js'; import * as R from './rules.js'; import * as S from './sim.js'; import * as Mk from './makers.js';
 export const TOP = 7, EATS = 24, GULP = 16; // things that can be taken back, things that can be marked, and how many of each a second
 export const is = m => m?.kind === 'trashcan';
 const known = i => typeof i === 'string' && Object.hasOwn(R.ITEMS, i);
@@ -26,7 +26,7 @@ export function act(s, m, a, pid, ev, { no, near, worn, give, some }) {
 // Once a second, for each line of pipes: what is marked goes, out of chests and machines alike.
 export function eat(s, ends, takes, gives) {
   let any = false; for (const m of ends) { if (!is(m) || !gives.has(m) || !m.eats?.length) continue;
-    for (const i of m.eats) { if (!mayEat(i)) continue; let left = GULP; for (const o of ends) { const b = takes.has(o) && !is(o) && (o.box || o.store), n = b ? Math.min(left, Math.floor(b[i] || 0)) : 0; if (n > 0) { left -= n; b[i] -= n; if (o.box && !b[i]) delete b[i]; } } if (left < GULP) { any = true; m.at = s.time; settle(s, i); } } }
+    for (const i of m.eats) { if (!mayEat(i)) continue; let left = GULP; for (const o of ends) { const b = takes.has(o) && !is(o) && (o.box || o.store), n = b ? Math.min(left, Math.floor(b[i] || 0)) : 0; if (n > 0) { left -= n; if (o.box) Lk.take(o, i, n); else b[i] -= n; } } if (left < GULP) { any = true; m.at = s.time; settle(s, i); } } }
   return any;
 }
 // What is on the pipes that touch it and could be marked.
