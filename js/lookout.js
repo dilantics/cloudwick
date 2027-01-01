@@ -2,6 +2,7 @@
 // A picture only: it reads the world and never changes it. It lies over the real view and fades with the zoom, so either can be let go of at any moment.
 import * as R from './rules.js'; import * as S from './sim.js'; import { byTower } from './towers.js'; import { canvas, INK, landColor, lakeColor } from './art.js';
 const T = 16, Q = 8, M = 8, B = R.BEACON, BX = B.x + .5, BY = B.y + .5; // Q: tiles along one square of ground. M: dots for each tile in its small picture
+const OPEN = 1.9; // seconds to rise when the beacon's window opens
 export const CLOSE = 13, FAR = .55, PLAIN = 3.4; // pixels a tile: the closest it goes, the farthest, and how small new islands may get before the view flies over to them
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => { u = clamp(u, 0, 1); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
 
@@ -16,15 +17,15 @@ export function fit(b, free, sw, sh, most = CLOSE) { const k = clamp(Math.min(fr
 // Between two cameras. The zoom changes by the same share every moment, and the view keeps heading for one spot instead of swinging about.
 export function between(a, b, u) { const k = a.k * Math.pow(b.k / a.k, u), v = Math.abs(1 / a.k - 1 / b.k) < 1e-3 || Math.abs(Math.log(a.k / b.k)) < .15 ? u : (1 / a.k - 1 / k) / (1 / a.k - 1 / b.k); return { k, x: a.x + (b.x - a.x) * v, y: a.y + (b.y - a.y) * v }; }
 // What happens after a repair, in seconds. home is the real view, wide has the beacon and the new islands, near only the new ones.
-export function plan(wide, near) { const l = [{ to: 'home', d: .55 }, { to: 'home', d: .95, hold: true }, { to: 'wide', d: 1.35, grow: [.55, 1.9] }, { to: 'wide', d: near ? .9 : .8, hold: true }]; if (near && wide.k < PLAIN && near.k > wide.k * 1.25) l.push({ to: 'near', d: 1.2 }); l.push({ to: 'at', d: near ? 2.4 : .7, hold: true }); return l; }
+export function plan(wide, near) { const l = [{ to: 'home', d: .55 }, { to: 'home', d: .95, hold: true }, { to: 'wide', d: 2.5 }, { to: 'wide', d: near ? .9 : .8, hold: true }]; if (near && wide.k < PLAIN && near.k > wide.k * 1.25) l.push({ to: 'near', d: 1.9 }); l.push({ to: 'at', d: near ? 2.4 : .7, hold: true }); return l; }
 
-let U, cv, g, mask, mg, words, wg, view, hint, on = false, mode = '', cam = null, from = null, to = null, seg = 0, segs = [], t = 0, all = 0, ring = 0, ringTo = 0, ringFrom = 0, grew = 0, free = null, held = null, alpha = 0, news = [], lit = {}, leaving = 0, stage = 0, still = false, freeAt = 0, drop = 0;
+let U, cv, g, mask, mg, words, wg, view, on = false, mode = '', cam = null, from = null, to = null, seg = 0, segs = [], t = 0, all = 0, ring = 0, ringTo = 0, ringFrom = 0, grew = 0, free = null, held = null, alpha = 0, news = [], lit = {}, leaving = 0, stage = 0, still = false, freeAt = 0, drop = 0;
 export const active = () => mode === 'show', looking = () => mode === 'look', shade = () => alpha;
 const real = () => ({ k: view.z * T, x: view.cam.x / T, y: view.cam.y / T });
 const slow = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function setup(o) {
-  U = o; view = o.view; cv = canvas(1, 1); cv.id = 'farview'; cv.setAttribute('aria-hidden', 'true'); view.high.after(cv); g = cv.getContext('2d'); mask = canvas(1, 1); mask.id = 'fardark'; mask.setAttribute('aria-hidden', 'true'); mg = mask.getContext('2d'); hint = document.createElement('p'); hint.id = 'farhint'; hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap to go back' : 'Click or press a key to go back'; words = canvas(1, 1); words.id = 'farnames'; words.setAttribute('aria-hidden', 'true'); wg = words.getContext('2d'); cv.after(mask, words, hint);
+  U = o; view = o.view; cv = canvas(1, 1); cv.id = 'farview'; cv.setAttribute('aria-hidden', 'true'); view.high.after(cv); g = cv.getContext('2d'); mask = canvas(1, 1); mask.id = 'fardark'; mask.setAttribute('aria-hidden', 'true'); mg = mask.getContext('2d'); words = canvas(1, 1); words.id = 'farnames'; words.setAttribute('aria-hidden', 'true'); wg = words.getContext('2d'); cv.after(mask, words);
   cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); for (const e of ['pointerup', 'pointercancel']) cv.addEventListener(e, up); cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('wheel', e => { if (mode !== 'look' || leaving) return; e.preventDefault(); zoom(Math.exp(-clamp(e.deltaY, -120, 120) * .0025), e.clientX, e.clientY); }, { passive: false });
   // Any key ends the show. Walking keys go on to walk, the others only end it.
@@ -36,9 +37,9 @@ export function off() { on = false; mode = ''; alpha = 0; leaving = 0; segs = []
 // While the beacon's window is open.
 export function look() { begin(); mode = 'look'; stage = U.state().stage; ring = ringTo = S.lightOf(U.state()); news = []; from = cam; t = 0; freeAt = 0; }
 // The window closed: back to Wick.
-export function back(secs = .6) { if (!on || leaving || mode !== 'look') return; go(secs); }
+export function back(secs = .9) { if (!on || leaving || mode !== 'look') return; go(secs); }
 function go(secs) { leaving = secs; from = { ...cam }; t = 0; fingers.clear(); view.keep = null; document.body.classList.remove('far', 'show'); }
-export function skip() { if (!active() || leaving) return; U.over(true); go(.45); }
+export function skip() { if (!active() || leaving) return; U.over(); go(.45); }
 // After a repair: a moment beside the beacon, then up and out as the light spreads, then home.
 export function show(now) {
   begin(); mode = 'show'; stage = now; document.body.classList.add('show'); ringFrom = ring = view.keep = R.LIGHT[now - 1]; ringTo = R.LIGHT[now]; grew = 0; news = opened(now); for (const I of news) delete lit[I.id]; from = { ...cam }; t = all = seg = 0; aim();
@@ -48,7 +49,7 @@ export function show(now) {
 function aim() { const r = room(), sw = innerWidth, sh = innerHeight, me = ISLES.find(I => I.id === 'beacon'); to = { sw, sh, wide: fit(boxOf(news.length ? [me, ...news] : inLight(stage), 5), r, sw, sh, 9), near: news.length ? fit(boxOf(news, 5), r, sw, sh, 9) : null }; }
 // The part of the screen with nothing on top of it.
 function room() {
-  const sw = innerWidth, sh = innerHeight, st = U.inset(), s = U.sheet(); if (mode === 'show' || !s) return { x: 14, y: st + 118, w: sw - 28, h: Math.max(120, sh - st - 178) };
+  const sw = innerWidth, sh = innerHeight, st = U.inset(), s = U.sheet(); if (mode === 'show' || !s) return { x: 14, y: st + 40, w: sw - 28, h: Math.max(120, sh - st - 80) };
   const r = s.getBoundingClientRect(), y = st + 26; if (sw >= 820) return { x: 20, y, w: Math.max(200, r.left - 40), h: sh - y - 20 };
   return { x: 10, y, w: sw - 20, h: Math.max(130, r.top - y - 12) };
 }
@@ -95,20 +96,20 @@ function paint(ms) {
 export function warm() { if (on) return; if (of !== U.state() || performance.now() - scanAt > 6000) collect(); else paint(.8); }
 
 // ---------- every frame
-function layers() { const a = 1 - alpha; for (const c of [view.low, view.back.glow, view.high]) c.style.opacity = a >= 1 ? '' : a; cv.style.display = on && alpha > 0 || mode ? 'block' : 'none'; for (const c of [cv, mask, words]) { c.style.opacity = alpha; c.style.display = cv.style.display; } hint.classList.toggle('on', active() && !leaving && all > 1.6); }
-export function frame(dt) { if (on) try { step(dt); } catch (e) { console.warn('the far view gave up', e); const was = mode; off(); if (was === 'show') U.over(true); } } // only a picture: the game goes on without it
+function layers() { const a = 1 - alpha; for (const c of [view.low, view.back.glow, view.high]) c.style.opacity = a >= 1 ? '' : a; cv.style.display = on && alpha > 0 || mode ? 'block' : 'none'; for (const c of [cv, mask, words]) { c.style.opacity = alpha; c.style.display = cv.style.display; } }
+export function frame(dt) { if (on) try { step(dt); } catch (e) { console.warn('the far view gave up', e); const was = mode; off(); if (was === 'show') { U.over(); U.done(); } } } // only a picture: the game goes on without it
 function step(dt) {
    t += dt; if (performance.now() - scanAt > 1500 && mode === 'look') collect(); paint(half || want.length > 40 ? 5 : 2.5); const home = real();
   if (leaving) { const u = t / leaving; if (u >= 1) return finish(); if (still) { alpha = Math.min(alpha, 1 - u); } else cam = between(from, home, ease(u)); }
   else if (mode === 'look') { const s = U.state(); ringTo = S.lightOf(s); if (s.stage !== stage) { news = opened(s.stage); stage = s.stage; } ring += (ringTo - ring) * (1 - Math.exp(-dt * 1.6));
-    if (!held) { if ((freeAt -= dt) <= 0) { freeAt = .1; const r = room(); free = r; } if (drop) free = room(); const goal = fit(boxOf(inLight(s.stage), 4), free, innerWidth, innerHeight); if (still) { cam = goal; alpha = Math.min(1, t / .25); } else if (t < 1) cam = between(from, goal, ease(t)); else { const k = 1 - Math.exp(-dt * 11); cam = between(cam, goal, k); } } }
+    if (!held) { if ((freeAt -= dt) <= 0) { freeAt = .1; const r = room(); free = r; } if (drop) free = room(); const goal = fit(boxOf(inLight(s.stage), 4), free, innerWidth, innerHeight); if (still) { cam = goal; alpha = Math.min(1, t / .25); } else if (t < OPEN) cam = between(from, goal, ease(t / OPEN)); else { const k = 1 - Math.exp(-dt * 11); cam = between(cam, goal, k); } } }
   else { all += dt; if (to.sw !== innerWidth || to.sh !== innerHeight) aim(); const q = segs[seg], u = Math.min(1, t / q.d), end = q.to === 'home' ? home : q.to === 'at' ? cam : to[q.to];
     if (still) { cam = q.to === 'at' ? cam : end; alpha = q.to === 'home' ? Math.max(0, seg ? 0 : 1 - u) : Math.min(1, alpha + dt * 4); if (q.to === 'home' && seg) cam = to.wide; } else cam = q.hold ? { ...end } : between(from, end, ease(u));
-    if (seg >= 2) { grew += dt; const v = ease((grew - .5) / 1.6); ring = ringFrom + (ringTo - ringFrom) * v; view.keep = ring; }
-    if (u >= 1) { t = 0; from = { ...cam }; if (++seg === 1) U.landed(); if (seg >= segs.length) { U.over(false); go(1.05); } } }
+    if (seg >= 2) { grew += dt; const v = ease((grew - .9) / 2.2); ring = ringFrom + (ringTo - ringFrom) * v; view.keep = ring; }
+    if (u >= 1) { t = 0; from = { ...cam }; if (++seg === 1) U.landed(); if (seg >= segs.length) { U.over(); go(1.6); } } }
   if (!still) alpha = clamp(Math.log(home.k / cam.k) / Math.log(1.3), 0, 1); layers(); owed += dt; const now = [cam.k, cam.x, cam.y, ring, innerWidth, innerHeight].map(v => v.toFixed(2)).join(); if (now === drawn && owed < .045 && !rough.length) return; drawn = now; draw(U.state(), owed); owed = 0; // with nothing moving but the rings, every third frame will do
 }
-function finish() { on = false; mode = ''; leaving = 0; alpha = 0; view.keep = null; document.body.classList.remove('far', 'show'); layers(); for (const c of [cv, mask, words]) c.style.display = 'none'; }
+function finish() { on = false; mode = ''; leaving = 0; alpha = 0; view.keep = null; document.body.classList.remove('far', 'show'); layers(); for (const c of [cv, mask, words]) c.style.display = 'none'; U.done(); }
 
 let clock = 0, owed = 0, drawn = '';
 function draw(s, dt) {
@@ -125,22 +126,17 @@ function draw(s, dt) {
   // The beacon and everyone in this world never get too small to find.
   g.imageSmoothingEnabled = false; { const x = X(BX), y = Y(BY), r = Math.max(34, 9 * k) * (1 + Math.sin(clock * 9) * .03), q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(255,190,90,.6)'); q.addColorStop(1, 'rgba(255,170,80,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalCompositeOperation = 'source-over'; const c = A.beacon[s.stage >= R.WON ? 2 : Math.min(1, s.stage)], e = Math.max(k / T, .5); g.drawImage(c, x - 22 * e, Y(B.y + 1.15) - 72 * e, c.width * e, c.height * e); }
   for (const id in s.players) { const p = s.players[id]; if (S.floorOf(p)) continue; const c = A.hero('front', 0, 'open', Math.min(2, s.stage), p.scarf || '', ...view.dress(s, p)), e = Math.max(k / T, .8); g.drawImage(c, X(p.x) - 14 * e, Y(p.y + .3) - 32 * e, c.width * e, c.height * e); }
-  names(s, X, Y, k, w, h, near, dt);
+  rings(s, X, Y, k, w, h, near, dt);
 }
-// Names. Gold, with a slow ring, for an island nobody has stood on yet. During the show only the new ones have one.
-function names(s, X, Y, k, w, h, near, dt) {
+// A slow gold ring around an island nobody has stood on yet. During the show only the new ones have one. No words up here, by the owner's choice.
+function rings(s, X, Y, k, w, h, near, dt) {
   { const q = words.width / w; wg.setTransform(q, 0, 0, q, 0, 0); wg.clearRect(0, 0, w, h); }
-  const show = active(), list = (show ? news : inLight(s.stage)).filter(I => I.id !== 'beacon' && ring > I.d - 2), fresh = I => show || !s.found[I.id], spots = [], fade = leaving ? clamp(1 - t / leaving * 2.5, 0, 1) : 1; if (!show) list.sort((a, b) => !s.found[b.id] - !s.found[a.id] || b.main - a.main);
-  { const x = X(BX), y = Y(BY); spots.push([x - 12, y - 34, x + 12, y + 10]); } wg.textAlign = 'center'; wg.lineJoin = 'round'; wg.textBaseline = 'alphabetic';
+  const show = active(), list = (show ? news : inLight(s.stage)).filter(I => I.id !== 'beacon' && ring > I.d - 2), fresh = I => show || !s.found[I.id], fade = leaving ? clamp(1 - t / leaving * 2.5, 0, 1) : 1;
   for (const I of list) {
     const u = lit[I.id] = Math.min(1, (lit[I.id] || 0) + dt * 3), x = X(I.x), y = Y(I.y), e = 1 - Math.pow(1 - u, 3); if (!near(x, y, 60)) continue; wg.globalAlpha = e * fade; const rx = Math.max(9, (I.rx + 1.6) * k), ry = Math.max(8, (I.ry + 1.9) * k);
     if (fresh(I)) { const p = still ? 0 : (clock * .7 + I.d * .01) % 1; wg.lineWidth = 4; wg.strokeStyle = INK; wg.beginPath(); wg.ellipse(x, y, rx * (1.25 - e * .25), ry * (1.25 - e * .25), 0, 0, 7); wg.stroke(); wg.lineWidth = 2; wg.strokeStyle = '#ffcf6b'; wg.stroke(); if (!still) { wg.globalAlpha = e * fade * (1 - p) * .7; wg.beginPath(); wg.ellipse(x, y, rx + p * 12, ry + p * 12, 0, 0, 7); wg.stroke(); wg.globalAlpha = e * fade; } }
   }
-  for (const I of list) { // names go on top of every ring
-    const x = X(I.x), y = Y(I.y), rx = Math.max(9, (I.rx + 1.6) * k), ry = Math.max(8, (I.ry + 1.9) * k); if (!near(x, y, 60)) continue; wg.globalAlpha = (1 - Math.pow(1 - lit[I.id], 3)) * fade;
-    const big = show ? 24 : 18, text = I.boss && !s.found[I.id] ? '' : I.name; if (!text) continue; wg.font = `400 ${big}px "Jersey 15", sans-serif`; const m = wg.measureText(text).width / 2 + 4, cx = clamp(x, m + 4, w - m - 4);
-    for (const cy of [y + ry + big * .85, y - ry - 6]) { const r = [cx - m, cy - big * .75, cx + m, cy + 4]; if (spots.some(o => r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1])) continue; spots.push(r); wg.lineWidth = 5; wg.strokeStyle = INK; wg.strokeText(text, cx, cy); wg.fillStyle = fresh(I) ? '#ffcf6b' : '#fff6da'; wg.fillText(text, cx, cy); break; }
-  } wg.globalAlpha = 1;
+  wg.globalAlpha = 1;
 }
 
 // ---------- the beacon's window on a phone: pull it down to see the islands, up to read it

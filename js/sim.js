@@ -713,7 +713,7 @@ function doAct(s, pid, a, ev) {
       const r = R.REPAIRS[s.stage]; if (!r) break;
       if (!near(BEACON.x, BEACON.y, 4)) { no('Walk to the beacon first'); break; }
       if (!canPay(s, r.cost, p)) { no('Not enough ' + missing(s, r.cost, p)); break; }
-      pay(s, r.cost, p); p.safe = Math.max(p.safe || 0, 12); /* nothing can hurt whoever is watching the light spread */ s.stage++; if (s.stage === R.WON) s.stats.wonAt = s.time;
+      pay(s, r.cost, p); p.safe = Math.max(p.safe || 0, 15); /* nothing can hurt whoever is watching the light spread */ s.stage++; if (s.stage === R.WON) s.stats.wonAt = s.time;
       ev.push({ e: 'repair', stage: s.stage }); break;
     }
   }

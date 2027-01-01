@@ -1,6 +1,6 @@
 // What a dynamo burns, and the compressor that makes most of it. All data and numbers, and the few rules for burning.
 // Seconds one piece keeps a dynamo going. Everything stays close to coal: a better fuel means fewer trips and less mining, never a stronger dynamo.
-export const FUELS = { coal: 20, sapbrick: 20, seedoil: 25, oil: 30, embercore: 40 };
+export const FUELS = { coal: 20, sapbrick: 40, seedoil: 25, oil: 30, embercore: 40 };
 export const LONGEST = Math.max(...Object.values(FUELS));
 // The order they are burned in. Coal goes last, so what pipes keep adding never crowds out the rest.
 const ORDER = ['sapbrick', 'seedoil', 'oil', 'embercore', 'coal'];

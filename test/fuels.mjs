@@ -6,7 +6,7 @@ const world = () => { const z = S.newWorld(3), q = S.join(z, 'a'), ev = []; z.dr
   const add = (kind, x, y, o) => z.machines[id] = { id: id++, kind, x, y, store: {}, cd: 0, ...(S.cooks({ kind }) ? { recipe: kind === 'compressor' ? 'seedoil' : 'copper', queue: 0, left: 0, auto: false } : {}), ...o }; return { z, q, ev, add, act: a => { assert(C.okAction(a)); ev.length = 0; S.act(z, 'a', a, ev); return ev.find(e => e.e === 'no')?.why || null; }, run: n => { for (let i = 0; i < n * 20; i++) S.tick(z, .05, ev); } }; };
 const near = (a, b, d) => assert(Math.abs(a - b) <= d, `${a} is not ${b}`);
 // Close to coal: nothing lasts more than twice as long, fish oil half again at most.
-assert.equal(Fu.FUELS.coal, R.COAL_LASTS); for (const i in Fu.FUELS) { assert(R.ITEMS[i]); assert(Fu.FUELS[i] >= R.COAL_LASTS && Fu.FUELS[i] <= 2 * R.COAL_LASTS); } assert(Fu.FUELS.seedoil < Fu.FUELS.oil && Fu.FUELS.oil <= 1.5 * R.COAL_LASTS);
+assert.equal(Fu.FUELS.coal, R.COAL_LASTS); assert.equal(Fu.FUELS.sapbrick, 2 * R.COAL_LASTS); for (const i in Fu.FUELS) { assert(R.ITEMS[i]); assert(Fu.FUELS[i] >= R.COAL_LASTS && Fu.FUELS[i] <= 2 * R.COAL_LASTS); } assert(Fu.FUELS.seedoil < Fu.FUELS.oil && Fu.FUELS.oil <= 1.5 * R.COAL_LASTS);
 // One piece of each runs a furnace for exactly its seconds, and fills a battery with as much work as it would do directly.
 for (const i in Fu.FUELS) {
   const w = world(), d = w.add('dynamo', 64, 80, { fuel: 0, burn: 0 }), f = w.add('furnace', 66, 80, { v: 1, queue: 50 }); w.z.inv[i] = 1; assert.equal(w.act({ t: 'fuel', id: 1, n: 1, kind: i }), null); assert.equal(w.z.inv[i], 0); let t = 0; while (S.powerOf(w.z, f).volts && t < 99) { w.run(.05); t += .05; } near(t, Fu.FUELS[i], .15); assert.equal(Fu.count(d), 0);
