@@ -1378,21 +1378,26 @@ function plan(s, who) { const lost = Pk.packGoal(s, who ?? Object.keys(s.players
   }
   if (s.stage === 2) {
     if (s.tool < 5) return make(TOOLS[5].cost, { text: 'Make a bronze pickaxe. It breaks silver', craft: 'tool' });
-    if (s.sword < 3) return make(R.SWORDS[3].cost, { text: 'Make a silver blade. It slips under shells', craft: 'sword' });
+    if (s.sword < 3) return make(R.SWORDS[3].cost, { text: 'Make a bronze blade. It hits harder than iron', craft: 'sword' });
+    if (s.sword < 4) return make(R.SWORDS[4].cost, { text: 'Make a silver blade. It slips under shells', craft: 'sword' });
+    if (s.tool < 6) return make(TOOLS[6].cost, { text: 'Make a silver pickaxe. It breaks stormite', craft: 'tool' });
     return parts(R.REPAIRS[2].cost, 'Fit the wind coil in the beacon', BEACON);
   }
   if (s.stage === 3) {
     if (!s.found.garden) return { text: 'Cross to the Night Garden, south of the Hollow', at: to('garden'), build: 'stone' };
-    if (s.sword < 4) return make(R.SWORDS[4].cost, { text: 'Make a moonsilver blade. Old shadows fear it', craft: 'sword' });
-    if (s.tool < 6 && i.nheart) return make(TOOLS[6].cost, { text: 'Make a steel pickaxe. It breaks stormite', craft: 'tool' });
+    if (s.sword < 5) return make(R.SWORDS[5].cost, { text: 'Make a moonsilver blade. Old shadows fear it', craft: 'sword' });
+    if (s.tool < 6 && i.nheart) return make(TOOLS[6].cost, { text: 'Make a silver pickaxe. It breaks stormite', craft: 'tool' });
     return parts(R.REPAIRS[3].cost, 'Set the moon mirror in the beacon', BEACON);
   }
   if (s.stage === 4) {
-    if (s.tool < 7) return make(TOOLS[7].cost, { text: 'Make a skysteel pickaxe. It breaks rime', craft: 'tool' });
+    if (s.tool < 7) return make(TOOLS[7].cost, { text: 'Make a stormite pickaxe. It breaks rime', craft: 'tool' });
+    if (s.sword < 6) return make(R.SWORDS[6].cost, { text: 'Make a stormite blade', craft: 'sword' });
     if (!s.found.frost) return { text: 'Cross to the Frost, south of the Peaks', at: to('frost'), build: 'stone' };
     if (s.tool < 8) return make(TOOLS[8].cost, { text: 'Make a rime pickaxe. It breaks emberite', craft: 'tool' });
+    if (s.sword < 7) return make(R.SWORDS[7].cost, { text: 'Make a rime blade. Creatures on the Ember feel it', craft: 'sword' });
     if (!s.found.ember) return { text: 'Cross to the Ember, south-east of the Lamp Court', at: to('ember'), build: 'stone' };
-    if (s.sword < 5) return make(R.SWORDS[5].cost, { text: 'Make an emberite blade', craft: 'sword' });
+    if (s.sword < 8) return make(R.SWORDS[8].cost, { text: 'Make an emberite blade', craft: 'sword' });
+    if (s.tool < 9) return make(TOOLS[9].cost, { text: 'Make an emberite pickaxe', craft: 'tool' });
     return parts(R.REPAIRS[4].cost, 'Set the fire ring around the beacon', BEACON);
   }
   if (s.stage === 5) {
@@ -1406,8 +1411,8 @@ function plan(s, who) { const lost = Pk.packGoal(s, who ?? Object.keys(s.players
     if (!s.found.greenwild) return { text: 'Cross to the Greenwild, far to the east of the Crucible', at: to('greenwild'), build: 'stone' };
     if (!s.found.gpit) return { text: 'Cross to the Gold Roots, beside the Greenwild', at: to('gpit'), build: 'stone' };
     if (sealed(s, 'leafore')) return locked('leafore');
-    if (s.tool < 9) return make(TOOLS[9].cost, { text: 'Make a leafgold pickaxe', craft: 'tool' });
-    if (s.sword < 6) return make(R.SWORDS[6].cost, { text: 'Make a leafgold blade', craft: 'sword' });
+    if (s.tool < 10) return make(TOOLS[10].cost, { text: 'Make a leafgold pickaxe', craft: 'tool' });
+    if (s.sword < 9) return make(R.SWORDS[9].cost, { text: 'Make a leafgold blade', craft: 'sword' });
     return nextLamp(s, 'greenkeeper') || { text: 'Face the Greenkeeper, in the grove south of the Greenwild', at: to('grove') };
   }
   // The places past the Greenwild all go the same way: raise the light, cross over, open the ore, make the gear, light the lamps, face what lives there.

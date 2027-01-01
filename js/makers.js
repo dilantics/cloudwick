@@ -164,4 +164,4 @@ export function clean(m, num) {
   const o = {}; if (m.kind === 'recycler') { o.line = []; let n = HOLDS; for (const q of Array.isArray(m.line) ? m.line.slice(0, HOLDS) : []) if (typeof q?.i === 'string' && Object.hasOwn(R.ITEMS, q.i) && (has(q.i) || madeOf(q.i)) && q.n >= 1 && n > 0) { const c = Math.min(n, Math.floor(num(q.n))); n -= c; o.line.push({ i: q.i, n: c, ...(q.w != null ? { w: Math.floor(num(q.w, 0, 1e5)) } : {}) }); } o.bits = {}; for (const i in m.bits || {}) if (Object.hasOwn(R.ITEMS, i)) { const b = Math.floor(num(m.bits[i], 0, WHOLE - 1)); if (b) o.bits[i] = b; } }
   if (canSow(m, m.sows)) { o.sows = m.sows; o.seeds = num(m.seeds, 0, POUCH) | 0; } if (m.left != null) o.left = num(m.left, 0, 99); if (m.kind === 'gardener') o.t = num(m.t, 0, 99); return Lu.clean(m, o);
 }
-export const cleanWorld = (s, o) => { for (const i in o.scrapped || {}) if (/^(tool|sword)\d$/.test(i) && Object.hasOwn(R.ITEMS, i)) (s.scrapped ||= {})[i] = 1; };
+export const cleanWorld = (s, o) => { for (const i in o.scrapped || {}) if (/^(tool|sword)\d+$/.test(i) && Object.hasOwn(R.ITEMS, i)) (s.scrapped ||= {})[i] = 1; };

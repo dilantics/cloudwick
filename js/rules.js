@@ -458,7 +458,7 @@ export const CRAFT = { ...Tr.B_CRAFT, ...We.N_CRAFT, ...Fu.U_CRAFT, ...Re.V_CRAF
 for (const k in KITS) { const U = UPGRADES[KITS[k].kind][KITS[k].v]; CRAFT[k] = { in: U.cost, n: 1, needs: U.needs, plans: U.plans }; }
 // How the bag and chests are sorted: by kind, and the best of each kind first.
 const down = (k, n) => Array.from({ length: n }, (_, i) => k + (n - i));
-export const KINDS = { tools: [...down('tool', 8), 'toolkit', 'dolly', ...C.CAN_IDS.toReversed(), 'hoe', 'rod', 'rod3', 'rod2', 'rod1', 'net', 'glass7', 'glass6', 'glass5', 'glass4', 'glass3', 'glass2', 'glass1', 'waterbucket', 'bucket'], weapons: [...down('sword', 5), ...down('sling', 4)], ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
+export const KINDS = { tools: [...down('tool', 9), 'toolkit', 'dolly', ...C.CAN_IDS.toReversed(), 'hoe', 'rod', 'rod3', 'rod2', 'rod1', 'net', 'glass7', 'glass6', 'glass5', 'glass4', 'glass3', 'glass2', 'glass1', 'waterbucket', 'bucket'], weapons: [...down('sword', 8), ...down('sling', 4)], ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
   materials: ['fallen', 'embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', ...E.P_MATERIALS, 'sand', 'stone', 'wood', 'fibre'], parts: ['brazier', 'mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['lastember', 'snuffwick', 'barnacle', 'tooth', 'whistle', 'firstlight', 'nheart', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', ...['emberite', 'moonsilver', 'stormite', 'silver', 'bronze', 'iron'].flatMap(k => [k + 'coat', k + 'cap']), 'coat', 'buckler', 'pack3', 'pack2', 'pack1', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
   machines: ['stormjar', 'kite', 'jar', 'picker', 'dynamo', ...E.P_KINDS, 'pipe', 'trashcan', 'wellspring', 'lighttower', 'petallamp', 'lamp', 'gate', 'dock', 'post', 'motor', 'erail', 'rail', 'pot', 'furnace', 'bench', ...['dawnmetal', 'emberite', 'rime', 'moonsilver', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper', ''].map(k => k + 'crate'), 'cot', 'trough', 'nest', 'nappip', 'napflutter', 'napbutton', 'kettle', 'lava', 'ice'], kits: Object.keys(KITS).reverse(), food: ['lunch', 'cake', 'pie', 'bake', 'salad', 'soup', 'ember', 'cooked', 'bread', 'melon', 'egg', 'milk', 'prize', 'crab', 'fish', 'wheat'], seeds: ['frostberry', 'windbean', 'saltleaf', 'sunroot', 'melonseed', 'seed', 'sapling'], blocks: ['turf', 'plank', 'bridge', 'mount', 'bustlongdark', 'bustsnuffer', 'busttidecap', 'bustswallower', 'bustforeman', 'birdbath', 'scarecrow', 'pinwheel', 'campfire', 'hedge', 'tank', 'clock', 'potplant', 'bookcase', 'chair', 'table', 'starlamp', 'stonelamp', 'banner', 'seat', 'flowers', 'rug', 'fence', 'door', 'window', 'wall', 'woodwall', 'claytile', 'path', 'brick', 'board'] };
 KINDS.materials.splice(KINDS.materials.indexOf('oil'), 0, 'seedoil', 'sapbrick'); KINDS.machines.splice(KINDS.machines.indexOf('dynamo'), 0, 'compressor'); KINDS.materials.push(...Object.keys(A.JUNK)); KINDS.machines.unshift(...Object.keys(A.AUTOS));
@@ -533,18 +533,23 @@ export const TOOLS = [
   { name: 'Copper pickaxe', uses: 200, fix: 'copper', dmg: 3, cost: { copper: 3, stick: 2, dust: 2 }, needs: 'quarry', blurb: 'Breaks iron, and goes through stone half again as fast.' },
   { name: 'Iron pickaxe', uses: 300, fix: 'iron', dmg: 5, cost: { iron: 3, stick: 2, core: 2 }, needs: 'pit', blurb: 'Breaks tin, and most things in two or three swings.' },
   { name: 'Bronze pickaxe', uses: 400, fix: 'bronze', dmg: 7, cost: { bronze: 3, stick: 2, amber: 2 }, needs: 'marsh', blurb: 'Salt water does it no harm. Breaks silver.' },
-  { name: 'Steel pickaxe', uses: 600, fix: 'steel', dmg: 10, cost: { steel: 3, stick: 2, shell: 2 }, sweep: { near: 1, part: .5 }, needs: 'flats', blurb: 'Breaks stormite. Swings also chip the four blocks beside the one you hit.' },
-  { name: 'Skysteel pickaxe', uses: 800, fix: 'skysteel', dmg: 13, reach: 2, cost: { skysteel: 3, stick: 2, feather: 2 }, sweep: { near: 1, part: 1 }, needs: 'ppit', blurb: 'Hits the four blocks beside it just as hard. Breaks rime, and reaches 2 tiles farther.' },
+  { name: 'Silver pickaxe', uses: 600, fix: 'silver', dmg: 10, cost: { silver: 3, stick: 2, shell: 2 }, sweep: { near: 1, part: .5 }, needs: 'flats', blurb: 'Breaks stormite. Swings also chip the four blocks beside the one you hit.' },
+  { name: 'Stormite pickaxe', uses: 800, fix: 'stormite', dmg: 13, reach: 2, cost: { stormite: 3, stick: 2, feather: 2 }, sweep: { near: 1, part: 1 }, needs: 'ppit', blurb: 'Hits the four blocks beside it just as hard. Breaks rime, and reaches 2 tiles farther.' },
   { name: 'Rime pickaxe', uses: 1000, fix: 'rime', dmg: 18, reach: 2, cost: { rime: 3, stick: 2, frostcore: 2 }, sweep: { near: 2, part: 1 }, needs: 'fpit', blurb: 'Hits all eight blocks around. Cold enough to break emberite.' },
+  { name: 'Emberite pickaxe', uses: 1100, fix: 'emberite', dmg: 21, reach: 2, cost: { emberite: 3, stick: 2, embercore: 2 }, sweep: { near: 2, part: 1 }, needs: 'ember', blurb: 'Hits all eight blocks around, and harder than rime.' },
 ];
 
+// A metal that makes a pickaxe or armor makes a blade too. Steel and skysteel are for machines only.
 // Blades have tiers of their own. A creature shrugs off anything below its own tier.
 export const SWORDS = [
   { name: 'Bare hands', dmg: 1, cost: {} },
   { name: 'Copper blade', uses: 100, fix: 'copper', dmg: 2, cost: { copper: 2, stick: 1 }, needs: 'quarry', blurb: 'Shades feel this one.' },
   { name: 'Iron blade', uses: 150, fix: 'iron', dmg: 4, cost: { iron: 2, stick: 1 }, needs: 'pit', blurb: 'Breaks a brute\u2019s shield.' },
+  { name: 'Bronze blade', uses: 190, fix: 'bronze', dmg: 5, cost: { bronze: 2, stick: 1 }, needs: 'marsh', blurb: 'Two metals in one. Hits harder than iron, and lasts longer.' },
   { name: 'Silver blade', uses: 225, fix: 'silver', dmg: 6, reach: .6, cost: { silver: 2, stick: 1 }, needs: 'bar', blurb: 'Reaches further, and slips under a shell.' },
   { name: 'Moonsilver blade', uses: 450, fix: 'moonsilver', dmg: 9, reach: .6, cost: { moonsilver: 3, stick: 1 }, needs: 'garden', blurb: 'Even the oldest shadows feel it.' },
+  { name: 'Stormite blade', uses: 500, fix: 'stormite', dmg: 10, reach: .6, arc: { every: 4, n: 1, far: 4, part: .5 }, cost: { stormite: 2, stick: 1 }, needs: 'ppit', blurb: 'Every fourth swing, a spark jumps on to one more creature.' },
+  { name: 'Rime blade', uses: 550, fix: 'rime', dmg: 11, reach: .6, snare: 1.2, cost: { rime: 2, stick: 1 }, needs: 'fpit', blurb: 'Cold creeps into small creatures it cuts, and they move at half speed for a moment.' },
   { name: 'Emberite blade', uses: 600, fix: 'emberite', dmg: 13, reach: .6, spread: 2.4, cost: { emberite: 2, stick: 1 }, needs: 'ember', blurb: 'Its fire jumps to everything nearby.' },
 ];
 // uses = blocks broken or hits landed before a tool is worn out. Better material, longer life.
@@ -598,9 +603,9 @@ export const ARMOR = { coat: { slot: 'coat' }, buckler: { slot: 'shield' } }, WO
 export const SLING = { range: 5, every: .7, still: .25, ammo: 'stone' };
 export const SLINGS = [null,
   { name: 'Sling', dmg: 2, tier: 2, uses: 150, fix: 'tin', needs: 'dunes', cost: { tin: 2, cord: 1, stick: 2 }, blurb: 'Hold it and stand still. Wick throws stones at whatever is near.' },
-  { name: 'Silver sling', dmg: 3, tier: 3, uses: 225, fix: 'silver', needs: 'bar', cost: { silver: 2, cord: 1, stick: 2 }, blurb: 'Hard enough for shellbacks, once they open.' },
-  { name: 'Moonsilver sling', dmg: 5, tier: 4, uses: 450, fix: 'moonsilver', needs: 'garden', cost: { moonsilver: 2, cord: 1, stick: 2 }, blurb: 'Old shadows feel these stones.' },
-  { name: 'Emberite sling', dmg: 7, tier: 5, share: .5, uses: 600, fix: 'emberite', needs: 'epit', cost: { emberite: 2, cord: 1, stick: 2 }, blurb: 'Every stone arrives burning, and hits harder with every better blade you make.' }];
+  { name: 'Silver sling', dmg: 3, tier: 4, uses: 225, fix: 'silver', needs: 'bar', cost: { silver: 2, cord: 1, stick: 2 }, blurb: 'Hard enough for shellbacks, once they open.' },
+  { name: 'Moonsilver sling', dmg: 5, tier: 5, uses: 450, fix: 'moonsilver', needs: 'garden', cost: { moonsilver: 2, cord: 1, stick: 2 }, blurb: 'Old shadows feel these stones.' },
+  { name: 'Emberite sling', dmg: 7, tier: 8, share: .5, uses: 600, fix: 'emberite', needs: 'epit', cost: { emberite: 2, cord: 1, stick: 2 }, blurb: 'Every stone arrives burning, and hits harder with every better blade you make.' }];
 SLINGS.forEach((T, n) => { if (n) { ITEMS['sling' + n] = { name: T.name, gear: 'sling', n }; CRAFT['sling' + n] = { in: T.cost, n: 1, needs: T.needs, once: true }; } });
 // A glass or a sling with a share grows with the best blade made so far, and hurts whatever that blade can.
 export const grown = (G, n) => G?.share ? { ...G, tier: Math.max(G.tier, n), dmg: Math.max(G.dmg, Math.round(G.share * (SWORDS[n]?.dmg || 0))) } : G || null;
@@ -662,21 +667,21 @@ export const FOES = {
   spitter: { name: 'Spitter', blade: 2, hp: 10, speed: 1.3, dmg: 1, wind: 1.1, rest: 1.4, drop: ['amber', 1], xp: 12, lob: 6 },
   foreman: { name: 'The Foreman', blade: 2, hp: 140, speed: 1.6, dmg: 2, big: true, boss: true, size: .7, drop: ['pin', 1], xp: 80 },
   swallower: { name: 'The Dune Swallower', blade: 2, hp: 200, speed: 3.1, dmg: 2, big: true, boss: true, size: .6, drop: ['eye', 1], xp: 100 },
-  tidecap: { name: 'Old Tidecap', blade: 3, hp: 360, speed: 1.1, dmg: 2, big: true, boss: true, size: .8, drop: ['bell', 1], xp: 120 },
+  tidecap: { name: 'Old Tidecap', blade: 4, hp: 360, speed: 1.1, dmg: 2, big: true, boss: true, size: .8, drop: ['bell', 1], xp: 120 },
   // Shut tight until it has lunged.
-  shellback: { name: 'Shellback', blade: 3, hp: 24, speed: 1.3, dmg: 1, wind: .9, rest: 2.2, drop: ['shell', 1], xp: 14, shell: true },
+  shellback: { name: 'Shellback', blade: 4, hp: 24, speed: 1.3, dmg: 1, wind: .9, rest: 2.2, drop: ['shell', 1], xp: 14, shell: true },
   // Leaves a patch of ice where it lands.
-  icebound: { name: 'Icebound', blade: 4, hp: 45, speed: 1.2, dmg: 1, wind: 1, rest: 1.6, drop: ['frostcore', 1], xp: 20, big: true, ice: { r: 1.7, secs: 4 } },
+  icebound: { name: 'Icebound', blade: 5, hp: 45, speed: 1.2, dmg: 1, wind: 1, rest: 1.6, drop: ['frostcore', 1], xp: 20, big: true, ice: { r: 1.7, secs: 4 } },
   // Bursts a second after it falls.
-  cinder:  { name: 'Cinder', blade: 5, hp: 52, speed: 1.8, dmg: 1, wind: .9, rest: 1.3, drop: ['embercore', 1], xp: 22, burst: 1.6 },
-  longdark: { name: 'The Long Dark', blade: 5, hp: 1500, speed: 1.7, dmg: 2, big: true, boss: true, size: .9, drop: ['firstlight', 1], xp: 200 },
-  snuffer: { name: 'The Snuffer', blade: 4, hp: 630, speed: 1.7, dmg: 2, big: true, boss: true, size: .7, drop: ['nheart', 1], xp: 150 },
+  cinder:  { name: 'Cinder', blade: 8, hp: 52, speed: 1.8, dmg: 1, wind: .9, rest: 1.3, drop: ['embercore', 1], xp: 22, burst: 1.6 },
+  longdark: { name: 'The Long Dark', blade: 8, hp: 1500, speed: 1.7, dmg: 2, big: true, boss: true, size: .9, drop: ['firstlight', 1], xp: 200 },
+  snuffer: { name: 'The Snuffer', blade: 5, hp: 630, speed: 1.7, dmg: 2, big: true, boss: true, size: .7, drop: ['nheart', 1], xp: 150 },
   // Things a boss leaves lying about. They never move.
   egg:    { name: 'Sand egg', blade: 1, hp: 8, speed: 0, dmg: 0, still: true, big: true, hatch: 8, into: 'spitter', drop: ['dust', 1], xp: 0 },
   tpearl: { name: 'Tide pearl', blade: 1, hp: 1, speed: 0, dmg: 0, still: true, big: true, plate: 3, feeds: .008, drop: ['dust', 1], xp: 0 },
   // Its wingbeat throws you back. It can't throw you off an edge.
-  moth:    { name: 'Gale moth', blade: 3, hp: 24, speed: 2.1, dmg: 1, wind: .9, rest: 1.3, drop: ['feather', 1], xp: 16, push: 3 },
-  nshade:  { name: 'Night shade', blade: 3, hp: 24, speed: 2, dmg: 1, wind: .8, rest: 1.2, drop: ['petal', 2], xp: 16, twice: .6 },
+  moth:    { name: 'Gale moth', blade: 4, hp: 24, speed: 2.1, dmg: 1, wind: .9, rest: 1.3, drop: ['feather', 1], xp: 16, push: 3 },
+  nshade:  { name: 'Night shade', blade: 4, hp: 24, speed: 2, dmg: 1, wind: .8, rest: 1.2, drop: ['petal', 2], xp: 16, twice: .6 },
   elder:   { name: 'Elder shade', blade: 1, hp: 24, speed: 1.35, dmg: 2, wind: .95, rest: 1.5, drop: ['spark', 3], xp: 18, big: true },
 };
 
@@ -749,10 +754,10 @@ export const SECRETS = {
   reef:   { name: 'The sunken bell',   off: [-3, -1], pic: 1, need: { near: 'dock' },   scarf: 'Sea green',  tone: ['#1f6b52', '#36a07a', '#8fe0b8'] },
   marsh:  { name: 'The hidden nest',   off: [-3, -2], pic: 2, need: { near: 'gate' },   scarf: 'Moss',       tone: ['#4f6a24', '#7f9c3a', '#c3d873'] },
   dunes:  { name: 'The high ledge',    off: [-4, 1],  pic: 3, need: { tool: 7 },        scarf: 'Sand',       tone: ['#a5793a', '#dcb163', '#ffe3a4'] },
-  peaks:  { name: 'The dark cave',     off: [3, -2],  pic: 4, need: { sword: 4 },       scarf: 'Storm',      tone: ['#454a78', '#7279b0', '#b4bbea'] },
+  peaks:  { name: 'The dark cave',     off: [3, -2],  pic: 4, need: { sword: 5 },       scarf: 'Storm',      tone: ['#454a78', '#7279b0', '#b4bbea'] },
   home:   { name: 'The sealed door',   off: [-1, 3],  pic: 5, need: { tool: 8 },        scarf: 'Leaf',       tone: ['#2f6b4f', '#5cab54', '#a9e07a'], under: true },
-  garden: { name: 'The thorn wall',    off: [-4, 1],  pic: 6, need: { sword: 5 },       scarf: 'Violet',     tone: ['#5a3a86', '#8d62c0', '#cda8f2'] },
-  frost:  { name: 'The frozen chest',  off: [3, -2],  pic: 7, need: { sword: 5 },       scarf: 'Ice',        tone: ['#6aa0b4', '#a9d8e2', '#eefcff'] },
+  garden: { name: 'The thorn wall',    off: [-4, 1],  pic: 6, need: { sword: 8 },       scarf: 'Violet',     tone: ['#5a3a86', '#8d62c0', '#cda8f2'] },
+  frost:  { name: 'The frozen chest',  off: [3, -2],  pic: 7, need: { sword: 8 },       scarf: 'Ice',        tone: ['#6aa0b4', '#a9d8e2', '#eefcff'] },
   beacon: { name: 'The cellar',        off: [1, 2],   pic: 8, need: { beat: 'longdark' }, scarf: 'Ash',      tone: ['#3a3648', '#5f5a70', '#a09bb0'], under: true },
   ember:  { name: 'The gilded door',   off: [-3, -2], pic: 9, need: { won: true },      scarf: 'Gold',       tone: ['#b5762a', '#f0b43f', '#fff0a8'] },
 };
@@ -780,11 +785,11 @@ import { PEOPLE } from './skyfolk.js'; export { PEOPLE, wishOf } from './skyfolk
 // foes: two old enemies, grown tough. The second one can break the wall on floor 2.
 export const MINES = {
   quarry: { name: 'The Quarry Mine', isle: 'quarry', off: [-4, 2], opens: { tool: 5 }, blade: 2, mark: 'mstone', foes: ['snuff', 'brute'], elite: 'Old Plate', tone: '#b48cff', twist: { twice: .7 } },
-  dunes:  { name: 'The Glass Mine',   isle: 'dunes',  off: [2, -2], opens: { tool: 6 },  blade: 3, mark: 'msand',  foes: ['snuff', 'spitter'],     elite: 'The Kiln',         tone: '#efca82', twist: { lob: 5, wind: 1.2, rest: 2 } },
-  reef:   { name: 'The Salt Mine',    isle: 'bar',    off: [2, 0],  opens: { tool: 7 },  blade: 4, mark: 'mtide',  foes: ['spitter', 'shellback'], elite: 'Barnacle Jack',    tone: '#6fd6c8', twist: { dmg: 2, wind: 1.2, rest: 2.2 } },
-  peaks:  { name: 'The Thunder Mine', isle: 'peaks',  off: [2, -2], opens: { tool: 8 },  blade: 4, mark: 'mstorm', foes: ['brute', 'moth'],        elite: 'The Bellows',      tone: '#8fa0ee', twist: { push: 3, speed: 1.9 } },
-  frost:  { name: 'The Blue Mine',    isle: 'frost',  off: [-3, 2], opens: { blade: 5 }, blade: 5, mark: 'mfrost', foes: ['nshade', 'icebound'],   elite: 'The Long Winter',  tone: '#b4e8ee', twist: { ice: { r: 1.7, secs: 4 } } },
-  ember:  { name: 'The Furnace Mine', isle: 'ember',  off: [3, 2],  opens: { lock: 'crucible' }, blade: 5, mark: 'mfire', foes: ['icebound', 'cinder'], elite: 'The Stoker', tone: '#ff7f66', twist: { twice: .55, speed: 1.9 } },
+  dunes:  { name: 'The Glass Mine',   isle: 'dunes',  off: [2, -2], opens: { tool: 6 },  blade: 4, mark: 'msand',  foes: ['snuff', 'spitter'],     elite: 'The Kiln',         tone: '#efca82', twist: { lob: 5, wind: 1.2, rest: 2 } },
+  reef:   { name: 'The Salt Mine',    isle: 'bar',    off: [2, 0],  opens: { tool: 7 },  blade: 5, mark: 'mtide',  foes: ['spitter', 'shellback'], elite: 'Barnacle Jack',    tone: '#6fd6c8', twist: { dmg: 2, wind: 1.2, rest: 2.2 } },
+  peaks:  { name: 'The Thunder Mine', isle: 'peaks',  off: [2, -2], opens: { tool: 8 },  blade: 5, mark: 'mstorm', foes: ['brute', 'moth'],        elite: 'The Bellows',      tone: '#8fa0ee', twist: { push: 3, speed: 1.9 } },
+  frost:  { name: 'The Blue Mine',    isle: 'frost',  off: [-3, 2], opens: { blade: 8 }, blade: 8, mark: 'mfrost', foes: ['nshade', 'icebound'],   elite: 'The Long Winter',  tone: '#b4e8ee', twist: { ice: { r: 1.7, secs: 4 } } },
+  ember:  { name: 'The Furnace Mine', isle: 'ember',  off: [3, 2],  opens: { lock: 'crucible' }, blade: 8, mark: 'mfire', foes: ['icebound', 'cinder'], elite: 'The Stoker', tone: '#ff7f66', twist: { twice: .55, speed: 1.9 } },
 };
 // The same three jobs everywhere. 1: beat enough creatures. 2: get one to break the wall for you. 3: pickaxe to open the plate, then the blade.
 export const FLOORS = 3, FLOOR = { rects: [[2, 0, 7, 11], [0, 2, 11, 7]],
@@ -847,7 +852,7 @@ Object.assign(RECIPES, T.T_RECIPES); // last in the furnace
 export const WHERE = { ...We.N_WHERE, ...T.T_WHERE, ...Re.V_WHERE, ...C.CAN_WHERE, waterbucket: 'Hold an empty bucket and tap a lake or your spring.', ...L.L_WHERE, ...F.F_WHERE, ...A.A_WHERE, sap: 'Hang a sap tap on a tree and wait a little.',
   sunroot: 'Creatures on floor 1 of the Glass Mine drop it. Plant one to grow more.', saltleaf: 'Creatures on floor 1 of the Salt Mine drop it. Plant one to grow more.', windbean: 'Creatures on floor 1 of the Thunder Mine drop it. Plant one to grow more.', frostberry: 'Creatures on floor 1 of the Blue Mine drop it. Plant one to grow more.',
   wood: 'Chop trees.', sapling: 'Falls from trees now and then.', stone: 'Mine rocks, or your stone generator.', fibre: 'Cut tall grass and bushes.', coal: 'Mine it at the Quarry with a stone pickaxe, or burn logs in a furnace.',
-  ore: 'Mine it at the Quarry with a stone pickaxe.', ironore: 'Mine it in the Dark End, east of the Quarry, with a copper pickaxe.', tinore: 'Mine it in the Dune Hollow, west of the Dunes, with an iron pickaxe.', silverore: 'Mine it on the Silver Isle, west of the Reef, with a bronze pickaxe.', stormore: 'Mine it on the Storm Ledge, west of the Windy Peaks, with a steel pickaxe.', rimeore: 'Mine it in the Ice Hollow, west of the Frost, with a skysteel pickaxe.', emberore: 'Mine it on the Ember, south-east of the Lamp Court, with a rime pickaxe.',
+  ore: 'Mine it at the Quarry with a stone pickaxe.', ironore: 'Mine it in the Dark End, east of the Quarry, with a copper pickaxe.', tinore: 'Mine it in the Dune Hollow, west of the Dunes, with an iron pickaxe.', silverore: 'Mine it on the Silver Isle, west of the Reef, with a bronze pickaxe.', stormore: 'Mine it on the Storm Ledge, west of the Windy Peaks, with a silver pickaxe.', rimeore: 'Mine it in the Ice Hollow, west of the Frost, with a stormite pickaxe.', emberore: 'Mine it on the Ember, south-east of the Lamp Court, with a rime pickaxe.',
   sand: 'Dig sand mounds at the Dunes.', thread: 'Cut cacti at the Dunes with a stone pickaxe, or twist it from wild herbs.', clay: 'Dig clay banks at the Marsh.', reed: 'Cut reeds at the Marsh.', petal: 'Pick nightbuds in the Night Garden, south of the Hollow.', cloth: 'Salvage it from the wreck on the Shell Flats, east of the Reef.',
   fallen: 'Falls on some nights, close to where you stand.', egg: 'Keep cloud hens beside a feeding trough.', wool: 'Keep woollies beside a feeding trough.', milk: 'Keep bell goats beside a feeding trough.',
   seed: 'Cut tall grass.', wheat: 'Grow wheat seeds in a garden bed.', melon: 'Grow melon seeds in a garden bed.', ember: 'Grow wheat and melon side by side. Now and then one becomes an emberbloom.', fish: 'Fish from any edge with a rod, or in a lake or a pool.', prize: 'The rarest fish of any water. Keep casting, and it will come.', crab: 'Scoop one up beside a lake with a crab net.', pearl: 'Fish at the Reef.',

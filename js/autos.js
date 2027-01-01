@@ -70,14 +70,14 @@ const LADDER = {
   // Both do nothing without power. tier = the toughest creature it works on, by the blade that creature takes. waits = how many stand in the light at once. dmg = one strike.
   lurelamp: { on: 6, at: { needs: 'hollow', plans: 'tidecap' }, name: 'Lure lamp', blurb: 'Its light draws in creatures you have already beaten around here. They stand dazed and harm no one.',
     in: { bronze: 16, pane: 6, amber: 10, spark: 10, gear: 6 }, v: [
-    { volts: 2, secs: 50, tier: 3, waits: 1, does: 'Calls one creature at a time. Needs power, up to 64 volts.' },
-    { volts: 3, secs: 45, tier: 4, waits: 2, does: 'Quicker, calls tougher creatures, and holds two at once. Takes up to 256 volts.' },
+    { volts: 2, secs: 50, tier: 4, waits: 1, does: 'Calls one creature at a time. Needs power, up to 64 volts.' },
+    { volts: 3, secs: 45, tier: 5, waits: 2, does: 'Quicker, calls tougher creatures, and holds two at once. Takes up to 256 volts.' },
     { volts: 4, secs: 40, tier: 99, waits: 3, does: 'Calls anything you have beaten, and holds three at once. Takes up to 1,024 volts.' }],
     up: [['Steel lure lamp', { steel: 18, coil: 4, petal: 12 }, { needs: 'garden', plans: 'snuffer' }], ['Skysteel lure lamp', { skysteel: 22, coil: 8, embercore: 10 }, { needs: 'epit', plans: 'longdark' }]] },
   sparkcoil: { on: 6, at: { needs: 'hollow', plans: 'tidecap' }, name: 'Spark coil', blurb: 'Strikes creatures dazed by a lure lamp, and keeps what they leave.',
     in: { bronze: 16, coil: 4, shell: 8, spark: 8, gear: 8 }, v: [
-    { volts: 2, secs: 4, dmg: 4, tier: 3, range: 2.6, cap: 40, does: 'Reaches a lamp within 2 tiles. Needs power, up to 64 volts.' },
-    { volts: 3, secs: 4, dmg: 12, tier: 4, range: 3.6, cap: 120, does: 'Hits three times as hard and reaches a lamp within 3 tiles. Takes up to 256 volts.' },
+    { volts: 2, secs: 4, dmg: 4, tier: 4, range: 2.6, cap: 40, does: 'Reaches a lamp within 2 tiles. Needs power, up to 64 volts.' },
+    { volts: 3, secs: 4, dmg: 12, tier: 5, range: 3.6, cap: 120, does: 'Hits three times as hard and reaches a lamp within 3 tiles. Takes up to 256 volts.' },
     { volts: 4, secs: 4, dmg: 32, tier: 99, range: 4.6, cap: 300, does: 'Strong enough for anything a lamp can call, within 4 tiles. Takes up to 1,024 volts.' }],
     up: [['Steel coil', { steel: 18, coil: 6, feather: 12 }, { needs: 'ppit', plans: 'snuffer' }], ['Skysteel coil', { skysteel: 22, coil: 8, frostcore: 10 }, { needs: 'epit', plans: 'longdark' }]] },
   // Not crafted: a steel (or skysteel) sprinkler and farmhand that stand side by side become one of these.

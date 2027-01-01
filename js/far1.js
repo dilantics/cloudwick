@@ -26,14 +26,14 @@ export const X_BOSSES = {
 };
 const still = { speed: 0, dmg: 0, still: true, big: true, drop: ['thorn', 1], xp: 0 };
 export const X_FOES = {
-  greenkeeper: { name: 'The Greenkeeper', blade: 5, hp: 3300, speed: 0, dmg: 2, big: true, boss: true, size: 1, drop: ['greenheart', 1], xp: 240 },
-  kroot: { name: 'Feeding root', blade: 5, hp: 78, ...still },
+  greenkeeper: { name: 'The Greenkeeper', blade: 8, hp: 3300, speed: 0, dmg: 2, big: true, boss: true, size: 1, drop: ['greenheart', 1], xp: 240 },
+  kroot: { name: 'Feeding root', blade: 8, hp: 78, ...still },
   // Stamps, and a row of thorns runs along the ground towards you.
-  briarling: { name: 'Briarling', trick: 'briar', blade: 5, hp: 65, speed: 1.6, dmg: 1, wind: 1.2, rest: 2, row: { n: 6, gap: .95, step: .1, r: .56 }, far: 5.6, drop: ['thorn', 1], xp: 24, tip: 'Its thorns run in a straight line. Step to the side.' },
+  briarling: { name: 'Briarling', trick: 'briar', blade: 8, hp: 65, speed: 1.6, dmg: 1, wind: 1.2, rest: 2, row: { n: 6, gap: .95, step: .1, r: .56 }, far: 5.6, drop: ['thorn', 1], xp: 24, tip: 'Its thorns run in a straight line. Step to the side.' },
   // Never fights. It plants pods, and pods open.
-  sower: { name: 'Sower', trick: 'sow', blade: 5, hp: 52, speed: 2, dmg: 0, wind: .9, rest: 1.2, every: 6, most: 2, drop: ['thorn', 2], xp: 22, tip: 'It plants pods. Cut them before they open.' },
-  pod: { name: 'Briar pod', blade: 5, hp: 26, ...still, hatch: 7, into: 'sprout' },
-  sprout: { name: 'Sproutling', base: 'briarling', blade: 5, hp: 26, speed: 2.5, dmg: 1, wind: .75, rest: 1.2, drop: ['thorn', 1], xp: 6 },
+  sower: { name: 'Sower', trick: 'sow', blade: 8, hp: 52, speed: 2, dmg: 0, wind: .9, rest: 1.2, every: 6, most: 2, drop: ['thorn', 2], xp: 22, tip: 'It plants pods. Cut them before they open.' },
+  pod: { name: 'Briar pod', blade: 8, hp: 26, ...still, hatch: 7, into: 'sprout' },
+  sprout: { name: 'Sproutling', base: 'briarling', blade: 8, hp: 26, speed: 2.5, dmg: 1, wind: .75, rest: 1.2, drop: ['thorn', 1], xp: 6 },
 };
 // How many repairs relight the beacon. Upgrades after that push its light farther out.
 export const WON = 6;

@@ -250,11 +250,11 @@ export function sprites() { const FIRE = FIRE0;
   };
   S.wick = {}; S.hero = (dir, step, face, stage, scarf = '', cap = '', coat = '', tint = '', hue = 0) => { const k = [dir, step, face, stage, scarf, cap, coat, tint, hue].join(); return S.wick[k] ||= wick({ dir, step, face, stage, scarf, cap, coat, tint, hue }); };
   const far = Object.values(METALS).filter(M => M.needs && M.tool >= 8 && M !== METALS.emberite).map(M => M.tone);
-  const TM = [null, WOOD, ROCK, COPPER, METALS.iron.tone, ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], ['#343f58', '#54668a', '#8098bc', '#c3d6ee'], ['#2f5a86', '#4c8cc0', '#86c4e8', '#d8f3ff'], METALS.rime.tone, ...far];
+  const TM = [null, WOOD, ROCK, COPPER, METALS.iron.tone, ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], METALS.silver.tone, METALS.stormite.tone, METALS.rime.tone, METALS.emberite.tone, ...far];
   S.pick = TM.map(m => m && P(14, 14).l(3, 12, 9, 5, WOOD[2], 2).l(4, 1, 9, 2, m[2], 2).l(9, 2, 12, 8, m[1], 2).p(4, 1, m[3]).o().c());
   S.axe = TM.map(m => m && P(14, 14).l(3, 12, 9, 3, WOOD[2], 2).r(8, 1, 5, 6, m[2]).r(11, 1, 2, 7, m[3]).r(8, 6, 4, 1, m[1]).o().c());
 
-  S.sword = [null, COPPER, METALS.iron.tone, METALS.silver.tone, ['#5a5590', '#8d88c8', '#c3bff0', '#f4f1ff'], METALS.emberite.tone, ...far].map(m => m && P(16, 16).l(6, 10, 13, 3, m[2], 2).l(7, 10, 13, 4, m[3], 1).l(4, 8, 8, 12, BRASS[2], 2).l(2, 13, 5, 10, WOOD[1], 2).o().c());
+  S.sword = [null, COPPER, METALS.iron.tone, ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], METALS.silver.tone, ['#5a5590', '#8d88c8', '#c3bff0', '#f4f1ff'], METALS.stormite.tone, METALS.rime.tone, METALS.emberite.tone, ...far].map(m => m && P(16, 16).l(6, 10, 13, 3, m[2], 2).l(7, 10, 13, 4, m[3], 1).l(4, 8, 8, 12, BRASS[2], 2).l(2, 13, 5, 10, WOOD[1], 2).o().c());
   // Small icons for the interface.
   const I = {};
   I.wood = P(16, 16).l(3, 11, 10, 4, WOOD[1], 4).l(3, 10, 10, 3, WOOD[2], 3).b(12, 5, 2.6, 2.6, ['#e9c48c', '#f7deac']).p(11, 5, WOOD[1]).o().c();

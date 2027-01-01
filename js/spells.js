@@ -152,12 +152,12 @@ export const COUNTED = [...new Set(Object.values(ELEMENTS).flatMap(E => E.goals.
 // Lantern glasses. mana = how much Wick can hold, tier = what a spell can hurt (like a blade), dmg = how hard.
 export const GLASSES = [null,
   { name: 'Tin lantern glass', in: { tin: 4, glass: 4 }, needs: 'dunes', plans: 'foreman', mana: 4, tier: 2, dmg: 4 },
-  { name: 'Silver lantern glass', in: { silver: 6, glass: 4, shell: 2 }, needs: 'bar', mana: 5, tier: 3, dmg: 6 },
-  { name: 'Stormite lantern glass', in: { stormite: 6, glass: 4, feather: 3 }, needs: 'ppit', mana: 6, tier: 3, dmg: 7 },
-  { name: 'Moonsilver lantern glass', in: { moonsilver: 6, glass: 4, petal: 4 }, needs: 'garden', mana: 7, tier: 4, dmg: 9 },
-  { name: 'Rime lantern glass', in: { rime: 6, glass: 4, frostcore: 2 }, needs: 'fpit', mana: 8, tier: 4, dmg: 11 },
-  { name: 'Emberite lantern glass', in: { emberite: 6, glass: 4, embercore: 2 }, needs: 'ember', mana: 9, tier: 5, dmg: 13, share: .7 },
-  { name: 'Twinsilver lantern glass', in: { twinsilver: 6, glass: 4, dawnmetal: 2 }, needs: 'mirror', mana: 11, tier: 9, dmg: 19, share: .85 }];
+  { name: 'Silver lantern glass', in: { silver: 6, glass: 4, shell: 2 }, needs: 'bar', mana: 5, tier: 4, dmg: 6 },
+  { name: 'Stormite lantern glass', in: { stormite: 6, glass: 4, feather: 3 }, needs: 'ppit', mana: 6, tier: 4, dmg: 7 },
+  { name: 'Moonsilver lantern glass', in: { moonsilver: 6, glass: 4, petal: 4 }, needs: 'garden', mana: 7, tier: 5, dmg: 9 },
+  { name: 'Rime lantern glass', in: { rime: 6, glass: 4, frostcore: 2 }, needs: 'fpit', mana: 8, tier: 7, dmg: 11 },
+  { name: 'Emberite lantern glass', in: { emberite: 6, glass: 4, embercore: 2 }, needs: 'ember', mana: 9, tier: 8, dmg: 13, share: .7 },
+  { name: 'Twinsilver lantern glass', in: { twinsilver: 6, glass: 4, dawnmetal: 2 }, needs: 'mirror', mana: 11, tier: 12, dmg: 19, share: .85 }];
 export const MAGIC = { casts: 15, need: n => 20 + 20 * n, learnOwn: 4, learnAll: 1, perLevel: .01, ball: { speed: 11, secs: .68, seek: 7, times: 2, r: [1.3, 2.1] }, ring: { r: [1.7, 2.4], secs: [6, 9] }, rain: { n: [5, 8], reach: 7, wait: .8, r: 1.1, times: 2 }, camp: { r: 3, secs: [20, 30], every: [5, 3] }, mark: { reach: [60, 120], near: 2.5 }, every: 5, carry: 6,
   sprite: { n: [1, 2], secs: [15, 20], every: 1.5, r: 5, times: .4 }, coat: [120, 300], wave: { speed: 9, secs: [.8, 1.15], r: [1.5, 2.1], times: 1.5, push: 9 }, spring: [2, 3], whirl: { r: [3.5, 4.6], secs: [4, 6], times: .5, every: .6, pull: 2.6 }, cloud: { r: [5, 9], wet: [120, 240] }, call: [45, 90],
   quake: { r: [3, 4.5], times: 1.5, stun: 1.5 }, skin: { n: [2, 4], secs: 40 }, thorns: { r: [2.2, 3], secs: [12, 18], times: .4, every: .8 }, seam: { n: [3, 6], near: 8 }, burrow: { secs: [5, 8], speed: 1.4 },

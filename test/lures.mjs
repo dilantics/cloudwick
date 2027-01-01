@@ -1,7 +1,7 @@
 // The lure lamp and spark coil: who comes, how fast, what they leave, and that none of it counts as fighting.
 import assert from 'node:assert/strict'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import * as Lu from '../js/lures.js'; import { pack, unpack } from '../js/save.js'; import { wire, diff } from '../js/coop.js';
 Object.assign(R.POWER, { coal: 2, sun: 2, tide: 2, moon: 4 }); R.POWER.wind.forEach((b, i) => b.n = [.5, 1, 2, 3][i]); R.POWER.lamp.draw = .1; R.POWER.strike.work = 230400; // big sources, to check the rules; farms.mjs checks the amounts
-const HOUR = 600, sum = o => Object.values(o).reduce((a, b) => a + b, 0), all = s => { for (const k in R.ISLANDS) s.found[k] = true; for (const k in R.BOSSES) s.beaten[k] = true; s.met = {}; for (const k in R.FOES) s.met[k] = 1; for (const m in R.MINES) s.mines[m] = { done: R.FLOORS, n: 0 }; s.tool = 8; s.sword = 5; };
+const HOUR = 600, sum = o => Object.values(o).reduce((a, b) => a + b, 0), all = s => { for (const k in R.ISLANDS) s.found[k] = true; for (const k in R.BOSSES) s.beaten[k] = true; s.met = {}; for (const k in R.FOES) s.met[k] = 1; for (const m in R.MINES) s.mines[m] = { done: R.FLOORS, n: 0 }; s.tool = 8; s.sword = 8; };
 // a patch of turf beside an island, with a lamp, a coil and a storm of coal
 function rig(isle, v = 2, o = {}) {
   const s = S.newWorld(o.seed || 5), p = S.join(s, 'a'), I = R.ISLANDS[isle]; s.driftIn = s.skyNext = 1e9; s.pack = 3; all(s); o.world?.(s); let X = I.cx, Y = I.cy; for (let b = -4; b < 5; b++) for (let a = -4; a < 5; a++) { s.tiles[S.key(X + a, Y + b)] ||= 'turf'; delete s.nodes[S.key(X + a, Y + b)]; }
