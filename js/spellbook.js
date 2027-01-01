@@ -1,5 +1,5 @@
 // The magic you can touch: the Cast button with its row of spells, the mana drops, the tree screen, and the lists for Glide, Moonstep and Moon pocket.
-import * as R from './rules.js'; import * as S from './sim.js'; import * as M from './magic.js'; import * as Lode from './lode.js';
+import * as R from './rules.js'; import * as S from './sim.js'; import * as M from './magic.js'; import * as Lode from './lode.js'; import * as Cr from './crowns.js';
 const EL = R.ELEMENTS, SVG = 'http://www.w3.org/2000/svg'; let U, tab = null, sel = null, face = [1, 0], press = null, fan = false, manaSig = '', btnSig = '';
 const $ = id => document.getElementById(id), st = () => U.state(), me = () => U.me();
 export function setup(o) {
@@ -18,7 +18,7 @@ export const ready = () => U.live() && !me().ride && !me().line?.fish && !!M.cho
 // Glide, Moonstep and Moon pocket ask where first. Everything else goes off at once, the way Wick last walked.
 export function cast() {
   if (!ready()) return; const s = st(), p = me(), k = M.chosen(s, p); if (M.showing(s, p, k)) { open(false); return U.send({ t: 'spell', k, dx: face[0], dy: face[1] }); } const short = M.manaOf(s, p) < M.costOf(s, p, k) || p.loose > s.time; open(false);
-  if (!short && (k === 'glide' || k === 'step' || k === 'lampstep')) return where(k); if (k === 'pocket' && M.pocketOpen(s, p)) return chests(); if (k === 'bench' && M.benched(s, p)) return bench(); U.send({ t: 'spell', k, dx: face[0], dy: face[1] }); if (k === 'pocket' && !short) U.later(() => M.pocketOpen(st(), me()) && chests()); if (k === 'bench' && !short) U.later(() => M.benched(st(), me()) && bench());
+  if (Cr.ASKS[k] && !M.restOf(s, k)) return ask(k); if (!short && (k === 'glide' || k === 'step' || k === 'lampstep')) return where(k); if (k === 'pocket' && M.pocketOpen(s, p)) return chests(); if (k === 'bench' && M.benched(s, p)) return bench(); U.send({ t: 'spell', k, dx: face[0], dy: face[1] }); if (k === 'pocket' && !short) U.later(() => M.pocketOpen(st(), me()) && chests()); if (k === 'bench' && !short) U.later(() => M.benched(st(), me()) && bench());
 }
 export function next() { const l = M.handOf(st(), me()); if (l.length > 1) { U.send({ t: 'choose', k: l[(l.indexOf(M.chosen(st(), me())) + 1) % l.length] }); U.tap(); btnSig = ''; } }
 // The optional quest, where mana will be later. x puts it away in this world.
@@ -38,6 +38,9 @@ export function frame(dir) {
 }
 function where(k) { U.show(() => { const s = st(), l = k === 'lampstep' ? M.lampsFor(s, me()) : M.placesFor(s, me(), k), other = k === 'glide' && !M.knows(s, 'glide2') && M.placesFor(s, me(), 'step').length > l.length; if (U.again('where' + l.map(o => o.id))) return;
   U.sheet(R.SPELLS[k].name, l.length ? 'Where to?' : k === 'lampstep' ? 'No lamp of yours is far enough from here, on land joined to Home.' : 'No island you have walked on is in reach from here.', ...l.map(o => { const b = U.btn('go', '', () => { U.close(); U.send({ t: 'spell', k, to: o.id }); }); b.append(U.img('sp_' + k, ''), U.el('span', '', o.name)); return b; }), other ? U.el('small', '', 'Islands farther off need High wind.') : null); }); }
+// Great haul, Mirror image and Shadow hunt ask which one first.
+function ask(k) { U.show(() => { const s = st(), l = S.as(s, U.id(), () => Cr.ASKS[k](s)); if (U.again('ask' + k + JSON.stringify(l))) return; const row = (o, pic, a, b) => { const q = U.btn('go', '', () => { U.close(); U.send({ t: 'spell', k, to: o.id }); }); q.append(...(pic ? [U.img(pic, '')] : []), U.el('b', '', a), b); q.dataset.to = o.id; return q; }, n = i => U.el('span', 'gives', ...i.flatMap(([i, c]) => [U.img(i, R.ITEMS[i].name), String(c)]));
+  U.sheet(R.SPELLS[k].name, l.length ? k === 'haul' ? 'Which water?' : k === 'copy' ? 'Copy what?' : 'Hunt what?' : k === 'copy' ? 'Nothing in your bag can be copied.' : 'You have not beaten a creature yet.', ...l.map(o => k === 'haul' ? row(o, null, o.name, n(o.gives)) : k === 'copy' ? row(o, o.id, R.ITEMS[o.id].name, U.el('span', '', '+' + o.n)) : row(o, o.item, o.name, U.el('span', '', `${R.MAGIC.hunt.n} ${R.ITEMS[o.item].name.toLowerCase()}`)))); $('sheet').scrollTop = 0; }); }
 // Your own mine: a button for every floor, and one for the way out.
 export function mine() { U.show(() => { const s = st(), p = me(), F = Lode.here(p), l = Lode.floors(s), g = Lode.gate(s), T = M.knows(s, 'portal') ? M.restOf(s, 'portal') : 0; if (!g || U.again('lode' + F?.floor + l.map(o => o.n + ':' + (Lode.fresh(s, o.n) ? '?' : Lode.left(s, o.n))) + Math.ceil(T / 60))) return;
   const go = n => () => { U.send({ t: 'lode', to: n }); U.close(); }, row = (n, pic, a, b, off) => { const q = U.btn('go', '', go(n), off); q.append(U.img(pic, ''), U.el('b', '', a)); if (b) q.append(U.el('span', '', b)); return q; };
@@ -53,7 +56,7 @@ export const news = s => Object.keys(EL).some(el => known(el) && Object.keys(EL[
 export function tree(at) { if (at && EL[at]) tab = at; if (!tab) tab = Object.keys(EL).find(el => known(el)) || 'fire'; sel = null; U.show(draw); $('sheet').scrollTop = 0; }
 const WIDE = 100, TALL = 92, colOf = n => n.col ?? (n.tier === 0 ? 1 : n.id.replace(/2$/, '') === R.ROOT[n.el] ? 0 : /^(hop|raft|bridge|glide|step)/.test(n.id) ? 2 : 1);
 // The last spell of an element can be cast right from its page.
-function useIt(s, p, k) { const t = M.restOf(s, k); return U.btn('act', t > 0 ? 'Ready in ' + M.restText(t) : 'Use it', () => { U.close(); U.send({ t: 'spell', k, dx: face[0], dy: face[1] }); }, t > 0 || !!p.ride); }
+function useIt(s, p, k) { const t = M.restOf(s, k); return U.btn('act', t > 0 ? 'Ready in ' + M.restText(t) : 'Use it', () => { if (Cr.ASKS[k]) return ask(k); U.close(); U.send({ t: 'spell', k, dx: face[0], dy: face[1] }); }, t > 0 || !!p.ride); }
 function draw() {
   const s = st(), p = me(), G = M.glassOf(s), E = EL[tab], m = s.magic || M.blank(), sig = 'tree' + tab + sel + JSON.stringify([m, p.hand, M.chosen(s, p)]) + S.lamps(s) + Object.keys(s.beaten) + Object.keys(s.found).length + (R.CAPS[tab] && M.knows(s, R.CAPS[tab]) ? M.restText(M.restOf(s, R.CAPS[tab])) : ''); if (U.again(sig)) return; const keep = $('sheet').scrollTop;
   const tabs = U.el('div', 'elrows', ...Object.entries(R.ROWS).map(([name, l]) => U.el('div', 'elrow', U.el('small', '', name), U.el('div', 'shelves four', ...l.filter(el => shown().includes(el)).map(el => { const b = U.btn('shelf' + (known(el) ? '' : ' bare'), '', () => { tab = el; sel = null; U.redo(); $('sheet').scrollTop = 0; }); b.append(U.img('el_' + el, ''), U.el('span', '', EL[el].name)); b.ariaPressed = el === tab; b.dataset.el = el; if (known(el) && Object.keys(EL[el].tree).some(id => M.canLearn(s, id))) b.classList.add('dot'); return b; })))));
@@ -75,7 +78,7 @@ function draw() {
         : U.el('div', 'row', U.btn('act', short ? `Learn ${R.NODES_OF[n.after].name} first` : need > 0 ? `Needs ${need} more point${need > 1 ? 's' : ''}` : `Learn for ${n.pts} point${n.pts > 1 ? 's' : ''}`, () => { U.send({ t: 'learn', k: sel }); U.redo(); }, !M.canLearn(s, sel))));
     const L = M.castBar(s, tab), done = M.full(s, tab), bar = U.el('div', 'bar', U.el('i')); bar.firstChild.style.width = (L.need ? L.xp / L.need * 100 : 100) + '%'; bar.firstChild.style.background = E.tone[1];
     if (tab === 'dark') list.unshift(U.el('h3', '', 'What it costs'), U.el('p', 'toll', U.img('mark', 'i'), `You can hold ${M.holds(s)} marks. Each makes Dark hit harder, but one too many lets your shadow loose. Lamps and Light spells clear them.`));
-    body = [U.el('div', 'line points', U.el('b', '', `${E.name} level ${M.levelOf(s, tab)}`), U.el('b', '', done ? 'All learned' : `${left} point${left === 1 ? '' : 's'} to spend`)), U.el('div', 'castbar', bar, U.el('small', '', L.need ? `Cast ${E.name} spells to fill this.` : 'Casting has taught you all it can.')), box, about]; if (M.spent(s, tab)) list.push(U.el('div', 'row', U.btn('act alt', 'Take the points back', () => { sel = null; U.send({ t: 'unlearn', k: tab }); U.redo(); })));
+    body = [U.el('div', 'line points', U.el('b', '', `${E.name} level ${M.levelOf(s, tab)}`), U.el('b', '', done ? 'All learned' : `${left} point${left === 1 ? '' : 's'} to spend`)), U.el('div', 'castbar', bar, U.el('small', '', L.need ? `Cast ${E.name} spells${R.ITEMS.runetable ? ' or play its runes' : ''} to fill this.` : 'Casting has taught you all it can.')), box, about]; if (M.spent(s, tab)) list.push(U.el('div', 'row', U.btn('act alt', 'Take the points back', () => { sel = null; U.send({ t: 'unlearn', k: tab }); U.redo(); })));
   }
   U.sheet('Magic', G ? `${G.name}: ${G.mana} mana` : 'Each element is a wild flame on an island somewhere.', tabs, ...body.filter(Boolean), ...list); $('sheet').scrollTop = keep;
 }
@@ -83,7 +86,7 @@ function draw() {
 export function row() { const s = st(); if (!Object.keys(EL).some(el => s.found[EL[el].isle])) return null; const n = Object.keys(EL).filter(known).length, b = U.btn('go' + (news(s) ? ' dot' : ''), '', () => tree()); b.append(U.img('el_' + (Object.keys(EL).find(known) || 'fire'), ''), U.el('span', '', n ? `Magic: ${n} of ${shown().length} elements` + (news(s) ? ', points to spend' : '') : 'Magic')); b.id = 'magicrow'; return b; }
 
 // ---------- what to say when something magical happens
-const BORROWED = { portal: 'sp_quake' }; // until each has a sound of its own
+const BORROWED = {}; // until each has a sound of its own
 const slipped = new Set(), told = new Set();
 export function react(e, fx, toast, cheer, save) {
   const mine = !e.pid || e.pid === U.id(), E = e.el && EL[e.el];
@@ -100,6 +103,9 @@ export function react(e, fx, toast, cheer, save) {
   else if (e.e === 'flamequest') { fx('spark'); toast(`${e.n} of ${e.of}`, E.quest.step, 2); }
   else if (e.e === 'mastery') U.news([e.n ? `${e.n} point${e.n > 1 ? 's' : ''} to spend in the Magic tree.` : `Your ${E.name.toLowerCase()} spells hit a little harder.`, `${E.name} level ${e.level}`]);
   else if (e.e === 'crowned') { fx('level'); cheer(3); toast(R.NODES_OF[e.id].does, `${E.name} is mastered: ${R.NODES_OF[e.id].name}!`, 7); save(); }
+  else if (e.e === 'allforged' && mine) toast('', `${e.n} things are done`, 3); else if (e.e === 'slumbered') toast('', '10 minutes went by'.replace('10', R.MAGIC.slumber.secs / 60), 3);
+  else if (e.e === 'hunted' && mine) { fx('sp_shadowback'); toast('', 'Your shadow is back', 3); } else if (e.e === 'spell' && e.k === 'zenith' && mine) toast('', 'Your last spells are ready', 3); else if (e.e === 'spell' && e.k === 'hunt' && mine) toast('', 'Your shadow is off to hunt', 3);
+  else if (e.e === 'soarend' && mine) { fx('sp_leapt'); toast('', 'Your flight is over', 3); }
   else if (e.e === 'portal' && mine) toast('Walk up to it and pick a floor.', 'The portal is open', 3);
   else if (e.e === 'learned') { if (R.NODES_OF[e.id].pts) { fx('craft'); cheer(1.4); } } else if (e.e === 'unlearned') fx('till');
   else if (e.e === 'glass') { fx('tool'); cheer(2); toast(e.n === 1 ? 'Now it can hold a wild flame. One is loose on the Dunes.' : `${R.GLASSES[e.n].mana} mana, and your spells hit harder.`, R.GLASSES[e.n].name, 6); save(); }

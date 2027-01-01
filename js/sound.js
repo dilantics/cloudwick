@@ -28,7 +28,7 @@ export const BOSS = {
 };
 const length = (song, c) => song.cuts ? song.cuts[c] : song.secs, offset = (song, c) => (song.cuts || []).slice(0, c).reduce((a, b) => a + b + .6, 0); // each piece has .3 s spare at both ends
 const LEAD = .15, TIMES = 2, REST = 5, MUSIC = .55, SOUND = .8;
-const STAMP = '167f3e28', SHEETS = ['sfx', 'spells'], sheets = []; // effects, then spells once the effects are in
+const STAMP = '1b39f17b', SHEETS = ['sfx', 'spells'], sheets = []; // effects, then spells once the effects are in
 // STAMP changes whenever the sheets do, so a browser never pairs an old sheet with new positions.
 // A slow download is left alone for as long as bytes keep coming. If none come for HEDGE seconds a second try starts beside it,
 // and whichever finishes first is used. One that has been silent for IDLE seconds is dropped, so nothing waits for ever.
@@ -311,5 +311,13 @@ export const MAP = {
   sp_dawn: {at: [[128.6219, 2.5419]], key: 1, f: 1},
   sp_golden: {at: [[131.2238, 2.5728]], key: 1, f: 1},
   sp_rise: {at: [[133.8566, 2.8056]], key: 1, f: 1},
-  sp_shown: {at: [[136.7222, 1.9284]], key: 1, f: 1}
+  sp_shown: {at: [[136.7222, 1.9284]], key: 1, f: 1},
+  sp_portal: {at: [[138.7106, 2.8779]], key: 1, f: 1},
+  sp_forge: {at: [[141.6485, 2.7338]], key: 1, f: 1},
+  sp_haul: {at: [[144.4423, 3.1628]], key: 1, f: 1},
+  sp_soar: {at: [[147.6651, 3.327]], key: 1, f: 1},
+  sp_slumber: {at: [[151.052, 3.4091]], key: 1, f: 1},
+  sp_copy: {at: [[154.5211, 2.9946]], key: 1, f: 1},
+  sp_hunt: {at: [[157.5758, 2.7517]], key: 1, f: 1},
+  sp_zenith: {at: [[160.3874, 3.2826]], key: 1, f: 1}
 };

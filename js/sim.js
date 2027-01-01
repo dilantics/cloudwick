@@ -6,7 +6,7 @@ import * as We from './wellspring.js';
 // sound or storage. Every change comes in through act(), so a second player's
 // actions can arrive over a network later and go through exactly the same door.
 import * as Ke from './kettle.js';
-import * as R from './rules.js'; import * as V from './moves.js'; import * as Mg from './magic.js'; import * as G from './grid.js'; export { nets, stoker, windAt, sunUp, gives as sourceGives, holds, treesBy, whyNotWire, lineAt, endsOf, plugged, wiresBy, lampsBy, laidAs, shocks, pace } from './grid.js'; import * as T from './pipes.js'; import * as Tp from './taps.js'; export { tapOn } from './taps.js'; export { lines, lineOf, sidesOf, whyNotPipe } from './pipes.js'; import * as K from './kinds.js'; import * as Echo from './haunt.js'; import * as Rail from './rails.js';
+import * as R from './rules.js'; import * as V from './moves.js'; import * as Mg from './magic.js'; import * as Cr from './crowns.js'; import * as G from './grid.js'; export { nets, stoker, windAt, sunUp, gives as sourceGives, holds, treesBy, whyNotWire, lineAt, endsOf, plugged, wiresBy, lampsBy, laidAs, shocks, pace } from './grid.js'; import * as T from './pipes.js'; import * as Tp from './taps.js'; export { tapOn } from './taps.js'; export { lines, lineOf, sidesOf, whyNotPipe } from './pipes.js'; import * as K from './kinds.js'; import * as Echo from './haunt.js'; import * as Rail from './rails.js';
 import * as Wc from './watering.js'; export { thirsty, source as waterFor, pick as canOf, water as canLeft } from './watering.js';
 import * as Mk from './makers.js'; import { settle, firstIsle, STARTERS } from './starters.js';
 import * as Gd from './ground.js'; export { whyStays, isOwn, hole } from './ground.js';
@@ -875,7 +875,7 @@ function turn(s, dt, ev, away) {
   for (const k in s.slick) if ((s.slick[k] -= dt) <= 0) delete s.slick[k];
   noteDown(s, ev); if (!away) { const h = hour(s), was = h - dt / R.DAY.secs; if (h >= R.DAY.dusk && was < R.DAY.dusk) { s.nights = (s.nights || 0) + 1; ev.push({ e: 'dusk', n: s.nights }); } Gulp.step(s, ev, rand); stepSky(s, ev); Echo.step(s, ev, give); }
   if (!away) { for (const id in s.players) as(s, id, () => { stepPlayer(s, s.players[id], id, dt, ev); G.unroll(s, s.players[id], id, i => give(s, i, 1, s.players[id].x, s.players[id].y, ev, id), ev); T.unroll(s, s.players[id], id, ev); shock(s, s.players[id], id, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); }); stepDrops(s, dt, ev); Pk.step(s, dt, ev); Dl.step(s, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
-  if (!away) Rail.watch(s, dt); if (!away && Math.floor(s.time) !== Math.floor(s.time - dt)) T.flow(s, ev, { loaded, given });
+  if (!away) Rail.watch(s, dt); if ((!away || away.leap) && Math.floor(s.time) !== Math.floor(s.time - dt)) T.flow(s, ev, { loaded, given });
   const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt, rain = (x, y) => { let v = 1; for (const j of jars) { const J = statOf(j); if (J.speed > v && Math.hypot(j.x - x, j.y - y) <= J.range) v = J.speed; } return v; };
   const base = dt * (s.gifts.seeds ? 2 : 1);
   for (const k in s.nodes) {
@@ -911,7 +911,7 @@ function turn(s, dt, ev, away) {
         const go = G.feed(s, m, DT, (RECIPES[m.recipe].hot && !m.early) || m.dry >= m.queue); if (!go) { m.left = Math.max(m.left, .01); continue; } m.left -= DT * go;
         while (m.left <= 0 && m.queue > 0) { m.queue--; if (m.dry > m.queue) m.dry = m.queue; const o = RECIPES[m.recipe].out; m.store[o] = (m.store[o] || 0) + (o === 'glass' && boon(s, 'sill') ? 2 : RECIPES[m.recipe].n || 1); ev.push({ e: 'smelt', x: m.x, y: m.y, item: o }); if (!m.queue && m.next?.length) { const o = m.next.shift(); m.recipe = o.r; m.queue = o.n; delete m.dry; addDry(m, o.dry); } m.left = m.queue ? m.left + RECIPES[m.recipe].secs : 0; if (!m.queue) { m.batch = 0; delete m.early; break; } }
       }
-    } else if (Mk.is(m)) { Mk.step(s, m, DT, away, ev, MK);
+    } else if (Mk.is(m)) { Mk.step(s, m, DT, away && !away.leap, ev, MK);
     } else if (m.kind === 'motor') { if (!away && Rail.running(s, m)) G.feed(s, m, DT);
     } else if (m.kind === 'nest') {
       if (!m.pet || away || !cozy(s, m) || (m.left -= DT) > 0) continue; const k = m.pet; m.pet = null; m.left = 0; (s.pets ||= {})[k] = { xp: 0 }; const l = Object.keys(s.players).sort((a, b) => Math.hypot(s.players[a].x - m.x, s.players[a].y - m.y) - Math.hypot(s.players[b].x - m.x, s.players[b].y - m.y))[0]; if (l && !s.players[l].pet) s.players[l].pet = k; ev.push({ e: 'hatch', kind: k, x: m.x, y: m.y, pid: l });
@@ -976,6 +976,11 @@ function hit(s, k, dmg, ev, m, pid, chained) {
 
 // Land, or clouds frozen by Ice step.
 const footing = (s, x, y) => tileAt(s, x, y) || s.slick?.[key(x, y)] > 0;
+// What a furnace or foundry is still working on, done at once, up to this many. Returns what came out.
+export function finish(s, m, most) { const got = {}; while (m.queue > 0 && most-- > 0) { const q = RECIPES[m.recipe], o = q.out, k = o === 'glass' && boon(s, 'sill') ? 2 : q.n || 1; m.store[o] = (m.store[o] || 0) + k; got[o] = (got[o] || 0) + k; m.queue--; m.left = 0; if (m.dry > m.queue) m.dry = m.queue; if (!m.queue && m.next?.length) { const a = m.next.shift(); m.recipe = a.r; m.queue = a.n; delete m.dry; addDry(m, a.dry); } } if (!m.queue) { m.batch = 0; delete m.early; delete m.dry; } return got; }
+// Long sleep: what grows and what works gets further by up to this many seconds, a second at a time, and stops after ms of real time so a big world never stands still.
+// The clock itself stays, so nothing that waits for it comes sooner. from = how far this sleep has got already. Returns how much was done.
+export function leapAhead(s, secs, from, ms) { const was = s.time, t0 = performance.now(), ahead = { left: Infinity, leap: true }, shift = d => { for (const m of Object.values(s.machines)) for (const c of m.lured || []) { c.at += d; if (c.z) c.z += d; } }; let n = 0; shift(from); s.time += from; while (n < secs) { turn(s, 1, NULL, ahead); n++; if (performance.now() - t0 > ms) break; } s.time = was; s._reach = null; shift(-from - n); return n; }
 export const stands = (s, p, x, y) => footing(s, x, y) || Mg.afloat(s, p, x, y); // or on a raft of cloud
 // Where a ride has got to. Returns 1 when it is over.
 export function glide(p) { const q = p.ride, u = Math.min(1, q.t / q.d), e = q.kind === 'gate' ? (u < .5 ? 0 : 1) : u * u * (3 - 2 * u); if (Math.abs(q.x1 - q.x0) > .3) p.face = Math.sign(q.x1 - q.x0); p.x = q.x0 + (q.x1 - q.x0) * e; p.y = q.y0 + (q.y1 - q.y0) * e; p.swing = 0; return u; }
@@ -989,6 +994,7 @@ function stepPlayer(s, p, pid, dt, ev) {
   Te.step(s, p, dt, !!p.ride || !!Rail.cartOf(p));
   if (p.ride) delete p.warpAt; else if (p.warpAt != null) mirror(s, p, pid, ev);
   if (p.ride) { const q = p.ride; q.t += dt; const u = glide(p); if (u >= 1) { p.ride = null; ev.push({ e: 'arrive', pid, kind: q.kind, x: p.x, y: p.y }); } return; }
+  if (Cr.alight(s, p, pid, ev)) return;
   if (tileAt(s, Math.floor(p.x), Math.floor(p.y))) { p.lx = p.x; p.ly = p.y; p.ice = 0; } else if (stands(s, p, Math.floor(p.x), Math.floor(p.y))) p.ice = 1; else if (p.ice && !p.ride) { p.x = p.lx; p.y = p.ly; p.ice = 0; ev.push({ e: 'thaw', pid, x: p.x, y: p.y }); }
   if (temper(s, 'tool') === 'mfrost' && !floorOf(p) && Math.hypot(p.dx, p.dy) > .3) { const l = Math.hypot(p.dx, p.dy), ax = Math.abs(p.dx) >= Math.abs(p.dy), x = Math.floor(p.x + (ax ? p.dx / l * .8 : 0)), y = Math.floor(p.y + (ax ? 0 : p.dy / l * .8)); if (x > 0 && y > 2 && x < W - 1 && y < 272 && !footing(s, x, y) && Object.keys(s.slick ||= {}).length < R.SLICK.tiles) { s.slick[key(x, y)] = R.SLICK.secs; ev.push({ e: 'freeze', x: x + .5, y: y + .5 }); } }
   if (p.meal && !(p.until > s.time)) { p.meal = null; p.until = 0; p.hp = Math.min(p.hp, heartsOf(s, p)); ev.push({ e: 'mealdone', pid }); }
@@ -1028,12 +1034,12 @@ function stepPlayer(s, p, pid, dt, ev) {
   for (const c of R.CHESTS) if (!s.gifts[c.id] && Math.hypot(c.cx + .5 - p.x, c.cy + .5 - p.y) < 1.15) { s.gifts[c.id] = true; for (const i in c.give) give(s, i, c.give[i], p.x, p.y, ev, pid); ev.push({ e: 'gift', id: c.id, x: c.cx, y: c.cy }); }
   for (const i of ISLETS) if (!s.gifts[i.id] && Math.hypot(i.cx + .5 - p.x, i.cy + .5 - p.y) < 1.1) { s.gifts[i.id] = true; learn(s, pid, 'exploring', R.WILD.islet, 5, ev); ev.push({ e: 'gift', id: i.id, x: i.cx, y: i.cy }); }
 }
-const speedOf = (s, p) => 3.9 * Hu.walks(p) * Wild.stride(p) * Mg.raftPace(s, p) * (sky(s) === 'wind' ? R.SKIES.wind.speed : 1) * (s.gifts.boots ? 1.34 : 1) * (boon(s, 'wren') ? 1.12 : 1) * (p.slow > 0 && !Mg.warm(s, p) ? R.BOSSES.tidecap.slow : 1) * (dining(s, p, 'slip') ? 1 : Gr.tangle(s, p)) * Far.pace(s, p) * (chilled(p) ? ISLANDS.frost.cold.slow : 1);
+const speedOf = (s, p) => 3.9 * Hu.walks(p) * Wild.stride(p) * Mg.raftPace(s, p) * (sky(s) === 'wind' ? R.SKIES.wind.speed : 1) * (s.gifts.boots ? 1.34 : 1) * (boon(s, 'wren') ? 1.12 : 1) * (p.slow > 0 && !Mg.warm(s, p) ? R.BOSSES.tidecap.slow : 1) * (dining(s, p, 'slip') || Mg.flying(s, p) ? 1 : Gr.tangle(s, p)) * Far.pace(s, p) * (chilled(p) ? ISLANDS.frost.cold.slow : 1);
 // Walking, sliding round things, shoves and dashes. Changes only where p is.
 export function walk(s, p, dt, speed = speedOf(s, p)) {
-  if (Rail.ride(s, p, dt, speed)) return [Math.floor(p.x), Math.floor(p.y)];
+  const up = Mg.flying(s, p); if (!up && Rail.ride(s, p, dt, speed)) return [Math.floor(p.x), Math.floor(p.y)];
   const m = .2;
-  const walls = new Set(); for (const id in s.machines) { const q = s.machines[id]; if (MACHINES[q.kind].wall && Math.abs(q.x - p.x) < 3 && Math.abs(q.y - p.y) < 3) walls.add(key(q.x, q.y)); }
+  const walls = new Set(); if (!up) for (const id in s.machines) { const q = s.machines[id]; if (MACHINES[q.kind].wall && Math.abs(q.x - p.x) < 3 && Math.abs(q.y - p.y) < 3) walls.add(key(q.x, q.y)); }
   const on = (x, y) => stands(s, p, x, y) && !walls.has(key(x, y)), ok = (x, y) => on(Math.floor(x - m), Math.floor(y - m)) && on(Math.floor(x + m), Math.floor(y - m)) && on(Math.floor(x - m), Math.floor(y + m)) && on(Math.floor(x + m), Math.floor(y + m));
   const vx = p.dx * speed * dt, vy = p.dy * speed * dt;
   if (Math.abs(p.dx) > .15) p.face = Math.sign(p.dx);
@@ -1044,7 +1050,7 @@ export function walk(s, p, dt, speed = speedOf(s, p)) {
   if (vy && !step(0, vy) && main === 'y') { const fy = Math.floor(p.y + Math.sign(vy) * .7); for (const o of [0, 1, -1]) { const tx = Math.floor(p.x) + o; if (tileAt(s, tx, fy) && !walls.has(key(tx, fy))) { const d = tx + .5 - p.x; if (Math.abs(d) < 1.01) step(Math.sign(d) * Math.min(sp, Math.abs(d)), 0); break; } } }
   // Soft round obstacles you slide around.
   const cx = Math.floor(p.x), cy = Math.floor(p.y);
-  const push = (x, y, r) => { const ox = p.x - x, oy = p.y - y, d = Math.hypot(ox, oy); if (d < r) { const f = Math.min(r - d, speed * dt * .95), nx = d > .01 ? ox / d : 1, ny = d > .01 ? oy / d : 0; const tx = p.x + nx * f, ty = p.y + ny * f; if (ok(tx, ty)) { p.x = tx; p.y = ty; } else if (ok(tx, p.y)) p.x = tx; else if (ok(p.x, ty)) p.y = ty; } };
+  const push = (x, y, r) => { if (up) return; const ox = p.x - x, oy = p.y - y, d = Math.hypot(ox, oy); if (d < r) { const f = Math.min(r - d, speed * dt * .95), nx = d > .01 ? ox / d : 1, ny = d > .01 ? oy / d : 0; const tx = p.x + nx * f, ty = p.y + ny * f; if (ok(tx, ty)) { p.x = tx; p.y = ty; } else if (ok(tx, p.y)) p.x = tx; else if (ok(p.x, ty)) p.y = ty; } };
   for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const n = s.nodes[key(cx + a, cy + b)]; if (n?.k && n.t <= 0 && n.k !== 'bush' && n.k !== 'thicket') push(cx + a + .5, cy + b + .6, .34); }
   for (const id in s.machines) { const q = s.machines[id]; if (!MACHINES[q.kind].flat && !MACHINES[q.kind].wall && Math.abs(q.x - cx) < 2 && Math.abs(q.y - cy) < 2) push(q.x + .5, q.y + .6, .4); }
   push(BEACON.x + .5, BEACON.y + .5, .72); { const F = floorOf(p); if (F?.floor === 2 && mineOf(s, F.mine).done < 2) push(F.cx + .5, F.cy - 3.5, .95); }
