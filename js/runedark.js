@@ -1,0 +1,29 @@
+// Dark: a picture hidden in numbers. Each picture is a small creature of the dark, made up on the spot. Every line can be reasoned out.
+import { C, px, word, step, fit } from './runekit.js';
+const SIZE = [[5, 5], [5, 6], [6, 6], [6, 7], [7, 7], [7, 8], [7, 9], [8, 9], [8, 10], [8, 11], [8, 12]], ODD = [0, 0, 0, .04, .06, .08, .1, .12, .14, .16]; // ODD: how much of the picture breaks its own mirror image, which makes it harder
+export const runs = l => { const o = []; let n = 0; for (const c of l) if (c) n++; else if (n) { o.push(n); n = 0; } if (n) o.push(n); return o; };
+const ways = new Map(); function fits(len, R) { const k = len + ':' + R; let o = ways.get(k); if (!o) { o = []; const put = (at, r, bits) => { if (r === R.length) { o.push(bits); return; } const rest = R.slice(r).reduce((a, b) => a + b + 1, -1); for (let i = at; i + rest <= len; i++) put(i + R[r] + 1, r + 1, bits | (1 << R[r]) - 1 << i); }; put(0, 0, 0); ways.set(k, o); } return o; }
+export function solve(w, h, rows, cols) { // how many passes over the board it takes, or 0
+  const A = Array(w * h).fill(-1); let left = w * h, n = 0; for (let go = true; go && left; n++) { go = false; const line = (R, at) => { let yes = -1, no = -1, any = false; for (const b of fits(at.length, R)) { if (at.some((i, k) => A[i] >= 0 && A[i] !== (b >> k & 1))) continue; any = true; yes &= b; no &= ~b; } if (any) at.forEach((i, k) => { if (A[i] < 0 && (yes >> k & 1 || no >> k & 1)) { A[i] = yes >> k & 1; left--; go = true; } }); }; rows.forEach((R, y) => line(R, [...Array(w).keys()].map(x => y * w + x))); cols.forEach((R, x) => line(R, [...Array(h).keys()].map(y => y * w + x))); } return left ? 0 : n; }
+const GX = 9, GY = 11;
+export default {
+  name: 'Hidden picture', say: 'Each number is a run of dark tiles in that line.', modes: [['fill', 'Fill'], ['mark', 'Empty']], min: 30, drag: true,
+  make(n, rnd, shape) {
+    const [w, h] = fit(step(n, ...SIZE), shape), c = new Uint8Array(w * h), half = Math.ceil(w / 2), thick = .48 + rnd() * .16, put = (x, y, v) => { c[y * w + x] = v; c[y * w + w - 1 - x] = v; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < half; x++) { const mid = x / Math.max(1, half - 1), end = y === 0 || y === h - 1; put(x, y, rnd() < thick + mid * .3 - (end ? .22 : 0) ? 1 : 0); } // heavier toward the middle, lighter at the top and the bottom
+    const eye = Math.max(1, Math.round(h * .3)), ex = Math.max(1, half - (w % 2 ? 2 : 2)); put(ex, eye, 0); put(ex - 1 < 0 ? 0 : ex - 1, eye, 1); put(ex, eye - 1, 1); put(ex, eye + 1, 1); if (w % 2) c[eye * w + half - 1] = 1; else if (ex !== half - 1) put(half - 1, eye, 1);
+    for (let i = 0; i < w * h; i++) if (rnd() < step(n, ...ODD)) c[i] ^= 1; const rows = Array.from({ length: h }, (_, y) => runs([...c.slice(y * w, y * w + w)])), cols = Array.from({ length: w }, (_, x) => runs(Array.from({ length: h }, (_, y) => c[y * w + x]))); if (rows.some(r => !r.length) || cols.some(r => !r.length)) return null;
+    const full = c.reduce((a, b) => a + b, 0) / (w * h), deep = solve(w, h, rows, cols); return full > .42 && full < .74 && deep >= Math.min(4, 1 + n / 3) ? { w, h, c, rows, cols } : null;
+  },
+  start: B => ({ ...B, v: new Uint8Array(B.w * B.h), gx: Math.max(...B.rows.map(r => r.length)) * GX + 5, gy: Math.max(...B.cols.map(r => r.length)) * GY + 5 }), // v: 1 filled, 2 marked empty, 3 was wrong
+  size: s => [s.gx + s.w * C, s.gy + s.h * C], info: s => `${s.c.reduce((a, b) => a + b, 0) - s.v.filter(q => q === 1).length} left`, done: s => s.c.every((c, i) => !c || s.v[i] === 1),
+  cell(s, x, y) { const a = Math.floor((x - s.gx) / C), b = Math.floor((y - s.gy) / C); return a < 0 || b < 0 || a >= s.w || b >= s.h ? -1 : b * s.w + a; },
+  // from: what the finger began on. A stroke only changes tiles like the first one, so sliding over finished tiles does nothing.
+  tap(s, x, y, mode, from) { const i = this.cell(s, x, y); if (i < 0) return; const was = s.v[i]; if (from != null && was !== from) return; if (was === 1 || was === 3) return; if (mode === 'mark') { s.v[i] = was ? 0 : 2; return 'ok'; } if (was) return from == null ? 'no' : undefined; if (!s.c[i]) { s.v[i] = 3; return 'bad'; } s.v[i] = 1; const row = [...Array(s.w).keys()].map(x => (i / s.w | 0) * s.w + x), col = [...Array(s.h).keys()].map(y => y * s.w + i % s.w); for (const l of [row, col]) if (l.every(j => !s.c[j] || s.v[j] === 1)) for (const j of l) if (!s.v[j]) s.v[j] = 2; return 'ok'; },
+  draw(g, s, t, v, done) {
+    g.clearRect(0, 0, ...this.size(s)); const full = l => l.every(i => !s.c[i] || s.v[i] === 1), R = y => [...Array(s.w).keys()].map(x => y * s.w + x), K = x => [...Array(s.h).keys()].map(y => y * s.w + x);
+    s.rows.forEach((r, y) => { px(g, 0, s.gy + y * C + .5, s.gx - 2, C - 1, y % 2 ? '#f3dfb9' : '#ead2a4'); r.forEach((n, k) => word(g, n, s.gx - 7 - (r.length - 1 - k) * GX, s.gy + y * C + C / 2, full(R(y)) ? '#b5a07c' : '#2a2237', 15)); }); s.cols.forEach((r, x) => { px(g, s.gx + x * C + .5, 0, C - 1, s.gy - 2, x % 2 ? '#f3dfb9' : '#ead2a4'); r.forEach((n, k) => word(g, n, s.gx + x * C + C / 2, s.gy - 8 - (r.length - 1 - k) * GY, full(K(x)) ? '#b5a07c' : '#2a2237', 15)); });
+    for (let i = 0; i < s.w * s.h; i++) { const x = s.gx + i % s.w * C, y = s.gy + (i / s.w | 0) * C; if (done) { px(g, x, y, C, C, s.c[i] ? '#2b2444' : '#b9aee0'); continue; } px(g, x + .5, y + .5, C - 1, C - 1, s.v[i] === 1 ? '#2b2444' : '#cdc4ea'); if (s.v[i] === 1) px(g, x + .5, y + .5, C - 1, 2, '#5b4f8a'); if (s.v[i] > 1) { const c = s.v[i] === 3 ? '#c23f36' : '#9a8fc4'; for (let k = 0; k < 6; k++) { px(g, x + 7 + k, y + 7 + k, 1.6, 1.6, c); px(g, x + 12 - k, y + 7 + k, 1.6, 1.6, c); } } }
+    if (done) { const eye = Math.max(1, Math.round(s.h * .3)), ex = Math.max(1, Math.ceil(s.w / 2) - 2); if (Math.sin(t * 2.2) > -.92) for (const x of new Set([ex, s.w - 1 - ex])) px(g, s.gx + x * C + 5, s.gy + eye * C + 5, 10, 10, '#fff0a8'); }
+  },
+};

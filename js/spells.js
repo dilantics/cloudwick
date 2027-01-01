@@ -2,7 +2,8 @@
 // Adding a spell is one more line in a tree here and one more entry in CAST in magic.js.
 // Each element: isle = where its wild flame lives, quest = [what to do, how many], goals = what earns mastery points, tree = what they buy.
 // A goal is [text, kind, id, steps]. 'n' goals count up and give a point at every step; the rest give one point and are read from the world itself.
-// Levels: an element starts at 1, each goal point is a level, and casting fills a bar for up to MAGIC.casts more. Every level is one point to spend.
+// Levels: an element starts at 1, each goal point is a level, and casting fills a bar for up to MAGIC.casts more, so either way leads to level MAGIC.top, the last one. Every level is one point to spend.
+// cap = the last spell of an element. It costs no points and no mana: it comes by itself at the top level, and rests MAGIC.rest seconds of play after each use.
 // A spell or upgrade: tier = how deep in the tree, pts = its price, after = what must be learned first, mana = what a cast costs. plus = it improves another one.
 export const ELEMENTS = {
   fire: { name: 'Fire', isle: 'dunes', tone: ['#d9482f', '#f47b34', '#ffb347', '#fff0a8'], quest: { n: 8, name: 'The dancing flame', how: 'Catch the wild flame on the Dunes.', step: 'It hopped away!' },
@@ -65,7 +66,8 @@ export const ELEMENTS = {
       seam: { name: 'Seam call', pts: 1, col: 2, mana: 4, tier: 3, after: 'regrow2', does: 'Brings back 3 dug-out rocks or ore seams near you.' },
       seam2: { name: 'Deep call', pts: 1, col: 2, tier: 4, after: 'seam', plus: 'seam', does: 'Seam call brings back 6.' },
       burrow: { name: 'Burrow', pts: 1, col: 3, mana: 3, tier: 3, after: 'bridge2', does: 'Move fast underground for 5 seconds. Nothing can touch you. Not in a boss fight.' },
-      burrow2: { name: 'Long burrow', pts: 1, col: 3, tier: 4, after: 'burrow', plus: 'burrow', does: 'Burrow lasts 8 seconds.' } } },
+      burrow2: { name: 'Long burrow', pts: 1, col: 3, tier: 4, after: 'burrow', plus: 'burrow', does: 'Burrow lasts 8 seconds.' },
+      portal: { name: 'Mine portal', pts: 0, cap: true, col: 1.5, mana: 0, tier: 5, does: 'Opens your own mine, with a floor of rich veins for each ore you have found.' } } },
   wind: { name: 'Wind', isle: 'peaks', tone: ['#6b93a8', '#a9d3dc', '#ddf4f2', '#ffffff'], quest: { n: 10, name: 'The restless flame', how: 'Catch the wild flame racing around the Peaks.', step: 'Gone with the wind!' },
     goals: [['Trips by rope, ferry or gate', 'n', 'trip', [5, 20, 50]], ['Gale moths beaten', 'n', 'moth', [5, 15, 40]], ['Finish the Shrine of Wind', 'shrine', 'peaks'], ['Help Whisk', 'help', 'wren'], ['Clear the Thunder Mine', 'mine', 'peaks']],
     cols: 4, tree: {
@@ -165,8 +167,9 @@ export const ROWS = { Nature: ['fire', 'water', 'earth', 'wind'], Sky: ['moon', 
 // Every node by id, with the element it belongs to.
 export const NODES_OF = {}; for (const el in ELEMENTS) for (const id in ELEMENTS[el].tree) NODES_OF[id] = { ...ELEMENTS[el].tree[id], id, el };
 export const SPELLS = Object.fromEntries(Object.entries(NODES_OF).filter(([, n]) => !n.plus)); // the ones you cast
+export const CAPS = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) => [el, Object.keys(E.tree).find(id => E.tree[id].cap)]).filter(q => q[1])); // the last spell of each element
 export const ROOT = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) => [el, Object.keys(E.tree)[0]]));
-export const GIFT = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) => [el, Object.keys(E.tree).find(id => id !== ROOT[el] && !E.tree[id].pts)])); // comes with the flame too, to be of use right away
+export const GIFT = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) => [el, Object.keys(E.tree).find(id => id !== ROOT[el] && !E.tree[id].pts && !E.tree[id].cap)])); // comes with the flame too, to be of use right away
 // The element each boss is weak to. Its spells aren't halved there, and for SOFT.secs after one lands, everything hits that boss harder. Helps, never needed.
 export const WEAK = { foreman: 'water', swallower: 'fire', tidecap: 'earth', topplestone: 'wind', snuffer: 'moon', greenkeeper: 'fire', keelback: 'wind', stormcrown: 'earth', twinswan: 'water', darksun: 'light', last: 'fire' }, SOFT = { times: 1.25, secs: 6 };
 export const GREET = { come: 1, stay: 4, go: 1.2, r: 1.7 }; // a wild flame comes up to whoever sets foot on its island for the first time
@@ -180,7 +183,7 @@ export const GLASSES = [null,
   { name: 'Rime lantern glass', in: { rime: 6, glass: 4, frostcore: 2 }, needs: 'fpit', mana: 8, tier: 7, dmg: 11 },
   { name: 'Emberite lantern glass', in: { emberite: 6, glass: 4, embercore: 2 }, needs: 'ember', mana: 9, tier: 8, dmg: 13, share: .7 },
   { name: 'Twinsilver lantern glass', in: { twinsilver: 6, glass: 4, dawnmetal: 2 }, needs: 'mirror', mana: 11, tier: 12, dmg: 19, share: .85 }];
-export const MAGIC = { casts: 15, need: n => 20 + 20 * n, learnOwn: 4, learnAll: 1, perLevel: .01, ball: { speed: 11, secs: .68, seek: 7, times: 2, r: [1.3, 2.1] }, ring: { r: [1.7, 2.4], secs: [6, 9] }, rain: { n: [5, 8], reach: 7, wait: .8, r: 1.1, times: 2 }, camp: { r: 3, secs: [20, 30], every: [5, 3] }, mark: { reach: [60, 120], near: 2.5 }, every: 5, carry: 6,
+export const MAGIC = { casts: 24, top: 25, rest: 3600, need: n => 20 + 20 * n, learnOwn: 4, learnAll: 1, perLevel: .01, ball: { speed: 11, secs: .68, seek: 7, times: 2, r: [1.3, 2.1] }, ring: { r: [1.7, 2.4], secs: [6, 9] }, rain: { n: [5, 8], reach: 7, wait: .8, r: 1.1, times: 2 }, camp: { r: 3, secs: [20, 30], every: [5, 3] }, mark: { reach: [60, 120], near: 2.5 }, every: 5, carry: 6,
   sprite: { n: [1, 2], secs: [15, 20], every: 1.5, r: 5, times: .4 }, coat: [120, 300], wave: { speed: 9, secs: [.8, 1.15], r: [1.5, 2.1], times: 1.5, push: 9 }, spring: [2, 3], whirl: { r: [3.5, 4.6], secs: [4, 6], times: .5, every: .6, pull: 2.6 }, cloud: { r: [5, 9], wet: [120, 240] }, call: [45, 90],
   quake: { r: [3, 4.5], times: 1.5, stun: 1.5 }, skin: { n: [2, 4], secs: 40 }, thorns: { r: [2.2, 3], secs: [12, 18], times: .4, every: .8 }, seam: { n: [3, 6], near: 8 }, burrow: { secs: [5, 8], speed: 1.4 },
   blade: { speed: 16, secs: .56, r: .6, times: 1.5, fan: .35 }, haste: { secs: [20, 40], speed: 1.33 }, twister: { secs: [5, 8], speed: 3, r: 1.2, times: .6, every: .6 }, gather: [15, 40], leap: [14, 22],

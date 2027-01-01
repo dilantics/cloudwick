@@ -1,6 +1,6 @@
 // What the machines in autos.js do. sim.js calls step() once a tick for each of them and passes in what it keeps to itself.
 import * as R from './rules.js'; import * as S from './sim.js';
-import * as Te from './teach.js'; import * as Lu from './lures.js'; import * as Fb from './fishbook.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, DEEP, POUCH, HOLDS, hooked } from './autos.js';
+import * as Te from './teach.js'; import * as Lu from './lures.js'; import * as Fb from './fishbook.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, DEEP, LOCAL, STONES, EDGE, POUCH, HOLDS, hooked } from './autos.js';
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], { W } = R, UNIT = 24; // recyclers count in 1/288ths, so thirds and quarters of a third all come out even
 export const is = m => Object.hasOwn(AUTOS, m?.kind ?? '');
 const at = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y), has = o => Object.hasOwn(JUNK, o);
@@ -20,9 +20,14 @@ const spots = (s, m, range) => { const l = [], r = Math.ceil(range); for (let y 
 const isVein = n => R.ORES.has(n.k) && !n.gen, up = n => !(n.t > 0);
 // Two hammers never share a block: the older one has it.
 const blocks = (s, m, V) => D4.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => s.nodes[S.key(x, y)]?.gen && !D4.some(([c, d]) => { const o = at(s, x + c, y + d); return o?.kind === 'hammer' && o.id < m.id; })).slice(0, V.blocks).map(([x, y]) => S.key(x, y));
-// What a deep drill can bring up here and now, as shares of 1: only ores you have reached and could mine yourself.
+// The ore a deep drill finds under x, y, or null. Ground you built goes with the nearest island.
+const PLACE = new Map();
+export function oreAt(x, y) { const k = S.key(x, y); if (PLACE.has(k)) return PLACE.get(k); let isle = S.isleAt(x, y), far = EDGE + .01; if (!isle) for (let b = -EDGE; b <= EDGE; b++) for (let a = -EDGE; a <= EDGE; a++) { const d = Math.hypot(a, b), i = d < far && S.isleAt(x + a, y + b); if (i) { isle = i; far = d; } } const o = LOCAL[isle] || null; PLACE.set(k, o); return o; }
+// Why that ore stays in the ground for now: 'drill' (this one is too weak), 'you' (you could not mine it yourself yet) or null.
 const metalOf = Object.fromEntries(Object.values(R.METALS).map(M => [M.ore, M]));
-export const finds = (s, m) => { const F = S.statOf(m).finds || {}, l = Object.keys(F).filter(i => R.NODES[i].tool <= s.tool && !S.sealed(s, i) && (!metalOf[i]?.needs || s.found[metalOf[i].needs])), all = l.reduce((a, i) => a + F[i], 0); return l.map(i => [i, F[i] / all]); };
+export const keeps = (s, V, o) => !o ? null : R.NODES[o].tool > V.tier ? 'drill' : R.NODES[o].tool > s.tool || S.sealed(s, o) || (metalOf[o]?.needs && !s.found[metalOf[o].needs]) ? 'you' : null;
+// What it brings up, as shares of 1. Where its ore is missing, stone takes the place.
+export const finds = (s, m) => { const V = S.statOf(m), o = oreAt(m.x, m.y), c = s.tool >= R.NODES.coal.tool ? V.coal / 100 : 0, ore = o && !keeps(s, V, o) ? 1 - c - STONES / 100 : 0; return [[o, ore], ['rock', 1 - c - ore], ['coal', c]].filter(q => q[1] > 0); };
 const mayDrill = (s, V, n) => isVein(n) && !S.sealed(s, n.k) && R.NODES[n.k].tool <= Math.min(V.tier, s.tool);
 const veins = (s, m, V) => spots(s, m, V.range).filter(o => mayDrill(s, V, o.n));
 // A tree with a sap tap on it is left standing.
@@ -71,6 +76,10 @@ function strike(s, m, dt, ev, io) {
   m.left ??= V.secs; if (m.left > 0 && (m.left -= dt * io.feed(s, m, dt)) > 0) return; m.left = 0; const l = c.at.filter(k => { const n = s.nodes[k]; return n?.k && up(n) && (m.kind === 'hammer' ? n.gen : mayDrill(s, V, n)); }); if (!l.length) return;
   for (const k of m.kind === 'hammer' ? l : l.slice(0, 1)) { put(m, R.NODES[s.nodes[k].k].drop, V.more || 0); io.hit(s, k, 999, ev, m); } m.left = V.secs;
 }
+const oreName = o => { const n = R.ITEMS[R.NODES[o].drop].name.replace(/ ore$/, ''); return n; };
+export const oreSaid = (why, o) => !o ? 'No ore in this ground.' : why === 'drill' ? oreName(o) + ' needs a better drill.' : why ? oreName(o) + ' joins once you can mine it yourself.' : '';
+// Said while you choose a spot for one. Empty for a drill that works veins.
+export const oreHint = (s, x, y) => { const v = s.spare?.drill?.at(-1) | 0; if (v < DEEP) return ''; const o = oreAt(x, y), why = keeps(s, AUTOS.drill.v[v], o); return o && !why ? oreName(o) + ' here.' : o ? oreSaid(why, o) : 'No ore here, only stone.'; };
 // A deep drill never waits for anything but room.
 function delve(s, m, dt, ev, io) {
   const V = S.statOf(m); if (!room(s, m)) return; const l = finds(s, m); if (!l.length) return; if (!(m.left > 0)) m.left = V.secs; if ((m.left -= dt * io.feed(s, m, dt)) > 0) return; m.left += V.secs;

@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: 22
       # nothing is deployed unless every test passes
-      - run: npm test
+      - run: node test/all.mjs # the same tests as npm test, several at once
       - name: Prepare site
         run: |
           mkdir -p site

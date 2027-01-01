@@ -1,0 +1,7 @@
+// node test/all.mjs: every command in package.json's "test", several at once, longest first. Same tests as npm test, in a fraction of the time. Any failure fails the run.
+import fs from 'node:fs'; import os from 'node:os'; import { spawn } from 'node:child_process';
+const list = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts.test.split('&&').map(c => c.trim()).filter(Boolean), LONG = ['bot', 'makers', 'lures'];
+const long = c => { const n = LONG.findIndex(l => c.includes(`test/${l}.mjs`)); return n < 0 ? 99 : n; }, queue = [...list].sort((a, b) => long(a) - long(b)), failed = [], t0 = Date.now();
+const run = c => new Promise(done => { const t = Date.now(), p = spawn(c, { shell: true, cwd: new URL('..', import.meta.url) }); let out = ''; p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; }); p.on('close', code => { if (code !== 0) { failed.push(c); console.log(`FAILED ${c} (${code})\n${out.slice(-6000)}`); } else console.log(`ok ${c} ${((Date.now() - t) / 1000).toFixed(0)} s`); done(); }); });
+await Promise.all(Array.from({ length: Math.max(2, os.availableParallelism()) }, async () => { while (queue.length) await run(queue.shift()); }));
+console.log(`${list.length - failed.length} of ${list.length} passed in ${((Date.now() - t0) / 1000).toFixed(0)} s`); if (failed.length) { console.log('Failed: ' + failed.join(', ')); process.exit(1); }

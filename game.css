@@ -120,7 +120,7 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .grid { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 4px; }
 #sheet #named { display: block; min-height: 21px; margin-bottom: 10px; }
 #sheet .more { margin: 14px 0 0; }
-#sheet .doing { border-top: 0; } #sheet .doing .pick { flex: none; } #sheet .line .pick { min-width: 76px; } #sheet .line #saved { display: block; margin: 0; }
+#sheet .doing { border-top: 0; height: 60px; } #sheet .doing small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } #sheet .doing.idle small { opacity: 1; } #sheet .soon .line { visibility: hidden; } #sheet .doing .pick { flex: none; } #sheet .line .pick { min-width: 76px; } #sheet .line #saved { display: block; margin: 0; }
 #hearts { grid-column: 1 / -1; display: flex; pointer-events: none; }
 #hearts:empty { display: none; }
 #hearts img { width: 32px; height: 32px; margin-right: -2px; }
@@ -498,3 +498,12 @@ body.show #toast { opacity: 0; }
 /* The Magic page in two rows: Nature and Sky */
 #sheet .elrows { margin: 10px 0 8px; display: grid; gap: 6px; } #sheet .elrow small { display: block; font: 600 13px/1.2 Rubik, sans-serif; opacity: .75; margin-bottom: 2px; } #sheet .elrow .shelves { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; } #sheet .elrow .shelf { height: 52px; } #sheet .quest .seven { margin: 8px 0 0; } #sheet .quest .seven img { width: 24px; height: 24px; }
 @media (max-height: 640px) { #sheet .elrows { margin: 4px 0; gap: 4px; } #sheet .elrow { display: grid; grid-template-columns: 46px 1fr; align-items: center; } #sheet .elrow .shelf { height: 46px; } #sheet .elrow .shelf img { width: 22px; height: 22px; } } @media (max-height: 460px) { #sheet .elrows { grid-template-columns: 1fr 1fr; gap: 10px; } #sheet .elrow { display: block; } #sheet .elrow small { display: none; } }
+/* The last spell of an element, at the foot of its tree */
+#sheet .leaf.cap img { width: 58px; height: 58px; } #sheet .leaf.cap { height: 88px; z-index: 1; } #sheet .leaf.cap em { margin-left: 22px; padding: 0 6px; white-space: nowrap; } #sheet .leaf.cap.has img { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--el); }
+#sheet button.go:disabled b + span, #sheet button.go b + span { margin-left: auto; }
+@media (max-width: 420px) and (max-height: 640px) { #sheet .leafinfo:has(.row > button + button) { grid-template-columns: 1fr; } #sheet .leafinfo:has(.row > button + button) :is(b, p, .row) { grid-column: 1; grid-row: auto; } #sheet .leafinfo .row > button { min-height: 44px; padding-block: 8px; } }
+/* the rune table: the board gets all the room there is */
+#sheet.rune { max-height: calc(96 * var(--vh)); } #sheet.rune h2 { font-size: 30px; } #sheet.rune .board { margin-top: 8px; image-rendering: auto; }
+#sheet .runetop { display: flex; justify-content: space-between; align-items: center; min-height: 28px; margin-top: 4px; } #sheet .runeh { display: flex; gap: 3px; } #sheet .runeh img { width: 26px; height: 26px; margin: 0; image-rendering: pixelated; } #sheet .runeh .off { filter: grayscale(1) brightness(.6); opacity: .35; }
+#sheet .runesay { margin: 4px 0 0; } #sheet .runewon { margin: 10px 0 0; text-align: center; } #sheet .runewait { min-height: 160px; display: grid; place-items: center; } #sheet .runerow { flex-wrap: nowrap; } #sheet .runerow .pick, #sheet .runerow .act { min-height: 54px; padding-left: 6px; padding-right: 6px; }
+#sheet .runename { flex: 1; } #sheet .runename b, #sheet .runename small { display: block; } #sheet .board.shaken { animation: runeshake .32s; } @keyframes runeshake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } } @media (prefers-reduced-motion: reduce) { #sheet .board.shaken { animation: none; } }

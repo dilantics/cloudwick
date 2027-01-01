@@ -67,11 +67,11 @@ export function rename(s, was, id) { for (const k of all(s)) { if (k.who === was
 // Where to walk: the backpack itself, the stairs on the way to it, or the mine it lies in.
 export function wayTo(s, k, p) {
   const I = R.ISLANDS[S.isleAt(k.x, k.y)], F = S.floorOf(p), at = q => ({ x: q[0], y: q[1] }); if (!I?.floor) return F ? at(S.STAIRS[R.floorId(F.mine, F.floor)].up) : { x: k.x, y: k.y };
-  if (!F) return at(S.HATCH[I.mine]); if (F.mine === I.mine && F.floor === I.floor) return { x: k.x, y: k.y }; return at(S.STAIRS[R.floorId(F.mine, F.floor)][F.mine === I.mine && F.floor < I.floor ? 'down' : 'up']);
+  if (!F) return at(S.hatchAt(s, I.mine)); if (F.mine === I.mine && F.floor === I.floor) return { x: k.x, y: k.y }; if (F.lode) return at(S.STAIRS['lode' + F.floor].up); return at(S.STAIRS[R.floorId(F.mine, F.floor)][F.mine === I.mine && F.floor < I.floor ? 'down' : 'up']);
 }
 // The next thing to do, for ten minutes after falling, or for as long as a pickaxe or a blade is in there.
 export function packGoal(s, pid) { const p = s.players[pid], k = p && packsOf(s, pid).find(k => s.time - k.at < TOLD || Object.keys(k.inv).some(i => R.ITEMS[i].gear)); if (!k) return null; const I = R.ISLANDS[S.isleAt(k.x, k.y)]; return { text: I?.floor ? `Get your backpack from ${I.name.replace(/^The /, 'the ')}` : 'Get your backpack back', at: wayTo(s, k, p), pack: true }; }
-export const onMap = s => all(s).map(k => { const I = R.ISLANDS[S.isleAt(k.x, k.y)], q = I?.floor ? S.HATCH[I.mine] : [k.x, k.y]; return { who: k.who, x: q[0] + .5, y: q[1] + .5 }; });
+export const onMap = s => all(s).map(k => { const I = R.ISLANDS[S.isleAt(k.x, k.y)], q = I?.floor ? S.hatchAt(s, I.mine) : [k.x, k.y]; return { who: k.who, x: q[0] + .5, y: q[1] + .5 }; });
 
 // ---------- loading
 export function restore(s, o, num) {

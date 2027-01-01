@@ -18,9 +18,9 @@ export function panel(h) {
   }
   const inside = Object.keys(m.store).filter(i => m.store[i] > 0), list = inside.length ? ` Inside: ${inside.map(i => `${m.store[i]} ${nm(i)}`).join(', ')}.` : '';
   if (m.kind === 'drill' && V.dig) {
-    const F = M.finds(s, m), more = Object.keys(V.finds).length - F.length; if (sig(JSON.stringify([F, m.store]))) return;
-    return sheet(S.nameOf(m), V.does, item(inside[0] || 'ore', held >= V.cap ? 'It is full.' : `${V.dig} ores every ${every()} seconds.`, `${holds}${list}`), power(),
-      el('div', '', el('h3', '', 'What it digs up'), el('div', 'finds', ...F.map(([k, q]) => { const c = el('span', '', img(R.NODES[k].drop, ''), `${Math.max(1, Math.round(q * 100))}%`); c.dataset.tip = R.NODES[k].drop; return c; })), more ? el('small', '', `${more} more once you can mine ${more > 1 ? 'them' : 'it'} yourself.`) : null), better(), row(away));
+    const F = M.finds(s, m), o = M.oreAt(m.x, m.y), why = M.keeps(s, V, o); if (sig(JSON.stringify([F, why, m.store]))) return;
+    return sheet(S.nameOf(m), V.does, item(inside[0] || R.NODES[F[0][0]].drop, held >= V.cap ? 'It is full.' : `${V.dig} every ${every()} seconds.`, `${holds}${list}`), power(),
+      el('div', '', el('h3', '', 'What it digs up'), el('div', 'finds', ...F.map(([k, q]) => { const c = el('span', '', img(R.NODES[k].drop, ''), `${Math.max(1, Math.round(q * 100))}%`); c.dataset.tip = R.NODES[k].drop; return c; })), M.oreSaid(why, o) ? el('small', '', M.oreSaid(why, o)) : null), better(), row(away));
   }
   if (m.kind === 'hammer' || m.kind === 'drill') {
     const Q = M.reach(s, m), one = m.kind === 'hammer'; if (sig(JSON.stringify([Q, m.store]))) return; const seen = one ? `${Q.n} generator block${Q.n === 1 ? '' : 's'} beside it.` : `${Q.n} vein${Q.n === 1 ? '' : 's'} within reach, ${Q.up || 'none'} grown now.`;

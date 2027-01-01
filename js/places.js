@@ -6,7 +6,7 @@ export const step = (s, dt, ev, away, L) => each('step', s, dt, ev, away, L);
 // Ground of ours that is not there right now.
 const MOVES = new Set(['wrecks', 'dark']); export const gone = (s, k, isle) => MOVES.has(isle) && !!first('gone', s, k, isle);
 export const broke = (s, k, n, c, p, L) => each('broke', s, k, n, c, p, L);
-export const dull = (s, k, n) => first('dull', s, k, n); // why this block can't be broken yet
+export const dull = (s, k, n) => n?.lode ? null : first('dull', s, k, n); // why this block can't be broken yet
 export const yields = (s, k, n, c, p, m) => { for (const P of all()) if (P.yields) c = P.yields(s, k, n, c, p, m); return c; };
 export const pace = (s, p) => { let v = 1; for (const P of all()) if (P.pace) v *= P.pace(s, p); return v; };
 export const spared = (s, p, pid, n, ev) => { for (const P of all()) if (n > 0 && P.spared) n = P.spared(s, p, pid, n, ev); return n; };
