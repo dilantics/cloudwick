@@ -18,6 +18,7 @@ export const BOSS = {
   tidecap: { id: 'boss-undertow', name: 'Undertow', secs: 64, key: 5 },
   snuffer: { id: 'boss-low', name: 'Low Flame', secs: 60, key: 0 },
   longdark: { id: 'boss-dark', name: 'Almost Out', secs: 72, key: -2 },
+  topplestone: { id: 'boss-stones', name: 'Five Stones', secs: 64, key: -3 },
   greenkeeper: { id: 'boss-roots', name: 'Old Roots', secs: 60, key: -3 },
   keelback: { id: 'boss-broadside', name: 'Broadside', secs: 60, key: 0 },
   stormcrown: { id: 'boss-thunder', name: 'Thunderhead', secs: 60, key: 2 },

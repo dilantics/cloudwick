@@ -6,7 +6,7 @@ import { tintOf } from './pools.js';
 import { HUES, colorsOf, okHue } from './hues.js';
 import { wishPic } from './skyart.js';
 import { LID } from './trashart.js'; import * as Lu from './lures.js'; import * as R from './rules.js';
-import * as Rail from './rails.js'; import * as Mk from './makers.js'; import * as Mg from './magic.js'; import { drawGreen, glowGreen } from './greenart.js'; import { drawFar, glowFar, farEvent, FAR_LOOKS } from './farart.js'; import { drawMagic, magicEvent, magicGlow } from './magicart.js'; import { drawEchoes, echoEvent, echoGlow } from './echoart.js'; import * as Lines from './lines.js'; import { paint as paintBridges } from './bridges.js'; import * as S from './sim.js';
+import * as Rail from './rails.js'; import * as Mk from './makers.js'; import * as Mg from './magic.js'; import { drawGreen, glowGreen } from './greenart.js'; import { paint as toppled } from './toppleart.js'; import { drawFar, glowFar, farEvent, FAR_LOOKS } from './farart.js'; import { drawMagic, magicEvent, magicGlow } from './magicart.js'; import { drawEchoes, echoEvent, echoGlow } from './echoart.js'; import * as Lines from './lines.js'; import { paint as paintBridges } from './bridges.js'; import * as S from './sim.js';
 import * as A from './art.js'; import { Sky } from './sky.js';
 import { duskR } from './moves.js';
 import { drawGulp } from './gulpart.js';
@@ -116,7 +116,7 @@ export class View {
 
   // Warnings on the ground, the boulders and the boss itself.
   boss(g, s, f, list, X, Y, sh, t) {
-    const as = S.bossOf(f).as || f.kind; if (as === 'swallower') return this.worm(g, s, f, list, X, Y, sh, t); if (as === 'tidecap') return this.crab(g, s, f, list, X, Y, sh, t); if (as === 'snuffer') return this.snuffer(g, s, f, list, X, Y, sh, t);
+    const as = S.bossOf(f).as || f.kind; if (as === 'topplestone') return toppled(this, g, s, f, list, X, Y, sh, t); if (as === 'swallower') return this.worm(g, s, f, list, X, Y, sh, t); if (as === 'tidecap') return this.crab(g, s, f, list, X, Y, sh, t); if (as === 'snuffer') return this.snuffer(g, s, f, list, X, Y, sh, t);
     const B = S.bossOf(f), A_ = this.art, x = X(f.x), y = Y(f.y), warn = 'rgba(255,95,70,.3)', edge = '#ff7f66';
     for (const [a, b] of f.loose || []) list.push([b + .4, () => { const c = A_.boulder, w = 27, h = 26; sh(X(a), Y(b + .35), 11); g.drawImage(c, X(a) - 13, Y(b + .6) - h, w, h); }]);
     if (f.st === 'lift') list.push([f.y + .6, () => { const u = 1 - f.t / R.MOVES.toss.lift, c = A_.boulder; g.drawImage(c, x - 17 + Math.round(Math.sin(t * 40)), Math.round(Y(f.y) - 26 - u * 30)); }]);

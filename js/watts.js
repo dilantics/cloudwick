@@ -15,7 +15,7 @@ export const POWER = {
     { from: 0, n: 3 / 16, name: 'Still air' }, { from: 15, n: 1 / 4, name: 'A breeze' }, { from: 40, n: 3 / 8, name: 'Good wind' }, { from: 90, n: 1 / 2, name: 'A gale' }],
   lamp: { draw: .02, near: 6 },                       // a lamp uses a fiftieth of a machine. near = how far a switch reaches when it is not in a room
   coal: 1, jar: 1,  heart: 65536,                               // a dynamo, whatever it burns, and a storm jar for what stands near it
-  tailwind: 2, sun: 1 / 4, tide: 1 / 2, moon: 1,
+  tailwind: 2, sun: 1 / 4, tide: 1 / 2, moon: 1 / 4,
   push: 4, store: [6400, 48000, 340000, 2560000, 16e6, 96e6],                    // how many machines of its own metal a battery runs at once, and the work it holds, by tier
   strike: { work: 76800, storm: 10, peaks: 60 },        // one strike, and the seconds between strikes in a storm and on the Windy Peaks
 };
@@ -46,7 +46,7 @@ export const P_CRAFT = upTo([{
   mill: { in: { copper: 8, gear: 3, bracket: 2, cord: 3 }, n: 1, needs: 'dunes', plans } }, {
   battery: { in: { clay: 8, tin: 8, copper: 8, rubber: 6 }, n: 1, needs: 'marsh', plans }, sun: { in: { copper: 5, tin: 4, pane: 4, amber: 1 }, n: 1, needs: 'marsh', plans: 'swallower' } }, {
   bulb: { in: { pane: 1, copper: 2 }, n: 2, needs: 'dunes', plans }, lightswitch: { in: { copper: 2, plank: 2 }, n: 1, needs: 'dunes', plans } }, {
-  tide: { in: { steel: 6, coil: 1, shell: 4, pearl: 1, plank: 10 }, n: 1, needs: 'flats', plans: 'tidecap' }, moon: { in: { moonsilver: 4, mirror: 1, coil: 1, petal: 5 }, n: 1, needs: 'ppit', plans: 'snuffer' } }, {
+  tide: { in: { steel: 6, coil: 1, shell: 4, pearl: 1, plank: 10 }, n: 1, needs: 'flats', plans: 'tidecap' }, moon: { in: { moonsilver: 8, mirror: 2, coil: 1, petal: 6 }, n: 1, needs: 'ppit', plans: 'snuffer' } }, {
   rod480: { in: { stormite: 12, copper: 20, coil: 3, rubber: 12 }, n: 1, needs: 'ppit', plans: 'tidecap' } }, {
   dawnheart: { in: { dawnmetal: 12, embercore: 8, coil: 6, rubber: 20 }, n: 1, needs: 'last', plans: 'longdark', once: true } }]);
 export const P_RECIPES = { rubber: { name: 'Rubber', in: { sap: 1 }, out: 'rubber', secs: 3, needs: 'pit', plans } };

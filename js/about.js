@@ -43,7 +43,8 @@ export function does(i) {
 export function goesInto(s, i) {
   if (Ti.asTier(i)) return '';
   const out = [], put = n => out.includes(n) || out.push(n), B = R.REPAIRS[s.stage]?.cost[i]; let kits = 0;
-  for (const g of ['tool', 'sword']) { const T = (g === 'tool' ? R.TOOLS : R.SWORDS)[s[g] + 1]; if (T?.cost[i] && !S.heldBack(s, T)) put(T.name.toLowerCase()); }
+  for (const g of ['tool', 'sword']) { const T = g === 'tool' ? R.TOOLS[s.tool + 1] : R.SWORDS[R.nextBlade(s.sword)]; if (T?.cost[i] && !S.heldBack(s, T)) put(T.name.toLowerCase()); }
+  R.SWORDS.forEach((T, n) => { if (T.side && T.cost[i] && !S.heldBack(s, T) && !s.had?.['sword' + n]) put(T.name.toLowerCase()); });
   const chests = R.CHOICES.crate; for (const k in R.CRAFT) { const C = R.CRAFT[k]; if (![C.in, ...(C.or || [])].some(c => c[i]) || !S.unlocked(s, C) || (R.ITEMS[k].pack && R.ITEMS[k].pack <= s.pack)) continue; if (R.KITS[k]) kits++; else put(chests.includes(k) ? 'storage chests' : plain(k)); }
   for (const k in R.RECIPES) { const q = R.RECIPES[k]; if (q.in[i] && S.unlocked(s, q)) put(plain(q.out)); }
   if (kits) put('machine upgrades'); const some = out.slice(0, 4), more = out.length - some.length;
@@ -65,7 +66,7 @@ export function part(s, p, i, short) {
 // ---------- things in tiers
 // The tiers of one thing that can be made now, best first. Pickaxes and blades join once one has been made.
 export function tiers(s, k) {
-  if (k === 'tool' || k === 'sword') return (k === 'tool' ? R.TOOLS : R.SWORDS).map((_, n) => k + n).slice(1, s[k] + 1).reverse();
+  if (k === 'tool' || k === 'sword') return (k === 'tool' ? R.TOOLS : R.SWORDS).map((_, n) => k + n).slice(1, s[k] + 1).filter(i => k === 'tool' || !R.SWORDS[R.ITEMS[i].n].side || s.had?.[i] || S.total(s, i) > 0).reverse();
   if (R.UPGRADES[k]) return Ti.offered(s, k); if (R.KITS[k]) return R.UPGRADES[R.KITS[k].kind].map((_, v) => R.kitOf(R.KITS[k].kind, v)).filter(i => S.unlocked(s, R.CRAFT[i])).reverse();
   if (k === 'sling') k = 'sling1'; return (R.CHOICES[k] || []).filter(i => S.unlocked(s, R.CRAFT[i])).reverse();
 }

@@ -1,5 +1,5 @@
 // Plays the real rules from start to finish using only the actions a player has.
-import * as S from '../js/sim.js'; import * as Ac from '../js/acts.js'; import * as Z from '../js/puzzles.js'; import { LEVELS } from '../js/levels.js'; import * as R from '../js/rules.js'; import * as Pk from '../js/packs.js'; import * as H from '../js/hunger.js';
+import * as S from '../js/sim.js'; import * as Ac from '../js/acts.js'; import * as To from '../js/topple.js'; import * as Z from '../js/puzzles.js'; import { LEVELS } from '../js/levels.js'; import * as R from '../js/rules.js'; import * as Pk from '../js/packs.js'; import * as H from '../js/hunger.js';
 const all = process.argv[4] === 'all';
 const s = S.newWorld(+process.argv[2] || 5), p = S.join(s, 'a'), dt = 1 / 20, SLOW = +process.argv[3] || 1, log = [];
 let fixes = 0; const mark = m => log.push(`${(s.time / 60).toFixed(1)}m  ${m}`);
@@ -88,7 +88,7 @@ walk(65, 76, .5); if (!s.made || s.inv.bread < 10) throw Error('the start');
 need(R.TOOLS[2].cost); tool(); mark('stone tools');
 bridge(64, 67); walk(64, 67, .5); bridge(I.quarry.cx, I.quarry.cy); walk(I.quarry.cx, I.quarry.cy, 1);
 put('furnace', [I.quarry.cx, I.quarry.cy]); put('bench', [I.quarry.cx, I.quarry.cy]);
-const blade = () => { need(R.SWORDS[s.sword + 1].cost); toBench(); if (!act({ t: 'sword' })) throw Error('blade'); mark(R.SWORDS[s.sword].name); };
+const blade = () => { need(R.SWORDS[R.nextBlade(s.sword)].cost); toBench(); if (!act({ t: 'sword' })) throw Error('blade'); mark(R.SWORDS[s.sword].name); };
 function hurtHere() { return p.hp <= 3 && felt?.has(S.isleAt(Math.floor(p.x), Math.floor(p.y))); }
 function rest() { toBench(); for (let t = 0; t < 90 && p.hp < S.heartsOf(s, p); t++) idle(1); }
 // After a fall: back to where it happened, as often as it takes.
@@ -181,11 +181,26 @@ function tidecap() {
 // A rare fish on the line: hold while it rests, let go a moment after it pulls.
 const fight = () => { const seen = []; while (p.line?.fish) { const f = S.tug(p.line, s.time); seen.push(!f.run && !f.tell); act({ t: 'pull', on: seen[Math.max(0, seen.length - 1 - Math.round(.5 * SLOW / dt))] }); step(); } };
 const angle = (isle, n) => { need({ rod: 1 }); const at = (() => { for (const k of S.reachSet(s)) { const x = k % R.W, y = k / R.W | 0; if (S.isleAt(x, y) === isle && !S.tileAt(s, x - 1, y) && !S.tileAt(s, x - 2, y)) return [x, y]; } })(); while (s.inv.fish < n) { walk(...at, .5); act({ t: 'cast', x: at[0] - 1.5, y: at[1] + .5 }); let q = 0; while (!p.line?.bite && q++ < 400) step(); idle(Math.min(.9, .35 * SLOW)); act({ t: 'reel' }); fight(); } };
+// Topplestone: out of the lane, in behind each ring, and keep your eyes on the stone that sang.
+brains.topplestone = (f, B, isle, gx, gy) => { const C = I[isle], inn = (x, y) => S.isleAt(Math.floor(x), Math.floor(y)) === isle, seen = f && f.t < (f.w || 9) - REACT; if (!f || f.st === 'sleep') return [C.cx + .5, C.cy + .5];
+  const bad = f.st === 'tip' ? (x, y) => To.under(f, x, y) : f.st === 'drop' ? (x, y) => { const [a, b] = To.band(f), l = Math.hypot(x - f.x, y - f.y); return l > a - .1 && l < b + .1; } : null;
+  if (bad) { if (!seen || !bad(p.x, p.y)) return [p.x, p.y]; let best = 99; for (let i = 0; i < 24; i++) for (let r = .3; r < 5; r += .3) { const c = Math.cos(i / 24 * 6.283), z = Math.sin(i / 24 * 6.283), x = p.x + c * r, y = p.y + z * r; if (r < best && inn(x, y) && !bad(x, y) && !bad(x + c * .2, y + z * .2)) { best = r; gx = x; gy = y; } } return [gx, gy]; }
+  if (f.st === 'cups') { const c = f.cups[f.heart], l = Math.hypot(c.x - C.cx - .5, c.y - C.cy - .5) || 1; return [c.x - (c.x - C.cx - .5) / l * .9, c.y - (c.y - C.cy - .5) / l * .9]; }
+  return Math.hypot(p.x - f.x, p.y - f.y) > (f.st === 'open' ? 1.2 : 2.4) ? [f.x, f.y] : [gx, gy]; };
+function topplestone() {
+  const B = R.BOSSES.topplestone, i = I.crag, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy + 5);
+  while (!s.beaten.topplestone) {
+    if (S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== 'crag') { if (S.left(s, 'sword') < 120) { need({ [R.SWORDS[s.sword].fix]: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy + 3, 1); }
+    const f = s.foes.find(f => f.kind === 'topplestone'), [gx, gy] = deeper(brains.topplestone(f, B, 'crag', p.x, p.y), f, B, 'crag'), l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
+    for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('topplestone ' + JSON.stringify([s.foes, p]));
+  }
+  S.act(s, 'a', { t: 'move', dx: 0, dy: 0 }); mark(`Topplestone falls in ${Math.round(s.time - from)} s, hurt ${hits - h0}, out ${outs - o0}`);
+}
 // The Snuffer: hit it while three lamps burn, relight the ones it blows out, step out of the breath and the lane.
 function snuffer() {
   const B = R.BOSSES.snuffer, i = I.court, from = s.time, h0 = hits, o0 = outs; bridge(i.cx, i.cy - 5); const inn = (x, y) => S.isleAt(Math.floor(x), Math.floor(y)) === 'court';
   while (!s.beaten.snuffer) {
-    if (!inn(p.x, p.y)) { if (S.left(s, 'sword') < 120) { need({ moonsilver: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 3, 1); }
+    if (!inn(p.x, p.y)) { if (S.left(s, 'sword') < 120) { need({ [R.SWORDS[s.sword].fix]: 1 }); act({ t: 'fix', kind: 'sword' }); } walk(i.cx, i.cy - 3, 1); }
     const f = s.foes.find(f => f.kind === 'snuffer'); let gx = p.x, gy = p.y; [gx, gy] = deeper(brains.snuffer(f, B, 'court', gx, gy), f, B, 'court');
     const l = Math.hypot(gx - p.x, gy - p.y); S.act(s, 'a', { t: 'move', dx: l > .15 ? (gx - p.x) / l : 0, dy: l > .15 ? (gy - p.y) / l : 0 });
     for (const e of S.tick(s, dt)) { if (e.e === 'hurt') hits++; if (e.e === 'out') { outs++; falls++; packUp(); } } if (s.time - from > 900) throw Error('snuffer ' + JSON.stringify([s.foes, p]));
@@ -290,8 +305,9 @@ bridge(I.bar.cx, I.bar.cy); walk(I.bar.cx, I.bar.cy, 1); blade();
 hunt('flats', () => !S.sealed(s, 'wreck') && s.inv.shell >= 3); satchel(); shrine('reef'); shrine('marsh'); cobb(); tidecap(); angle('reef', 8); { const f = find('furnace'); put('compressor', [f.x, f.y]); } smelt('oil', 4); need({ coil: 4, sail: 2 }); need(R.REPAIRS[2].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 3');
 if (all) { bridge(I.hollow.cx, I.hollow.cy - 5); hunt('hollow', () => s.inv.spark >= 3); }
 if (s.inv.fish < 10) angle('reef', 12); hunt('flats', () => s.inv.shell >= 8); need(R.TOOLS[6].cost); tool(); mark('silver pickaxe'); if (all) delve('dunes');
-bridge(I.garden.cx, I.garden.cy); hunt('garden', () => !S.sealed(s, 'court')); need({ petal: 6 }); blade(); shrine('garden'); if (S.dim(s, 'snuffer')) { bridge(I.peaks.cx, I.peaks.cy); shrine('peaks'); } snuffer();
-bridge(I.peaks.cx, I.peaks.cy); mark('peaks'); hunt('ppit', () => !S.sealed(s, 'stormore') && s.inv.feather >= 2); need(R.TOOLS[7].cost); tool(); mark('stormite pickaxe'); blade(); if (all) delve('reef');
+careful = true; // the Storm Ledge with a silver blade: clear it before mining, as a person would
+bridge(I.peaks.cx, I.peaks.cy); mark('peaks'); hunt('ppit', () => !S.sealed(s, 'stormore') && s.inv.feather >= 2); need(R.TOOLS[7].cost); tool(); mark('stormite pickaxe'); blade(); need({ skysteel: 8 }); mark('skysteel'); topplestone(); if (all) delve('reef');
+bridge(I.garden.cx, I.garden.cy); hunt('garden', () => !S.sealed(s, 'court')); need({ petal: 6 }); shrine('garden'); if (S.dim(s, 'snuffer')) { bridge(I.peaks.cx, I.peaks.cy); shrine('peaks'); } snuffer();
 need(R.REPAIRS[3].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 4');
 bridge(I.frost.cx, I.frost.cy); hunt('fpit', () => !S.sealed(s, 'rimeore') && s.inv.frostcore >= 2); need(R.TOOLS[8].cost); tool(); mark('rime pickaxe'); blade(); if (all) delve('peaks');
 bridge(I.ember.cx, I.ember.cy); { const h = p.hp, o = outs; blade(); mark('hearts on the Ember ' + h + ' to ' + p.hp + ', out ' + (outs - o)); } if (all) delve('frost'); hunt('epit', () => !S.sealed(s, 'crucible')); if (all) delve('ember'); hunt('epit', () => s.inv.embercore >= 6); need(R.TOOLS[9].cost); tool(); mark('emberite pickaxe'); need(R.REPAIRS[4].cost); mark('all for the fire ring'); walk(64, 67, 1); act({ t: 'repair' }); if (s.stage !== 5) throw Error('the fire ring'); mark('repair 5'); need({ dawnkey: 1 }); mark('dawn key'); farm(12); need({ reed: 6 }); if (s.inv.fish < 8) angle('reef', 8); need({ oil: 4 }); if (!S.blessed(s, 'peaks')) shrine('peaks'); shrine('frost'); shrine('ember'); mark('ready for the last fight, lamps ' + S.lamps(s)); longdark(); need(R.REPAIRS[5].cost); walk(64, 67, 1); act({ t: 'repair' }); if (s.stage !== R.WON) throw Error('stage'); mark('BEACON LIT  ' + JSON.stringify(p.skills)); if (process.env.KEEP) (await import('fs')).writeFileSync(process.env.KEEP, (await import('../js/save.js')).pack(s)); if (all) { greenwild(); beyond(); }

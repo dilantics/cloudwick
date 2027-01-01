@@ -28,17 +28,20 @@ const gearOf = m => [...R.TOOLS.map((T, n) => T.fix === m && ['tool' + n, { ...p
   ...Object.entries(R.CRAFT).filter(([k, d]) => GEAR.test(k) && best(d) === m).map(([k, d]) => [k, { icon: k, name: item(k), text: () => [S.source(k), /at a workbench/i.test(S.source(k)) ? '' : 'Made at a workbench.', from(d.in)].filter(Boolean).join(' '), open: s => S.unlocked(s, d), done: inHand(k), cost: d.in }])].filter(Boolean);
 const lamps = k => ({ icon: 'lamp', name: `${R.LAMPS[k]} lamps lit`, text: s => `${R.FOES[k].name} only wakes for ${R.LAMPS[k]} lamps, and you have lit ${S.lamps(s)}. ${KIND[0]} helped, shrine finished and mine cleared lights one. Any mix counts. See the Lamps tab.`, done: s => S.lamps(s) >= R.LAMPS[k] || !!s.beaten[k] });
 // What a boss takes, and which bosses a blade is for. A blade only names a boss once it is the next one or the one after, so nothing far off is given away.
-const takes = k => s => s.beaten[k] ? `It took ${R.bladeFor(k)}. ` : s.sword < R.FOES[k].blade ? `Make ${R.bladeFor(k)} first. ` : `Bring ${R.bladeFor(k)} or better. `;
+const takes = k => s => s.beaten[k] ? `It took ${R.bladeFor(k)}. ` : s.sword < R.FOES[k].blade ? `Make ${R.bladeFor(k)} first. ` : s.sword === R.FOES[k].blade && R.SWORDS[s.sword].side ? `Your ${low(R.SWORDS[s.sword].name)} is good enough. ` : `Bring ${R.bladeFor(k)} or better. `;
 const soon = (s, k) => !!s.beaten[k] || (R.nextFor(k) ? R.REPAIRS.indexOf(R.nextFor(k)) <= s.stage + 1 : s.stage >= R.REPAIRS.length);
-const bladeFor = n => s => { const l = Object.keys(R.BOSSES).filter(k => R.FOES[k].blade === n && soon(s, k)).map(k => the(R.FOES[k].name)); return l.length ? ` You need it for ${l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0]}.` : ''; };
+const bladeFor = n => s => { const l = Object.keys(R.BOSSES).filter(k => R.askBlade(R.FOES[k].blade) === n && soon(s, k)).map(k => the(R.FOES[k].name)); return l.length ? ` You need it for ${l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0]}.` : ''; };
 const boss = (k, text) => ({ icon: k, name: R.FOES[k].name, text: s => takes(k)(s) + (t => t + (R.nextFor(k) && !s.beaten[k] && !t.includes(low(item(R.BOSSES[k].piece))) ? ` It holds the ${low(item(R.BOSSES[k].piece))}, for the beacon.` : ''))(typeof text === 'function' ? text(s) : text) + (R.BOSSES[k] ? (s.beaten[k] ? (R.FREED[k] ? ` ${R.FREED[k].says[0].toUpperCase()}${R.FREED[k].says.slice(1)} now.` : '') : ` First win: a heart${R.FREED[k] ? ` and faster ${R.FREED[k].what}` : ''}.`) : ''), done: beat(k), big: true });
-const pick = (n, text) => ({ icon: 'tool' + n, name: R.TOOLS[n].name, text: () => `${R.TOOLS[n].blurb} Made at a workbench. ${text || from(R.TOOLS[n].cost)}`.trim(), done: tool(n), cost: R.TOOLS[n].cost }), sword = (n, text) => ({ icon: 'sword' + n, name: R.SWORDS[n].name, text: s => `${R.SWORDS[n].blurb} Made at a workbench. ${text || from(R.SWORDS[n].cost)}`.trim() + bladeFor(n)(s), done: blade(n), cost: R.SWORDS[n].cost });
+const pick = (n, text) => ({ icon: 'tool' + n, name: R.TOOLS[n].name, text: () => `${R.TOOLS[n].blurb} Made at a workbench. ${text || from(R.TOOLS[n].cost)}`.trim(), done: tool(n), cost: R.TOOLS[n].cost }), sword = (n, text) => ({ icon: 'sword' + n, name: R.SWORDS[n].name, text: s => `${R.SWORDS[n].blurb} Made at a workbench. ${text || from(R.SWORDS[n].cost)}`.trim() + bladeFor(n)(s), done: R.SWORDS[n].side ? had('sword' + n) : blade(n), side: !!R.SWORDS[n].side, cost: R.SWORDS[n].cost });
 const repair = (n, text) => ({ icon: R.REPAIRS[n].el ? 'el_' + R.REPAIRS[n].el : 'farlight', name: R.REPAIRS[n].name, text: R.REPAIRS[n].el ? `${R.REPAIRS[n].blurb} ${text} Light ${n + 1} of the beacon\u2019s ${R.GLOWS.length}.` : `${R.REPAIRS[n].blurb} ${text} An upgrade, not one of the seven lights.`, done: stage(n + 1), cost: R.REPAIRS[n].cost, big: true }), isle = (k, text) => ({ icon: 'isle_' + k, name: R.ISLANDS[k].name, text, done: found(k), big: true });
+
+// A world on its way to the Snuffer with a moonsilver blade, from when that came first, sees the storm beside its way and not ahead of it.
+const late = s => s.sword === 5 && !s.beaten.snuffer && !(s.inv.nheart > 0);
 
 // ---------- the main line. Only what finishing the game asks for: test/quests.mjs keeps machines that work for you out of it.
 const SOURCES = ['dynamo', ...Object.keys(R.MACHINES).filter(k => R.MACHINES[k].source), 'stormjar'];
 // The item a boss holds for repair n + 1. It shows as soon as the repair before is done, beside the steps that lead there.
-const prized = (i, n) => { const k = R.holderOf(i), B = R.FOES[k]; return { icon: i, name: item(i), text: () => `${n ? 'The next repair' : 'The first repair'} needs it, and only ${the(B.name)} holds one. Before that fight you want ${/^[AEIOU]/.test(R.SWORDS[B.blade].name) ? 'an' : 'a'} ${low(R.SWORDS[B.blade].name)}${R.LAMPS[k] ? ` and ${R.LAMPS[k]} lamps lit` : ''}${R.BOSSES[k].key ? `, and ${the('The ' + item(R.BOSSES[k].key))} to wake it` : ''}.`, side: true, big: true, open: stage(n), done: s => had(i)(s) || s.stage > n }; };
+const prized = (i, n) => { const k = R.holderOf(i), B = R.FOES[k]; return { icon: i, name: item(i), text: () => `${n ? 'The next repair' : 'The first repair'} needs it, and only ${the(B.name)} holds one. Before that fight you want ${/^[AEIOU]/.test(R.SWORDS[R.askBlade(B.blade)].name) ? 'an' : 'a'} ${low(R.SWORDS[R.askBlade(B.blade)].name)}${R.LAMPS[k] ? ` and ${R.LAMPS[k]} lamps lit` : ''}${R.BOSSES[k].key ? `, and ${the('The ' + item(R.BOSSES[k].key))} to wake it` : ''}.`, side: true, big: true, open: stage(n), done: s => had(i)(s) || s.stage > n }; };
 // Each place past the Greenwild: the part for the light, the light, the crossing, the metal, the gear and the boss.
 function farPart(Q, n) { const B = Q.book, up = 'repair' + Q.stage, L = 'lamps' + R.LAMPS[Q.boss], prev = n ? R.STEPS[n - 1].boss : 'greenkeeper', K = R.LOCKS[Q.lock];
   return { name: Q.name, order: [Q.part, up, Q.node || Q.isle, Q.metal, 'tool' + Q.tool, 'sword' + Q.sword, L, Q.boss, ...(Q.final ? ['seventh'] : [])].join(' '), rows: [`${Q.part} . ${up} . .`, `${L} . ${Q.node || Q.isle} . sword${Q.sword}`, `. ${Q.boss} . ${Q.metal} .`, `${Q.final ? '. seventh . .' : '. . . .'} tool${Q.tool}`], nodes: {
@@ -109,31 +112,33 @@ const MAIN = [
     lamps5: { ...lamps('tidecap'), after: ['repair2'] },
     tidecap: { ...boss('tidecap', `On the Shoal, south of the Reef. Dodge the claw, then strike. It holds the ${low(item('bell'))}.`), after: ['lamps5'], open: blade(4) },
     repair3: { ...repair(2, 'Fit it at the beacon.'), after: ['tidecap', 'coil', 'sail'] } } },
-  { name: 'The Night Garden', order: 'nheart garden moonsilver sword5 court lamps8 snuffer ledge storm hotpot2 skysteel mirrors repair4', rows: ['. ledge . garden nheart', 'hotpot2 storm . moonsilver court', '. skysteel . sword5 lamps8', '. . mirrors . snuffer', '. . repair4 . .'], nodes: {
-    nheart: { ...prized('nheart', 3) },
+  { name: 'The storm and the Night Garden', order: 'singstone nheart skyroad ledge storm tool7 sword6 hotpot2 skysteel topplestone garden court lamps8 snuffer moonsilver sword5 mirrors repair4', rows: ['skyroad ledge sword5 garden nheart', 'tool7 storm sword6 moonsilver court', 'hotpot2 skysteel . singstone lamps8', '. topplestone mirrors . snuffer', '. . repair4 . .'], nodes: {
+    skyroad: { icon: 'isle_peaks', name: 'Skysteel for the mirrors', text: s => `The next repair takes ${R.REPAIRS[3].cost.mirror} mirrors of skysteel, and skysteel is made from stormite. Stormite lies on the Storm Ledge, past the Windy Peaks, far to the south-west. Go there first, with a silver pickaxe, which breaks it. You can make a stronger pickaxe and blade of it too.`, after: ['repair3'], done: found('peaks'), big: true, side: late },
+    nheart: { ...prized('nheart', 3) }, singstone: { ...prized('singstone', 3) },
+    topplestone: { ...boss('topplestone', `On the Bald Crag, north of the Storm Ledge. It falls on you, then lies in pieces. Hit the one that glows. It holds the ${low(item('singstone'))}.`), after: ['sword6'], side: late },
 
-    ledge: { icon: 'isle_ppit', name: 'The Storm Ledge', text: s => `West of the Windy Peaks, far to the south-west. Beat ${R.LOCKS.stormore.n} gale moths to reach the stormite: ${Math.min(s.locks.stormore || 0, R.LOCKS.stormore.n)} so far. They leave feathers.`, after: ['repair3'], done: clear('stormore', 'stormite'), big: true },
-    storm: { ...bar('stormite'), after: ['ledge'] },
-    hotpot2: { icon: 'kitpot2', name: 'Hotter still', text: `Skysteel wants a steel pot. Make a ${low(item('kitpot2'))} and use it on yours. It runs on the same power.`, after: ['repair3'], done: had('kitpot2', 'skysteel'), cost: R.UPGRADES.pot[1].cost },
-    skysteel: { ...bar('skysteel'), after: ['storm', 'hotpot2'] },
+    ledge: { icon: 'isle_ppit', name: 'The Storm Ledge', text: s => `West of the Windy Peaks. Beat ${R.LOCKS.stormore.n} gale moths to reach the stormite: ${Math.min(s.locks.stormore || 0, R.LOCKS.stormore.n)} so far. They leave feathers.`, after: ['skyroad'], done: clear('stormore', 'stormite'), big: true, side: late },
+    tool7: { ...pick(7), after: ['storm'], side: late }, sword6: { ...sword(6), after: ['storm'], side: late },
+    storm: { ...bar('stormite'), after: ['ledge'], side: late },
+    hotpot2: { icon: 'kitpot2', name: 'Hotter still', text: `Skysteel and moonsilver both want a steel pot. Make a ${low(item('kitpot2'))} and use it on yours. It runs on the same power.`, after: ['repair3'], side: late, done: had('kitpot2', 'skysteel'), cost: R.UPGRADES.pot[1].cost },
+    skysteel: { ...bar('skysteel'), after: ['storm', 'hotpot2'], side: late },
     garden: { ...isle('garden', 'South of the Hollow. Night shades lunge twice. Pick the nightbuds, and stand by a lamp to keep the shades off.'), after: ['repair3'] },
     moonsilver: { ...bar('moonsilver'), after: ['garden'] },
     sword5: { ...sword(5), after: ['moonsilver'] },
     court: { icon: 'nshade', name: 'Quiet the garden', text: s => `Beat ${R.LOCKS.court.n} night shades and the Lamp Court wakes up. ${Math.min(s.locks.court || 0, R.LOCKS.court.n)} so far.`, after: ['garden'], done: s => !S.sealed(s, 'court') || !!s.beaten.snuffer },
     lamps8: { ...lamps('snuffer'), after: ['court'] },
-    snuffer: { ...boss('snuffer', `In the Lamp Court. Keep its lamps lit: the more that burn, the more your hits count. It holds the ${low(item('nheart'))}.`), after: ['lamps8', 'sword5'] },
+    snuffer: { ...boss('snuffer', `In the Lamp Court. Keep its lamps lit: the more that burn, the more your hits count. It holds the ${low(item('nheart'))}.`), after: ['lamps8'] },
     mirrors: { icon: 'mirror', name: 'Night mirrors and petal lamps', text: 'Made at a workbench. Night mirrors take skysteel and moonsilver, petal lamps take petals and moonsilver.', after: ['skysteel', 'moonsilver'], done: s => had('mirror')(s) && had('petallamp')(s) || s.stage > 3 },
-    repair4: { ...repair(3, 'Set it in the beacon.'), after: ['snuffer', 'mirrors'] } } },
-  { name: 'The last dark', order: 'tool7 sword6 frost rime tool8 sword7 ember emberite sword8 tool9 harvest brazier repair5 crucible dawnmetal firstlight dawnkey lamps14 longdark repair6', rows: ['tool7 rime tool8 . ember', 'frost . sword7 emberite tool9', 'sword6 . harvest brazier sword8', '. . . repair5 .', 'lamps14 . dawnmetal . crucible', '. longdark dawnkey . firstlight', '. . repair6 . .'], nodes: {
+    repair4: { ...repair(3, 'Set it in the beacon.'), after: ['snuffer', 'topplestone', 'mirrors'] } } },
+  { name: 'The last dark', order: 'frost rime tool8 sword7 ember emberite sword8 tool9 harvest brazier repair5 crucible dawnmetal firstlight dawnkey lamps14 longdark repair6', rows: ['. rime tool8 . ember', 'frost . sword7 emberite tool9', '. . harvest brazier sword8', '. . . repair5 .', 'lamps14 . dawnmetal . crucible', '. longdark dawnkey . firstlight', '. . repair6 . .'], nodes: {
     brazier: { icon: 'brazier', name: 'Braziers', text: 'Made at a workbench from emberite, steel and ember cores. The cores come from cinders, beside the Crucible.', after: ['emberite'], done: s => had('brazier')(s) || s.stage > 4, cost: R.CRAFT.brazier.in },
     repair5: { ...repair(4, 'Set it around the beacon.'), after: ['brazier', 'harvest'] },
-    tool7: { ...pick(7), after: ['repair4'] },
     frost: { ...isle('frost', 'South of the Peaks. The cold slows you down after a while. A lamp or a furnace keeps it off.'), after: ['repair4'] },
-    rime: { ...bar('rime'), after: ['tool7', 'frost'] },
+    rime: { ...bar('rime'), after: ['frost'] },
     tool8: { ...pick(8), after: ['rime'] },
     ember: { ...isle('ember', 'South-east of the Lamp Court. When the ground glows, step away. A lamp keeps the vents shut.'), after: ['repair4'] },
     emberite: { ...bar('emberite'), after: ['tool8', 'ember'] },
-    sword6: { ...sword(6), after: ['repair4'] }, sword7: { ...sword(7), after: ['rime'] }, sword8: { ...sword(8), after: ['emberite'] }, tool9: { ...pick(9), after: ['emberite'] },
+    sword7: { ...sword(7), after: ['rime'] }, sword8: { ...sword(8), after: ['emberite'] }, tool9: { ...pick(9), after: ['emberite'] },
     firstlight: { ...prized('firstlight', 5) },
     crucible: { icon: 'isle_epit', name: 'Open the Crucible', text: s => `Beat ${R.LOCKS.crucible.n} cinders beside it: ${Math.min(s.locks.crucible || 0, R.LOCKS.crucible.n)} so far. They burst a moment after they fall, so hit and step back.`, after: ['sword8'], done: clear('crucible', 'dawnmetal') },
     dawnmetal: { ...bar('dawnmetal'), after: ['crucible', 'rime'] },
@@ -154,7 +159,7 @@ const MAIN = [
 
 // A world from before some of this was in the game can be past a repair without having done it. What a finished repair leaves behind counts as done.
 // Pickaxes, blades, metals and locks do not: those are still needed, so they stay honest.
-const BEHIND = [['gen', 1], ['beacon', 1], ['quarry', 1], ['pit', 1], ['foreman', 1], ['dunes', 2], ['lamps2', 2], ['swallower', 2], ['marsh', 3], ['lamps5', 3], ['tidecap', 3], ['garden', 4], ['court', 4], ['lamps8', 4], ['snuffer', 4], ['frost', 5], ['ember', 5], ['lamps14', 6], ['longdark', 6]];
+const BEHIND = [['gen', 1], ['beacon', 1], ['quarry', 1], ['pit', 1], ['foreman', 1], ['dunes', 2], ['lamps2', 2], ['swallower', 2], ['marsh', 3], ['lamps5', 3], ['tidecap', 3], ['garden', 4], ['court', 4], ['lamps8', 4], ['snuffer', 4], ['topplestone', 4], ['frost', 5], ['ember', 5], ['lamps14', 6], ['longdark', 6]];
 for (const [id, n] of BEHIND) { const N = MAIN.map(P => P.nodes[id]).find(Boolean), was = N.done; N.done = s => s.stage >= n || was(s); }
 
 // ---------- the guides. Each thing shows when its recipe does (S.unlocked), so new recipes need no second set of rules.
@@ -273,7 +278,7 @@ export function look(s, p, tab) {
   for (const id in all) for (const a of all[id].after || []) (later[a] ||= []).push(id); const gone = {}, passed = id => gone[id] ??= (later[id] || []).some(k => done[k] || passed(k));
   for (const id in all) { const N = all[id]; seen[id] = done[id] || (T.main && passed(id)) || ((N.after || []).every(a => !all[a] || done[a] || (all[a].note && all[a].open(s, p))) && (!N.open || !!N.open(s, p))); }
   const parts = []; for (const P of T.parts) { const ids = Object.keys(P.at).filter(id => seen[id]); if (!ids.length) continue; const at = P.flow ? Object.fromEntries(ids.map((id, n) => [id, [n % 5, n / 5 | 0]])) : P.at, ys = [...new Set(ids.map(id => at[id][1]))].sort((a, b) => a - b);
-    parts.push({ name: say(P.name, s, p), rows: ys.length, nodes: ids.map(id => { const N = all[id]; return { id, icon: N.icon, name: N.name, text: say(N.text, s, p), cost: N.cost, ways: N.ways, path: N.path, tag: N.tag, big: !!N.big, side: !!N.side, state: N.note ? 'note' : done[id] ? 'done' : 'open', x: at[id][0], y: ys.indexOf(at[id][1]) }; }), lines: ids.flatMap(id => (all[id].after || []).filter(a => at[a] && seen[a] && (!P.flow || (at[a][1] === at[id][1] && at[a][0] === at[id][0] - 1))).map(a => ({ from: a, to: id, done: done[id] && (done[a] || !!all[a].note) }))) }); }
+    parts.push({ name: say(P.name, s, p), rows: ys.length, nodes: ids.map(id => { const N = all[id]; return { id, icon: N.icon, name: N.name, text: say(N.text, s, p), cost: N.cost, ways: N.ways, path: N.path, tag: N.tag, big: !!N.big, side: typeof N.side === 'function' ? N.side(s) : !!N.side, state: N.note ? 'note' : done[id] ? 'done' : 'open', x: at[id][0], y: ys.indexOf(at[id][1]) }; }), lines: ids.flatMap(id => (all[id].after || []).filter(a => at[a] && seen[a] && (!P.flow || (at[a][1] === at[id][1] && at[a][0] === at[id][0] - 1))).map(a => ({ from: a, to: id, done: done[id] && (done[a] || !!all[a].note) }))) }); }
   const nodes = parts.flatMap(q => q.nodes), real = nodes.filter(n => n.state !== 'note'); return { parts, nodes, done: real.filter(n => n.state === 'done').length, open: real.length - real.filter(n => n.state === 'done').length };
 }
 // Which tabs there are. The main one always, one with a `locked` line too; any other guide once it has something to say.
