@@ -2,7 +2,7 @@
 // It only reads s.stage and s.stats.sunAt: when the last boss's fire was given back, 0 until then. Nothing here changes the world.
 import { canvas } from './art.js'; import { DAY, WON, BEACON } from './rules.js'; import { HUES } from './hues.js';
 // How many are in the sky of a phone-sized screen: some at the ending, more for every far place the light reaches, all of them after the sun.
-export const FLOCK = [5, 7, 9, 12, 15, 18], ALL = 48, MOST = 90, T = 16;
+export const FLOCK = [9, 12, 15, 18], ALL = 48, MOST = 90, T = 16;
 export const SCENE = { rise: 7, noon: 13, set: 24, end: 30 }; // seconds after the sun is lit: it is up, it is highest, it is gone, the window opens
 export const since = s => s.stats?.sunAt > 0 ? s.time - s.stats.sunAt : -1;
 export const playing = s => { const u = since(s); return u >= 0 && u < SCENE.end; };

@@ -110,7 +110,7 @@ const LADDER = {
 };
 export const JOIN = { steel: 10, coil: 4, gear: 6 }, JOIN_FROM = 3; // what combining costs, and the lowest tier it takes
 // The ore under each place. Where nothing is named there is none, so a drill digs stone. test/deep.mjs checks it against the veins on the map.
-const under = { ore: 'quarry yard', ironore: 'pit', tinore: 'dunes dpit basin', silverore: 'reef bar flats shoal', stormore: 'peaks ppit crag', rimeore: 'frost fpit', emberore: 'ember epit', leafore: 'greenwild gpit grove' };
+const under = { ore: 'quarry yard', ironore: 'pit', tinore: 'dunes dpit basin', silverore: 'reef bar flats shoal', stormore: 'peaks ppit crag', rimeore: 'frost fpit still', emberore: 'ember epit', leafore: 'greenwild gpit grove' };
 export const LOCAL = Object.fromEntries(Object.entries(under).flatMap(([ore, l]) => l.split(' ').map(i => [i, ore]))), SHARE = { ore: 65, ironore: 60, tinore: 60, silverore: 50, stormore: 40, rimeore: 30, emberore: 25, leafore: 20 }, COALS = .2, EDGE = 6; // COALS = coal in whatever is not ore. EDGE = how far ground built onto an island still counts as that island
 export const DEEP = 3; // the first drill that needs no vein
 export const POUCH = 24, HOLDS = 50;        // seeds a farmhand or saplings a forester carries, things a recycler takes at once

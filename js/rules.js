@@ -75,7 +75,7 @@ export const ITEMS = { ...A.A_ITEMS,
   soup: { name: 'Sunroot soup' }, salad: { name: 'Saltleaf salad' }, bake: { name: 'Windbean bake' }, pie: { name: 'Frostberry pie' },
   feather: { name: 'Gale feather' },
   petal:  { name: 'Night petal' },
-  nheart: { name: 'Night heart' }, singstone: { name: 'Singing stone' },
+  nheart: { name: 'Night heart' }, singstone: { name: 'Singing stone' }, huntclaw: { name: 'Frozen claw' },
   skysteel: { name: 'Skysteel bar' },
   moonsilver: { name: 'Moonsilver bar' },
   mirror: { name: 'Night mirror' },
@@ -141,12 +141,12 @@ for (const k in METALS) if (!METALS[k].old) { ITEMS[METALS[k].ore] = { name: MET
 export const FREE = 2, QUICKEST = 10, FREED = {
   foreman: { ores: ['ironore'], what: 'iron veins', says: 'iron veins grow back twice as fast' }, swallower: { ores: ['tinore'], what: 'tin veins', says: 'tin veins grow back twice as fast' },
   tidecap: { ores: ['silverore'], what: 'silver veins', says: 'silver veins grow back twice as fast' }, topplestone: { ores: ['stormore'], what: 'stormite veins', says: 'stormite veins grow back twice as fast' }, snuffer: { ores: ['nightbud'], what: 'nightbuds', says: 'nightbuds grow back twice as fast' },
-  longdark: { ores: ['rimeore', 'emberore'], what: 'rime and emberite', says: 'rime and emberite veins grow back twice as fast' }, greenkeeper: { ores: ['leafore'], what: 'gold roots', says: 'gold roots come up twice as fast' },
+  hushfang: { ores: ['rimeore'], what: 'rime veins', says: 'rime veins grow back twice as fast' }, longdark: { ores: ['emberore'], what: 'emberite veins', says: 'emberite veins grow back twice as fast' }, greenkeeper: { ores: ['leafore'], what: 'gold roots', says: 'gold roots come up twice as fast' },
   keelback: { ores: ['pearlore'], what: 'wrecks', says: 'wrecks rise twice as fast' }, stormcrown: { ores: ['thunderore'], what: 'thunder stones', says: 'thunder stones grow back twice as fast' },
   twinswan: { ores: ['twinore'], what: 'crystals', says: 'broken pairs of twin crystals grow back twice as fast' }, darksun: { ores: ['sunore'], what: 'sun cinders', says: 'sun cinders grow back twice as fast' } };
 const FREER = {}; for (const b in FREED) for (const o of FREED[b].ores) FREER[o] = b;
 // Worlds that beat the Snuffer before Topplestone was here keep their quick stormite.
-export const freed = (s, kind) => (s.beaten[FREER[kind]] || kind === 'stormore' && s.stage > 3 ? FREE : 1);
+export const freed = (s, kind) => (s.beaten[FREER[kind]] || kind === 'stormore' && s.stage > 3 || kind === 'rimeore' && s.beaten.longdark ? FREE : 1);
 
 // Things you gather. tool = lowest tool level that can harvest it.
 // xp = [skill, points, the level this stops teaching at]
@@ -400,7 +400,7 @@ export const CRAFT = { ...Jv.J_CRAFT, ...Wo.W_CRAFT, ...Rn.N_CRAFT, ...Tr.B_CRAF
   coil:    { in: { steel: 1, silver: 1 }, n: 1, needs: 'bar' },
   sail:    { in: { cloth: 2, reed: 2 }, n: 1, needs: 'marsh' },
   brazier: { in: { emberite: 3, embercore: 1, steel: 1 }, n: 1, needs: 'ember' },
-  dawnkey: { in: { dawnmetal: 4 }, n: 1, needs: 'epit', lock: 'crucible', once: true, stage: 5 },
+  dawnkey: { in: { dawnmetal: 4, pearlsteel: 2 }, n: 1, needs: 'epit', lock: 'crucible', once: true, stage: 5 },
   homespark: { in: { silver: 8, pane: 4, pearl: 4, shellvine: 4 }, n: 1, needs: 'flats', once: true, alt: true },
   petallamp: { in: { petal: 3, moonsilver: 1 }, n: 1, needs: 'garden' },
   mirror:  { in: { skysteel: 2, moonsilver: 1 }, n: 1, needs: 'garden' },
@@ -464,7 +464,7 @@ for (const k in KITS) { const U = UPGRADES[KITS[k].kind][KITS[k].v]; CRAFT[k] = 
 // How the bag and chests are sorted: by kind, and the best of each kind first.
 const down = (k, n) => Array.from({ length: n }, (_, i) => k + (n - i));
 export const KINDS = { tools: [...down('tool', 9), 'toolkit', 'dolly', ...C.CAN_IDS.toReversed(), 'hoe', 'rod', 'rod3', 'rod2', 'rod1', 'net', 'glass7', 'glass6', 'glass5', 'glass4', 'glass3', 'glass2', 'glass1', 'waterbucket', 'bucket'], weapons: [...down('sword', 8), ...down('sling', 4)], ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
-  materials: ['fallen', 'embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', ...E.P_MATERIALS, 'sand', 'stone', 'wood', 'fibre'], parts: ['brazier', 'mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['lastember', 'snuffwick', 'levelstone', 'barnacle', 'tooth', 'whistle', 'firstlight', 'nheart', 'singstone', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', ...['emberite', 'moonsilver', 'stormite', 'silver', 'bronze', 'iron'].flatMap(k => [k + 'coat', k + 'cap']), 'coat', 'buckler', 'pack6', 'pack5', 'pack4', 'pack3', 'pack2', 'pack1', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
+  materials: ['fallen', 'embercore', 'frostcore', 'shard', 'petal', 'feather', 'spark', 'pearl', 'shell', 'cloth', 'wool', 'amber', 'core', 'dust', 'oil', 'reed', 'clay', 'glass', 'thread', ...E.P_MATERIALS, 'sand', 'stone', 'wood', 'fibre'], parts: ['brazier', 'mirror', 'coil', 'sail', 'pane', 'cord', 'bracket', 'gear', 'stick'], keepsakes: ['lastember', 'snuffwick', 'levelstone', 'softpaw', 'barnacle', 'tooth', 'whistle', 'firstlight', 'nheart', 'singstone', 'huntclaw', 'bell', 'eye', 'pin', 'dawnkey', 'homespark', ...['emberite', 'moonsilver', 'stormite', 'silver', 'bronze', 'iron'].flatMap(k => [k + 'coat', k + 'cap']), 'coat', 'buckler', 'pack6', 'pack5', 'pack4', 'pack3', 'pack2', 'pack1', 'mfire', 'mfrost', 'mstorm', 'mtide', 'msand', 'mstone'],
   machines: ['stormjar', 'kite', 'jar', 'picker', 'dynamo', ...E.P_KINDS, 'pipe', ...Jv.J_PARTS.toReversed(), 'trashcan', 'runetable', 'wellspring', 'lighttower', 'petallamp', 'lamp', 'gate', 'dock', 'post', 'motor', 'erail', 'rail', 'pot', 'furnace', 'bench', ...['dawnmetal', 'emberite', 'rime', 'moonsilver', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper', ''].map(k => k + 'crate'), 'cot', 'trough', 'nest', 'nappip', 'napflutter', 'napbutton', 'kettle', 'lava', 'ice'], kits: Object.keys(KITS).reverse(), food: ['lunch', 'cake', 'pie', 'bake', 'salad', 'soup', 'ember', 'cooked', 'bread', 'melon', 'egg', 'milk', 'prize', 'crab', 'fish', 'wheat'], seeds: ['frostberry', 'windbean', 'saltleaf', 'sunroot', 'melonseed', 'seed', 'sapling'], blocks: ['turf', 'plank', 'bridge', 'mount', 'bustlongdark', 'bustsnuffer', 'busttidecap', 'bustswallower', 'bustforeman', 'birdbath', 'scarecrow', 'pinwheel', 'campfire', 'hedge', 'tank', 'clock', 'potplant', 'bookcase', 'chair', 'table', 'starlamp', 'stonelamp', 'banner', 'seat', 'flowers', 'rug', 'fence', 'door', 'window', 'wall', 'woodwall', 'claytile', 'path', 'brick', 'board'] };
 KINDS.materials.splice(KINDS.materials.indexOf('oil'), 0, 'seedoil', 'sapbrick'); KINDS.machines.splice(KINDS.machines.indexOf('dynamo'), 0, 'compressor'); KINDS.materials.push(...Object.keys(A.JUNK)); KINDS.machines.unshift(...Object.keys(A.AUTOS));
 KINDS.materials.unshift(...Wo.W_KINDS, 'evercore'); KINDS.tools.push(...Object.keys(Wo.WONDERS)); KINDS.machines.splice(KINDS.machines.indexOf('crate'), 0, 'moonchest'); KINDS.machines.splice(KINDS.machines.indexOf('petallamp'), 0, 'prismlamp');
@@ -558,7 +558,7 @@ export const SWORDS = [
   { name: 'Iron blade', uses: 150, fix: 'iron', dmg: 4, cost: { iron: 2, stick: 1 }, needs: 'pit', blurb: 'Breaks a brute\u2019s shield.' },
   { name: 'Bronze blade', uses: 190, fix: 'bronze', dmg: 5, cost: { bronze: 2, stick: 1 }, needs: 'marsh', blurb: 'Hits harder than iron, and lasts longer.' },
   { name: 'Silver blade', uses: 225, fix: 'silver', dmg: 6, reach: .6, cost: { silver: 2, stick: 1 }, needs: 'bar', blurb: 'Reaches further, and slips under a shell.' },
-  { name: 'Moonsilver blade', uses: 450, fix: 'moonsilver', dmg: 9, reach: .6, side: true, tier: 5, share: .75, mana: 1, cost: { moonsilver: 3, stick: 1 }, needs: 'garden', blurb: 'Every creature it beats gives back 1 mana. It grows with your best blade, and hits at least three quarters as hard.' },
+  { name: 'Moonsilver blade', uses: 450, fix: 'moonsilver', dmg: 9, reach: .6, side: true, tier: 5, share: .75, mana: 1, cost: { moonsilver: 3, stick: 1 }, needs: 'garden', blurb: 'Each creature it beats gives back 1 mana. Hits at least 75% as hard as your best blade.' },
   { name: 'Stormite blade', uses: 500, fix: 'stormite', dmg: 10, reach: .6, arc: { every: 4, n: 1, far: 4, part: .5 }, cost: { stormite: 2, stick: 1 }, needs: 'ppit', blurb: 'Every fourth swing, a spark jumps on to one more creature.' },
   { name: 'Rime blade', uses: 550, fix: 'rime', dmg: 11, reach: .6, snare: 1.2, cost: { rime: 2, stick: 1 }, needs: 'fpit', blurb: 'Small creatures it cuts move at half speed for a moment.' },
   { name: 'Emberite blade', uses: 600, fix: 'emberite', dmg: 13, reach: .6, spread: 2.4, cost: { emberite: 2, stick: 1 }, needs: 'ember', blurb: 'Its fire jumps to everything nearby.' },
@@ -619,7 +619,7 @@ export const SLINGS = [null,
   { name: 'Sling', dmg: 2, tier: 2, uses: 150, fix: 'tin', needs: 'dunes', cost: { tin: 2, cord: 1, stick: 2 }, blurb: 'Hold it and stand still to throw stones.' },
   { name: 'Silver sling', dmg: 3, tier: 4, uses: 225, fix: 'silver', needs: 'bar', cost: { silver: 2, cord: 1, stick: 2 }, blurb: 'Hard enough for shellbacks, once they open.' },
   { name: 'Moonsilver sling', dmg: 5, tier: 5, uses: 450, fix: 'moonsilver', needs: 'garden', cost: { moonsilver: 2, cord: 1, stick: 2 }, blurb: 'Old shadows feel these stones.' },
-  { name: 'Emberite sling', dmg: 7, tier: 8, share: .5, uses: 600, fix: 'emberite', needs: 'epit', cost: { emberite: 2, cord: 1, stick: 2 }, blurb: 'Its stones burn, and grow with your best blade.' }];
+  { name: 'Emberite sling', dmg: 7, tier: 8, share: .5, uses: 600, fix: 'emberite', needs: 'epit', cost: { emberite: 2, cord: 1, stick: 2 }, blurb: 'Its stones burn. Hits at least 50% as hard as your best blade.' }];
 SLINGS.forEach((T, n) => { if (n) { ITEMS['sling' + n] = { name: T.name, gear: 'sling', n }; CRAFT['sling' + n] = { in: T.cost, n: 1, needs: T.needs, once: true }; } });
 // A glass or a sling with a share grows with the best blade made so far, and hurts whatever that blade can.
 export const grown = (G, n) => G?.share ? { ...G, tier: Math.max(G.tier, n), dmg: Math.max(G.dmg, Math.round(G.share * (SWORDS[n]?.dmg || 0))) } : G || null;
@@ -645,7 +645,7 @@ export const LOCKS = {
 // Bosses. Each sleeps in its own arena until you come near with the right blade, and holds one piece
 // that a beacon repair needs. set: how long before a charge its line is fixed; until then it keeps turning to face you, turn radians a second. crack = the only moments when hits count in full.
 // Every creature helped, shrine finished and mine cleared lights a lamp by the beacon, 22 in all. A boss only wakes for so many. Any mix counts.
-export const LAMPS = { swallower: 2, tidecap: 5, snuffer: 8, longdark: 14 };
+export const LAMPS = { swallower: 2, tidecap: 5, snuffer: 8, greenkeeper: 14, keelback: 16, longdark: 17 };
 // Bosses. Their big blows take FOES[..].dmg hearts, everything else one. Below half they rage: warnings are RAGE times as long, and each has a
 // new trick. Every blow still shows on the ground first.
 export const RAGE = .8, RUBBLE = { r: .95, secs: 1.15 };
@@ -669,13 +669,14 @@ export const BOSSES = {
   topplestone: { isle: 'crag', piece: 'singstone', tag: 'Hit the stone that glows', armour: .05, warn: 1.15, full: ['open'] }, // topple.js
   // Hits count for more the more lamps are lit. Its breath puts lamps out; stand by one to light it again.
   snuffer: { isle: 'court', piece: 'nheart', tag: 'Keep the lamps lit', lock: 'court', lamps: [[29, 150], [35, 150], [29, 156], [35, 156]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: .95, cone: 4.6, wide: .6, lane: .9, run: 10, rest: 1.35, helpers: 2, full: [] },
+  hushfang: { isle: 'still', piece: 'huntclaw', tag: 'Don\u2019t move when it stares', armour: .05, warn: 1.1, full: ['open'] }, // hush.js
   // Everything so far, one after another. Each part borrows an earlier fight; losing keeps the part you reached.
   // It only wakes for the Dawn key. The key is shown, not spent.
   longdark: { isle: 'last', key: 'dawnkey', piece: 'firstlight', tag: '', parts: [
     { as: 'foreman', tag: 'It hates stone. Don\u2019t step back where it ran', rocks: [[19, 187], [25, 187], [19, 193], [25, 193]], rockBack: 8, armour: .25, open: 3.5, lane: .9, run: 10.5, ring: 2.4, warn: 1.05, set: .55, turn: 5, full: ['open'] },
     { as: 'tidecap', tag: 'It strikes from every side. Then its heart shows', armour: 0, open: 2.8, warn: 1.05, tide: 7, full: ['open'] },
     { as: 'snuffer', tag: 'Keep the last lamps lit. Its copies breathe too', lamps: [[19, 187], [25, 187], [19, 193], [25, 193]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: .95, cone: 4.6, wide: .6, lane: .9, run: 10, rest: 1.35, helpers: 0, full: [] },
-    { as: 'last', tag: 'It is almost out. So are you', armour: 1, ring: 2.4, warn: 1.05, full: ['walk', 'cast', 'slam', 'rest'] }] },
+    { as: 'last', tag: 'It is almost out. So are you', armour: .35, ring: 2.4, warn: 1.05, full: ['slam', 'rest'] }] },
 };
 export const FOES = {
   snuff:   { name: 'Shade', blade: 1, hp: 6, speed: 1.9, dmg: 1, wind: .75, rest: 1.1, drop: ['dust', 1], xp: 6 },
@@ -690,8 +691,9 @@ export const FOES = {
   icebound: { name: 'Icebound', blade: 5, hp: 45, speed: 1.2, dmg: 1, wind: 1, rest: 1.6, drop: ['frostcore', 1], xp: 20, big: true, ice: { r: 1.7, secs: 4 } },
   // Bursts a second after it falls.
   cinder:  { name: 'Cinder', blade: 8, hp: 52, speed: 1.8, dmg: 1, wind: .9, rest: 1.3, drop: ['embercore', 1], xp: 22, burst: 1.6 },
-  longdark: { name: 'The Long Dark', blade: 8, hp: 1500, speed: 1.7, dmg: 2, big: true, boss: true, size: .9, drop: ['firstlight', 1], xp: 200 },
-  topplestone: { name: 'Topplestone', blade: 6, hp: 900, speed: 1.5, dmg: 2, big: true, boss: true, size: .8, drop: ['singstone', 1], xp: 140 },
+  longdark: { name: 'The Long Dark', blade: 10, hp: 6000, speed: 1.8, dmg: 3, big: true, boss: true, size: .9, drop: ['firstlight', 1], xp: 200 },
+  topplestone: { name: 'Topplestone', blade: 5, hp: 900, speed: 1.5, dmg: 2, big: true, boss: true, size: .8, drop: ['singstone', 1], xp: 140 },
+  hushfang: { name: 'Hushfang', blade: 7, hp: 1000, speed: 2.2, dmg: 2, big: true, boss: true, size: .8, drop: ['huntclaw', 1], xp: 170 },
   snuffer: { name: 'The Snuffer', blade: 5, hp: 630, speed: 1.7, dmg: 2, big: true, boss: true, size: .7, drop: ['nheart', 1], xp: 150 },
   // Things a boss leaves lying about. They never move.
   egg:    { name: 'Sand egg', blade: 1, hp: 8, speed: 0, dmg: 0, still: true, big: true, hatch: 8, into: 'spitter', drop: ['dust', 1], xp: 0 },
@@ -705,16 +707,17 @@ export const FOES = {
 for (const id of KIN_ON) for (const k in KIN[id]) FOES[k] = KIN[id][k];
 
 // The beacon. Its light is the edge of the buildable world.
-export const LIGHT = [36, 66, 84, 112, 165, 172, 180];
+export const LIGHT = [36, 66, 84, 112, 165, 270, 275];
 // Light towers: how far each one lights, the repair that brings the first, and how far their light stays from places the beacon has not reached.
-export const TOWER = { r: 15, from: 3, gap: 10 };
+// BONUS: how many more towers than one a repair, from that repair on.
+export const TOWER = { r: 15, from: 3, gap: 10, BONUS: [5, 6] };
 export const REPAIRS = [
   { el: 'earth', name: 'The earth frame', cost: { gear: 4, bracket: 4, stone: 15, pin: 1 }, blurb: 'For Earth. Its light will reach the Dunes.' },
   { el: 'water', name: 'The water lens', cost: { pane: 4, cord: 3, gear: 2, tin: 2, waterbucket: 1, eye: 1 }, blurb: 'For Water. Its light will reach the Hollow.' },
   { el: 'wind', name: 'The wind coil', cost: { stone: 200, copper: 60, coil: 4, sail: 2, shell: 3, bell: 1 }, blurb: 'For Wind. Its light will reach the Windy Peaks and the Night Garden.' },
   { el: 'moon', name: 'The moon mirror', cost: { stone: 300, copper: 80, iron: 60, mirror: 4, petallamp: 2, singstone: 1, nheart: 1 }, blurb: 'For Moon. Its light will reach the Frost and the Ember.' },
-  { el: 'fire', name: 'The fire ring', cost: { stone: 300, copper: 100, iron: 80, brazier: 4 }, blurb: 'For Fire. With it, you can make the Dawn key.' },
-  { el: 'light', name: 'The dawn light', cost: { stone: 400, copper: 120, iron: 120, firstlight: 1 }, blurb: 'For Light. Relights the beacon for good.' },
+  { el: 'fire', name: 'The fire ring', cost: { huntclaw: 1, stone: 300, copper: 100, iron: 80, steel: 8, mast: 4, brazier: 4 }, blurb: 'For Fire. Its light will reach the Greenwild and the Sunken Fleet.' },
+  { el: 'light', name: 'The dawn light', cost: { greenheart: 1, shiplamp: 1, firstlight: 1, stone: 400, copper: 120, iron: 120, steel: 10, lens: 4 }, blurb: 'For Light. Relights the beacon for good.' },
 ];
 // The beacon's seven lights, in the order they come on. The last has no repair: it comes on when the Dark Sun is beaten.
 export const GLOWS = [...REPAIRS.map(r => r.el), 'dark'];
@@ -843,6 +846,7 @@ export const REMATCH = {
   tidecap:   { hits: 60, cost: { silver: 3, shell: 4 }, keep: 'barnacle' },
   topplestone: { hits: 80, cost: { stormite: 3, feather: 4 }, keep: 'levelstone' },
   snuffer:   { hits: 70, cost: { petal: 8, coal: 10 }, keep: 'snuffwick' },
+  hushfang: { hits: 85, cost: { rime: 3, frostcore: 3 }, keep: 'softpaw' },
   longdark:  { hits: 80, cost: { dawnmetal: 1 }, keep: 'lastember', won: true },
 };
 export const REWARD = { bars: 5, shards: 3 };
@@ -851,6 +855,7 @@ export const KEEPSAKES = {
   whistle:   { name: 'Foreman\u2019s whistle', does: 'Your dash smashes stone and rocks. Needs Dash.' },
   tooth:     { name: 'Swallower\u2019s tooth', does: 'Stand still for two seconds to hide from small creatures. Your next blow is twice as hard.', secs: 2, times: 2 },
   barnacle:  { name: 'Tidecap\u2019s barnacle', does: 'Your buckler stays up twice as long.', times: 2 },
+  softpaw: { name: 'Soft paw', does: 'Ice, cold and water don\u2019t slow you.' },
   levelstone: { name: 'Level stone', does: 'Wind and wingbeats push you half as far.', times: .5 },
   snuffwick: { name: 'Snuffer\u2019s wick', does: 'Your flare reaches twice as far. Needs Flare.', times: 2 },
   lastember: { name: 'Last ember', does: 'A cap and a coat from two different sets each give their own power.' },
@@ -879,7 +884,7 @@ export const WHERE = { ...Wo.W_WHERE, ...We.N_WHERE, ...T.T_WHERE, ...Re.V_WHERE
   fallen: 'Falls on some nights, close to where you stand.', egg: 'Keep cloud hens beside a feeding trough.', wool: 'Keep woollies beside a feeding trough.', milk: 'Keep bell goats beside a feeding trough.',
   seed: 'Cut tall grass.', wheat: 'Grow wheat seeds in a garden bed.', melon: 'Grow melon seeds in a garden bed.', ember: 'Grow wheat and melon side by side.', fish: 'Fish from any edge with a rod, or in a lake or a pool.', prize: 'The rarest fish of any water.', crab: 'Scoop one up beside a lake with a crab net.', pearl: 'Fish at the Reef.',
   dust: 'Beat shades in the Dark End, east of the Quarry. You need a copper blade.', core: 'Beat the brute in the Dark End, east of the Quarry. An iron blade breaks its shield.', spark: 'Beat shades in the Hollow.', amber: 'Beat spitters in the Dune Hollow, west of the Dunes.', shell: 'Beat shellbacks on the Shell Flats, east of the Reef.', feather: 'Beat gale moths on the Storm Ledge, west of the Windy Peaks.', frostcore: 'Beat the icebound in the Ice Hollow, west of the Frost.', embercore: 'Beat cinders by the crucible, south-east of the Ember. Burns for 40 seconds in a dynamo.', shard: 'Break geodes and beat creatures in the mines.',
-  pin: 'Beat the Foreman, north of the Quarry.', eye: 'Beat the Dune Swallower, north of the Dunes.', bell: 'Beat Old Tidecap, on the Shoal, south of the Reef.', singstone: 'Beat Topplestone, on the Bald Crag, north of the Storm Ledge.', nheart: 'Beat the Snuffer, in the Lamp Court, south of the Night Garden.', firstlight: 'Beat the Long Dark, far to the south.',
+  huntclaw: 'Beat Hushfang, on the Still Water, south of the Frost.', pin: 'Beat the Foreman, north of the Quarry.', eye: 'Beat the Dune Swallower, north of the Dunes.', bell: 'Beat Old Tidecap, on the Shoal, south of the Reef.', singstone: 'Beat Topplestone, on the Bald Crag, north of the Storm Ledge.', nheart: 'Beat the Snuffer, in the Lamp Court, south of the Night Garden.', firstlight: 'Beat the Long Dark, far to the south.',
 };
 
 // ---------- where everything sits in the sky.
@@ -889,7 +894,7 @@ export const WHERE = { ...Wo.W_WHERE, ...We.N_WHERE, ...T.T_WHERE, ...Re.V_WHERE
 export const FROM_BEACON = {
   beacon: [0, 0], home: [-1, 8], quarry: [8, -21], pit: [24, -23], yard: [6, -38], dunes: [-26, -34], dpit: [-42, -36], basin: [-28, -53],
   reef: [-12, 40], bar: [-27, 36], flats: [4, 42], shoal: [-18, 57], marsh: [38, 36], hollow: [30, 68], peaks: [-34, 88], ppit: [-50, 90], crag: [-50, 72],
-  garden: [14, 96], court: [16, 113], frost: [-30, 122], fpit: [-46, 124], ember: [46, 128], epit: [60, 137], last: [8, 150],
+  garden: [14, 96], court: [16, 113], frost: [-30, 122], fpit: [-46, 124], still: [-31, 143], ember: [46, 128], epit: [60, 137], last: [8, 150],
   boots: [-24, -4], reach: [28, -2], charm: [38, -42], seeds: [-50, -16],
 };
 // ---------- past the first light: one place for each beacon upgrade after the fifth repair (far.js).
@@ -907,6 +912,7 @@ export const FROM_BEACON = {
   Object.values(KINDS).flat().forEach((i, n) => { RANK[i] = n; }); }
 // Last in the list, so no other island changes shape.
 ISLANDS.crag = { name: 'The Bald Crag', cx: 11, cy: 121, rx: 4.5, ry: 5.5, rects: [[8, 116, 7, 11], [7, 117, 9, 9]], kind: 'crag', nodes: {}, late: 2, foes: { topplestone: 1 }, boss: 'topplestone' };
+ISLANDS.still = { name: 'The Still Water', cx: 9, cy: 194, rx: 6.5, ry: 7.5, rects: [[5, 187, 9, 15], [4, 188, 11, 13], [3, 190, 13, 9]], kind: 'rink', nodes: {}, late: 2, foes: { hushfang: 1 }, boss: 'hushfang' };
 // Your own mine, which Earth's last spell opens (js/lode.js). One floor for each ore, from the first to the last, with no creatures. rich = how much more a vein gives.
 export const LODE = { veins: 14, coal: 4, rich: 3 }, LODES = ['copper', 'iron', 'tin', 'silver', 'stormite', 'rime', 'emberite', 'leafgold', 'pearlsteel', 'stormglass', 'twinsilver', 'sunmetal'].map(metal => ({ metal, ore: METALS[metal].ore }));
 LODES.forEach((o, i) => { const x = 52 + i % 6 * 14, y = 276 + (i / 6 | 0) * 13; ISLANDS['lode' + (i + 1)] = { name: 'Your mine', floor: i + 1, mine: 'lode', lode: true, cx: x + 5, cy: y + 5, rx: 5.5, ry: 5.5, rects: FLOOR.rects.map(([a, b, w, h]) => [x + a, y + b, w, h]), kind: 'gloom', nodes: {}, late: 5 }; });
@@ -947,12 +953,13 @@ export const ORES = new Set(['coal', ...Object.values(METALS).map(M => M.ore)].f
 // The boss that holds an item, the repair a boss's item is for, and the boss item a repair needs. A repair names that one before anything else.
 // 'an iron blade': the least a creature feels.
 // Which way the smaller islands lie, from the place a player already knows. test/where.mjs checks them against the map.
-const NEAR = { pit: ['east', 'quarry'], dpit: ['west', 'dunes'], bar: ['west', 'reef'], flats: ['east', 'reef'], ppit: ['west', 'peaks'], crag: ['north', 'ppit'], garden: ['south', 'hollow'], court: ['south', 'garden'], fpit: ['west', 'frost'], ember: ['south-east', 'court'], epit: ['south-east', 'ember'], gpit: ['east', 'greenwild'], fhold: ['east', 'fleet'], sden: ['north-east', 'storm'], mden: ['east', 'mirror'], ddeep: ['north-east', 'dark'] };
+const NEAR = { pit: ['east', 'quarry'], dpit: ['west', 'dunes'], bar: ['west', 'reef'], flats: ['east', 'reef'], ppit: ['west', 'peaks'], crag: ['north', 'ppit'], garden: ['south', 'hollow'], court: ['south', 'garden'], fpit: ['west', 'frost'], still: ['south', 'frost'], ember: ['south-east', 'court'], epit: ['south-east', 'ember'], gpit: ['east', 'greenwild'], fhold: ['east', 'fleet'], sden: ['north-east', 'storm'], mden: ['east', 'mirror'], ddeep: ['north-east', 'dark'] };
 export const nearTo = k => NEAR[k] ? `, ${NEAR[k][0]} of ${ISLANDS[NEAR[k][1]].name.replace('The', 'the')}` : '', NEARS = NEAR;
 // Third repair done, and not already on the way to the Snuffer with a moonsilver blade: the storm comes first.
 export const stormFirst = s => s.sword !== 5 && !s.beaten.snuffer;
 export const nextBlade = n => { do n++; while (SWORDS[n]?.side); return n; }, askBlade = n => SWORDS[n]?.side ? nextBlade(n) : n;
-export const bladeFor = k => { const n = SWORDS[askBlade(FOES[k].blade)].name.toLowerCase(); return (/^[aeiou]/.test(n) ? 'an ' : 'a ') + n; };
+export const bladeName = n => (SWORDS[n]?.side ? SWORDS[n].name.split(' ')[0].toLowerCase() + ' or ' : '') + SWORDS[askBlade(n)].name.toLowerCase();
+export const bladeFor = k => { const n = bladeName(FOES[k].blade); return (/^[aeiou]/.test(n) ? 'an ' : 'a ') + n; };
 export const holderOf = i => Object.keys(BOSSES).find(k => BOSSES[k].piece === i), nextFor = k => REPAIRS.find(r => r.cost[BOSSES[k].piece]), pieceOf = r => r && Object.keys(r.cost).find(holderOf);
 for (const r of REPAIRS) { const l = Object.keys(r.cost).filter(holderOf); r.cost = { ...Object.fromEntries(l.map(i => [i, r.cost[i]])), ...r.cost }; }
 // The boss item to go for now, where a repair takes two. Someone already on the way to the Snuffer goes on there.

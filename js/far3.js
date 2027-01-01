@@ -4,7 +4,7 @@ export const X_ITEMS = { brightcoil: { name: 'Bright coil' }, zapwool: { name: '
 export const X_PARTS = ['brightcoil'], X_MATS = ['zapwool'];
 export const X_METALS = { stormglass: { name: 'Stormglass', ore: 'thunderore', tool: 11, hp: 150, secs: 5, xp: 28, tone: ['#3b3a78', '#6f78c8', '#b4c6ff', '#fff6b8'], needs: 'sden', node: 'Thunder stone' } };
 export const X_TILES = { slate: { name: 'Storm slate', cost: {}, solid: true, wild: true } };
-export const X_CRAFT = { brightcoil: { in: { pearlsteel: 5, copper: 4 }, n: 1, stage: 8 } };
+export const X_CRAFT = { brightcoil: { in: { pearlsteel: 5, copper: 4 }, n: 1, stage: 6 } };
 export const X_TOOLS = [{ name: 'Stormglass pickaxe', uses: 1800, fix: 'stormglass', dmg: 43, reach: 2, cost: { stormglass: 4, stick: 2, zapwool: 3 }, sweep: { near: 2, part: 1 }, quick: .5, pull: 12, arcs: { every: 5, to: 5, n: 3 }, needs: 'sden', blurb: 'Every fifth ore you break also breaks three more close by.' }];
 export const X_SWORDS = [{ name: 'Stormglass blade', uses: 1000, fix: 'stormglass', dmg: 29, reach: .6, spread: 2.4, snare: 1.2, arc: { every: 4, n: 3, far: 5, part: .7 }, cost: { stormglass: 3, stick: 1 }, needs: 'sden', blurb: 'Every fourth swing, lightning jumps to three more creatures.' }];
 export const X_SETS = { stormglass: { name: 'Stormglass', needs: 'sden', drop: 'zapwool', power: 'Static', does: 'After 4 seconds without a fight, your next hit is three times as hard.', wait: 4, times: 2 } };
@@ -15,14 +15,14 @@ export const X_BOSSES = { stormcrown: { isle: 'seye', piece: 'stormcrest', tag: 
   sheet: { gap: 1.3, r: .74, secs: 1.1, every: .42, n: 11, hole: 1.45, drift: 1.2 }, // a wall of sparks crosses the island, with one way through that wanders
   eye: { near: 2.5, gap: 1.35, r: .9, secs: 1.5, pace: 3 } } }; // lightning everywhere but close to it, then a stomp
 export const X_FOES = {
-  stormcrown: { name: 'Stormcrown', blade: 11, hp: 7600, speed: 1.35, dmg: 2, big: true, boss: true, size: 1.1, drop: ['stormcrest', 1], xp: 360 },
+  stormcrown: { name: 'Stormcrown', blade: 11, hp: 9000, speed: 1.35, dmg: 3, big: true, boss: true, size: 1.1, drop: ['stormcrest', 1], xp: 360 },
   // Swoops past, and the air it went through catches fire a moment later.
-  voltray: { name: 'Voltray', trick: 'swoop', blade: 10, hp: 108, speed: 1.9, dmg: 2, wind: .9, rest: 1.6, far: 5.5, swoop: 12, secs: .5, r: .6, burn: .8, drop: ['zapwool', 1], xp: 32, tip: 'Stay off the line it just flew along.' },
+  voltray: { name: 'Voltray', trick: 'swoop', blade: 10, hp: 135, speed: 2.1, dmg: 3, wind: .9, rest: 1.5, back: .7, far: 5.5, swoop: 12, secs: .5, r: .6, burn: .8, drop: ['zapwool', 1], xp: 32, tip: 'Stay off the line it just flew along.' },
   // Stamps, and lightning runs out from it in a cross. Then it turns and stamps again.
-  thunderram: { name: 'Thunderram', trick: 'stamp', blade: 10, hp: 150, speed: 1.4, dmg: 2, wind: 1.05, rest: 2, far: 5, at: [1.2, 2.3, 3.4, 4.5], r: .62, drop: ['zapwool', 2], xp: 36, tip: 'Its lightning makes a cross, then a turned one. Stand between the arms.' },
+  thunderram: { name: 'Thunderram', trick: 'stamp', blade: 10, hp: 190, speed: 1.6, dmg: 3, wind: 1.05, rest: 1.7, far: 5, at: [1.2, 2.3, 3.4, 4.5], r: .62, drop: ['zapwool', 2], xp: 36, tip: 'Its lightning makes a cross, then a turned one. Stand between the arms.' },
 };
 export const X_LIGHT = [315];
-export const X_REPAIRS = [{ name: 'The bright coil', cost: { stone: 350, copper: 120, iron: 100, skysteel: 8, brightcoil: 4, shiplamp: 1 }, blurb: 'Its light will reach the Stormfront.' }];
+export const X_REPAIRS = [{ name: 'The bright coil', cost: { stone: 350, copper: 120, iron: 100, skysteel: 8, brightcoil: 4 }, blurb: 'Its light will reach the Stormfront.' }];
 export const X_ISLANDS = {
   storm: { name: 'The Stormfront', ...at(250, 148), rx: 11, ry: 5.8, kind: 'slate', nodes: { coal: 3, rock: 3 }, spots: TRIO.flatMap(([x, y]) => [['thunderore', x, y], ['thunderore', x + 2, y], ['thunderore', x + 1, y + 2]]) },
   sden: { name: 'The Thunderhead', ...at(271, 139), rx: 5.4, ry: 5, kind: 'gloom', nodes: { coal: 2 }, foes: { voltray: 2, thunderram: 1 } },
@@ -43,7 +43,7 @@ export const X_WHERE = { thunderore: 'On the Stormfront, with a pearlsteel picka
 export const X_SAY = { brightcoil: 'The beacon\u2019s next upgrade takes four.' };
 export const X_TASKS = { crackle: [['Break thunder stones', 'Let lightning strike beside them, then mine the ones that glow.'], ['Beat voltrays', 'They live in the Thunderhead, north-east of here.'], ['Bring stormglass', 'Smelt thunder stones with coal in a furnace.']] };
 export const X_FOUND = { storm: 'Lightning lands where you stand. Mine the stones that glow.', sden: 'Stay off the lines they fly along.', seye: 'It is quiet in the middle.' };
-export const X_RAISED = { 9: 'Its light reaches the Stormfront.' };
-export const X_STEPS = [{ stage: 9, part: 'brightcoil', main: 'storm', isle: 'storm', node: 'stormfront', den: 'sden', lock: 'thunderore', metal: 'stormglass', drop: 'zapwool', tool: 12, sword: 11, boss: 'stormcrown', lair: 'seye', who: 'crackle', name: 'The Stormfront',
+export const X_RAISED = { 7: 'Its light reaches the Stormfront.' };
+export const X_STEPS = [{ stage: 7, part: 'brightcoil', main: 'storm', isle: 'storm', node: 'stormfront', den: 'sden', lock: 'thunderore', metal: 'stormglass', drop: 'zapwool', tool: 12, sword: 11, boss: 'stormcrown', lair: 'seye', who: 'crackle', name: 'The Stormfront',
   raise: 'Fit the bright coils to the beacon', cross: 'Cross to the Stormfront, east of the Sunken Fleet', hold: 'Cross to the Thunderhead, the dark cloud north-east of the Stormfront', face: 'Face Stormcrown, in the Eye south of the Stormfront', mine: 'Let lightning strike beside the thunder stones, mine the ones that glow, then smelt them', beat: 'Beat creatures in the Thunderhead', after: 'The storm has blown itself out.',
   book: { part: 'Made at a workbench from pearlsteel and copper.', raise: 'All the lamps on the island flicker when it goes in.', isle: 'East of the Sunken Fleet.', metal: 'in the Thunderhead. Then let lightning strike beside the thunder stones, and mine the ones that glow.', drop: 'The wool comes from creatures in the Thunderhead.', boss: 'In the Eye, south of the Stormfront. When its crown glows, stand close, then step away.' } }];

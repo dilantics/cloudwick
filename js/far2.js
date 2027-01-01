@@ -4,12 +4,11 @@ export const X_ITEMS = { lens: { name: 'Living lens' }, tarrope: { name: 'Tarred
 export const X_PARTS = ['lens'], X_MATS = ['tarrope'];
 export const X_METALS = { pearlsteel: { name: 'Pearlsteel', ore: 'pearlore', tool: 10, hp: 130, secs: 5, xp: 24, tone: ['#4a5f74', '#8aa6b8', '#cfe0e6', '#fff4fb'], needs: 'fhold', node: 'Hull plate', own: true } };
 export const X_TILES = { deck: { name: 'Old deck', cost: {}, solid: true, wild: true } };
-export const X_CRAFT = { lens: { in: { leafgold: 5, emberite: 2 }, n: 1, stage: 7 } };
+export const X_CRAFT = { lens: { in: { leafgold: 5, emberite: 2 }, n: 1, stage: 5 } };
 export const X_TOOLS = [{ name: 'Pearlsteel pickaxe', uses: 1500, fix: 'pearlsteel', dmg: 33, reach: 2, cost: { pearlsteel: 4, stick: 2, tarrope: 3 }, sweep: { near: 2, part: 1 }, quick: .5, pull: 12, needs: 'fhold', blurb: 'Everything you break flies to you, from 12 tiles away.' }];
 export const X_SWORDS = [{ name: 'Pearlsteel blade', uses: 900, fix: 'pearlsteel', dmg: 23, reach: .6, spread: 2.4, snare: 1.2, wave: { every: 3, long: 5.5, wide: 1, part: .6 }, cost: { pearlsteel: 3, stick: 1 }, needs: 'fhold', blurb: 'Every third swing sends a wave ahead.' }];
 export const X_SETS = { pearlsteel: { name: 'Pearlsteel', needs: 'fhold', drop: 'tarrope', power: 'Pearl shell', does: 'Takes a blow for you, once every 30 seconds.', every: 30 } };
 export const X_LOCKS = { pearlore: { isle: 'fhold', foe: 'moorling', n: 6, name: 'The wrecks', what: 'moorlings', done: 'The wrecks can be mined now.' } };
-export const X_LAMPS = { keelback: 17 };
 export const X_BOSSES = { keelback: { isle: 'flagship', piece: 'shiplamp', tag: 'Strike the shot that does not go off, and it flies back', armour: .06, open: 7.5, warn: 1, ring: 2.6, full: ['open'], need: 2,
   shot: { n: 3, mad: 5, gap: .5, secs: 1, r: .95 }, dud: { r: 2.1, from: 1.6, to: 2.6 }, calm: 1, madcalm: .6,
   haul: { at: [1.5, 2.9, 4.3, 5.7], r: .8, secs: 1.05, turn: .5, every: .32, n: 13 }, // the anchor, swung round on its chain
@@ -23,8 +22,6 @@ export const X_FOES = {
   // Rings go out from it. Close to it is the safest place.
   bellfish: { name: 'Bellfish', trick: 'bell', blade: 9, hp: 66, speed: 1.3, dmg: 1, wind: 1.3, rest: 2.2, far: 5, rings: [[2.5, 9], [3.9, 14]], r: .66, drop: ['tarrope', 1], xp: 26, tip: 'Its rings go outward. Stay close to it.' },
 };
-export const X_LIGHT = [270];
-export const X_REPAIRS = [{ name: 'The living lens', cost: { stone: 300, steel: 10, lens: 4, greenheart: 1 }, blurb: 'Gathers the light and throws it farther, so it reaches the Sunken Fleet.' }];
 export const X_ISLANDS = {
   fleet: { name: 'The Sunken Fleet', ...at(191, 150), rx: 8.5, ry: 3.5, cut: [[-6, -3, 13, 7], [-8, -2, 17, 5], [-9, -1, 19, 3]], kind: 'deck', nodes: { wreck: 2, coal: 3, rock: 2 } },
   // One wreck comes up as another goes down. spots are what is left of their plates.
@@ -44,10 +41,10 @@ export const X_PEOPLE = { ripple: { name: 'Ripple', job: 'tide otter', isle: 'fl
 export const X_REMATCH = { keelback: { hits: 90, cost: { pearlsteel: 3, tarrope: 6 }, keep: 'compass' } };
 export const X_KEEPSAKES = { compass: { name: 'Bent compass', does: 'You walk a fifth faster on ground you built yourself.', times: 1.2 } };
 export const X_WHERE = { pearlore: 'Break wrecks around the Sunken Fleet with a leafgold pickaxe.', tarrope: 'Beat moorlings and bellfish in the Flooded Hold.', shiplamp: 'Beat Old Keelback, south of the Sunken Fleet.', lens: 'Made at a workbench from leafgold and emberite.' };
-export const X_SAY = { lens: 'The beacon\u2019s next upgrade takes four.' };
+export const X_SAY = { lens: 'The dawn light takes four.' };
 export const X_TASKS = { ripple: [['Break hull plates', 'On the wrecks around this ship. You need a leafgold pickaxe.'], ['Beat bellfish', 'They live in the Flooded Hold, north-east of this ship.'], ['Bring pearlsteel', 'Smelt hull plates with coal in a furnace.']] };
 export const X_FOUND = { fleet: 'Empty a wreck and another comes up.', wrecks: 'Break its plates.', fhold: 'Step away from where its anchor lands.', flagship: 'Something moved into the biggest one.' };
-export const X_RAISED = { 8: 'Its light reaches the Sunken Fleet.' };
-export const X_STEPS = [{ stage: 8, part: 'lens', main: 'fleet', isle: 'fleet', den: 'fhold', lock: 'pearlore', metal: 'pearlsteel', drop: 'tarrope', tool: 11, sword: 10, boss: 'keelback', lair: 'flagship', who: 'ripple', name: 'The Sunken Fleet',
-  raise: 'Fit the living lenses to the beacon', cross: 'Cross to the Sunken Fleet, east of the Greenwild', hold: 'Cross to the Flooded Hold, north-east of the big ship', face: 'Face Old Keelback, on the ship south of the fleet', mine: 'Break hull plates on the wrecks, then smelt them', beat: 'Beat creatures in the Flooded Hold', after: 'The fleet lies still.',
-  book: { part: 'Made at a workbench from leafgold and emberite.', raise: 'It looks back at you a little.', isle: 'East of the Greenwild.', metal: 'in the Flooded Hold, then break the plates on the wrecks.', drop: 'The rope comes from creatures in the Flooded Hold.', boss: 'On the ship south of the fleet. Strike the shot that does not go off, and it flies back.' } }];
+// early: opened by the fire ring, together with the Greenwild, so it has no upgrade of its own.
+export const X_STEPS = [{ stage: 5, early: true, part: 'lens', main: 'fleet', isle: 'fleet', den: 'fhold', lock: 'pearlore', metal: 'pearlsteel', drop: 'tarrope', tool: 11, sword: 10, boss: 'keelback', lair: 'flagship', who: 'ripple', name: 'The Sunken Fleet',
+  cross: 'Cross to the Sunken Fleet, east of the Greenwild', hold: 'Cross to the Flooded Hold, north-east of the big ship', face: 'Face Old Keelback, on the ship south of the fleet', mine: 'Break hull plates on the wrecks, then smelt them', beat: 'Beat creatures in the Flooded Hold', after: 'The fleet lies still.',
+  book: { part: 'Made at a workbench from leafgold and emberite.', isle: 'East of the Greenwild.', metal: 'in the Flooded Hold, then break the plates on the wrecks.', drop: 'The rope comes from creatures in the Flooded Hold.', boss: 'On the ship south of the fleet. Strike the shot that does not go off, and it flies back.' } }];

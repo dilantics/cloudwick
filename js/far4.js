@@ -4,7 +4,7 @@ export const X_ITEMS = { silverglass: { name: 'Silvered glass' }, glassfeather: 
 export const X_PARTS = ['silverglass'], X_MATS = ['glassfeather'];
 export const X_METALS = { twinsilver: { name: 'Twinsilver', ore: 'twinore', tool: 12, hp: 170, secs: 5, xp: 32, tone: ['#8d84c0', '#c9c2ee', '#f3efff', '#ffffff'], needs: 'mden', node: 'Twin crystal' } };
 export const X_TILES = { mirrorglass: { name: 'Mirror ground', cost: {}, solid: true, wild: true } };
-export const X_CRAFT = { silverglass: { in: { stormglass: 5, silver: 3 }, n: 1, stage: 9 } };
+export const X_CRAFT = { silverglass: { in: { stormglass: 5, silver: 3 }, n: 1, stage: 7 } };
 export const X_TOOLS = [{ name: 'Twinsilver pickaxe', uses: 2100, fix: 'twinsilver', dmg: 56, reach: 2, cost: { twinsilver: 4, stick: 2, glassfeather: 3 }, sweep: { near: 2, part: 1 }, quick: .5, pull: 12, arcs: { every: 5, to: 5, n: 3 }, twice: 4, needs: 'mden', blurb: 'Every fourth ore you break gives twice as much.' }];
 export const X_SWORDS = [{ name: 'Twinsilver blade', uses: 1150, fix: 'twinsilver', dmg: 36, reach: .6, spread: 2.4, snare: 1.2, echo: .35, cost: { twinsilver: 3, stick: 1 }, needs: 'mden', blurb: 'Its reflection strikes with you, a third as hard.' }];
 export const X_SETS = { twinsilver: { name: 'Twinsilver', needs: 'mden', drop: 'glassfeather', power: 'Left behind', does: 'When you are hurt, creatures chase your reflection for 4 seconds.', every: 15, secs: 4 } };
@@ -15,11 +15,11 @@ export const X_BOSSES = { twinswan: { isle: 'mlake', piece: 'swanplume', tag: 'S
   row: { r: .8, gap: 1.15, secs: 1, every: .62, n: 3, mad: 5 }, // both of them look along your row
   wings: { at: [6.9, 5.7, 4.5, 3.3, 2.1], r: .82, secs: 1.05, every: .36, last: 1.1 } } }; // light closes in from both sides, then the middle goes
 export const X_FOES = {
-  twinswan: { name: 'Twinswan', blade: 12, hp: 11500, speed: 2.4, dmg: 2, big: true, boss: true, size: 1, drop: ['swanplume', 1], xp: 420 },
+  twinswan: { name: 'Twinswan', blade: 12, hp: 13500, speed: 2.4, dmg: 3, big: true, boss: true, size: 1, drop: ['swanplume', 1], xp: 420 },
   // Always where your reflection would be. Points a line of light along the row you both stand on.
-  glimmer: { name: 'Glimmer', trick: 'reflect', blade: 11, hp: 135, speed: 3.6, dmg: 2, wind: .95, rest: 2, far: 9, r: .6, drop: ['glassfeather', 1], xp: 38, tip: 'It mirrors your moves. Step up or down when it points, then meet it in the middle.' },
+  glimmer: { name: 'Glimmer', trick: 'reflect', blade: 11, hp: 170, speed: 3.6, dmg: 3, wind: .9, rest: 1.5, far: 9, r: .6, drop: ['glassfeather', 1], xp: 38, tip: 'It mirrors your moves. Step up or down when it points, then meet it in the middle.' },
   // Splits light into a fan, then fills the gaps.
-  prismoth: { name: 'Prismoth', trick: 'fan', blade: 11, hp: 120, speed: 1.6, dmg: 2, wind: 1.05, rest: 2, far: 6, r: .6, drop: ['glassfeather', 1], xp: 36, tip: 'Step into a beam that has just gone out.' },
+  prismoth: { name: 'Prismoth', trick: 'fan', blade: 11, hp: 150, speed: 1.8, dmg: 3, wind: 1.05, rest: 1.6, far: 6, r: .6, drop: ['glassfeather', 1], xp: 36, tip: 'Step into a beam that has just gone out.' },
 };
 export const X_LIGHT = [360];
 export const X_REPAIRS = [{ name: 'The silvered glass', cost: { stone: 400, iron: 100, silver: 40, skysteel: 10, silverglass: 4, stormcrest: 1 }, blurb: 'Its light will reach the Mirror Sky.' }];
@@ -46,7 +46,7 @@ export const X_WHERE = { twinore: 'On the Twin Halves, south of the Mirror Sky, 
 export const X_SAY = { silverglass: 'The beacon\u2019s next upgrade takes four.' };
 export const X_TASKS = { gleam: [['Break twin crystals', 'On the Twin Halves, south of this island. Break both twins within 12 seconds.'], ['Beat glimmers', 'They live in the Gallery, east of here.'], ['Bring twinsilver', 'Smelt twin crystals with coal in a furnace.']] };
 export const X_FOUND = { mirror: 'The sky in the ground has too many lights.', twins: 'Break a crystal, then its twin on the other side. Paths you build are copied across.', mden: 'It is standing exactly where you are not.', mlake: 'There is one of them. Or there are two.' };
-export const X_RAISED = { 10: 'Its light reaches the Mirror Sky.' };
-export const X_STEPS = [{ stage: 10, part: 'silverglass', main: 'mirror', isle: 'mirror', veins: 'twins', den: 'mden', lock: 'twinore', metal: 'twinsilver', drop: 'glassfeather', tool: 13, sword: 12, boss: 'twinswan', lair: 'mlake', who: 'gleam', name: 'The Mirror Sky',
+export const X_RAISED = { 8: 'Its light reaches the Mirror Sky.' };
+export const X_STEPS = [{ stage: 8, part: 'silverglass', main: 'mirror', isle: 'mirror', veins: 'twins', den: 'mden', lock: 'twinore', metal: 'twinsilver', drop: 'glassfeather', tool: 13, sword: 12, boss: 'twinswan', lair: 'mlake', who: 'gleam', name: 'The Mirror Sky',
   raise: 'Fit the silvered glass to the beacon', cross: 'Cross to the Mirror Sky, east of the Stormfront', hold: 'Cross to the Gallery, the dark island east of the Mirror Sky', face: 'Face Twinswan, on the Still Lake north-east of the Mirror Sky', mine: 'Break twin crystals on the Twin Halves, south of the Mirror Sky, then smelt them', beat: 'Beat creatures in the Gallery', after: 'The lake is still, and there is one swan on it.',
   book: { part: 'Made at a workbench from stormglass and silver.', raise: 'For a moment there are two beacons.', isle: 'East of the Stormfront.', metal: 'in the Gallery. Then break a crystal and its twin within 12 seconds, on the Twin Halves south of the Mirror Sky.', drop: 'The feathers come from creatures in the Gallery.', boss: 'On the Still Lake, north-east of the Mirror Sky. Stand on the crack in the middle, then step off when it dives.' } }];

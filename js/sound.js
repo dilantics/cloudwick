@@ -116,8 +116,10 @@ export function pause(on) { on = !!on; if (on === paused) return; paused = on; i
     stage is for a song in pieces: 0 asleep, 1 to 3 the parts of the fight, 4 to 10 gone out with 0 to 6 lights carried home, 11 won.
     For Hushfang it is the boss's st instead; anything but a word plays the whole song. */
 export function arena(on, boss = null, stage = 0) {
-  if (on) pause(true); let d = (on && BOSS[boss]) || null, c = 0; if (d?.cuts) { const n = d.cuts.length; if (stage >= n) { d = d.then; c = Math.min(stage - n, d.cuts.length - 1); } else c = stage; }
+  let d = (on && BOSS[boss]) || null, c = 0; if (d?.cuts) { const n = d.cuts.length; if (stage >= n) { d = d.then; c = Math.min(stage - n, d.cuts.length - 1); } else c = stage; }
   const word = typeof stage === 'string', was = low; if (d?.parts) c = word ? d.at[stage] ?? 0 : -1; low = !!(word && d?.hush?.includes(stage));
+  if (d && !paused && vol.music && !held.has(d.id)) { low = false; if (!coming.has(d.id) && Date.now() > askAt) { askAt = Date.now() + 8000; bytes(d).catch(() => {}); } return; } // not here yet: the songs go on until it is, so a slow download never means a silent fight
+  if (on) pause(true);
   if (d !== duel) { if (cur && paused && (duel || d)) stop(on ? 2.5 : 1.6); duel = d; cut = c; place = 0; if (d) retryAt = 0; } else if (c !== cut) { cut = c; if (cur?.song === d) turn(); }
   else if (low !== was && cur && cur.song === d) { const g = cur.gain.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(low ? LOW : 1, t, .05); }
   if (d?.then && ac && cur && c === d.cuts.length - 1 && held.has(d.then.id) && warm?.id !== d.then.id) unpacked(d.then).catch(() => { warm = null; }); // the end can come at any moment now, so have its music ready
@@ -129,14 +131,14 @@ function turn() {
   const leap = song.parts && cut === 2, at = leap ? 0 : song.parts && cut >= 0 ? (cut ? 0 : Math.floor(place / song.bar) * song.bar) + p % song.bar : p % length(song, cut); // a pounce does not wait for the beat
   stop(leap ? .2 : .5); begin(song, b, at, leap ? .02 : .25);
 }
-/** The boss whose arena is close, or null. Its song is downloaded then, and no other boss's is kept. */
+/** The boss Wick is most likely to meet next, or null. Its song is downloaded then, once the effects are in, and no other boss's is kept. */
 export function near(boss) {
   const d = BOSS[boss] || null; if (d !== close) { close = d; closeAt = 0; for (const b of Object.values(BOSS)) if (b !== d && b !== duel) { held.delete(b.id); held.delete(b.then?.id); } }
-  const w = !d || !vol.music ? null : !held.has(d.id) ? d : d.then && !held.has(d.then.id) ? d.then : null;
+  const w = !d || !vol.music || !sheets[SHEETS.length - 1] ? null : !held.has(d.id) ? d : d.then && !held.has(d.then.id) ? d.then : null;
   if (w && !coming.has(w.id) && Date.now() > closeAt) { const at = closeAt = Date.now() + 8000; bytes(w).then(() => { if (closeAt === at) closeAt = 0; }).catch(() => {}); }
 }
 const LOW = .05; let low = false, place = 0; // low: the song is held down to almost nothing. place: how far the stalking had got
-let cut = 0, paused = false, kept = null, duel = null, close = null, closeAt = 0; // kept: the song that was playing, and where. duel: the boss song wanted now, and cut the piece of it
+let cut = 0, paused = false, kept = null, duel = null, close = null, closeAt = 0, askAt = 0; // kept: the song that was playing, and where. duel: the boss song wanted now, and cut the piece of it
 /** The song you can hear now, as { id, name, secs }, or null while loading, resting between songs, or off. */
 export function nowPlaying() { return cur?.song ?? null; }
 /** The song that is playing, or the one coming up if none is. */

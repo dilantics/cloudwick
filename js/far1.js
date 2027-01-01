@@ -11,14 +11,13 @@ export const X_TILES = {
   vine: { name: 'Vine seed', cost: { vineseed: 1 }, solid: false, hang: true, back: {}, grow: 8, blurb: 'Grows 8 tiles out over the clouds. Nothing heavy stands on it.' },
 };
 export const X_CRAFT = {
-  mast: { in: { stormite: 4, rime: 1, emberite: 4 }, n: 1, stage: 6 },
+  mast: { in: { stormite: 4, rime: 1, emberite: 4 }, n: 1, stage: 4 },
   vineseed: { in: { vine: 6 }, n: 1, needs: 'greenwild' },
 };
 export const X_TOOLS = [{ name: 'Leafgold pickaxe', uses: 1200, fix: 'leafgold', dmg: 25, reach: 2, cost: { leafgold: 4, stick: 2, thorn: 3 }, sweep: { near: 2, part: 1 }, quick: .5, needs: 'gpit', blurb: 'What it breaks grows back in half the time.' }];
 export const X_SWORDS = [{ name: 'Leafgold blade', uses: 750, fix: 'leafgold', dmg: 18, reach: .6, spread: 2.4, snare: 1.2, cost: { leafgold: 3, stick: 1 }, needs: 'gpit', blurb: 'Small creatures it cuts move at half speed for a moment.' }];
 export const X_SETS = { leafgold: { name: 'Leafgold', needs: 'gpit', drop: 'thorn', power: 'Take root', does: 'Stand still to get hearts back, even in a fight.', times: 3 } };
 export const X_LOCKS = { leafore: { isle: 'gpit', foe: 'briarling', n: 6, name: 'The gold roots', what: 'briarlings' } };
-export const X_LAMPS = { greenkeeper: 16 };
 export const X_BOSSES = {
   // Nothing gets through while its four roots feed it. roots: where they are, from the middle. n: how many lines of thorns, by how angry it is.
   greenkeeper: { isle: 'grove', piece: 'greenheart', tag: 'Cut the four roots that feed it', roots: [[-3, -4], [3, -4], [-3, 4], [3, 4]], armour: .08, open: 5.5, warn: 1, ring: 2.5, full: ['open'],
@@ -37,8 +36,6 @@ export const X_FOES = {
 };
 // How many repairs relight the beacon. Upgrades after that push its light farther out.
 export const WON = 6;
-export const X_LIGHT = [225];
-export const X_REPAIRS = [{ name: 'The storm mast', cost: { stone: 300, copper: 60, steel: 8, mast: 4, dawnmetal: 2 }, blurb: 'Lifts the light above the weather, so it reaches the Greenwild.' }];
 // Drawn on the small sheet like every other island (see DRAWN in rules.js).
 export const X_ISLANDS = {
   greenwild: { name: 'The Greenwild', cx: 12, cy: 210, rx: 8.2, ry: 6.4, kind: 'moss', nodes: { tree: 3, rock: 3, coal: 3 }, late: 2 },

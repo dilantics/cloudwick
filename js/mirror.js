@@ -18,7 +18,7 @@ export function laid(s, x, y, kind, ev) { if (!inside(x, y) || !plain(kind)) ret
 export function lifted(s, x, y, kind, ev) { if (!inside(x, y) || !plain(kind)) return; const m = 2 * C.cx - x, k = key(m, y); if (s.tiles[k] !== kind || s.nodes[k]?.k || s.floors?.[k] || Object.values(s.machines).some(o => o.x === m && o.y === y) || Object.values(s.players).some(p => Math.abs(p.x - m - .5) < .9 && Math.abs(p.y - y - .5) < .9)) return; delete s.tiles[k]; ev.push({ e: 'untile', x: m, y, kind, run: true }); }
 
 // ---------- creatures
-const beam = (s, ok, x, y, a, from, to, r, t) => { for (let l = from; l <= to; l += r * 1.5) P.blast(s, ok, x + Math.cos(a) * l, y + Math.sin(a) * l, r, t, 'glint', { a }); };
+const beam = (s, ok, x, y, a, from, to, r, t) => { for (let l = from; l <= to; l += r * 1.5) P.blast(s, ok, x + Math.cos(a) * l, y + Math.sin(a) * l, r, t, 'glint', { a, n: 2 }); };
 export const TRICKS = {
   reflect(c) { const { s, f, F, p, dt, ev, ok, go } = c, I = R.ISLANDS[f.isle];
     if (f.st === 'chase') { const off = (f.id % 3 - 1) * .5, x = 2 * I.cx + 1 - p.x, y = p.y + off, u = x - f.x, v = y - f.y, l = Math.hypot(u, v); if (l > .1) { const w = Math.min(l, F.speed * dt) / l; go(u * w, v * w); }
@@ -44,13 +44,14 @@ export const boss = { twinswan(s, f, B, here, near, dt, ev, ok, L) {
   if (f.st === 'walk') { if (!p) return; go(mid + (f.side || -1) * B.apart, Math.max(A.cy - 3, Math.min(A.cy + 3.5, p.y)), R.FOES[f.kind].speed * (f.mad ? 1.5 : 1)); if (f.t > 0) return; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind });
     const n = f.turn++ % 3; if (n === 0) { f.st = 'call'; f.t = D.look * (f.mad ? .85 : 1); f.dives = f.mad ? 2 : 1; return; }
     if (n === 1) { const G = B.comb, laps = f.mad ? 3 : 2, y0 = A.cy + .5 + (L.rand(s) < .5 ? 0 : G.gap / 2); for (let k = 0; k < laps; k++) for (let i = -4; i <= 4; i++) { const y = y0 + (i + (k % 2) * .5) * G.gap; for (let x = -7; x <= 7; x += G.r * 1.6) P.blast(s, ok, mid + x, y, G.r, G.secs + k * G.next, 'glint', { a: 0, n: 1 }); } f.st = 'cast'; f.t = G.secs + (laps - 1) * G.next + .15; f.swap = f.hp < f.max * .75 || f.again; return; }
-    const l = f.mad ? ['order', 'wings', 'row'] : f.hp < f.max * .75 ? ['row', 'order'] : ['order']; f.seq = null; return P.start(s, f, l[(f.spec = (f.spec ?? -1) + 1) % l.length], L); }
+    const l = f.mad ? ['order', 'flip', 'wings', 'row'] : f.hp < f.max * .75 ? ['flip', 'row', 'order'] : ['order']; f.seq = f.flip = null; return P.start(s, f, l[(f.spec = (f.spec ?? -1) + 1) % l.length], L); }
+  if (f.st === 'more' && f.move === 'flip') return Ac.flip(s, f, here, A, ok, ev, L, calm);
   if (f.st === 'more' && f.move === 'order') return Ac.order(s, f, here, A, ev, L, calm);
   // A beam between the two of them, along the row you stand on, again and again.
-  if (f.st === 'more' && f.move === 'row') { const Q = B.row, n = f.mad ? Q.mad : Q.n; return P.more(f, k => { if (k >= n || !p) return k === n && Q.secs - Q.every + .1; for (let x = -7; x <= 7; x += Q.gap) P.blast(s, ok, mid + x, p.y, Q.r, Q.secs, 'glint', { a: 0, n: 2 }); return Q.every; }, calm); }
+  if (f.st === 'more' && f.move === 'row') { const Q = B.row, n = f.mad ? Q.mad : Q.n; return P.more(f, k => { if (k >= n || !p) return k === n && Q.secs - Q.every + .1; for (let x = -7; x <= 7; x += Q.gap) P.blast(s, ok, mid + x, p.y, Q.r, Q.secs, 'glint', { a: 0, n: 3 }); return Q.every; }, calm); }
   // Light closes in from both sides. The middle is safe, and then it is not.
-  if (f.st === 'more') { const Q = B.wings, col = x => { for (let y = -6.5; y <= 6.5; y += 1.2) P.blast(s, ok, mid + x, A.cy + .5 + y, Q.r, Q.secs, 'glint', { a: Math.PI / 2, n: 2 }); }; return P.more(f, k => { if (k < Q.at.length) { col(Q.at[k]); col(-Q.at[k]); return k === Q.at.length - 1 ? Q.last : Q.every; } if (k > Q.at.length) return false; col(-.6); col(.6); return Q.secs + .1; }, calm); }
-  if (f.st === 'call') { if (f.t > 0) return; if (!p) return calm(); const t = D.secs * (f.mad ? .88 : 1); f.due = { x: p.x, y: p.y, x0: f.x, y0: f.y, t, max: t }; both(p.x, p.y, D.r, t, { n: 2 }); f.st = 'dive'; f.t = t; return; }
+  if (f.st === 'more') { const Q = B.wings, col = x => { for (let y = -6.5; y <= 6.5; y += 1.2) P.blast(s, ok, mid + x, A.cy + .5 + y, Q.r, Q.secs, 'glint', { a: Math.PI / 2, n: 3 }); }; return P.more(f, k => { if (k < Q.at.length) { col(Q.at[k]); col(-Q.at[k]); return k === Q.at.length - 1 ? Q.last : Q.every; } if (k > Q.at.length) return false; col(-.6); col(.6); return Q.secs + .1; }, calm); }
+  if (f.st === 'call') { if (f.t > 0) return; if (!p) return calm(); const t = D.secs * (f.mad ? .88 : 1); f.due = { x: p.x, y: p.y, x0: f.x, y0: f.y, t, max: t }; both(p.x, p.y, D.r, t, { n: 3 }); f.st = 'dive'; f.t = t; return; }
   if (f.st === 'dive') { const b = f.due; b.t -= dt; const u = Math.max(0, Math.min(1, 1 - b.t / .38)); f.x = b.x0 + (b.x - b.x0) * u; f.y = b.y0 + (b.y - b.y0) * u; if (b.t > 0) return; f.due = null; ev.push({ e: 'slam', x: f.x, y: f.y, soft: true });
     if (Math.abs(b.x - mid) < D.crack) { f.x = mid - .8; ev.push({ e: 'crack', x: mid, y: f.y }, { e: 'shatter', x: mid, y: f.y }); P.clear(s, 'glint'); P.clear(s, f.kind); f.st = 'open'; f.t = B.open; return; }
     f.side = f.x < mid ? -1 : 1; if (--f.dives > 0) { f.st = 'call'; f.t = D.look * .7; return; } f.st = 'cast'; f.t = .5; return; }

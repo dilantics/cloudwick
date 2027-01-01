@@ -105,7 +105,7 @@ const songs = (s, p) => {
   const x = Math.floor(p.x), y = Math.floor(p.y), i = S.isleAt(x, y), here = b => s.foes.some(f => f.isle === b && R.FOES[f.kind].boss), there = started && R.ISLANDS[i]?.boss && here(i);
   den = there || (started && i === den) ? i : null; const f = there && s.foes.find(f => f.isle === i && R.FOES[f.kind].boss); out = f ? f.st === 'last' : out && den != null;
   Snd.arena?.(den != null, f || out ? R.ISLANDS[i]?.boss : null, f ? stageOf(f) : 11);
-  const by = Object.keys(R.BOSSES).filter(b => { const I = R.ISLANDS[R.BOSSES[b].isle]; return started && Math.hypot(I.cx - x, I.cy - y) < 40 && here(R.BOSSES[b].isle); }).sort((a, b) => { const far = k => { const I = R.ISLANDS[R.BOSSES[k].isle]; return Math.hypot(I.cx - x, I.cy - y); }; return far(a) - far(b); })[0] || null; Snd.near?.(by); // fetched on the way there
+  const by = Object.keys(R.BOSSES).filter(b => { return started && (!s.beaten?.[b] || here(R.BOSSES[b].isle)); }).sort((a, b) => { const far = k => { const I = R.ISLANDS[R.BOSSES[k].isle]; return Math.hypot(I.cx - x, I.cy - y); }; return far(a) - far(b); })[0] || null; Snd.near?.(by); // the nearest boss still to beat: its song is fetched long before the fight
 };
 const ownerOf = (s, id) => { const n = (s.players[id] || s.guests?.[id])?.name; return n ? n + '\u2019s' : 'your friend\u2019s'; };
 function hud() {
@@ -458,7 +458,7 @@ function person(id) { if (!st().people[id]) send({ t: 'help', id }); show(() => 
 }); }
 // The stairs Wick is standing by, if they lead anywhere.
 function ways() { const p = me(), F = S.floorOf(p); if (!F) return null; const q = S.STAIRS[F.mine + F.floor], by = ([a, b]) => Math.hypot(a + .5 - p.x, b + .5 - p.y) < 1.8; if (F.lode) return by(q.up) ? { m: 'lode', to: 0 } : null; return by(q.up) ? { m: F.mine, to: 0 } : F.floor < R.FLOORS && S.mineOf(st(), F.mine).done >= F.floor && by(q.down) ? { m: F.mine, to: F.floor + 1 } : null; }
-const bladeSay = n => (l => st().sword >= n ? `Your ${l} is not in your bag. Bring it` : `Bring ${/^[aeiou]/.test(l) ? 'an' : 'a'} ${l} or better`)(R.SWORDS[st().sword === n ? n : R.askBlade(n)].name.toLowerCase());
+const bladeSay = n => (l => st().sword >= n ? `Your ${l} is not in your bag. Bring it` : `Bring ${/^[aeiou]/.test(l) ? 'an' : 'a'} ${l}${R.SWORDS[n].side ? '' : ' or better'}`)(st().sword === n ? R.SWORDS[n].name.toLowerCase() : R.bladeName(n));
 const opens = o => o.tool ? 'a ' + R.TOOLS[o.tool].name.toLowerCase() : o.sword || o.blade ? 'the ' + R.SWORDS[R.askBlade(o.blade)].name.toLowerCase() : 'the crucible to be open';
 // A hidden place: what it needs, or the picture inside. Once opened it stays until you have put the picture away, then fades.
 const shown = n => { const c = el('canvas', 'board'), q = picture(n); c.width = q.width; c.height = q.height; c.getContext('2d').drawImage(q, 0, 0); c.style.width = '336px'; c.style.cursor = 'default'; c.setAttribute('role', 'img'); c.ariaLabel = `Picture ${n + 1} of 10`; return c; };
@@ -506,7 +506,7 @@ function recall(k) { show(() => {
   const prize = S.rewardOf(s); sheet(F.name, `It can be called back, stronger.${n ? ` You have beaten it again ${n > 1 ? n + ' times' : 'once'}.` : ''}`,
     el('div', 'part', img(Q.keep, ''), el('div', '', el('b', '', n ? K.name : 'It leaves a keepsake'), el('small', '', n ? K.does : 'Only the first time. You wear one at a time.'))),
     el('div', 'part', img(Object.keys(prize)[0], ''), el('div', '', el('b', '', 'Every win'), el('small', '', Object.entries(prize).map(([i, c]) => `${c} ${R.ITEMS[i].name.toLowerCase()}s`).join(' and ')))),
-    el('div', 'part', img('ember', ''), el('div', '', el('b', '', paid ? 'The offering is made' : 'Offering'), paid ? el('small', '', 'It holds until you win.') : cost(Q.cost)), btn('act', 'Fight', () => { send({ t: 'rematch', kind: k }); close(); }, low || (!paid && !S.canPay(s, Q.cost, me())))), low ? el('p', 'more', `Bring the ${R.SWORDS[R.askBlade(F.blade)].name.toLowerCase()}.`) : null);
+    el('div', 'part', img('ember', ''), el('div', '', el('b', '', paid ? 'The offering is made' : 'Offering'), paid ? el('small', '', 'It holds until you win.') : cost(Q.cost)), btn('act', 'Fight', () => { send({ t: 'rematch', kind: k }); close(); }, low || (!paid && !S.canPay(s, Q.cost, me())))), low ? el('p', 'more', `Bring ${R.bladeFor(k)}.`) : null);
 }); }
 function hatch(m) { if (m === 'lode') return Book.mine(); show(() => {
   const s = st(), M = R.MINES[m], q = S.mineOf(s, m), ok = S.hatchOpen(s, m); if (again('mine' + ok + q.done)) return;

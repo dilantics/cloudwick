@@ -59,7 +59,7 @@ export function saved(kept) {
 }
 
 // ---------- the list of worlds
-const mins = n => n < 60 ? `${n} min` : `${Math.floor(n / 60)} h ${n % 60} min`, about = w => { if (w.mins == null) try { const o = JSON.parse(W.text(w.id)), s = o.s; w.stage = s.stage; w.six = o.rev >= 14 ? 1 : undefined; w.mins = Math.round(s.time / 60); } catch {} const n = W.rungs(w), up = n - R.WON; return `${up < 0 ? `${n} of ${R.WON} repairs` : up ? `Beacon lit, ${up} of ${R.REPAIRS.length - R.WON} upgrades` : 'Beacon lit'}, ${mins(w.mins || 0)}`; };
+const mins = n => n < 60 ? `${n} min` : `${Math.floor(n / 60)} h ${n % 60} min`, about = w => { if (w.mins == null) try { const o = JSON.parse(W.text(w.id)), s = o.s; w.stage = s.stage; w.six = o.rev >= 46 ? 2 : o.rev >= 14 ? 1 : undefined; w.mins = Math.round(s.time / 60); } catch {} const n = W.rungs(w), up = n - R.WON; return `${up < 0 ? `${n} of ${R.WON} repairs` : up ? `Beacon lit, ${up} of ${R.REPAIRS.length - R.WON} upgrades` : 'Beacon lit'}, ${mins(w.mins || 0)}`; };
 // Opens another world. The one that was open is already written down.
 const readable = id => { if (m.reads(W.text(id))) return true; m.toast('Refresh the page, then open it.', 'Refresh to play this world', 6); return false; };
 function open(id, quiet) { if (room) stop(); W.choose(id); m.home(); if (!quiet) { m.close(); m.toast('', W.world(id)?.name || ''); } }

@@ -7,7 +7,7 @@ import { tintOf } from './pools.js';
 import { HUES, colorsOf, okHue } from './hues.js';
 import { wishPic } from './skyart.js';
 import { LID } from './trashart.js'; import * as Lu from './lures.js'; import * as R from './rules.js';
-import * as Rail from './rails.js'; import * as Mk from './makers.js'; import * as Mg from './magic.js'; import { drawGreen, glowGreen } from './greenart.js'; import { paint as toppled } from './toppleart.js'; import { drawFar, glowFar, farEvent, FAR_LOOKS } from './farart.js'; import { drawMagic, magicEvent, magicGlow } from './magicart.js'; import { drawEchoes, echoEvent, echoGlow } from './echoart.js'; import * as Lines from './lines.js'; import { paint as paintBridges } from './bridges.js'; import * as S from './sim.js';
+import * as Rail from './rails.js'; import * as Mk from './makers.js'; import * as Mg from './magic.js'; import { drawGreen, glowGreen } from './greenart.js'; import { paint as toppled } from './toppleart.js'; import { paint as hushed, over as snowed } from './hushart.js'; import { drawFar, glowFar, farEvent, FAR_LOOKS } from './farart.js'; import { drawMagic, magicEvent, magicGlow } from './magicart.js'; import { drawEchoes, echoEvent, echoGlow } from './echoart.js'; import * as Lines from './lines.js'; import { paint as paintBridges } from './bridges.js'; import * as S from './sim.js';
 import * as A from './art.js'; import { Sky } from './sky.js';
 import { duskR } from './moves.js';
 import { drawGulp } from './gulpart.js';
@@ -118,7 +118,7 @@ export class View {
 
   // Warnings on the ground, the boulders and the boss itself.
   boss(g, s, f, list, X, Y, sh, t) {
-    const as = S.bossOf(f).as || f.kind; if (as === 'topplestone') return toppled(this, g, s, f, list, X, Y, sh, t); if (as === 'swallower') return this.worm(g, s, f, list, X, Y, sh, t); if (as === 'tidecap') return this.crab(g, s, f, list, X, Y, sh, t); if (as === 'snuffer') return this.snuffer(g, s, f, list, X, Y, sh, t);
+    const as = S.bossOf(f).as || f.kind; if (as === 'hushfang') return hushed(this, g, s, f, list, X, Y, sh, t); if (as === 'topplestone') return toppled(this, g, s, f, list, X, Y, sh, t); if (as === 'swallower') return this.worm(g, s, f, list, X, Y, sh, t); if (as === 'tidecap') return this.crab(g, s, f, list, X, Y, sh, t); if (as === 'snuffer') return this.snuffer(g, s, f, list, X, Y, sh, t);
     const B = S.bossOf(f), A_ = this.art, x = X(f.x), y = Y(f.y), warn = 'rgba(255,95,70,.3)', edge = '#ff7f66';
     for (const [a, b] of f.loose || []) list.push([b + .4, () => { const c = A_.boulder, w = 27, h = 26; sh(X(a), Y(b + .35), 11); g.drawImage(c, X(a) - 13, Y(b + .6) - h, w, h); }]);
     if (f.st === 'lift') list.push([f.y + .6, () => { const u = 1 - f.t / R.MOVES.toss.lift, c = A_.boulder; g.drawImage(c, x - 17 + Math.round(Math.sin(t * 40)), Math.round(Y(f.y) - 26 - u * 30)); }]);
@@ -309,7 +309,7 @@ export class View {
     for (const f of this.flares) { f.l -= dt; g.strokeStyle = '#ffe9a6'; g.lineWidth = 2; g.beginPath(); g.arc(X(f.x), Y(f.y) - 6, (1 - f.l / .4) * 48, 0, 7); g.stroke(); } this.flares = this.flares.filter(f => f.l > 0);
     this.light(s, g, X, Y, t); this.capView = ui.build?.cat === 'wire'; if (under) { Lines.over(this, g, s, see, X, Y); for (const l of front) l[1](); } if (ui.build) this.buildOverlay(s, g, ui, X, Y, t);
     if (p.mine != null && (p.dig || !(s.nodes[p.mine]?.k && s.nodes[p.mine].t <= 0)) && S.laidAt(s, p.mine) && p.floor < 3) g.drawImage(this.cracks(Math.min(3, Math.ceil(3 - p.floor) + 1)), X(p.mine % W), Y(p.mine / W | 0));
-    if (!cave && !ui.title) this.weather(s, g, X, Y, t);
+    if (!cave && !ui.title) this.weather(s, g, X, Y, t); snowed(this, g, s, this.w, this.h, t);
     const aim = p.mine != null ? [p.mine % W, p.mine / W | 0] : ui.path?.aim || (!ui.build && ui.hover && this.hot(s, ...ui.hover, ui)); if (aim) this.brackets(g, s, X(aim[0]), Y(aim[1]), s.nodes[S.key(...aim)], t); this.top(s, p, dt, ui);
   }
   // The fishing line and its float.

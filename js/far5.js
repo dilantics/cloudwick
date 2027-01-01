@@ -4,7 +4,7 @@ export const X_ITEMS = { sunbowl: { name: 'Sun bowl' }, coldash: { name: 'Cold a
 export const X_PARTS = ['sunbowl'], X_MATS = ['coldash'];
 export const X_METALS = { sunmetal: { name: 'Sunmetal', ore: 'sunore', tool: 13, hp: 200, secs: 6, xp: 38, tone: ['#a8542a', '#f0a03c', '#ffe08c', '#ffffff'], needs: 'ddeep', node: 'Sun cinder' } };
 export const X_TILES = { sunash: { name: 'Ash', cost: {}, solid: true, wild: true } };
-export const X_CRAFT = { sunbowl: { in: { twinsilver: 3, stormglass: 3, pearlsteel: 3, leafgold: 3 }, n: 1, stage: 10 } };
+export const X_CRAFT = { sunbowl: { in: { twinsilver: 3, stormglass: 3, pearlsteel: 3, leafgold: 3 }, n: 1, stage: 8 } };
 export const X_TOOLS = [{ name: 'Sunmetal pickaxe', uses: 2600, fix: 'sunmetal', dmg: 100, reach: 3, cost: { sunmetal: 4, stick: 2, coldash: 3 }, sweep: { near: 2, part: 1 }, quick: .5, pull: 12, arcs: { every: 5, to: 5, n: 3 }, twice: 4, needs: 'ddeep', blurb: 'Breaks nearly everything in one or two blows, a tile farther away.' }];
 export const X_SWORDS = [{ name: 'Sunmetal blade', uses: 1300, fix: 'sunmetal', dmg: 45, reach: .8, spread: 2.6, snare: 1.2, brave: .06, cost: { sunmetal: 3, stick: 1 }, needs: 'ddeep', blurb: 'Hits 6% harder for every missing heart.' }];
 export const X_SETS = { sunmetal: { name: 'Sunmetal', needs: 'ddeep', drop: 'coldash', power: 'Own light', does: 'Burns creatures close to you. The Dark Sun\u2019s ground holds wherever you walk.', near: 2.6, part: .3, hold: 1.7 } };
@@ -14,13 +14,13 @@ export const X_BOSSES = { darksun: { isle: 'dsun', piece: 'sunember', tag: 'Stan
   bowls: [[-4.1, -3.3], [4.1, -3.3], [-4.1, 3.8], [4.1, 3.8]], light: { near: 1.5, secs: .7 }, burn: [999, 26, 17],
   flare: { at: [2.3, 3.5, 4.7, 5.9, 7], arms: [3, 3, 4], laps: 3, turn: .42, r: .74, secs: 1.15, next: .6 }, dim: { secs: [3.2, 2.9, 2.6], r: 1.7, n: 3 }, calm: 1.1, madcalm: .7 } };
 export const X_FOES = {
-  darksun: { name: 'The Dark Sun', blade: 13, hp: 18000, speed: 0, dmg: 2, big: true, boss: true, size: 1.7, drop: ['sunember', 1], xp: 600 },
+  darksun: { name: 'The Dark Sun', blade: 13, hp: 21500, speed: 0, dmg: 3, big: true, boss: true, size: 1.7, drop: ['sunember', 1], xp: 600 },
   // Creeps from the sun to a bowl that burns, and puts it out.
   gloam: { name: 'Thief of light', blade: 1, hp: 1, speed: 0, dmg: 0, still: true, big: true, drop: ['coldash', 1], xp: 0 },
   // Shuts a ring of embers around you, with one way out.
-  ashling: { name: 'Ashling', trick: 'embers', blade: 12, hp: 165, speed: 1.9, dmg: 2, wind: 1.15, rest: 2, far: 5.5, n: 8, at: 1.9, r: .66, drop: ['coldash', 1], xp: 44, tip: 'Leave the ring through the gap.' },
+  ashling: { name: 'Ashling', trick: 'embers', blade: 12, hp: 205, speed: 2.1, dmg: 3, wind: 1.1, rest: 1.6, far: 5.5, n: 8, at: 1.9, r: .66, drop: ['coldash', 1], xp: 44, tip: 'Leave the ring through the gap.' },
   // Breathes in, and you with it.
-  wane: { name: 'Wane', trick: 'drink', blade: 12, hp: 190, speed: 1.5, dmg: 3, wind: 1.7, rest: 2.3, far: 5, r: 2.2, pull: .55, drop: ['coldash', 2], xp: 48, tip: 'When it breathes in, keep walking away.' },
+  wane: { name: 'Wane', trick: 'drink', blade: 12, hp: 240, speed: 1.7, dmg: 4, wind: 1.7, rest: 1.9, far: 5, r: 2.2, pull: .55, drop: ['coldash', 2], xp: 48, tip: 'When it breathes in, keep walking away.' },
 };
 export const X_LIGHT = [405];
 export const X_REPAIRS = [{ name: 'The sun bowls', cost: { stone: 500, skysteel: 12, sunbowl: 4, swanplume: 1 }, blurb: 'Its light will reach the last island.' }];
@@ -46,7 +46,7 @@ export const X_WHERE = { sunore: 'On the island of the Dark Sun, with a twinsilv
 export const X_SAY = { sunbowl: 'The beacon\u2019s last upgrade takes four.' };
 export const X_TASKS = { dusk: [['Break sun cinders', 'On this island. Lamps make the ground hold.'], ['Beat wanes', 'They live in the Umbra, north-east of here.'], ['Bring sunmetal', 'Smelt sun cinders with coal in a furnace.']] };
 export const X_FOUND = { dark: 'Only lit ground holds. Lamps burn for two minutes. Stand still to light them again.', ddeep: 'It is warmer in here than it looks. That is not a good sign.', dsun: 'It is only very tired.' };
-export const X_RAISED = { 11: 'Its light reaches the last island.' };
-export const X_STEPS = [{ stage: 11, part: 'sunbowl', main: 'dark', isle: 'dark', den: 'ddeep', lock: 'sunore', metal: 'sunmetal', drop: 'coldash', tool: 14, sword: 13, boss: 'darksun', lair: 'dsun', who: 'dusk', name: 'The Dark Sun', final: true,
+export const X_RAISED = { 9: 'Its light reaches the last island.' };
+export const X_STEPS = [{ stage: 9, part: 'sunbowl', main: 'dark', isle: 'dark', den: 'ddeep', lock: 'sunore', metal: 'sunmetal', drop: 'coldash', tool: 14, sword: 13, boss: 'darksun', lair: 'dsun', who: 'dusk', name: 'The Dark Sun', final: true,
   raise: 'Fit the sun bowls to the beacon', cross: 'Cross to the last island, east of the Mirror Sky', hold: 'Cross to the Umbra, the dark island in the north-east', face: 'Go to the Last Hearth, south of the last island', mine: 'Set lamps on the last island, break sun cinders where the ground holds, then smelt them', beat: 'Beat creatures in the Umbra', stay: 'Stand still beside the sun for a while', after: 'Every light is home.',
   book: { part: 'Made at a workbench from leafgold, pearlsteel, stormglass and twinsilver.', raise: 'There is nowhere left for it to reach after this.', isle: 'East of the Mirror Sky. Ground only holds in the light, so bring lamps.', metal: 'in the Umbra, then break sun cinders. Lamps make the ground hold. Stand still to light them again.', drop: 'The ash comes from creatures in the Umbra.', boss: 'At the Last Hearth, south of the last island. Light all four bowls, and the sun opens.' } }];

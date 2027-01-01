@@ -281,8 +281,8 @@ function landed(s, f, x, y, ev) { const I = ISLANDS[f.isle], M = I.floor === 2 &
 const temper = (s, on) => !worn(s, on) && s.tempers[on];
 const shrineAt = (s, x, y) => [...Object.values(SHRINE_AT), ...Object.keys(HATCH).map(m => hatchAt(s, m))].some(q => q[0] === x && q[1] === y) || secretHere(s, x, y);
 export const isBeacon = (x, y) => x === BEACON.x && y === BEACON.y;
-// How many repairs are done by the time a boss is due. The fire ring has no boss, so everyone after it comes one later.
-const LATE = R.GLOWS.indexOf('fire'); export const dueAt = boss => { if (boss === 'topplestone') return 3; const n = Object.keys(R.BOSSES).filter(k => k !== 'topplestone').indexOf(boss); return n < LATE ? n : n + 1; };
+// How many repairs are done by the time a boss is due: its piece goes into the next one.
+export const dueAt = boss => { const r = R.nextFor(boss); return r ? R.REPAIRS.indexOf(r) : R.REPAIRS.length; };
 // Which of the beacon's seven lights burn.
 export const glows = s => R.GLOWS.map((_, n) => n < R.WON ? s.stage > n : !!s.beaten.darksun || s.stats.sunAt > 0);
 // A boss you beat teaches you its machine. Worlds from before that count the repair its piece went into.
@@ -719,7 +719,7 @@ function doAct(s, pid, a, ev) {
     }
     case 'fight': { if (s.foes.some(f => f.id === a.id)) { p.foe = a.id; p.mine = null; } break; }
     case 'rematch': { // a second fight: health to match the blade you own, and a boss that rages from the first moment
-      const k = a.kind, Q = Object.hasOwn(R.REMATCH, k) && R.REMATCH[k]; if (!Q || !recalls(s).includes(k)) break; const [x, y] = recallAt(k); if (Math.hypot(p.x - x - .5, p.y - y - .5) > 3.2) { no('Walk closer to the stone'); break; } if (cuts(s) < R.FOES[k].blade) { no(`Bring the ${R.SWORDS[R.askBlade(R.FOES[k].blade)].name.toLowerCase()}`); break; }
+      const k = a.kind, Q = Object.hasOwn(R.REMATCH, k) && R.REMATCH[k]; if (!Q || !recalls(s).includes(k)) break; const [x, y] = recallAt(k); if (Math.hypot(p.x - x - .5, p.y - y - .5) > 3.2) { no('Walk closer to the stone'); break; } if (cuts(s) < R.FOES[k].blade) { no(`Bring ${R.bladeFor(k)}`); break; }
       if (!s.paid?.[k]) { if (!canPay(s, Q.cost, p)) { no('Not enough ' + missing(s, Q.cost, p)); break; } pay(s, Q.cost, p); (s.paid ||= {})[k] = true; }
       const hp = Q.hits * (R.grown(R.SWORDS[bestOf(s, 'sword')], s.sword) || {}).dmg * crowd(s), f = { id: s.nextId++, isle: R.BOSSES[k].isle, kind: k, x: x + .5, y: y + .5, st: 'wake', t: 1.6, hp, max: hp, again: true, kx: 0, ky: 0, hurt: 0, dx: 0, dy: 0, rocks: [] }; setPart(f, 0); s.foes = s.foes.filter(o => o.isle !== f.isle); s.foes.push(f); ev.push({ e: 'boss', kind: k, x: f.x, y: f.y }); break; }
     case 'guard': { if (wears(s, p, 'shield') !== 'buckler' || p.ride || s.time - (p.guardAt ?? -99) < R.SHIELD.again) break; p.guardAt = s.time; p.line = null; p.dash = 0; ev.push({ e: 'guard', pid, x: p.x, y: p.y }); break; }
@@ -1062,7 +1062,7 @@ function stepPlayer(s, p, pid, dt, ev) {
   for (const c of R.CHESTS) if (!s.gifts[c.id] && Math.hypot(c.cx + .5 - p.x, c.cy + .5 - p.y) < 1.15) { s.gifts[c.id] = true; for (const i in c.give) give(s, i, c.give[i], p.x, p.y, ev, pid); ev.push({ e: 'gift', id: c.id, x: c.cx, y: c.cy }); }
   for (const i of ISLETS) if (!s.gifts[i.id] && Math.hypot(i.cx + .5 - p.x, i.cy + .5 - p.y) < 1.1) { s.gifts[i.id] = true; learn(s, pid, 'exploring', R.WILD.islet, 5, ev); ev.push({ e: 'gift', id: i.id, x: i.cx, y: i.cy }); }
 }
-const speedOf = (s, p) => 3.9 * Hu.walks(p) * Wild.stride(p) * Mg.raftPace(s, p) * (sky(s) === 'wind' ? R.SKIES.wind.speed : 1) * Wo.pace(s, () => !Mg.flying(s, p) && !bossAt(s, p), () => Pl.beside(s, Math.floor(p.x), Math.floor(p.y))) * (boon(s, 'wren') ? 1.12 : 1) * (p.slow > 0 && !Mg.warm(s, p) ? R.BOSSES.tidecap.slow : 1) * (dining(s, p, 'slip') || Mg.flying(s, p) ? 1 : Gr.tangle(s, p)) * Far.pace(s, p) * (chilled(p) ? ISLANDS.frost.cold.slow : 1);
+const speedOf = (s, p) => 3.9 * Hu.walks(p) * Wild.stride(p) * Mg.raftPace(s, p) * (sky(s) === 'wind' ? R.SKIES.wind.speed : 1) * Wo.pace(s, () => !Mg.flying(s, p) && !bossAt(s, p), () => Pl.beside(s, Math.floor(p.x), Math.floor(p.y))) * (boon(s, 'wren') ? 1.12 : 1) * (p.slow > 0 && !Mg.warm(s, p) && !keeps(s, p, 'softpaw') ? R.BOSSES.tidecap.slow : 1) * (dining(s, p, 'slip') || Mg.flying(s, p) ? 1 : Gr.tangle(s, p)) * Far.pace(s, p) * (chilled(p) && !keeps(s, p, 'softpaw') ? ISLANDS.frost.cold.slow : 1);
 // Walking, sliding round things, shoves and dashes. Changes only where p is.
 export function walk(s, p, dt, speed = speedOf(s, p)) {
   const up = Mg.flying(s, p); if (!up && Rail.ride(s, p, dt, speed)) return [Math.floor(p.x), Math.floor(p.y)];
@@ -1091,7 +1091,7 @@ export function walk(s, p, dt, speed = speedOf(s, p)) {
 
 // ---------- the dark patches. Creatures want Wick's flame, and never leave their patch.
 // Asleep, waking or under the sand: nothing to hit.
-export const hidden = f => ['sleep', 'wake', 'under', 'wait', 'cups'].includes(f.st);
+export const hidden = f => ['sleep', 'wake', 'under', 'wait', 'cups', 'prowl'].includes(f.st);
 // The Frost: away from a lamp or furnace for a while, Wick slows down. It never hurts.
 export const chilled = p => p.cold > ISLANDS.frost.cold.after;
 export const capOf = (s, m) => statOf(m).cap * (boon(s, 'cobb') ? 2 : 1);
@@ -1142,7 +1142,7 @@ function cut(s, p, pid, struck, ev, flare, onBoss, stone) { // stone = thrown by
 // How long this warning lasts; f.w remembers it, for drawing.
 const winds = (f, n) => f.w = f.t = n * (f.mad ? R.RAGE : 1);
 export const bossOf = f => { const B = R.BOSSES[f.kind]; return B.parts ? { ...B, ...B.parts[f.part || 0] } : B; };
-function setPart(f, n) { f.part = n; const B = bossOf(f), I = ISLANDS[f.isle]; f.x = I.cx + .5; f.y = I.cy + .5; f.rocks = (B.rocks || B.slabs || []).map(() => 0); f.loose = []; f.pools = []; f.laid = 0; f.dusk = null; f.dusks = 0; f.casts = 0; f.lit = B.lamps?.map(() => 1); f.warm = null; f.tide = 0; f.slams = 0; f.moves = 0; f.twice = f.both = false; f.ax = 0; f.twins = f.spot = f.wind = f.seq = f.balls = f.spark = null; f.rim = f.given = 0; f.hunts = []; }
+function setPart(f, n) { f.part = n; const B = bossOf(f), I = ISLANDS[f.isle]; f.x = I.cx + .5; f.y = I.cy + .5; f.rocks = (B.rocks || B.slabs || []).map(() => 0); f.loose = []; f.pools = []; f.laid = 0; f.dusk = null; f.dusks = 0; f.casts = 0; f.lit = B.lamps?.map(() => 1); f.warm = null; f.tide = 0; f.slams = 0; f.moves = 0; f.twice = f.both = false; f.ax = 0; f.twins = f.spot = f.wind = f.seq = f.balls = f.spark = null; f.rim = f.given = 0; f.hunts = []; f.steps = []; f.hunt = []; f.gaps = []; f.flip = null; }
 function nextPart(s, f, ev) { const P = R.BOSSES[f.kind].parts, n = P?.length, at = f.part || 0; if (!P || at >= n - 1 || f.hp > f.max * (n - 1 - at) / n) return false; f.hp = f.max * (n - 1 - at) / n; ev.push({ e: 'poof', x: f.x, y: f.y, kind: f.kind }); setPart(f, at + 1); if (!f.again) s.part = at + 1; f.st = 'wake'; f.t = 2; ev.push({ e: 'boss', kind: f.kind, x: f.x, y: f.y, part: at + 1 }); return true; }
 // Anything that glows for a moment and then goes off: vents on the Ember, and what is left of a cinder.
 function stepBlasts(s, dt, ev) {
@@ -1223,6 +1223,7 @@ function stepBoss(s, f, ps, dt, ev) {
   const d = near ? near[0] : 99, p = near?.[1];
   if (f.st === 'sleep') { f.max = bossHp(s, f.kind); f.hp = B.parts ? f.max * (B.parts.length - (f.part || 0)) / B.parts.length : f.max; if (B.lamps) f.lit = B.lamps.map(() => 1); s.foes = s.foes.filter(o => !(o.minion && o.isle === f.isle)); if (d < 2.8 && !(f.t > 0) && B.lock && sealed(s, B.lock)) { f.t = 3; const L = R.LOCKS[B.lock]; ev.push({ e: 'shut', x: f.x, y: f.y - .6, left: L.n - (s.locks[B.lock] || 0), what: L.what, pid: near[2] }); } else if (d < 2.8 && !(f.t > 0) && B.key && !everyones(s, B.key) && !(s.part > 0)) { f.t = 3; ev.push({ e: 'shut', x: f.x, y: f.y - .6, key: B.key, pid: near[2] }); } else if (d < 2.8 && !(f.t > 0) && dim(s, f.kind)) { f.t = 4; ev.push({ e: 'shut', x: f.x, y: f.y - .6, lamps: R.LAMPS[f.kind], have: lamps(s), pid: near[2] }); } else if (d < 2.8 && !(f.t > 0)) { if (s.sword < F.blade) { f.t = 2.5; ev.push({ e: 'block', x: f.x, y: f.y - .6, need: F.blade, asleep: true, pid: near[2] }); } else { f.st = 'wake'; f.t = 1.6; f.slams = 0; ev.push({ e: 'boss', kind: f.kind, x: f.x, y: f.y }); } } return; }
   const mad = !!f.again || f.hp < f.max / 2; if (mad && !f.mad) ev.push({ e: 'rage', kind: f.kind, x: f.x, y: f.y }); f.mad = mad;
+  Ac.beside(s, f, here, p, dt, ev, ok, { rand, harm });
   const as = B.as || f.kind; if (as === 'swallower') return stepWorm(s, f, here, near, dt, ev, ok);
   if (as === 'tidecap') return stepCrab(s, f, here, near, dt, ev, ok);
   if (as === 'snuffer') return stepSnuffer(s, f, here, near, dt, ev, ok);
@@ -1246,7 +1247,7 @@ function stepBoss(s, f, ps, dt, ev) {
     if (i >= 0) { f.rocks[i] = B.rockBack; f.st = 'open'; f.t = B.open; f.twice = 0; ev.push({ e: 'crack', x: B.rocks[i][0] + .5, y: B.rocks[i][1] + .5 }); }
     else if (!ok(x + f.dx * .6, y + f.dy * .6) || f.t <= 0) { ev.push({ e: 'thud', x: f.x, y: f.y }); if (f.twice && p) { f.twice--; aim(); } else if (f.moves > 1) { rubble(); f.st = 'rest'; f.t = 1; } else { f.st = 'rest'; f.t = 1; } }
     else { f.x = x; f.y = y; if (Ac.borrows(f)) Ac.trail(s, f, ok); for (const [, q, id] of here.map(([id, q]) => [0, q, id])) if (Math.hypot(q.x - f.x, q.y - f.y) < B.lane) harm(s, q, id, F.dmg, ev); } }
-  else if (f.st === 'slam') { if (f.t <= 0) { ev.push({ e: 'slam', x: f.x, y: f.y }); for (const [id, q] of here) if (Math.hypot(q.x - f.x, q.y - f.y) < B.ring) harm(s, q, id, 1, ev); if (f.mad) rubble(); f.st = 'rest'; f.t = f.mad ? .6 : 1; } }
+  else if (f.st === 'slam') { if (f.t <= 0) { ev.push({ e: 'slam', x: f.x, y: f.y }); for (const [id, q] of here) if (Math.hypot(q.x - f.x, q.y - f.y) < B.ring) harm(s, q, id, Ac.borrows(f) ? 2 : 1, ev); if (f.mad) rubble(); f.st = 'rest'; f.t = f.mad ? .6 : 1; } }
   else if (f.t <= 0) { f.st = 'walk'; f.t = f.mad ? .5 : 1; }
 }
 // The Dune Swallower: follows under the sand, bursts up where it stopped, and bumps its head on stone.
@@ -1465,7 +1466,7 @@ function plan(s, who) { const lost = Pk.packGoal(s, who ?? Object.keys(s.players
     if (s.tool < 6 && i.nheart) return make(TOOLS[6].cost, { text: 'Make a silver pickaxe. It breaks stormite', craft: 'tool' });
     if (i.nheart && !i.singstone) {
       if (s.tool < 7) return make(TOOLS[7].cost, { text: 'Make a stormite pickaxe. It breaks rime', craft: 'tool' });
-      if (s.sword < 6) return make(R.SWORDS[6].cost, { text: 'Make a stormite blade. Topplestone feels it', craft: 'sword' });
+      if (s.sword < R.FOES.topplestone.blade) return make(R.SWORDS[6].cost, { text: 'Make a stormite blade. Topplestone feels it', craft: 'sword' });
       return crag();
     }
     return parts(R.REPAIRS[3].cost, 'Set the moon mirror', BEACON);
@@ -1476,19 +1477,21 @@ function plan(s, who) { const lost = Pk.packGoal(s, who ?? Object.keys(s.players
     if (!s.found.frost) return { text: 'Cross to the Frost, south of the Peaks', at: to('frost'), build: 'stone' };
     if (s.tool < 8) return make(TOOLS[8].cost, { text: 'Make a rime pickaxe. It breaks emberite', craft: 'tool' });
     if (s.sword < 7) return make(R.SWORDS[7].cost, { text: 'Make a rime blade. Creatures on the Ember feel it', craft: 'sword' });
+    if (!i.huntclaw) return s.found.still ? { ...parts({ huntclaw: 1 }, ''), cost: R.REPAIRS[4].cost } : { text: 'Cross to the Still Water, south of the Frost', at: to('still'), build: 'stone' };
     if (!s.found.ember) return { text: 'Cross to the Ember, south-east of the Lamp Court', at: to('ember'), build: 'stone' };
     if (s.sword < 8) return make(R.SWORDS[8].cost, { text: 'Make an emberite blade', craft: 'sword' });
     if (s.tool < 9) return make(TOOLS[9].cost, { text: 'Make an emberite pickaxe', craft: 'tool' });
     return parts(R.REPAIRS[4].cost, 'Set the fire ring', BEACON);
   }
-  if (s.stage === 5) {
+  // The dark before the dawn light: what waits once the Greenwild and the Sunken Fleet are done.
+  const lastDark = () => {
     if (sealed(s, 'crucible')) return locked('crucible');
     if (!total(s, 'dawnkey') && !s.beaten.longdark && !s.part) return i.dawnmetal >= 4 ? { text: 'Make the Dawn key', craft: 'dawnkey', cost: R.CRAFT.dawnkey.in, at: bench() } : { ...make(R.CRAFT.dawnkey.in, {}), cost: R.CRAFT.dawnkey.in };
     return parts(R.REPAIRS[5].cost, 'Light the beacon', BEACON);
-  }
+  };
   Object.assign(HOW, { leafgold: { text: 'Mine and smelt leafgold', where: 'In the Gold Roots', at: to('gpit') }, thorn: { text: 'Beat briarlings in the Gold Roots', at: to('gpit') }, vine: { text: 'Cut thickets in the Greenwild', at: to('greenwild') } });
-  if (s.stage === 6) return parts(R.REPAIRS[6].cost, 'Raise the storm mast', BEACON);
-  if (s.stage === 7 && !s.beaten.greenkeeper) {
+  // A beacon that was lit before these two came first still has them ahead.
+  const near = s.stage === 5 || s.stage === 6; if (near && !s.beaten.greenkeeper) {
     if (!s.found.greenwild) return { text: 'Cross to the Greenwild, far to the east of the Crucible', at: to('greenwild'), build: 'stone' };
     if (!s.found.gpit) return { text: 'Cross to the Gold Roots, beside the Greenwild', at: to('gpit'), build: 'stone' };
     if (sealed(s, 'leafore')) return locked('leafore');
@@ -1498,7 +1501,7 @@ function plan(s, who) { const lost = Pk.packGoal(s, who ?? Object.keys(s.players
   }
   // The places past the Greenwild all go the same way: raise the light, cross over, open the ore, make the gear, light the lamps, face what lives there.
   for (const Q of R.STEPS) { Object.assign(HOW, { [Q.metal]: { text: Q.mine, at: to(Q.veins || Q.isle) }, [Q.drop]: { text: Q.beat, at: to(Q.den) } });
-    if (s.stage === Q.stage - 1) return parts(R.REPAIRS[Q.stage - 1].cost, Q.raise, BEACON); if (s.stage !== Q.stage || s.beaten[Q.boss]) continue;
+    if (!Q.early && s.stage === Q.stage - 1) return parts(R.REPAIRS[Q.stage - 1].cost, Q.raise, BEACON); if (Q.early && s.stage === 5 && s.beaten[Q.boss]) return lastDark(); if (!(Q.early ? near : s.stage === Q.stage) || s.beaten[Q.boss]) continue;
     if (!s.found[Q.isle]) return { text: Q.cross, at: to(Q.isle), build: 'stone' }; if (!s.found[Q.den]) return { text: Q.hold, at: to(Q.den), build: 'stone' }; if (sealed(s, Q.lock)) return locked(Q.lock);
     if (s.tool < Q.tool) return make(TOOLS[Q.tool].cost, { text: `Make a ${TOOLS[Q.tool].name.toLowerCase()}`, craft: 'tool' }); if (s.sword < Q.sword) return make(R.SWORDS[Q.sword].cost, { text: `Make a ${R.SWORDS[Q.sword].name.toLowerCase()}`, craft: 'sword' });
     return nextLamp(s, Q.boss) || { text: Q.face, at: to(Q.lair) }; }

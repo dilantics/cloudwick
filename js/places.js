@@ -1,6 +1,6 @@
 // The places past the Greenwild, joined to the rules in one spot. sim.js calls these; each place answers for what is its own.
 // A place may have: step, gone, broke, dull, yields, pace, spared, blow, laid, lifted, keep, boss, TRICKS, noBuild. None of them is required.
-import * as R from './rules.js'; import * as Fleet from './fleet.js'; import * as Storm from './storm.js'; import * as Mirror from './mirror.js'; import * as Dark from './dark.js'; import * as Topple from './topple.js'; import { TRICKS as GREEN } from './green.js';
+import * as R from './rules.js'; import * as Fleet from './fleet.js'; import * as Storm from './storm.js'; import * as Mirror from './mirror.js'; import * as Dark from './dark.js'; import * as Topple from './topple.js'; import * as Hush from './hush.js'; import { TRICKS as GREEN } from './green.js';
 const all = () => [Fleet, Storm, Mirror, Dark], first = (k, ...a) => { for (const P of all()) { const v = P[k]?.(...a); if (v) return v; } return null; }, each = (k, ...a) => { for (const P of all()) P[k]?.(...a); };
 export const step = (s, dt, ev, away, L) => each('step', s, dt, ev, away, L);
 // Ground of ours that is not there right now.
@@ -16,7 +16,7 @@ export const lifted = (s, x, y, kind, ev) => each('lifted', s, x, y, kind, ev);
 export const noBuild = (s, x, y) => first('noBuild', s, x, y);
 export const noGround = (s, x, y) => first('noGround', s, x, y); // no tiles of your own either
 export const keep = (s, o, num) => each('keep', s, o, num);
-export const boss = kind => { for (const P of all()) if (P.boss?.[kind]) return P.boss[kind]; return Topple.boss[kind]; };
+export const boss = kind => { for (const P of all()) if (P.boss?.[kind]) return P.boss[kind]; return Topple.boss[kind] || Hush.boss[kind]; };
 export const trick = k => { for (const P of all()) if (P.TRICKS?.[k]) return P.TRICKS[k]; return GREEN[k]; };
 // ---------- things several places use
 export const small = (s, isle, kind, x, y, t = 0) => { const f = { id: s.nextId++, isle, kind, minion: true, x, y, hp: R.FOES[kind].hp, shield: 0, st: 'rest', t, dx: 0, dy: 0, kx: 0, ky: 0, hurt: 0 }; s.foes.push(f); return f; };

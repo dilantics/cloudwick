@@ -35,7 +35,7 @@ export const REGIONS = {
 };
 Object.assign(REGIONS, FAR_WATERS);
 // Which region every other place counts as.
-export const NEAR = { meadow: 'home', dusk: 'home', beacon: 'home', boots: 'home', reach: 'home', pit: 'quarry', yard: 'quarry', charm: 'quarry', dpit: 'dunes', basin: 'dunes', seeds: 'dunes', bar: 'reef', flats: 'reef', shoal: 'reef', ppit: 'peaks', crag: 'peaks', court: 'garden', fpit: 'frost', epit: 'ember', last: 'hollow' };
+export const NEAR = { meadow: 'home', dusk: 'home', beacon: 'home', boots: 'home', reach: 'home', pit: 'quarry', yard: 'quarry', charm: 'quarry', dpit: 'dunes', basin: 'dunes', seeds: 'dunes', bar: 'reef', flats: 'reef', shoal: 'reef', ppit: 'peaks', crag: 'peaks', court: 'garden', fpit: 'frost', still: 'frost', epit: 'ember', last: 'hollow' };
 // What comes up instead of a fish: item, how many, how often. The reef keeps its pearls.
 export const GOODS = {
   home: [['stick', 2, .14], ['fibre', 2, .13], ['seed', 2, .13]], quarry: [['stone', 3, .16], ['coal', 1, .12], ['stick', 2, .08]], dunes: [['sand', 3, .16], ['thread', 1, .1], ['seed', 2, .1]], reef: [['pearl', 1, .3], ['sand', 3, .15]],
