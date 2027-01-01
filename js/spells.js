@@ -27,6 +27,7 @@ export const ELEMENTS = {
       sprite2: { name: 'Two sprites', pts: 1, col: 0, tier: 5, after: 'sprite', plus: 'sprite', does: 'Two flames fly with you, for 20 seconds.' },
       coat: { name: 'Ember coat', pts: 1, col: 2, mana: 3, tier: 5, after: 'camp2', does: 'Cold and ice can\u2019t slow you for 2 minutes.' },
       coat2: { name: 'Warm company', pts: 1, col: 2, tier: 6, after: 'coat', plus: 'coat', does: 'Ember coat lasts 5 minutes and warms friends who stand close.' },
+      kindle: { name: 'Kindle', pts: 0, lv: 3, col: 3, mana: 3, tier: 0, turn: ['coal', 10, 'heartcoal'], does: 'Turns 10 coal into heartcoal, up to 3 times.' },
       forge: { name: 'Great forge', pts: 0, cap: true, col: 1.5, mana: 0, tier: 7, does: 'Finishes up to 200 things in your furnaces and foundries.' } } },
   water: { name: 'Water', isle: 'reef', tone: ['#1f6fa8', '#2f9fd0', '#7fd8ee', '#e6fbff'], quest: { n: 5, name: 'The curious flame', how: 'A wild flame at the Reef is curious about fresh fish.', step: 'It drifts closer.' },
     cols: 4, tree: {
@@ -46,6 +47,7 @@ export const ELEMENTS = {
       cloud2: { name: 'Long rain', pts: 1, col: 2, tier: 4, after: 'cloud', plus: 'cloud', does: 'Rain cloud reaches 9 tiles, and the ground stays wet for 4 minutes.' },
       call: { name: 'Fish call', pts: 1, col: 3, mana: 3, tier: 3, after: 'raft2', does: 'Fish bite twice as fast for 45 seconds.' },
       call2: { name: 'Far call', pts: 1, col: 3, tier: 4, after: 'call', plus: 'call', does: 'Fish call lasts 90 seconds.' },
+      tidemelt: { name: 'Tidemelt', pts: 0, lv: 3, col: 3, mana: 3, tier: 0, turn: ['sand', 10, 'tideglass'], does: 'Turns 10 sand into tideglass, up to 3 times.' },
       haul: { name: 'Great haul', pts: 0, cap: true, col: 1.5, mana: 0, tier: 5, does: 'Fifty casts at once, in any water you have reached.' } } },
   earth: { name: 'Earth', isle: 'marsh', tone: ['#3f7a34', '#6bab45', '#b5dc6a', '#f4ffc4'], quest: { n: 6, name: 'The buried flame', how: 'A wild flame sleeps somewhere in the Marsh’s clay.', step: 'Something glows down there.' },
     cols: 4, tree: {
@@ -65,6 +67,7 @@ export const ELEMENTS = {
       seam2: { name: 'Deep call', pts: 1, col: 2, tier: 4, after: 'seam', plus: 'seam', does: 'Seam call brings back 6.' },
       burrow: { name: 'Burrow', pts: 1, col: 3, mana: 3, tier: 3, after: 'bridge2', does: 'Move fast underground for 5 seconds. Nothing can touch you. Not in a boss fight.' },
       burrow2: { name: 'Long burrow', pts: 1, col: 3, tier: 4, after: 'burrow', plus: 'burrow', does: 'Burrow lasts 8 seconds.' },
+      stonepress: { name: 'Stonepress', pts: 0, lv: 3, col: 3, mana: 3, tier: 0, turn: ['stone', 20, 'lodestone'], does: 'Turns 20 stone into lodestone, up to 3 times.' },
       portal: { name: 'Mine portal', pts: 0, cap: true, col: 1.5, mana: 0, tier: 5, does: 'Opens your own mine, with a floor of rich veins for each ore you have found.' } } },
   wind: { name: 'Wind', isle: 'peaks', tone: ['#6b93a8', '#a9d3dc', '#ddf4f2', '#ffffff'], quest: { n: 10, name: 'The restless flame', how: 'A wild flame at the Peaks loves a race.', step: '' },
     cols: 4, tree: {
@@ -84,6 +87,7 @@ export const ELEMENTS = {
       gather2: { name: 'Far gather', pts: 1, col: 2, tier: 4, after: 'gather', plus: 'gather', does: 'Gather wind reaches 40 tiles.' },
       leap: { name: 'Sky leap', pts: 1, col: 3, mana: 4, tier: 3, after: 'glide2', does: 'Jumps up to 14 tiles ahead, over open sky.' },
       leap2: { name: 'Great leap', pts: 1, col: 3, tier: 4, after: 'leap', plus: 'leap', does: 'Sky leap reaches 22 tiles.' },
+      silkspin: { name: 'Silkspin', pts: 0, lv: 3, col: 3, mana: 3, tier: 0, turn: ['fibre', 10, 'windsilk'], does: 'Turns 10 fibre into windsilk, up to 3 times.' },
       soar: { name: 'Flight', pts: 0, cap: true, col: 1.5, mana: 0, tier: 5, does: 'Fly for 10 minutes, anywhere the beacon lights.' } } },
   moon: { name: 'Moon', isle: 'garden', tone: ['#5a3a9c', '#8d62d8', '#c9a8ff', '#f8ecff'], quest: { n: 5, name: 'The shy flame', how: 'After dark, night shades guard a wild flame in the Night Garden.', step: 'It shines a little brighter.' },
     cols: 4, tree: {
@@ -103,6 +107,7 @@ export const ELEMENTS = {
       bench2: { name: 'Long evening', pts: 1, col: 2, tier: 4, after: 'bench', plus: 'bench', does: 'Moon bench stays for 3 minutes.' },
       double: { name: 'Moon double', pts: 1, col: 3, mana: 4, tier: 4, after: 'step2', does: 'A second Wick draws small creatures for 8 seconds.' },
       double2: { name: 'Bright double', pts: 1, col: 3, tier: 5, after: 'double', plus: 'double', does: 'Moon double stays for 14 seconds.' },
+      moonbath: { name: 'Moonbath', pts: 0, lv: 5, col: 3, mana: 3, tier: 0, turn: ['silver', 2, 'moonstone'], does: 'Turns 2 silver bars into a moonstone, up to 3 times.' },
       slumber: { name: 'Long sleep', pts: 0, cap: true, col: 1.5, mana: 0, tier: 6, does: 'Crops, trees, ore and machines jump ahead 10 minutes.' } } },
   light: { name: 'Light', isle: 'mirror', late: true, tone: ['#c98a1c', '#ffc93c', '#ffe98a', '#fffdf0'], quest: { n: 40, name: 'The wandering beam', how: 'A wild flame rides a beam of light over the Mirror Sky. It likes company.', step: 'It is getting used to you.' },
     cols: 4, tree: {
@@ -122,6 +127,7 @@ export const ELEMENTS = {
       sunny2: { name: 'Long glow', pts: 1, col: 2, tier: 4, after: 'sunny', plus: 'sunny', does: 'Warm glow reaches further and lasts 2 minutes.' },
       bright: { name: 'Bright tools', pts: 1, col: 3, mana: 3, tier: 3, after: 'lampstep2', does: 'For a minute, nothing you hold wears out.' },
       bright2: { name: 'Well kept', pts: 1, col: 3, tier: 4, after: 'bright', plus: 'bright', does: 'Bright tools lasts 3 minutes and helps friends close by.' },
+      lightcatch: { name: 'Lightcatch', pts: 0, lv: 3, col: 3, mana: 3, tier: 0, turn: ['glass', 5, 'prism'], does: 'Turns 5 glass into a prism, up to 3 times.' },
       copy: { name: 'Mirror image', pts: 0, cap: true, col: 1.5, mana: 0, tier: 5, does: 'Doubles one stack: wood, stone, ore or bars.' } } },
   // Dark opens only after Light. Every Dark spell leaves marks on Wick; magic.js says what they do.
   dark: { name: 'Dark', isle: 'dark', late: true, tone: ['#120c20', '#3a2260', '#7a48b8', '#d8b8ff'], quest: { n: 26, name: 'The flame that isn\u2019t there', how: 'A shy flame on the Dark Sun. It dislikes lamps and sudden moves.', step: 'Something moves in the dark.' },
@@ -142,6 +148,7 @@ export const ELEMENTS = {
       helper2: { name: 'Tireless', pts: 1, col: 2, tier: 4, after: 'helper', plus: 'helper', does: 'Second shadow helps for a minute.' },
       nightfall: { name: 'Nightfall', pts: 1, col: 3, mana: 5, tier: 3, after: 'door2', does: '1 mark. Night comes at once, for everyone.' },
       nightfall2: { name: 'Daybreak', pts: 1, col: 3, tier: 4, after: 'nightfall', plus: 'nightfall', does: 'Cast Nightfall at night, and morning comes.' },
+      shadowspin: { name: 'Shadowspin', pts: 0, lv: 3, col: 3, mana: 3, tier: 0, turn: ['thread', 4, 'shadowthread'], does: 'Turns 4 thread into shadow thread, up to 3 times.' },
       hunt: { name: 'Shadow hunt', pts: 0, cap: true, col: 1.5, mana: 0, tier: 5, does: 'Your shadow brings back 15 of what a creature drops.' } } },
   // Sun comes after the ending: its flame waits by the beacon until the other seven are won. Nothing shows it before that.
   sun: { name: 'Sun', isle: 'beacon', late: true, last: true, tone: ['#b8336a', '#ff6f91', '#ffb27a', '#fffbe0'], quest: { n: 7, name: 'The sun\u2019s own flame', how: 'It waits by the beacon, curious about every kind of magic.', step: 'It shines brighter.' },
@@ -166,8 +173,9 @@ export const ROWS = { Nature: ['fire', 'water', 'earth', 'wind'], Sky: ['moon', 
 export const NODES_OF = {}; for (const el in ELEMENTS) for (const id in ELEMENTS[el].tree) NODES_OF[id] = { ...ELEMENTS[el].tree[id], id, el };
 export const SPELLS = Object.fromEntries(Object.entries(NODES_OF).filter(([, n]) => !n.plus)); // the ones you cast
 export const CAPS = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) => [el, Object.keys(E.tree).find(id => E.tree[id].cap)]).filter(q => q[1])); // the last spell of each element
+export const TURNS = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) => [el, Object.keys(E.tree).find(id => E.tree[id].turn)]).filter(q => q[1])), TURN_MOST = 3; // the spell of an element that makes its material. lv = the level it comes at by itself
 export const ROOT = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) => [el, Object.keys(E.tree)[0]]));
-export const GIFT = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) => [el, Object.keys(E.tree).find(id => id !== ROOT[el] && !E.tree[id].pts && !E.tree[id].cap)])); // comes with the flame too, to be of use right away
+export const GIFT = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) => [el, Object.keys(E.tree).find(id => id !== ROOT[el] && !E.tree[id].pts && !E.tree[id].cap && !E.tree[id].lv)])); // comes with the flame too, to be of use right away
 // The element each boss is weak to. Its spells aren't halved there, and for SOFT.secs after one lands, everything hits that boss harder. Helps, never needed.
 export const WEAK = { foreman: 'water', swallower: 'fire', tidecap: 'earth', topplestone: 'wind', snuffer: 'moon', greenkeeper: 'fire', keelback: 'wind', stormcrown: 'earth', twinswan: 'water', darksun: 'light', last: 'fire' }, SOFT = { times: 1.25, secs: 6 };
 export const GREET = { come: 1, stay: 4, go: 1.2, r: 1.7 }; // a wild flame comes up to whoever sets foot on its island for the first time

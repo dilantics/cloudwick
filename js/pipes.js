@@ -1,4 +1,4 @@
-import * as Lk from './locks.js'; import * as Tr from './trash.js';
+import * as Lk from './locks.js'; import * as Tr from './trash.js'; import * as Mc from './moonchest.js';
 import * as Ke from './kettle.js';
 import * as Mk from './makers.js'; import * as Fu from './fuels.js';
 // Pipes. They lie on a layer of their own, s.tubes (tile -> { sides }), so anything can stand on top of them and a cable can share the tile.
@@ -29,7 +29,7 @@ export function flow(s, ev, { loaded, given }) {
   
   for (const { pipes, ends, takes, gives, pushes } of lines(s)) {
     if (Tr.eat(s, ends, takes, gives)) ev.push({ e: 'flow', k: pipes[0] });
-    const chests = ends.filter(m => m.box).sort((a, b) => a.id - b.id); if (!chests.length) continue; const from = chests.filter(c => takes.has(c)), to = chests.filter(c => gives.has(c)), count = (l, i) => l.reduce((n, c) => n + (c.box[i] || 0), 0); const held = i => count(from, i); let moved = false;
+    const chests = ends.filter(m => m.box).sort((a, b) => a.id - b.id); if (!chests.length) continue; const from = Mc.once(chests.filter(c => takes.has(c))), to = Mc.once(chests.filter(c => gives.has(c))), count = (l, i) => l.reduce((n, c) => n + (c.box[i] || 0), 0); const held = i => count(from, i); let moved = false;
     const take = (i, n) => { for (const c of from) { const k = Math.min(n, c.box[i] || 0); if (k) { Lk.take(c, i, k); n -= k; } } }, room = (l, i) => Lk.home(l, i) || l.find(c => Object.keys(c.box).length < R.chestRoom(c));
     for (const m of ends) {
       if (m.box) continue;
@@ -41,7 +41,7 @@ export function flow(s, ev, { loaded, given }) {
       if (Mk.is(m) && Mk.fromPipes(m, held, take)) moved = true;
     }
     // A chest set to "into the pipe" sends what it holds to the other chests.
-    for (const c of chests) { if (!pushes.has(c)) continue; const l = to.filter(o => !pushes.has(o)), i = Object.keys(c.box).find(i => c.box[i] > 0 && room(l, i)); if (!i) continue; const o = room(l, i), n = Math.min(R.PIPE_MOVES, c.box[i]); Lk.take(c, i, n); o.box[i] = (o.box[i] || 0) + n; moved = true; }
+    for (const c of chests) { if (!pushes.has(c)) continue; const l = to.filter(o => !pushes.has(o) && !Mc.same(o, c)), i = Object.keys(c.box).find(i => c.box[i] > 0 && room(l, i)); if (!i) continue; const o = room(l, i), n = Math.min(R.PIPE_MOVES, c.box[i]); Lk.take(c, i, n); o.box[i] = (o.box[i] || 0) + n; moved = true; }
     if (moved) ev.push({ e: 'flow', k: pipes[0] });
   }
 }

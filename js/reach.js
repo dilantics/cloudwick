@@ -1,4 +1,5 @@
 // Clingvine, and how far a storage chest reaches. A plain chest keeps what it holds to itself. Fed with clingvine it lends its
+import { once } from './moonchest.js';
 // things to workbenches, furnaces and hands within reach. Data and small questions only; sim.js does the work.
 // It never feeds a machine by itself: someone still has to load it, so pipes keep their job.
 // at = the place that has to be found first. reach is counted in tiles from the chest.
@@ -47,7 +48,7 @@ export function lenders(s, p) {
   if (!p) return []; const l = []; let at = null;
   for (const m of Object.values(s.machines)) { const r = m.box && !m.dolly && reachOf(m); if (!r) continue; const d = far(m, p.x, p.y); if (d > r + STAND) continue;
     if (d > r) { at ||= Object.values(s.machines).filter(o => STATIONS.has(o.kind) && far(o, p.x, p.y) <= STAND); if (!at.some(o => far(o, m.x + .5, m.y + .5) <= r)) continue; } l.push([d, m]); }
-  return l.sort((a, b) => a[0] - b[0]).map(q => q[1]);
+  return once(l.sort((a, b) => a[0] - b[0]).map(q => q[1]));
 }
 export const next = m => REACHES[(m.reach | 0) + 1];
 // Everything a chest was fed, which comes back when it is picked up.

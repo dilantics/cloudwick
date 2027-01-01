@@ -1,7 +1,7 @@
 // The kettle: batches cook one after another over its own fire, and finished meals wait inside. Electric ones are faster while power
 // reaches them, and can keep cooking one meal by themselves out of chests that reach them or are piped to them.
 // m.pots = what is in it, [{ a, b, n meals, each }], the first one cooking. m.left = seconds to go on it. m.dish = the meal it keeps cooking, { a, b, n, each }.
-import * as Lk from './locks.js'; import { keyOf } from './meals.js'; import { reachOf } from './reach.js';
+import * as Lk from './locks.js'; import { keyOf } from './meals.js'; import { reachOf } from './reach.js'; import { once } from './moonchest.js';
 export const SECS = 20, HOLD = 36; // seconds for a batch at normal speed, and the most meals in it, cooking ones counted
 
 const plans = 'foreman', fast = (v, n) => `${n} times as fast. Needs ${v} volts.`;
@@ -37,7 +37,7 @@ export function piped(m, held, take, wanted, R) {
 }
 // Out of the chests that reach it, nearest first.
 export function reachIn(s, m) {
-  if (!keeps(m)) return; const far = c => Math.hypot(c.x - m.x, c.y - m.y), l = Object.values(s.machines).filter(c => c.box && !c.dolly && reachOf(c) && far(c) <= reachOf(c)).sort((a, b) => far(a) - far(b)); if (!l.length) return;
+  if (!keeps(m)) return; const far = c => Math.hypot(c.x - m.x, c.y - m.y), l = once(Object.values(s.machines).filter(c => c.box && !c.dolly && reachOf(c) && far(c) <= reachOf(c)).sort((a, b) => far(a) - far(b))); if (!l.length) return;
   refill(m, i => l.reduce((n, c) => n + (c.box[i] || 0), 0), (i, n) => { for (const c of l) { const k = Math.min(n, c.box[i] || 0); if (!k) continue; n -= k; Lk.take(c, i, k); } });
 }
 // What was put in and is not done yet comes back.

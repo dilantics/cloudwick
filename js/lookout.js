@@ -82,7 +82,7 @@ function sketch(c) { const s = U.state(), x = c.a * Q, y = c.b * Q, cv = canvas(
 const first = c => { while (Array.isArray(c)) c = c.find(Boolean); return c?.width ? c : null; };
 function things(s, c) { // everything that stands on this square or just below it, back to front
   const A = view.art, x0 = c.a * Q, y0 = c.b * Q, l = [], G = tmp.getContext('2d'); for (let y = y0 - 1; y < y0 + Q + 3; y++) for (let x = x0 - 1; x <= x0 + Q; x++) { const k = S.key(x, y); if (x < 0 || y < 0 || x >= R.W) continue; const f = s.floors[k] && first(A.floors[s.floors[k]]); if (f) l.push([-1, f, x * T, y * T]); if (s.beds[k]) l.push([-1, first(A.bed), x * T, y * T]); const n = s.nodes[k], im = n?.k && n.t <= 0 && first(A[n.k]); if (im) l.push([y, im, (x + .5) * T - im.width / 2, (y + .95) * T - im.height]); }
-  for (const m of Object.values(s.machines)) if (m.x >= x0 - 2 && m.x <= x0 + Q + 1 && m.y >= y0 - 1 && m.y < y0 + Q + 3) { const im = A.walls[m.kind] ? A.walls[m.kind].front : first(m.look || m.tier ? A.trimmed(m.kind, m.look || m.tier) : A[m.kind + (m.v ? m.v + 1 : '')]); if (im) l.push([m.y, im, (m.x + .5) * T - im.width / 2, (m.y + 1) * T - im.height]); }
+  for (const m of Object.values(s.machines)) if (m.x >= x0 - 2 && m.x <= x0 + Q + 1 && m.y >= y0 - 1 && m.y < y0 + Q + 3) { const im = A.walls[m.kind] ? A.walls[m.kind].front : first(m.link != null ? A.moonchest[m.link] : m.look || m.tier ? A.trimmed(m.kind, m.look || m.tier) : A[m.kind + (m.v ? m.v + 1 : '')]); if (im) l.push([m.y, im, (m.x + .5) * T - im.width / 2, (m.y + 1) * T - im.height]); }
   for (const [, im, x, y] of l.sort((a, b) => a[0] - b[0])) if (im) G.drawImage(im, Math.round(x - x0 * T), Math.round(y - y0 * T));
 }
 function paint(ms) {
