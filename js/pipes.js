@@ -3,22 +3,25 @@ import * as Ke from './kettle.js';
 import * as Mk from './makers.js'; import * as Fu from './fuels.js';
 // Pipes. They lie on a layer of their own, s.tubes (tile -> { sides }), so anything can stand on top of them and a cable can share the tile.
 // A line is every pipe joined to another, and whatever its open sides touch. Each side has a setting, by direction (0 right, 1 left, 2 down, 3 up, 4 the machine standing on it):
-// auto = joined, and goods go whichever way they are needed (how every pipe worked before). in = only into the pipe. out = only out of the pipe. off = closed.
+// auto = joined, and goods go whichever way they are needed (how every pipe worked before). in = only into the pipe. out = only out of the pipe. off = closed. In or out toward a machine that stands on a pipe ends the line there, so a furnace can have ore from one side and give bars to the other.
 import * as R from './rules.js'; import * as S from './sim.js';
 const D5 = [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]]; export const MODES = ['auto', 'in', 'out', 'off'];
 const T = s => s.tubes ||= {}, step = (k, i) => { const x = k % R.W + D5[i][0], y = (k / R.W | 0) + D5[i][1]; return x < 0 || x >= R.W || y < 0 ? -1 : S.key(x, y); }, across = i => i ^ 1;
 export const sideOf = (p, i) => p?.sides?.[i] || 'auto';
 const things = s => { const at = new Map(); for (const m of Object.values(s.machines)) if (S.joins(m)) at.set(S.key(m.x, m.y), m); return at; };
-const joined = (s, k, i) => { const o = T(s)[step(k, i)]; return i < 4 && !!o && sideOf(T(s)[k], i) !== 'off' && sideOf(o, across(i)) !== 'off'; };
+// Where two pipes meet: 'off' if either is closed. If one is set to in or out and a machine stands on the other, it ends at that machine and the pipes don't join: a = this pipe's setting for the machine over there, b = that pipe's for the machine here.
+const way = v => v === 'in' || v === 'out' ? v : null;
+const meets = (s, at, k, i) => { const o = step(k, i), q = i < 4 && T(s)[o]; if (!q) return null; const a = sideOf(T(s)[k], i), b = sideOf(q, across(i)); return a === 'off' || b === 'off' ? { off: true } : { a: at.has(o) ? way(a) : null, b: at.has(k) ? way(b) : null }; };
 // pipes = tiles, ends = machines. takes = may go into the pipes, gives = may be filled by them, pushes = a chest told to send everything on.
 export function lines(s) {
   const at = things(s), done = new Set(), out = [];
   for (const k0 of Object.keys(T(s)).map(Number)) { if (done.has(k0)) continue; const L = { pipes: [], ends: [], takes: new Set(), gives: new Set(), pushes: new Set() }, q = [k0]; done.add(k0);
-    while (q.length) { const k = q.pop(), p = T(s)[k]; L.pipes.push(k); for (let i = 0; i < 5; i++) { const o = step(k, i), m = at.get(o), M = sideOf(p, i); if (joined(s, k, i) && !done.has(o)) { done.add(o); q.push(o); } if (!m || M === 'off' || (i < 4 && T(s)[o])) continue; if (!L.ends.includes(m)) L.ends.push(m); if (M !== 'out') L.takes.add(m); if (M !== 'in') L.gives.add(m); if (M === 'in') L.pushes.add(m); } }
+    while (q.length) { const k = q.pop(), p = T(s)[k]; L.pipes.push(k); for (let i = 0; i < 5; i++) { const o = step(k, i), m = at.get(o), M = sideOf(p, i), e = meets(s, at, k, i); if (e && !e.off && !e.a && !e.b && !done.has(o)) { done.add(o); q.push(o); } if (!m || M === 'off' || (e && !e.a)) continue; if (!L.ends.includes(m)) L.ends.push(m); if (M !== 'out') L.takes.add(m); if (M !== 'in') L.gives.add(m); if (M === 'in') L.pushes.add(m); } }
     out.push(L); }
   return out;
 }
-export const lineOf = (s, m) => lines(s).find(L => L.pipes.includes(m) || L.ends.includes(m)); // a machine, or a tile with a pipe on it
+export const linesOf = (s, m) => lines(s).filter(L => L.pipes.includes(m) || L.ends.includes(m)); // a machine, or a tile with a pipe on it
+export const lineOf = (s, m) => linesOf(s, m).reduce((a, L) => a && a.ends.length >= L.ends.length ? a : L, undefined); // the one with the most on it
 export function flow(s, ev, { loaded, given }) {
   
   for (const { pipes, ends, takes, gives, pushes } of lines(s)) {
@@ -39,14 +42,26 @@ export function flow(s, ev, { loaded, given }) {
     if (moved) ev.push({ e: 'flow', k: pipes[0] });
   }
 }
-// For the panel: every side of the pipe on this tile that touches something, what it is set to and what it could be. A machine with a pipe under it is reached only from that pipe, through its side 4.
-export function sidesOf(s, k) { const at = things(s), p = T(s)[k]; if (!p) return []; return D5.map((_, dir) => { const o = step(k, dir), pipe = dir < 4 && !!T(s)[o], m = (!pipe && at.get(o)) || null; return { dir, id: m?.id ?? null, pipe, name: m ? S.nameOf(m) : pipe ? 'Pipe' : null, mode: pipe && sideOf(T(s)[o], across(dir)) === 'off' ? 'off' : sideOf(p, dir), modes: m ? MODES : ['auto', 'off'] }; }); }
-export function setSide(s, k, dir, mode) {
-  const Q = Number.isInteger(dir) && sidesOf(s, k)[dir]; if (!Q || !Q.modes.includes(mode)) return false; const put = (p, i, v) => { const l = { ...p.sides }; if (v === 'auto') delete l[i]; else l[i] = v; if (Object.keys(l).length) p.sides = l; else delete p.sides; };
-  put(T(s)[k], dir, mode); if (Q.pipe) { const o = T(s)[step(k, dir)]; if (mode === 'off') put(o, across(dir), 'off'); else if (sideOf(o, across(dir)) === 'off') put(o, across(dir), 'auto'); } return true;
+// For the panel: every side of this tile that touches something, what it is set to and what it could be. Works on a tile with a pipe, and on a machine with pipes beside it.
+// id = the machine the setting is about. here = that machine stands on this tile, and the pipe next door holds the setting. Modes are always the pipe's: in = out of the machine.
+export function sidesOf(s, k) {
+  const at = things(s), p = T(s)[k], own = at.get(k); if (!p && !own) return [];
+  const l = D5.map((_, dir) => {
+    const o = step(k, dir), q = dir < 4 && T(s)[o], m = at.get(o), one = (x, mode, here, pipe) => ({ dir, id: x?.id ?? null, pipe, here, name: x && !here ? S.nameOf(x) : pipe ? 'Pipe' : null, mode, modes: x ? MODES : ['auto', 'off'] });
+    if (!p) return q ? one(own, sideOf(q, across(dir)), true, true) : one(null, 'auto', false, false); if (!q) return one(m || null, sideOf(p, dir), false, false);
+    const e = meets(s, at, k, dir), here = !!own && (e.b ? true : e.a ? false : !m || (!!own.box !== !!m.box ? !own.box : own.id < m.id)); // between two machines it is about the one that is no chest
+    return one(here ? own : m || null, e.off ? 'off' : (here ? e.b : e.a) || 'auto', here, true); });
+  return p || l.some(q => q.pipe) ? l : [];
 }
+const put = (p, i, v) => { const l = { ...p.sides }; if (v === 'auto') delete l[i]; else l[i] = v; if (Object.keys(l).length) p.sides = l; else delete p.sides; };
+export function setSide(s, k, dir, mode) {
+  const Q = Number.isInteger(dir) && sidesOf(s, k)[dir]; if (!Q || !Q.modes.includes(mode) || (!Q.pipe && Q.id == null)) return false; const p = T(s)[k], o = Q.pipe && T(s)[step(k, dir)];
+  if (p) put(p, dir, Q.here && mode !== 'off' ? 'auto' : mode); if (o) put(o, across(dir), Q.here || mode === 'off' || !p ? mode : 'auto'); return true;
+}
+// Worlds from before kept settings that did nothing, where a pipe had been laid on past a machine. They are taken off, so those lines stay as they were.
+export function oldSides(s) { for (const k of Object.keys(T(s)).map(Number)) for (let i = 0; i < 4; i++) if (T(s)[step(k, i)] && way(sideOf(T(s)[k], i))) put(T(s)[k], i, 'auto'); }
 export function whyNotPipe(s, x, y) { const I = R.ISLANDS[S.isleAt(x, y)]; return I?.floor || I?.boss ? 'Not here' : !S.tileAt(s, x, y) ? 'Pipes need land under them' : T(s)[S.key(x, y)] ? 'There is a pipe here already' : s.inv.pipe > 0 ? null : 'Not enough pipes'; }
-export function layPipe(s, x, y, ev) { s.inv.pipe--; T(s)[S.key(x, y)] = {}; ev.push({ e: 'pipe', x, y, on: true }); }
+export function layPipe(s, x, y, ev) { const k = S.key(x, y); s.inv.pipe--; if (!things(s).has(k)) for (let i = 0; i < 4; i++) { const o = T(s)[step(k, i)]; if (way(sideOf(o, across(i)))) put(o, across(i), 'auto'); } T(s)[k] = {}; ev.push({ e: 'pipe', x, y, on: true }); }
 export function liftPipe(s, k, back, ev) { if (!T(s)[k]) return; delete s.tubes[k]; for (let i = 0; i < 4; i++) { const o = s.tubes[step(k, i)]; if (sideOf(o, across(i)) === 'off') { delete o.sides[across(i)]; if (!Object.keys(o.sides).length) delete o.sides; } } const x = k % R.W, y = k / R.W | 0; if (R.TILES[S.tileAt(s, x, y)]?.grows && !s.nodes[k] && !s.floors[k] && !s.beds[k] && !Object.values(s.machines).some(m => m.x === x && m.y === y)) s.nodes[k] = { k: null, hp: 0, t: R.SPROUT }; back('pipe'); ev.push({ e: 'pipe', x, y, on: false }); }
 export const cleanTube = p => { const o = {}; for (let i = 0; i < 5; i++) if (MODES.indexOf(p?.sides?.[i]) > 0) o[i] = p.sides[i]; return Object.keys(o).length ? { sides: o } : {}; };
 // Laying while walking: p.lay is 'pipe' while it is on.

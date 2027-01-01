@@ -30,7 +30,7 @@ export function eat(s, ends, takes, gives) {
   return any;
 }
 // What is on the pipes that touch it and could be marked.
-export const onLine = (s, m) => { const L = S.lineOf(s, m); if (!L) return null; const o = new Set(); for (const e of L.ends) if (!is(e) && L.takes.has(e)) for (const [i, n] of Object.entries(e.box || e.store || {})) if (n > 0 && mayEat(i)) o.add(i); return [...o]; };
+export const onLine = (s, m) => { const l = S.linesOf(s, m); if (!l.length) return null; const o = new Set(); for (const L of l) for (const e of L.ends) if (!is(e) && L.takes.has(e)) for (const [i, n] of Object.entries(e.box || e.store || {})) if (n > 0 && mayEat(i)) o.add(i); return [...o]; };
 export const gone = (s, m) => { for (const o of m.tossed || []) settle(s, o.i); };
 export const clean = (m, num) => ({ tossed: (Array.isArray(m.tossed) ? m.tossed : []).filter(o => known(o?.i) && o.n >= 1).slice(0, TOP).map(o => ({ i: o.i, n: Math.floor(num(o.n)), ...(o.w != null ? { w: Math.floor(num(o.w, 0, 1e5)) } : {}) })), eats: [...new Set(Array.isArray(m.eats) ? m.eats : [])].filter(mayEat).slice(0, EATS) });
 // A bag with more rows than the window has room for scrolls under a finger, so there a finger can't drag things about. Taps and holding still work.

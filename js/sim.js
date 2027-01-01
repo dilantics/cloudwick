@@ -6,7 +6,7 @@ import * as We from './wellspring.js';
 // sound or storage. Every change comes in through act(), so a second player's
 // actions can arrive over a network later and go through exactly the same door.
 import * as Ke from './kettle.js';
-import * as R from './rules.js'; import * as V from './moves.js'; import * as Mg from './magic.js'; import * as Cr from './crowns.js'; import * as G from './grid.js'; export { nets, stoker, windAt, sunUp, gives as sourceGives, holds, treesBy, whyNotWire, lineAt, endsOf, plugged, wiresBy, lampsBy, laidAs, shocks, pace } from './grid.js'; import * as T from './pipes.js'; import * as Tp from './taps.js'; export { tapOn } from './taps.js'; export { lines, lineOf, sidesOf, whyNotPipe } from './pipes.js'; import * as K from './kinds.js'; import * as Echo from './haunt.js'; import * as Rail from './rails.js';
+import * as R from './rules.js'; import * as V from './moves.js'; import * as Mg from './magic.js'; import * as Cr from './crowns.js'; import * as G from './grid.js'; export { nets, stoker, windAt, sunUp, gives as sourceGives, holds, treesBy, whyNotWire, lineAt, endsOf, plugged, wiresBy, lampsBy, laidAs, shocks, pace } from './grid.js'; import * as T from './pipes.js'; import * as Tp from './taps.js'; export { tapOn } from './taps.js'; export { lines, lineOf, linesOf, sidesOf, whyNotPipe } from './pipes.js'; import * as K from './kinds.js'; import * as Echo from './haunt.js'; import * as Rail from './rails.js';
 import * as Wc from './watering.js'; export { thirsty, source as waterFor, pick as canOf, water as canLeft } from './watering.js';
 import * as Mk from './makers.js'; import { settle, firstIsle, STARTERS } from './starters.js';
 import * as Gd from './ground.js'; export { whyStays, isOwn, hole } from './ground.js';
@@ -479,7 +479,7 @@ function doAct(s, pid, a, ev) {
       const why = T.whyNotPipe(s, a.x, a.y); if (why) { no(why); break; } T.layPipe(s, a.x, a.y, ev); break;
     }
     case 'lay': { p.lay = a.kind === 'pipe' || (Object.hasOwn(R.POWER.wires, a.kind ?? '') && R.ITEMS[a.kind]) ? a.kind : null; break; }
-    case 'side': { if (!Number.isInteger(a.x) || !Number.isInteger(a.y) || !s.tubes?.[key(a.x, a.y)]) break; if (!near(a.x, a.y)) { no('Walk closer to the pipe'); break; } if (T.setSide(s, key(a.x, a.y), a.dir, a.mode)) ev.push({ e: 'side', x: a.x, y: a.y, dir: a.dir, mode: a.mode }); break; }
+    case 'side': { if (!Number.isInteger(a.x) || !Number.isInteger(a.y)) break; if (!near(a.x, a.y)) { no('Walk closer to the pipe'); break; } if (T.setSide(s, key(a.x, a.y), a.dir, a.mode)) ev.push({ e: 'side', x: a.x, y: a.y, dir: a.dir, mode: a.mode }); break; }
     case 'trim': {
       const m = s.machines[a.id], look = a.look; if (!m || !R.TRIMS.includes(m.kind) || (m.look || '') === look) break; if (look !== '' && !(Object.hasOwn(R.LOOKS, look) && RECIPES[look] && unlocked(s, RECIPES[look]))) break;
       if (look) { if (!canPay(s, { [look]: 1 }, p)) { no(`That takes 1 ${R.ITEMS[look].name.toLowerCase()}`); break; } pay(s, { [look]: 1 }, p); }
