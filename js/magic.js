@@ -1,5 +1,5 @@
 // How magic works. The world keeps s.magic (the lantern glass, the elements found, what has been counted and learned), shared by everyone in it.
-// Each player keeps mana, up to six spells to hand and the one that is chosen. What a spell leaves in the world is in s.spells, for a few seconds.
+// Each player keeps mana, a wheel of eight places for spells (p.hand, null = empty) and the one that is chosen. What a spell leaves in the world is in s.spells, for a few seconds.
 // Dark is the odd one: its spells leave marks on Wick, and past what Wick can hold, Wick's own shadow gets loose. Light clears marks.
 // Everything comes in through act(): spell, choose, carry, learn, unlearn. Nothing in the game ever needs a spell.
 import * as Lk from './locks.js'; import * as R from './rules.js'; import * as S from './sim.js'; import * as Lode from './lode.js'; import * as Cr from './crowns.js';
@@ -18,7 +18,11 @@ export const costOf = (s, p, id) => p?.golden > s.time && id !== 'golden' ? 0 : 
 // How many marks of the dark Wick can hold, and whether the next cast would be too many.
 export const holds = s => M.hold + Math.floor(levelOf(s, 'dark') / M.holdEvery);
 export const tooMuch = (s, p, id) => !!M.marks[id] && !(p.eclipse > s.time) && (p.marks || 0) + M.marks[id] > holds(s);
-export const handOf = (s, p) => (p?.hand || []).filter(id => knows(s, id));
+// The wheel: place 0 is at the top, the rest go clockwise. A spell keeps its place until the player moves it. handOf = the same without the gaps.
+export const wheelOf = (s, p) => Array.from({ length: M.carry }, (_, i) => knows(s, p?.hand?.[i]) ? p.hand[i] : null);
+export const handOf = (s, p) => wheelOf(s, p).filter(Boolean);
+function setWheel(s, p, l) { l = l.slice(); while (l.length && !l.at(-1)) l.pop(); p.hand = l; if (!l.includes(p.spell)) p.spell = l.find(Boolean) || null; }
+function seat(s, p, id) { const l = wheelOf(s, p), i = l.indexOf(null); if (l.includes(id)) return true; if (i < 0) return false; l[i] = id; p.spell ||= id; setWheel(s, p, l); return true; }
 export const chosen = (s, p) => { const l = handOf(s, p); return glassOf(s) && (l.includes(p.spell) ? p.spell : l[0]) || null; };
 export const tintOf = (s, p) => { const c = chosen(s, p); return c ? SPELLS[c].el : ''; }; // the colour of Wick's flame
 
@@ -38,12 +42,12 @@ export function study(s, el, n, ev) { const m = s.magic; if (!m?.awake[el] || !(
 export const restOf = (s, id) => SPELLS[id]?.cap ? Math.max(0, (s.magic?.cap?.[SPELLS[id].el] || 0) - s.time) : 0;
 const restFor = id => M[id]?.rest ?? M.rest;
 export const restText = t => t > 60 ? Math.ceil(t / 60) + ' min' : Math.ceil(t) + ' s';
-function crown(s, ev) { for (const el in R.CAPS) if (s.magic?.awake[el] && s.magic.xp && !knows(s, R.CAPS[el]) && levelOf(s, el) >= M.top) { magicOf(s).own[R.CAPS[el]] = 1; ev.push({ e: 'crowned', el, id: R.CAPS[el] }); } }
+function crown(s, ev) { for (const el in R.CAPS) if (s.magic?.awake[el] && s.magic.xp && !knows(s, R.CAPS[el]) && levelOf(s, el) >= M.top) { magicOf(s).own[R.CAPS[el]] = 1; for (const p of Object.values(s.players)) seat(s, p, R.CAPS[el]); ev.push({ e: 'crowned', el, id: R.CAPS[el] }); } }
 const leveled = (s, el, ev) => ev.push({ e: 'mastery', el, level: levelOf(s, el), n: full(s, el) ? 0 : spare(s, el) });
 export const spent = (s, el) => Object.keys(ELEMENTS[el].tree).reduce((a, id) => a + (knows(s, id) ? NODES_OF[id].pts : 0), 0);
 export const spare = (s, el) => Math.max(0, earned(s, el) + (s.magic?.free?.[el] || 0) - spent(s, el));
 export const canLearn = (s, id) => { const n = NODES_OF[id]; if (n.cap) return !!s.magic?.awake[n.el] && !knows(s, id) && levelOf(s, n.el) >= M.top; return !!s.magic?.awake[n.el] && !knows(s, id) && (!n.after || knows(s, n.after)) && spare(s, n.el) >= n.pts; };
-function learn(s, id, ev, pid) { magicOf(s).own[id] = 1; if (SPELLS[id]) for (const p of Object.values(s.players)) { const l = p.hand ||= []; if (!l.includes(id) && handOf(s, p).length < M.carry) l.push(id); p.spell ||= id; } ev.push({ e: 'learned', id, pid }); }
+function learn(s, id, ev, pid) { magicOf(s).own[id] = 1; if (SPELLS[id]) for (const p of Object.values(s.players)) seat(s, p, id); ev.push({ e: 'learned', id, pid }); }
 
 // ---------- the quests listen to what already happens in the game.
 export const beat = (s, what) => { const k = what.startsWith('beat:') && what.slice(5); if (k === 'nshade' || k === 'ownshade') { (s._beat ||= []).push(k); } }; // creatures, by the name they go by
@@ -272,11 +276,15 @@ export function act(s, p, pid, a, ev, no) {
     const [dx, dy] = aim(p, a), why = CAST[k](s, p, pid, a, ev, dx, dy); if (why === FREE) { p.castAt = s.time; p.castEl = SPELLS[k].el; return; } if (why) { no(why); return; } if (SPELLS[k].cap) (m.cap ||= {})[SPELLS[k].el] = s.time + restFor(k); p.castAt = s.time; p.castEl = SPELLS[k].el; p.mana = have - cost; if (k !== 'burrow' && under(s, p)) p.burrow = s.time; if (dx) p.face = Math.sign(dx); ev.push({ e: 'spell', k, el: SPELLS[k].el, x: p.x, y: p.y, pid }); practise(s, SPELLS[k].el, cost, ev);
     if (SPELLS[k].el === 'light' && p.marks > 0) p.marks = Math.max(0, p.marks - M.clears); if (M.marks[k]) { if (p.eclipse > s.time) p.owed = (p.owed || 0) + M.marks[k]; else mark(s, p, pid, M.marks[k], ev); }
   } else if (a.t === 'choose') { if (handOf(s, p).includes(a.k)) p.spell = a.k; }
-  else if (a.t === 'carry') { if (!has(a.k) || !SPELLS[a.k] || !knows(s, a.k)) return; const l = handOf(s, p).filter(k => k !== a.k); if (a.on) { if (l.length >= M.carry) { no(`You can carry ${M.carry} spells. Put one back first`); return; } l.push(a.k); p.spell = a.k; } p.hand = l; if (!l.includes(p.spell)) p.spell = l[0] || null; }
+  else if (a.t === 'carry') { // at = which place; without it the first free one. Two spells trade places.
+    if (!has(a.k) || !SPELLS[a.k] || !knows(s, a.k)) return; const l = wheelOf(s, p), was = l.indexOf(a.k);
+    if (!a.on) { if (was >= 0) { l[was] = null; setWheel(s, p, l); } return; }
+    if (Number.isInteger(a.at) && a.at >= 0 && a.at < M.carry) { if (was >= 0) l[was] = l[a.at]; l[a.at] = a.k; } else if (was < 0) { const i = l.indexOf(null); if (i < 0) { no('Your wheel is full'); return; } l[i] = a.k; }
+    p.spell = a.k; setWheel(s, p, l); }
   else if (a.t === 'noextra') m.quiet = 1;
   else if (a.t === 'lode') Lode.go(s, p, pid, a.to, ev, no);
   else if (a.t === 'learn') { if (has(a.k) && canLearn(s, a.k)) learn(s, a.k, ev, pid); }
-  else if (a.t === 'unlearn') { if (!Object.hasOwn(ELEMENTS, a.k) || !m.awake[a.k]) return; for (const id in ELEMENTS[a.k].tree) if (id !== ROOT[a.k] && id !== R.GIFT[a.k] && id !== R.CAPS[a.k]) delete m.own[id]; for (const q of Object.values(s.players)) { q.hand = handOf(s, q); if (!q.hand.includes(q.spell)) q.spell = q.hand[0] || null; if (!knows(s, 'mark')) q.mark = null; } if (!knows(s, 'door')) m.doors = []; ev.push({ e: 'unlearned', el: a.k, pid }); }
+  else if (a.t === 'unlearn') { if (!Object.hasOwn(ELEMENTS, a.k) || !m.awake[a.k]) return; for (const id in ELEMENTS[a.k].tree) if (id !== ROOT[a.k] && id !== R.GIFT[a.k] && id !== R.CAPS[a.k]) delete m.own[id]; for (const q of Object.values(s.players)) { setWheel(s, q, wheelOf(s, q)); if (!knows(s, 'mark')) q.mark = null; } if (!knows(s, 'door')) m.doors = []; ev.push({ e: 'unlearned', el: a.k, pid }); }
 }
 const TIMED = ['golden', 'dawn', 'sunwalk', 'halo', 'day', 'bright', 'cloak', 'helper', 'loose', 'sprite', 'coat', 'call', 'skin', 'haste', 'bench'];
 export const ACTS = new Set(['lode', 'spell', 'choose', 'carry', 'learn', 'unlearn', 'noextra']);
@@ -336,5 +344,5 @@ export function restore(s, o) {
     for (const el in R.CAPS) if (q.awake?.[el] && q.cap?.[el] > s.time) (m.cap ||= {})[el] = Math.min(s.time + restFor(R.CAPS[el]), +q.cap[el]);
     for (const el in ELEMENTS) { if (q.awake?.[el]) { m.awake[el] = 1; m.own[ROOT[el]] = m.own[R.GIFT[el]] = 1; if (R.CAPS[el] && q.own?.[R.CAPS[el]]) m.own[R.CAPS[el]] = 1; let more = true; while (more) { more = false; for (const id in ELEMENTS[el].tree) if (q.own?.[id] && !NODES_OF[id].cap && canLearn(s, id)) { m.own[id] = 1; more = true; } } } else if (el !== 'dark' && el !== 'sun' && q.quest?.[el] > 0) m.quest[el] = n(q.quest[el], ELEMENTS[el].quest.n - 1); } for (const el in m.free) { m.free[el] = Math.max(n(q.free?.[el], M.casts), spent(s, el) - earned(s, el)); if (!m.free[el]) delete m.free[el]; } Cr.restore(s, q); }
 }
-export function restorePlayer(s, p, q) { if (!glassOf(s)) return; p.mana = Math.min(manaMax(s), Math.max(0, Math.floor(+q.mana) || 0)); if (Array.isArray(q.hand)) p.hand = [...new Set(q.hand)].filter(k => typeof k === 'string' && Object.hasOwn(SPELLS, k) && knows(s, k)).slice(0, M.carry); if (p.hand?.includes(q.spell)) p.spell = q.spell; if (knows(s, 'soar') && q.soar > s.time) p.soar = Math.min(+q.soar, s.time + M.soar.secs); if (knows(s, 'mark') && q.mark && S.tileAt(s, Math.floor(q.mark.x), Math.floor(q.mark.y))) p.mark = { x: Math.floor(q.mark.x) + .5, y: Math.floor(q.mark.y) + .5 }; }
-export function welcome(s, p) { p.hand ||= Object.keys(SPELLS).filter(k => knows(s, k)).slice(0, M.carry); p.spell ||= p.hand[0] || null; } // a friend who joins later
+export function restorePlayer(s, p, q) { if (!glassOf(s)) return; p.mana = Math.min(manaMax(s), Math.max(0, Math.floor(+q.mana) || 0)); if (Array.isArray(q.hand)) setWheel(s, p, q.hand.slice(0, M.carry).map((k, i) => typeof k === 'string' && Object.hasOwn(SPELLS, k) && knows(s, k) && q.hand.indexOf(k) === i ? k : null)); if (p.hand?.includes(q.spell)) p.spell = q.spell; if (knows(s, 'soar') && q.soar > s.time) p.soar = Math.min(+q.soar, s.time + M.soar.secs); if (knows(s, 'mark') && q.mark && S.tileAt(s, Math.floor(q.mark.x), Math.floor(q.mark.y))) p.mark = { x: Math.floor(q.mark.x) + .5, y: Math.floor(q.mark.y) + .5 }; }
+export function welcome(s, p) { p.hand ||= Object.keys(SPELLS).filter(k => knows(s, k)).slice(0, M.carry); p.spell ||= handOf(s, p)[0] || null; } // a friend who joins later

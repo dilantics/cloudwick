@@ -1,6 +1,6 @@
 // What the machines in autos.js do. sim.js calls step() once a tick for each of them and passes in what it keeps to itself.
 import * as R from './rules.js'; import * as S from './sim.js';
-import * as Te from './teach.js'; import * as Lu from './lures.js'; import * as Fb from './fishbook.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, DEEP, LOCAL, STONES, EDGE, POUCH, HOLDS, hooked } from './autos.js';
+import * as Te from './teach.js'; import * as Lu from './lures.js'; import * as Fb from './fishbook.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, DEEP, LOCAL, SHARE, COALS, EDGE, POUCH, HOLDS, hooked } from './autos.js';
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], { W } = R, UNIT = 24; // recyclers count in 1/288ths, so thirds and quarters of a third all come out even
 export const is = m => Object.hasOwn(AUTOS, m?.kind ?? '');
 const at = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y), has = o => Object.hasOwn(JUNK, o);
@@ -17,7 +17,7 @@ export function whyNot(s, kind, x, y) {
 const water = (m, s) => { const l = D4.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => !S.tileAt(s, x, y) || S.bridgeAt(s, x, y)); return l.find(([x, y]) => S.lakeAt(s, x, y)) || l.find(([x, y]) => !Pl.poured(s, x, y)) || l.find(([x, y]) => Pl.fishy(s, x, y)) || null; };
 // Every tile with a node within reach, nearest first.
 const spots = (s, m, range) => { const l = [], r = Math.ceil(range); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y), k = S.key(m.x + x, m.y + y), n = d <= range && s.nodes[k]; if (n) l.push({ n, k, d }); } return l.sort((a, b) => a.d - b.d); };
-const isVein = n => R.ORES.has(n.k) && !n.gen, up = n => !(n.t > 0);
+export const isVein = n => R.ORES.has(n.k) && !n.gen, up = n => !(n.t > 0);
 // Two hammers never share a block: the older one has it.
 const blocks = (s, m, V) => D4.map(([a, b]) => [m.x + a, m.y + b]).filter(([x, y]) => s.nodes[S.key(x, y)]?.gen && !D4.some(([c, d]) => { const o = at(s, x + c, y + d); return o?.kind === 'hammer' && o.id < m.id; })).slice(0, V.blocks).map(([x, y]) => S.key(x, y));
 // The ore a deep drill finds under x, y, or null. Ground you built goes with the nearest island.
@@ -27,7 +27,7 @@ export function oreAt(x, y) { const k = S.key(x, y); if (PLACE.has(k)) return PL
 const metalOf = Object.fromEntries(Object.values(R.METALS).map(M => [M.ore, M]));
 export const keeps = (s, V, o) => !o ? null : R.NODES[o].tool > V.tier ? 'drill' : R.NODES[o].tool > s.tool || S.sealed(s, o) || (metalOf[o]?.needs && !s.found[metalOf[o].needs]) ? 'you' : null;
 // What it brings up, as shares of 1. Where its ore is missing, stone takes the place.
-export const finds = (s, m) => { const V = S.statOf(m), o = oreAt(m.x, m.y), c = s.tool >= R.NODES.coal.tool ? V.coal / 100 : 0, ore = o && !keeps(s, V, o) ? 1 - c - STONES / 100 : 0; return [[o, ore], ['rock', 1 - c - ore], ['coal', c]].filter(q => q[1] > 0); };
+export const finds = (s, m) => { const V = S.statOf(m), o = oreAt(m.x, m.y), ore = o && !keeps(s, V, o) ? (SHARE[o] + V.rich) / 100 : 0, c = s.tool >= R.NODES.coal.tool ? (1 - ore) * COALS : 0; return [[o, ore], ['rock', 1 - c - ore], ['coal', c]].filter(q => q[1] > 0); };
 const mayDrill = (s, V, n) => isVein(n) && !S.sealed(s, n.k) && R.NODES[n.k].tool <= Math.min(V.tier, s.tool);
 const veins = (s, m, V) => spots(s, m, V.range).filter(o => mayDrill(s, V, o.n));
 // A tree with a sap tap on it is left standing.
@@ -35,10 +35,8 @@ const tapped = (s, k) => !!S.tapOn(s, k);
 const trees = (s, m, V) => spots(s, m, V.range).filter(o => o.n.k === 'tree' && !tapped(s, o.k));
 // Every other tile of open grass, counted from the machine.
 const plots = (s, m, V) => { const l = [], r = Math.floor(V.range); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if ((x || y) && !(x % 2) && !(y % 2) && Math.hypot(x, y) <= V.range && !S.whyNotPlant({ ...s, inv: { ...s.inv, sapling: 1 } }, m.x + x, m.y + y)) l.push({ plot: S.key(m.x + x, m.y + y) }); return l; };
-// A vein grows back in about 30 seconds and gives a picker 3 ore. A drill gets V.more on top, so a vein is worth leaving to it only when it is ready within
-// 9 seconds for each of those. Anything longer and the picker takes it, so putting a drill beside a picker never brings in less.
-const PATIENCE = 9, LOG = 4; // a tree grows back in 24 seconds and gives a picker 5 logs, so a forester may keep one waiting 4 seconds for each log on top
-export const claimed = (s, k) => { const n = s.nodes[k]; if (n?.k === 'tree') return Object.values(s.machines).some(m => { if (m.kind !== 'forester' || m.off) return false; const V = S.statOf(m), c = SEEN.get(m); return !!c && (m.left ?? V.secs) <= LOG * (V.more || 0) && room(s, m) && !(m.seeds > 0 && c.plots.length) && c.at.filter(q => ripe(s, q)).slice(0, V.trees).some(q => +q === +k); }); if (!n || !isVein(n)) return false; return Object.values(s.machines).some(m => { if (m.kind !== 'drill') return false; const V = S.statOf(m); if (V.dig || m.off) return false; return Math.hypot(m.x - k % W, m.y - (k / W | 0)) <= V.range && (m.left ?? V.secs) <= PATIENCE * V.more && mayDrill(s, V, n) && room(s, m) && veins(s, m, V).find(o => up(o.n))?.k === +k; }); };
+const LOG = 4; // a tree grows back in 24 seconds and gives a picker 5 logs, so a forester may keep one waiting 4 seconds for each log on top
+export const claimed = (s, k) => { const n = s.nodes[k]; if (n?.k === 'tree') return Object.values(s.machines).some(m => { if (m.kind !== 'forester' || m.off) return false; const V = S.statOf(m), c = SEEN.get(m); return !!c && (m.left ?? V.secs) <= LOG * (V.more || 0) && room(s, m) && !(m.seeds > 0 && c.plots.length) && c.at.filter(q => ripe(s, q)).slice(0, V.trees).some(q => +q === +k); }); return false; };
 const bedsBy = (s, m, V) => { const l = []; for (const q in s.beds) { const k = +q, d = Math.hypot(k % W - m.x, (k / W | 0) - m.y); if (d <= V.range) l.push({ b: s.beds[k], k, d }); } return l.sort((a, b) => a.d - b.d); };
 const room = (s, m) => S.stored(m) < S.statOf(m).cap;
 // Every growing bed in reach, once one of them would dry out before the next round is done.
@@ -79,7 +77,7 @@ function strike(s, m, dt, ev, io) {
 const oreName = o => { const n = R.ITEMS[R.NODES[o].drop].name.replace(/ ore$/, ''); return n; };
 export const oreSaid = (why, o) => !o ? 'No ore in this ground.' : why === 'drill' ? oreName(o) + ' needs a better drill.' : why ? oreName(o) + ' joins once you can mine it yourself.' : '';
 // Said while you choose a spot for one. Empty for a drill that works veins.
-export const oreHint = (s, x, y) => { const v = s.spare?.drill?.at(-1) | 0; if (v < DEEP) return ''; const o = oreAt(x, y), why = keeps(s, AUTOS.drill.v[v], o); return o && !why ? oreName(o) + ' here.' : o ? oreSaid(why, o) : 'No ore here, only stone.'; };
+export const oreHint = (s, x, y) => { const v = s.spare?.drill?.at(-1) | 0; if (v < DEEP) return ''; const o = oreAt(x, y), why = keeps(s, AUTOS.drill.v[v], o); return o && !why ? oreName(o) + ' here.' : o ? oreSaid(why, o) : 'No ore here, only stone and coal.'; };
 // A deep drill never waits for anything but room.
 function delve(s, m, dt, ev, io) {
   const V = S.statOf(m); if (!room(s, m)) return; const l = finds(s, m); if (!l.length) return; if (!(m.left > 0)) m.left = V.secs; if ((m.left -= dt * io.feed(s, m, dt)) > 0) return; m.left += V.secs;

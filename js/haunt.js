@@ -31,7 +31,7 @@ function room(s, what, x, y) {
   if (what === 'plank') return !S.tileAt(s, x, y) && !S.lakeAt(s, x, y) && !S.poured(s, x, y) && S.lit(s, x, y) && x > 1 && y > 3 && x < R.W - 2 && y < R.H - 3; if (what === 'sapling') return !S.whyNotPlant(rich, x, y);
   return what === 'wick' ? open(s, x, y) : !S.whyNotMachine(rich, PIECES[what].show, x, y);
 }
-const open = (s, x, y) => { const n = s.nodes[S.key(x, y)]; return !!S.tileAt(s, x, y) && !(n?.k && (n.nat || n.planted || n.t <= 0)) && !s.beds[S.key(x, y)] && !thing(s, x, y) && !S.isBeacon(x, y) && !S.chestHere(s, x, y) && !S.personAt(x, y) && ![S.SHRINE_AT, S.HATCH, S.SECRET_AT].some(o => Object.values(o).some(q => q[0] === x && q[1] === y)); };
+const open = (s, x, y) => { const n = s.nodes[S.key(x, y)]; return !!S.tileAt(s, x, y) && !(n?.k && (n.nat || n.planted || n.t <= 0)) && !s.beds[S.key(x, y)] && !thing(s, x, y) && !S.isBeacon(x, y) && !S.chestHere(s, x, y) && !S.personAt(x, y) && !S.secretHere(s, x, y) && ![S.SHRINE_AT, S.HATCH].some(o => Object.values(o).some(q => q[0] === x && q[1] === y)); };
 // The closest place to where it likes to be that nobody has built on. Land the player added counts, so there can always be one.
 export function place(s, id) {
   const E = ECHOES[id], I = R.ISLANDS[id], far = E.far || 12, x0 = I.cx + E.off[0], y0 = I.cy + E.off[1], w = Math.max(...E.land.map(q => q[0]), ...E.want.map(q => q[0])), all = [], folk = [...Object.values(S.SPOTS), ...Object.values(S.SHRINE_AT), ...Mg.flames(s).map(o => o.at)]; let reach = null; const doors = [S.SPOTS, S.SHRINE_AT, S.HATCH, S.SECRET_AT].flatMap(o => Object.values(o)); // nothing goes up right in front of a door. And not on top of whoever or whatever is there, if there is a choice

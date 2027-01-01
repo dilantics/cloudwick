@@ -1,0 +1,11 @@
+// The wardrobe shows every scarf there is, says which are yours by the same rule as wearing one, and keeps the rest quiet.
+import assert from 'node:assert/strict'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import { GULP } from '../js/gulp.js'; import * as Wr from '../js/wardrobe.js'; import * as Pages from '../js/pages.js'; import { pack, unpack } from '../js/save.js';
+const s = S.newWorld(4), p = S.join(s, 'a'), wear = id => { S.act(s, 'a', { t: 'scarf', id: id || null }, []); return (p.scarf || '') === id; }, ids = Wr.SCARVES;
+assert.equal(new Set(ids).size, ids.length); for (const id of ids.slice(1)) assert(R.scarfOf(id)?.scarf && R.scarfOf(id).tone.length === 3, id); assert.equal(new Set(ids.slice(1).map(i => R.scarfOf(i).scarf)).size, ids.length - 1, 'no two share a name');
+const el = (t, cls, ...kids) => ({ t, cls, kids: kids.filter(k => k != null), dataset: {}, append(...k) { this.kids.push(...k); } }), text = n => typeof n === 'string' ? n : n.kids?.map(text).join(' ') || '';
+let put; const page = () => { const l = Pages.body('wardrobe', { el, btn: (c, t, f, off) => Object.assign(el('button', c, t), { f, off }), drawn: () => el('img'), art: { hero() {}, scarf() {}, scarfIn() {} }, s, worn: p.scarf, dress: ['', '', '', 0], wear: id => put = id }); return { l, cells: l.at(-1).kids, all: l.map(text).join(' ') }; };
+for (const id of ids) { const mine = id === ''; assert.equal(Wr.has(s, id), mine, id); assert.equal(wear(id), mine, id); } p.scarf = null;
+{ const q = page(); assert.equal(q.cells.length, ids.length); assert.equal(q.cells.filter(c => c.off).length, ids.length - 1); assert(q.cells.slice(1).every(c => c.ariaLabel === 'Not found yet' && !text(c).trim()), 'blanks say nothing'); assert.match(q.all, /Coral scarf/); }
+for (const id in R.SECRETS) s.secrets[id] = true; s.pages = {}; for (const k in R.PAGES) s.pages[k] = true; s.gulp = { ...s.gulp, done: GULP.wear }; assert(Pages.full(s, 'wardrobe'));
+for (const id of ids) { assert(Wr.has(s, id), id); assert(wear(id), id); const c = page().cells[ids.indexOf(id)]; assert(c.ariaPressed && !c.off); c.f(); assert.equal(put, id || null); }
+wear('dunes'); assert.equal(unpack(pack(s)).s.players.a.scarf, 'dunes'); console.log('wardrobe ok', ids.length);

@@ -240,7 +240,9 @@ export const HATCH = Object.fromEntries(Object.entries(R.MINES).map(([id, M]) =>
 // Hidden places. The two in the cliffs sit just below the edge, so they can always be reached from above.
 export const SECRET_AT = {}; for (const [id, C] of Object.entries(R.SECRETS)) SECRET_AT[id] = C.under ? [ISLANDS[id].cx + C.off[0], ISLANDS[id].cy + C.off[1]] : spotFor(id, C.off, [SPOTS, SHRINE_AT, HATCH, SECRET_AT].flatMap(o => Object.values(o)));
 export function secretOpen(s, id) { const N = R.SECRETS[id].need, [x, y] = SECRET_AT[id]; return N.tool ? s.tool >= N.tool : N.sword ? s.sword >= N.sword : N.beat ? !!s.beaten[N.beat] : N.won ? s.stage >= R.WON : Object.values(s.machines).some(m => m.kind === N.near && Math.hypot(m.x - x, m.y - y) <= R.NEAR_WAY); }
-export const secretBy = (s, p) => p.ride ? null : Object.keys(SECRET_AT).find(id => s.found[id] && Math.hypot(SECRET_AT[id][0] + .5 - p.x, SECRET_AT[id][1] + .5 - p.y) < 1.9) || null;
+// SECRET_AT is where one was made; secretHere is one still waiting, because an opened one is gone and its tile is free.
+export const secretHere = (s, x, y) => Object.keys(SECRET_AT).some(id => !s.secrets?.[id] && SECRET_AT[id][0] === x && SECRET_AT[id][1] === y);
+export const secretBy = (s, p) => p.ride ? null : Object.keys(SECRET_AT).find(id => !s.secrets[id] && s.found[id] && Math.hypot(SECRET_AT[id][0] + .5 - p.x, SECRET_AT[id][1] + .5 - p.y) < 1.9) || null;
 // Lamps: what helping, puzzling and exploring add up to.
 export const lampsOf = s => ({ people: Object.keys(R.PEOPLE).filter(id => helped(s, id)).length, shrines: Object.keys(R.SHRINES).filter(id => blessed(s, id)).length, mines: Object.keys(R.MINES).filter(m => mineOf(s, m).done >= R.FLOORS).length });
 export const lamps = s => { const L = lampsOf(s); return L.people + L.shrines + L.mines; };
@@ -265,7 +267,7 @@ function delved(s, o, ev, pid) { const I = ISLANDS[o.isle], M = I?.floor && (s.m
 // An attack that lands beside the cracked wall breaks a piece off it.
 function landed(s, f, x, y, ev) { const I = ISLANDS[f.isle], M = I.floor === 2 && (s.mines[I.mine] ||= { done: 0, n: 0 }); if (!M || M.done >= 2 || R.FOES[f.kind].base !== R.MINES[I.mine].foes[1]) return; const [a, b] = STAIRS[f.isle].down; if (Math.hypot(a + .5 - x, b + .5 - y) > R.FLOOR[2].near) return; M.n++; ev.push({ e: 'crack', x: a + .5, y: b + .5 }, { e: 'delve', wall: true, n: M.n, of: R.FLOOR[2].wall, m: I.mine }); if (M.n >= R.FLOOR[2].wall) { M.n = 0; dig(s, I.mine, 2, ev); } }
 const temper = (s, on) => !worn(s, on) && s.tempers[on];
-const shrineAt = (x, y) => [...Object.values(SHRINE_AT), ...Object.values(HATCH), ...Object.values(SECRET_AT)].some(q => q[0] === x && q[1] === y);
+const shrineAt = (s, x, y) => [...Object.values(SHRINE_AT), ...Object.values(HATCH)].some(q => q[0] === x && q[1] === y) || secretHere(s, x, y);
 export const isBeacon = (x, y) => x === BEACON.x && y === BEACON.y;
 // How many repairs are done by the time a boss is due. The fire ring has no boss, so everyone after it comes one later.
 const LATE = R.GLOWS.indexOf('fire'); export const dueAt = boss => { if (boss === 'topplestone') return 3; const n = Object.keys(R.BOSSES).filter(k => k !== 'topplestone').indexOf(boss); return n < LATE ? n : n + 1; };
@@ -320,7 +322,7 @@ export function whyNotMachine(s, kind, x, y, cost = MACHINES[kind].cost) {
   if (t === 'bridge') return 'A bridge is too light for this'; if (!TILES[t].solid) return 'Planks are too weak for this'; { const w = Mk.whyNot(s, kind, x, y); if (w) return w; } { const w = G.whyNot(s, kind, x, y); if (w) return w; }
   if (ISLANDS[isleAt(x, y)]?.boss) return 'Nothing will stay standing here';
   if (M.travel && !(s._reach ||= reachable(s)).has(key(x, y))) return 'Build a way there on foot first';
-  if (isBeacon(x, y) || machineAt(s, x, y) || personAt(x, y) || shrineAt(x, y)) return 'Something is already here'; if (!M.flat && Rail.railAt(s, x, y)) return 'That would block the rails';
+  if (isBeacon(x, y) || machineAt(s, x, y) || personAt(x, y) || shrineAt(s, x, y)) return 'Something is already here'; if (!M.flat && Rail.railAt(s, x, y)) return 'That would block the rails';
   if (chestHere(s, x, y)) return 'Something is already here';
   const n = s.nodes[key(x, y)]; if (kind !== 'tap' && ((n?.k && (n.t <= 0 || n.nat || n.planted)) || s.beds[key(x, y)])) return 'Something grows here';
   if (kind === 'lighttower') { const w = Tw.whyNotTower(s); if (w) return w; }
@@ -331,7 +333,7 @@ export function whyNotMachine(s, kind, x, y, cost = MACHINES[kind].cost) {
 }
 export function whyNotFloor(s, kind, x, y) {
   if (ISLANDS[isleAt(x, y)]?.floor || ISLANDS[isleAt(x, y)]?.boss) return 'Not here'; if (!tileAt(s, x, y)) return 'Floors need land under them'; { const w = Far.noBuild(s, x, y); if (w) return w; }
-  if (isBeacon(x, y) || chestHere(s, x, y) || personAt(x, y) || shrineAt(x, y)) return 'Something is already here'; if (R.RAILS.kinds[kind]) { const m = machineAt(s, x, y); if (m && !MACHINES[m.kind].flat) return 'A cart could not get past this'; } const n = s.nodes[key(x, y)];
+  if (isBeacon(x, y) || chestHere(s, x, y) || personAt(x, y) || shrineAt(s, x, y)) return 'Something is already here'; if (R.RAILS.kinds[kind]) { const m = machineAt(s, x, y); if (m && !MACHINES[m.kind].flat) return 'A cart could not get past this'; } const n = s.nodes[key(x, y)];
   if ((n?.k && (n.t <= 0 || n.nat || n.planted || n.gen)) || n?.nat || s.beds[key(x, y)]) return 'Something grows here'; if (s.floors[key(x, y)] === kind) return 'It is here already';
   return canPay(s, R.COVERS[kind].cost) ? null : 'Not enough ' + missing(s, R.COVERS[kind].cost);
 }
@@ -927,7 +929,7 @@ function turn(s, dt, ev, away) {
     } else if (m.kind === 'picker') {
       if ((m.cd -= dt) > 0) continue; m.cd = MACHINES.picker.every;
       if (stored(m) >= capOf(s, m) || (away && away.left <= 0)) continue; const held = stored(m);
-      const k = nearest(s, m.x + .5, m.y + .5, M.range, M.tier, k => Mk.claimed(s, k) || (s.nodes[k].k === 'tree' && Tp.tapOn(s, k))); const know = away && { ...m.know }; if (k != null) hit(s, +k, M.dmg, ev, m); if (away) m.know = know; if (away) away.left -= stored(m) - held;
+      const k = nearest(s, m.x + .5, m.y + .5, M.range, M.tier, k => Mk.isVein(s.nodes[k]) || Mk.claimed(s, k) || (s.nodes[k].k === 'tree' && Tp.tapOn(s, k))); const know = away && { ...m.know }; if (k != null) hit(s, +k, M.dmg, ev, m); if (away) m.know = know; if (away) away.left -= stored(m) - held;
     } else if (m.kind === 'kite') {
       if ((m.cd -= dt) > 0) continue; m.cd = M.every;
       for (const o of ms) {

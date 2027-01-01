@@ -1,13 +1,13 @@
-// Two more tabs in the collection book: the lamps by the beacon, and the pictures from hidden places.
+// Three more tabs in the collection book: the lamps by the beacon, the pictures from hidden places, and the wardrobe.
 // They are not in R.PAGES, so they add nothing to the book's count and need no scarf of their own.
-import { scarf as gulpScarf } from './gulp.js';
+import * as Wr from './wardrobe.js';
 import { taskOf, thanked } from './skyhelp.js';
 import * as R from './rules.js'; import * as S from './sim.js';
-export const TABS = { lamps: { name: 'Lamps', icon: 'lamp' }, pictures: { name: 'Pictures', icon: 'photo' } };
+export const TABS = { lamps: { name: 'Lamps', icon: 'lamp' }, pictures: { name: 'Pictures', icon: 'photo' }, wardrobe: { name: 'Wardrobe' } };
 const the = n => n.replace(/^The /, 'the '), on = id => id === 'home' ? 'At home' : id === 'beacon' ? 'By the beacon' : 'On ' + the(R.ISLANDS[id].name);
 const PICS = Object.keys(R.SECRETS).sort((a, b) => R.SECRETS[a].pic - R.SECRETS[b].pic);
-export const full = (s, tab) => tab === 'lamps' ? S.lamps(s) >= S.LAMPS_ALL : PICS.every(id => s.secrets[id]);
-export const sig = (s, tab) => tab === 'lamps' ? JSON.stringify([s.people, s.shrines, s.mines, s.calm, s.found, s.tool, s.sword, s.beaten]) : JSON.stringify([s.secrets, s.found, s.pages]);
+export const full = (s, tab) => tab === 'wardrobe' ? Wr.full(s) : tab === 'lamps' ? S.lamps(s) >= S.LAMPS_ALL : PICS.every(id => s.secrets[id]);
+export const sig = (s, tab) => tab === 'wardrobe' ? Wr.sig(s) : tab === 'lamps' ? JSON.stringify([s.people, s.shrines, s.mines, s.calm, s.found, s.tool, s.sword, s.beaten]) : JSON.stringify([s.secrets, s.found, s.pages]);
 // The three ways to light a lamp, and where each one is.
 export const WAYS = {
   people:  { title: 'Help a sky creature', how: 'Walk up to one to see what it wants and what it gives.', list: Object.keys(R.PEOPLE), at: k => R.PEOPLE[k].isle, name: k => R.PEOPLE[k].name, done: S.helped,
@@ -30,12 +30,10 @@ function lamps(U) {
 }
 const W_LIT = (s, k) => S.blessed(s, k) ? 3 : 0;
 function pictures(U) {
-  const { el, s } = U, n = PICS.filter(k => s.secrets[k]).length, id = U.leaf, C = R.SECRETS[id], got = s.secrets[id], worn = U.worn || '';
-  const dot = (k, name, tone) => { const b = U.btn('dye', '', () => U.send({ t: 'scarf', id: k || null })); b.style.background = `linear-gradient(${tone[2]} 0 30%, ${tone[1]} 30% 72%, ${tone[0]} 72%)`; b.ariaPressed = worn === k; b.ariaLabel = name + ' scarf'; return b; };
+  const { el, s } = U, n = PICS.filter(k => s.secrets[k]).length, id = U.leaf, C = R.SECRETS[id], got = s.secrets[id];
   return [head(U, 'Pictures', `${n} of 10 found`),
     el('p', '', 'Ten islands each hide a picture and a scarf.'),
     !C ? note(U, n < 10 ? 'Where are the rest?' : 'All ten found', n < 10 ? 'Tap a question mark for a hint.' : 'Every hidden place is open.') : !s.found[id] ? note(U, 'Not found yet', 'On an island you have not been to yet.') : note(U, C.name, got ? `${on(id)}. It held the ${C.scarf.toLowerCase()} scarf.` : `${on(id)}. ${S.secretOpen(s, id) ? 'Walk up to it and it will open.' : U.wants(C.need)}`),
-    el('div', 'photos', ...PICS.map(k => { const b = U.btn('photo' + (id === k ? ' on' : ''), '', () => U.pick(k)); b.append(s.secrets[k] ? U.shown(R.SECRETS[k].pic) : el('div', 'blank', '?')); b.dataset.leaf = k; b.ariaLabel = s.secrets[k] ? R.SECRETS[k].name : 'Not found yet'; return b; })),
-    el('h3', '', 'Scarf'), el('p', 'each', 'From pictures and finished pages.'), el('div', 'dyes', dot('', 'Coral', ['#b83a3a', '#e85b45', '#ff8d63']), ...PICS.filter(k => s.secrets[k]).map(k => dot(k, R.SECRETS[k].scarf, R.SECRETS[k].tone)), ...Object.keys(R.PAGES).filter(k => s.pages?.[k]).map(k => dot(k, R.PAGES[k].scarf, R.PAGES[k].tone)), ...(gulpScarf(s) ? [dot('gulp', R.scarfOf('gulp').scarf, R.scarfOf('gulp').tone)] : []))];
+    el('div', 'photos', ...PICS.map(k => { const b = U.btn('photo' + (id === k ? ' on' : ''), '', () => U.pick(k)); b.append(s.secrets[k] ? U.shown(R.SECRETS[k].pic) : el('div', 'blank', '?')); b.dataset.leaf = k; b.ariaLabel = s.secrets[k] ? R.SECRETS[k].name : 'Not found yet'; return b; }))];
 }
-export const body = (tab, U) => (tab === 'lamps' ? lamps : pictures)(U);
+export const body = (tab, U) => (tab === 'wardrobe' ? Wr.body : tab === 'lamps' ? lamps : pictures)(U);

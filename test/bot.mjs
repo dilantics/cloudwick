@@ -46,7 +46,7 @@ function gather(item, n) {
   if (crates().some(m => m.box[item]) && fetch(item) && s.inv[item] >= n) return; wants.add(item); store(); wants.delete(item);
   if (s.tool && S.left(s, 'tool') < 8 && act({ t: 'fix', kind: 'tool' })) fixes++;
   while (s.inv[item] < n) {
-    const pk = Object.values(s.machines).find(m => m.kind === 'picker' && m.store[item] >= 4); if (pk && walk(pk.x, pk.y, 1)) { idle(.1); if (s.inv[item] >= n) break; }
+    const pk = Object.values(s.machines).find(m => (m.kind === 'picker' || m.kind === 'drill') && m.store[item] >= 3); if (pk && walk(pk.x, pk.y, 1)) { idle(.1); if (s.inv[item] >= n) break; }
     const got = s.drops.find(d => d.item === item && d.age > 1.5); if (got && walk(Math.floor(got.x), Math.floor(got.y), 1)) idle(.6);
     if (item === 'wood' && s.inv.sapling && Object.values(s.nodes).filter(n => n.planted).length < 4) { walk(62, 74, 2); let done = false; for (let y = 71; y < 77 && !done; y += 2) for (let x = 61; x < 67 && !done; x += 2) if (!S.whyNotPlant(s, x, y)) { walk(x, y, 2); done = act({ t: 'plant', x, y }); } }
     const RS = S.reachSet(s), c = Object.keys(s.nodes).filter(k => { const N = s.nodes[k]; return RS.has(+k) && N.k && N.t <= 0 && R.NODES[N.k].drop === item && R.NODES[N.k].tool <= s.tool && !S.sealed(s, N.k); })
@@ -289,7 +289,7 @@ const after = { dark() { const C = I.dsun; walk(C.cx, C.cy + 2, 1); const t0 = s
 function beyond(to = 99) { careful = true; for (const Q of R.STEPS) if (s.stage < Q.stage && Q.stage <= to) { visit(Q); if (process.env.KEEPALL) fs0.writeFileSync(`${process.env.KEEPALL}${Q.stage}.json`, pack0(s)); } }
 // ---- the start
 const mill = () => { // put it where it reaches the most copper, as a player would
-  let best = [0]; for (let y = I.quarry.cy - 7; y < I.quarry.cy + 7; y++) for (let x = I.quarry.cx - 8; x < I.quarry.cx + 8; x++) if (S.isleAt(x, y) === 'quarry' && !s.nodes[S.key(x, y)]) { let c = 0; for (const k in S.MAP.nodes) if (Math.hypot(k % R.W - x, (k / R.W | 0) - y) <= 2.5) c += { ore: 2, coal: 1.5, rock: .5 }[S.MAP.nodes[k]] || 0; if (c > best[0]) best = [c, x, y]; } if (Math.hypot(p.x - best[1] - .5, p.y - best[2] - .5) < .8) walk(best[1] + 1, best[2], .5); put('picker', best.slice(1), true); };
+  let best = [0]; for (let y = I.quarry.cy - 7; y < I.quarry.cy + 7; y++) for (let x = I.quarry.cx - 8; x < I.quarry.cx + 8; x++) if (S.isleAt(x, y) === 'quarry' && !s.nodes[S.key(x, y)]) { let c = 0; for (const k in S.MAP.nodes) if (Math.hypot(k % R.W - x, (k / R.W | 0) - y) <= 1.6) c += { ore: 2, coal: 1.5 }[S.MAP.nodes[k]] || 0; if (c > best[0]) best = [c, x, y]; } if (Math.hypot(p.x - best[1] - .5, p.y - best[2] - .5) < .8) walk(best[1] + 1, best[2], .5); put('drill', best.slice(1), true); };
 blade(); hunt('pit', () => !S.sealed(s, 'ironore') && s.inv.dust >= 2);
 need(R.TOOLS[3].cost); tool(); mark('copper pickaxe'); satchel();
 blade(); hunt('pit', () => s.inv.core >= 2); need(R.TOOLS[4].cost); tool(); mark('iron pickaxe'); if (s.stage) throw Error('the iron pickaxe comes first'); foreman(); need(R.REPAIRS[0].cost); walk(64, 67, 1); act({ t: 'repair' }); mark('repair 1'); if (all) { hunt('pit', () => s.inv.core >= 6); mill(); }

@@ -37,18 +37,18 @@ const LADDER = {
     { volts: 5, secs: 4, cap: 960, more: 1, blocks: 4, does: 'Works four blocks beside it. Needs 4,096 volts.' },
     { volts: 6, secs: 4, cap: 1920, more: 2, blocks: 4, does: 'Four blocks, and three times the stone. Needs 16,384 volts.' }],
     up: [['Copper hammer', { copper: 10, gear: 4, bracket: 3 }, V12], ['Bronze hammer', { bronze: 10, gear: 6, amber: 4 }, V48], ['Steel hammer', { steel: 10, coil: 2, shell: 4 }, V120], ['Skysteel hammer', { skysteel: 12, coil: 3, feather: 6 }, { needs: 'ppit', plans: 'tidecap' }], ['Dawnmetal hammer', { dawnmetal: 10, coil: 5, embercore: 6 }, DAWN], ['Voltsteel hammer', { voltsteel: 12, brightcoil: 1, zapwool: 8 }, VOLT]] },
-  // tier = the hardest ore it can bite, like a pickaxe. more = ore on top of the 3 a picker gets, which is why a picker may leave it a vein (claimed in makers.js).
-  // From steel on it needs no vein: it digs the ore of the place it stands in (LOCAL), with a little stone and coal. dig = how many at a time, coal = its share, in hundredths.
-  // Coal stays under half of what the dynamo of the same metal burns for it, so a drill never pays for its own power.
+  // tier = the hardest ore it can bite, like a pickaxe. more = ore on top of the 3 in a vein. The owner: the first two bring in less than the steel one, and the bronze one may bring in more.
+  // From steel on it needs no vein: it digs the ore of the place it stands in (LOCAL), with stone and coal. dig = how many at a time. Of every hundred, SHARE are ore
+  // for a steel one, fewer the rarer the ore, and rich more for each better one. What is left is always 80% stone and 20% coal. All the owner's rules.
   drill: { on: 2, name: 'Vein drill', blurb: 'Mines ore veins. From steel on, it digs ore out of plain ground.',
     in: { stone: 40, copper: 12, plank: 20, gear: 6 }, v: [
-    { volts: 0, secs: 30, cap: 18, tier: 2, range: 1.6, more: 0, does: 'Coal and copper right beside it.' },
-    { volts: 1, secs: 8, cap: 60, tier: 3, range: 3.6, more: 1, does: 'Iron too, within 3 tiles, and 1 more ore a vein. Needs 16 volts.' },
+    { volts: 0, secs: 40, cap: 18, tier: 2, range: 1.6, more: 0, does: 'Coal and copper right beside it.' },
+    { volts: 1, secs: 66, cap: 60, tier: 3, range: 3.6, more: 1, does: 'Iron too, within 3 tiles, and 1 more ore a vein. Needs 16 volts.' },
     { volts: 2, secs: 8, cap: 120, tier: 5, range: 4.6, more: 1, does: 'Tin and silver too, within 4 tiles. Needs 64 volts.' },
-    { volts: 3, secs: 9, cap: 240, dig: 3, tier: 6, coal: 2, does: 'Needs no vein. Digs the ore of the place it stands in. Needs 256 volts.' },
-    { volts: 4, secs: 9, cap: 480, dig: 3, tier: 8, coal: 1.5, does: 'Digs rime, emberite and leafgold too. Needs 1,024 volts.' },
-    { volts: 5, secs: 9, cap: 960, dig: 4, tier: 8, coal: 1, does: 'Digs 4 at a time. Needs 4,096 volts.' },
-    { volts: 6, secs: 9, cap: 1920, dig: 5, tier: 8, coal: 0.7, does: 'Digs 5 at a time. Needs 16,384 volts.' }],
+    { volts: 3, secs: 18, cap: 240, dig: 1, tier: 6, rich: 0, does: 'Needs no vein, but is slower than bronze. Digs the ore of the place it stands in. Needs 256 volts.' },
+    { volts: 4, secs: 12, cap: 480, dig: 1, tier: 8, rich: 10, does: 'Digs rime, emberite and leafgold too. Needs 1,024 volts.' },
+    { volts: 5, secs: 10, cap: 960, dig: 1, tier: 8, rich: 20, does: 'Digs faster. Needs 4,096 volts.' },
+    { volts: 6, secs: 9, cap: 1920, dig: 1, tier: 8, rich: 30, does: 'Digs fastest of all. Needs 16,384 volts.' }],
     up: [['Copper drill', { copper: 16, gear: 8, bracket: 6, core: 4 }, V12], ['Bronze drill', { bronze: 18, gear: 8, amber: 8 }, V48], ['Steel drill', { steel: 18, coil: 3, shell: 8 }, V120], ['Skysteel drill', { skysteel: 20, coil: 5, feather: 12 }, { needs: 'ppit', plans: 'tidecap' }], ['Dawnmetal drill', { dawnmetal: 16, coil: 8, frostcore: 12 }, DAWN], ['Voltsteel drill', { voltsteel: 18, brightcoil: 3, zapwool: 12 }, VOLT]] },
   // Sprinklers take no power. Each round waters every growing bed in reach. A gardener reaches as far as the sprinkler that went into it.
   sprinkler: { on: 3, name: 'Sprinkler', blurb: 'Waters beds around it. Watered crops grow twice as fast.',
@@ -111,7 +111,7 @@ const LADDER = {
 export const JOIN = { steel: 10, coil: 4, gear: 6 }, JOIN_FROM = 3; // what combining costs, and the lowest tier it takes
 // The ore under each place. Where nothing is named there is none, so a drill digs stone. test/deep.mjs checks it against the veins on the map.
 const under = { ore: 'quarry yard', ironore: 'pit', tinore: 'dunes dpit basin', silverore: 'reef bar flats shoal', stormore: 'peaks ppit crag', rimeore: 'frost fpit', emberore: 'ember epit', leafore: 'greenwild gpit grove' };
-export const LOCAL = Object.fromEntries(Object.entries(under).flatMap(([ore, l]) => l.split(' ').map(i => [i, ore]))), STONES = 12, EDGE = 6; // STONES = stone in every hundred. EDGE = how far ground built onto an island still counts as that island
+export const LOCAL = Object.fromEntries(Object.entries(under).flatMap(([ore, l]) => l.split(' ').map(i => [i, ore]))), SHARE = { ore: 65, ironore: 60, tinore: 60, silverore: 50, stormore: 40, rimeore: 30, emberore: 25, leafore: 20 }, COALS = .2, EDGE = 6; // COALS = coal in whatever is not ore. EDGE = how far ground built onto an island still counts as that island
 export const DEEP = 3; // the first drill that needs no vein
 export const POUCH = 24, HOLDS = 50;        // seeds a farmhand or saplings a forester carries, things a recycler takes at once
 // Share of casts by hand that bring junk, from a fishing level up. Set by the owner. rules.js wins if it has junkAt(level) of its own.

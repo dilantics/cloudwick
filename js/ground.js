@@ -10,12 +10,12 @@ export const hole = (s, k) => !!s.dug?.[k] && !s.tiles[k];
 export const isOwn = (s, x, y) => !!S.MAP.land[key(x, y)] && !s.dug?.[key(x, y)] && !s.bridges?.[key(x, y)] && !!S.groundAt(s, x, y);
 let kept = null; const keeps = () => {
   if (kept) return kept; kept = new Map(); const add = (l, r, why) => { for (const [x, y] of l) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (!kept.has(key(x + a, y + b))) kept.set(key(x + a, y + b), why); };
-  add([[Math.floor(R.SPAWN.x), Math.floor(R.SPAWN.y)]], 0, 'Home starts on this spot'); add(Object.values(S.SHRINE_AT), 1, 'The shrine stands on this ground'); add(Object.values(S.HATCH), 1, 'The way into the mine is here'); add(Object.values(S.SPOTS), 0, 'Someone lives on this spot'); add(Object.values(S.SECRET_AT), 0, 'Something is hidden in this ground'); return kept; };
+  add([[Math.floor(R.SPAWN.x), Math.floor(R.SPAWN.y)]], 0, 'Home starts on this spot'); add(Object.values(S.SHRINE_AT), 1, 'The shrine stands on this ground'); add(Object.values(S.HATCH), 1, 'The way into the mine is here'); add(Object.values(S.SPOTS), 0, 'Someone lives on this spot'); return kept; };
 // Why this piece of an island has to stay, or null.
 export function whyStays(s, x, y) {
   const k = key(x, y), id = S.isleAt(x, y), I = R.ISLANDS[id], n = S.MAP.nodes[k];
   if (id === 'beacon') return 'The beacon stands on this ground'; if (I?.boss) return 'The ground of an arena never breaks'; if (I?.floor) return 'Too deep down to dig'; if (I?.quiet) return 'This ground comes and goes by itself';
-  if (keeps().has(k)) return keeps().get(k); if (S.chestHere(s, x, y)) return 'Open the chest first';
+  if (keeps().has(k)) return keeps().get(k); if (S.secretHere(s, x, y)) return 'Something is hidden in this ground'; if (S.chestHere(s, x, y)) return 'Open the chest first';
   if (n) return `${R.NODES[n].vein ? 'Ore' : 'Something'} grows back here`; if (s.nodes[k]?.gen) return 'Your stone generator is here'; return null;
 }
 // Would taking this one split the land around it in two? Works on islands nobody can walk to yet as well.
@@ -26,4 +26,4 @@ export function splits(s, x, y) {
   return want.size > 0;
 }
 // From a save. Runs before the blocks, because a block may lie where ground was.
-export function clean(s, o) { for (const i in o.dug || {}) { const k = +i; if (Number.isInteger(k) && S.MAP.land[k] && !whyStays({ nodes: {}, gifts: s.gifts }, k % W, k / W | 0)) (s.dug ||= {})[k] = 1; } }
+export function clean(s, o) { for (const i in o.dug || {}) { const k = +i; if (Number.isInteger(k) && S.MAP.land[k] && !whyStays({ nodes: {}, gifts: s.gifts, secrets: o.secrets }, k % W, k / W | 0)) (s.dug ||= {})[k] = 1; } }

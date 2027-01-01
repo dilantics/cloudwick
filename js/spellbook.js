@@ -1,26 +1,50 @@
-// The magic you can touch: the Cast button with its row of spells, the mana drops, the tree screen, and the lists for Glide, Moonstep and Moon pocket.
+// The magic you can touch: the Cast button with its wheel of spells, the mana drops, the tree screen, and the lists for Glide, Moonstep and Moon pocket.
 import * as R from './rules.js'; import * as S from './sim.js'; import * as M from './magic.js'; import * as Lode from './lode.js'; import * as Cr from './crowns.js';
-const EL = R.ELEMENTS, SVG = 'http://www.w3.org/2000/svg'; let U, tab = null, sel = null, face = [1, 0], press = null, fan = false, manaSig = '', btnSig = '';
+const EL = R.ELEMENTS, SVG = 'http://www.w3.org/2000/svg'; let U, tab = null, sel = null, face = [1, 0], press = null, fan = false, place = 0, held = null, manaSig = '', btnSig = '';
 const $ = id => document.getElementById(id), st = () => U.state(), me = () => U.me();
 export function setup(o) {
   U = o; const b = $('castb');
-  b.addEventListener('pointerdown', e => { if (press || e.button) return; e.preventDefault(); b.setPointerCapture(e.pointerId); press = { id: e.pointerId, x: e.clientX, y: e.clientY, over: null, t: setTimeout(() => open(true), 240) }; });
-  b.addEventListener('pointermove', e => { if (press?.id !== e.pointerId) return; if (!fan && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 16) open(true); if (fan) { const l = [...$('spells').children], c = l.find(q => { const r = q.getBoundingClientRect(); return e.clientY >= r.top - 3 && e.clientY <= r.bottom + 3 && e.clientX >= r.left - 4 && e.clientX <= r.right + 4; }); press.over = c || null; for (const q of l) q.classList.toggle('over', q === c); } });
-  const up = e => { if (press?.id !== e.pointerId) return; clearTimeout(press.t); const { over } = press; press = null; ghost = performance.now() + 500; if (e.type !== 'pointerup') return open(false); if (!fan) return cast(); if (over) { pick(over); open(false); } }; // let go on nothing and the row stays, to be tapped
+  b.addEventListener('pointerdown', e => { if (press || e.button) return; e.preventDefault(); b.setPointerCapture(e.pointerId); press = { id: e.pointerId, x: e.clientX, y: e.clientY, at: -1, t: setTimeout(() => open(true), 240) }; });
+  // Only the direction counts, from where the thumb went down, so it never has to reach a spell. A thumb that does go onto the wheel gets what is under it. Back where it began, it lets go of all.
+  b.addEventListener('pointermove', e => { if (press?.id !== e.pointerId) return; const dx = e.clientX - press.x, dy = e.clientY - press.y, out = Math.hypot(dx, dy) > 20; if (!fan && out) open(true); if (!fan) return; if (out) press.far = true; const at = out ? under(e) ?? (Math.round(Math.atan2(dx, -dy) / TURN + N) % N) : -1; if (at !== press.at) { press.at = at; aim(at); } });
+  const up = e => { if (press?.id !== e.pointerId) return; clearTimeout(press.t); const { at, far } = press; press = null; ghost = performance.now() + 500; if (e.type !== 'pointerup') return open(false); if (!fan) return cast(); if (!far) return rest(); const k = M.wheelOf(st(), me())[at]; if (k) choose(k); open(false); }; // let go without sliding and the wheel stays, to be tapped
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cast(); } });
   // The tap that opens a list must not also press what appears under the finger.
   let ghost = 0; addEventListener('pointerdown', () => { ghost = 0; }, true); addEventListener('click', e => { if (e.isTrusted && e.detail && performance.now() < ghost && !e.target.closest?.('#castb')) { e.stopPropagation(); e.preventDefault(); } ghost = 0; }, true);
   addEventListener('pointerdown', e => { if (fan && !press && !e.target.closest?.('#spells, #castb')) open(false); }, true);
 }
-const pick = q => { U.tap(); if (q.dataset.k === 'tree') return tree(); U.send({ t: 'choose', k: q.dataset.k }); btnSig = ''; };
-function open(on) { fan = on; const box = $('spells'); box.hidden = !on; if (!on) return; const now = M.chosen(st(), me()); box.replaceChildren(...[...M.handOf(st(), me()), 'tree'].map(k => { const b = U.el('button', 'card' + (k === now ? ' on' : ''), U.el('span', '', k === 'tree' ? 'Magic' : R.SPELLS[k].name), k === 'tree' ? U.img('star', '') : U.img('sp_' + k, '')); b.dataset.k = k; b.onclick = () => { pick(b); open(false); }; return b; })); }
+const N = R.MAGIC.carry, TURN = Math.PI * 2 / N, choose = k => { U.tap(); U.send({ t: 'choose', k }); btnSig = ''; };
+// The wheel, beside Cast and on the Magic page. onTap gets a place and what is in it.
+function wheel(l, on, onTap, mid) {
+  const box = U.el('div', 'wheel', ...l.map((k, i) => { const b = U.el('button', 'seat' + (k ? '' : ' none') + (i === on ? ' on' : '')); if (k) b.append(U.img('sp_' + k, '')); b.type = 'button'; b.ariaLabel = k ? R.SPELLS[k].name : 'Empty place'; if (k) { b.dataset.k = k; b.style.setProperty('--el', EL[R.SPELLS[k].el].tone[1]); } b.style.setProperty('--x', Math.sin(i * TURN).toFixed(3)); b.style.setProperty('--y', (-Math.cos(i * TURN)).toFixed(3)); b.onclick = () => onTap(i, k); return b; }), mid); return box;
+}
+const middle = k => { const q = k && R.SPELLS[k], c = q && M.costOf(st(), me(), k); return q ? [U.el('b', '', q.name), U.el('small', '', q.cap ? '' : c ? c + ' mana' : 'Free')] : []; };
+function open(on) {
+  fan = on; const box = $('spells'); box.hidden = !on; if (!on) return; const l = M.wheelOf(st(), me()), now = M.chosen(st(), me()), mid = U.el('div', 'mid', ...middle(now));
+  box.replaceChildren(wheel(l, l.indexOf(now), (i, k) => { open(false); if (k) choose(k); else wheelPage(i); }, mid));
+}
+function under(e) { const r = $('spells').getBoundingClientRect(), d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); if (d < 56) return -1; const i = [...$('spells').querySelectorAll('.seat')].findIndex(b => { const q = b.getBoundingClientRect(); return Math.hypot(e.clientX - q.left - q.width / 2, e.clientY - q.top - q.height / 2) < 29; }); return i < 0 ? undefined : i; }
+function aim(at) { const q = [...$('spells').querySelectorAll('.seat')], k = at < 0 ? M.chosen(st(), me()) : M.wheelOf(st(), me())[at]; q.forEach((b, i) => b.classList.toggle('over', i === at)); $('spells').querySelector('.mid').replaceChildren(...middle(k)); }
+// Nobody is sliding: the middle becomes the way to change the wheel.
+function rest() { const b = U.el('button', 'mid edit', U.img('star', ''), U.el('b', '', 'Change')); b.type = 'button'; b.onclick = () => { open(false); wheelPage(); }; $('spells').querySelector('.mid').replaceWith(b); }
+// Fill the wheel: a place, then a spell. held = a spell that is waiting for a place, when all were taken.
+export function wheelPage(at, k = null) { const l = M.wheelOf(st(), me()), free = l.indexOf(null); place = at ?? Math.max(0, free); held = k; U.show(drawWheel); }
+function drawWheel() {
+  const s = st(), l = M.wheelOf(s, me()), now = l[place]; if (U.again('wheel' + place + held + JSON.stringify([l, s.magic?.own]))) return; const keep = $('sheet').scrollTop;
+  const put = (i, k) => { U.tap(); U.send({ t: 'carry', k, on: true, at: i }); held = null; const free = M.wheelOf(st(), me()).indexOf(null); place = free < 0 ? i : free; U.redo(); };
+  const own = Object.keys(R.SPELLS).filter(k => M.knows(s, k)), mid = U.el('div', 'mid', ...middle(held || now));
+  if (now && !held) { const x = U.btn('act alt', 'Take off', () => { U.send({ t: 'carry', k: now, on: false }); U.redo(); }); mid.append(x); }
+  U.sheet('Spell wheel', held ? 'Pick a place for it.' : 'Pick a place, then a spell.', wheel(l, held ? -1 : place, i => { if (held) return put(i, held); U.tap(); place = i; U.redo(); }, mid),
+    U.el('div', 'shelves four owned', ...own.map(k => { const b = U.btn('shelf' + (l.includes(k) ? ' bare' : ''), '', () => put(place, k)); b.append(U.img('sp_' + k, ''), U.el('span', '', R.SPELLS[k].name)); b.dataset.k = k; return b; })), U.el('div', 'row', U.btn('act alt', 'Learn spells', () => { const q = held || l[place]; tree(q && R.SPELLS[q].el); })));
+  $('sheet').scrollTop = keep;
+}
 export const ready = () => U.live() && !me().ride && !me().line?.fish && !!M.chosen(st(), me());
 // Glide, Moonstep and Moon pocket ask where first. Everything else goes off at once, the way Wick last walked.
 export function cast() {
   if (!ready()) return; const s = st(), p = me(), k = M.chosen(s, p); if (M.showing(s, p, k)) { open(false); return U.send({ t: 'spell', k, dx: face[0], dy: face[1] }); } const short = M.manaOf(s, p) < M.costOf(s, p, k) || p.loose > s.time; open(false);
   if (Cr.ASKS[k] && !M.restOf(s, k)) return ask(k); if (!short && (k === 'glide' || k === 'step' || k === 'lampstep')) return where(k); if (k === 'pocket' && M.pocketOpen(s, p)) return chests(); if (k === 'bench' && M.benched(s, p)) return bench(); U.send({ t: 'spell', k, dx: face[0], dy: face[1] }); if (k === 'pocket' && !short) U.later(() => M.pocketOpen(st(), me()) && chests()); if (k === 'bench' && !short) U.later(() => M.benched(st(), me()) && bench());
 }
-export function next() { const l = M.handOf(st(), me()); if (l.length > 1) { U.send({ t: 'choose', k: l[(l.indexOf(M.chosen(st(), me())) + 1) % l.length] }); U.tap(); btnSig = ''; } }
+export function next() { const l = M.handOf(st(), me()); if (l.length > 1) choose(l[(l.indexOf(M.chosen(st(), me())) + 1) % l.length]); }
 // The optional quest, where mana will be later. x puts it away in this world.
 let extraSig = '';
 function extra(s) {
@@ -34,7 +58,7 @@ export function frame(dir) {
   extra(st());
   if (dir[0] || dir[1]) face = dir.slice(); const s = st(), p = me(), b = $('castb'), k = ready() && M.chosen(s, p); if (b.hidden === !!k) { b.hidden = !k; if (!k) { open(false); press = null; } }
   const max = k || (M.glassOf(s) && U.live() && M.chosen(s, p)) ? M.manaMax(s) : 0, now = M.manaOf(s, p), dark = Math.max(0, p.marks || 0), sig = max + '/' + now + '/' + dark; if (sig !== manaSig) { manaSig = sig; $('mana').replaceChildren(...Array.from({ length: max }, (_, i) => U.img(i < now ? 'mana' : 'unmana', '')), ...dark ? Array.from({ length: Math.max(dark, M.holds(s)) }, (_, i) => U.img(i < dark ? 'mark' : 'unmark', i ? '' : dark + ' marks of the dark')) : []); U.measure(); }
-  if (k) { const c = M.costOf(s, p, k), grim = M.tooMuch(s, p, k), rest = M.restOf(s, k), off = now < c || p.loose > s.time || rest > 0, say = rest > 0 ? M.restText(rest) : R.SPELLS[k].cap ? 'Ready' : c ? c + ' mana' : 'Free', q = k + say + off + grim; if (q !== btnSig) { btnSig = q; b.classList.toggle('wait', off); b.classList.toggle('grim', grim); b.replaceChildren(U.img('sp_' + k, ''), U.el('span', '', say)); b.ariaLabel = 'Cast ' + R.SPELLS[k].name + '. Hold to change spell'; b.style.setProperty('--el', EL[R.SPELLS[k].el].tone[1]); } }
+  if (k) { const c = M.costOf(s, p, k), grim = M.tooMuch(s, p, k), rest = M.restOf(s, k), off = now < c || p.loose > s.time || rest > 0, say = rest > 0 ? M.restText(rest) : R.SPELLS[k].cap ? 'Ready' : c ? c + ' mana' : 'Free', w = M.wheelOf(s, p), q = k + say + off + grim + w; if (q !== btnSig) { btnSig = q; b.classList.toggle('wait', off); b.classList.toggle('grim', grim); b.replaceChildren(U.img('sp_' + k, ''), U.el('span', '', say), ...w.filter(Boolean).length > 1 ? w.map((q, i) => { const d = U.el('i', q === k ? 'on' : ''); if (q) d.style.background = EL[R.SPELLS[q].el].tone[1]; d.style.setProperty('--x', Math.sin(i * TURN).toFixed(3)); d.style.setProperty('--y', (-Math.cos(i * TURN)).toFixed(3)); return d; }) : []); b.ariaLabel = 'Cast ' + R.SPELLS[k].name + '. Hold to change spell'; b.style.setProperty('--el', EL[R.SPELLS[k].el].tone[1]); } }
 }
 function where(k) { U.show(() => { const s = st(), l = k === 'lampstep' ? M.lampsFor(s, me()) : M.placesFor(s, me(), k), other = k === 'glide' && !M.knows(s, 'glide2') && M.placesFor(s, me(), 'step').length > l.length; if (U.again('where' + l.map(o => o.id))) return;
   U.sheet(R.SPELLS[k].name, l.length ? 'Where to?' : k === 'lampstep' ? 'No lamp of yours is far enough from here, on land joined to Home.' : 'No island you have walked on is in reach from here.', ...l.map(o => { const b = U.btn('go', '', () => { U.close(); U.send({ t: 'spell', k, to: o.id }); }); b.append(U.img('sp_' + k, ''), U.el('span', '', o.name)); return b; }), other ? U.el('small', '', 'Islands farther off need High wind.') : null); }); }
@@ -71,14 +95,15 @@ function draw() {
     for (const n of nodes) if (n.cap) for (let c = 0; c < cols; c++) { const a = nodes.filter(q => !q.cap && Math.abs(colOf(q) - c) < .5).sort((u, v) => v.tier - u.tier)[0]; if (!a) continue; const l = document.createElementNS(SVG, 'path'); l.setAttribute('d', `M${X(a)} ${Y(a)}V${Y(n) - 46}H${X(n)}V${Y(n)}`); l.setAttribute('class', M.knows(s, n.id) ? 'has' : ''); l.style.setProperty('--el', E.tone[1]); svg.append(l); }
     sel ||= nodes.find(n => M.canLearn(s, n.id))?.id || R.ROOT[tab];
     for (const n of nodes) { const has = M.knows(s, n.id), can = M.canLearn(s, n.id), b = U.btn('leaf' + (has ? ' has' : can ? ' can' : '') + (n.plus ? ' plus' : '') + (n.cap ? ' cap' : '') + (sel === n.id ? ' on' : ''), '', () => { sel = n.id; U.redo(); }); b.append(U.img('sp_' + (n.plus || n.id), ''), U.el('span', '', n.name)); if (!has && n.pts) b.append(U.el('em', '', String(n.pts))); if (!has && n.cap) b.append(U.el('em', '', 'Level ' + R.MAGIC.top)); b.style.left = X(n) / (WIDE * cols) * 100 + '%'; b.style.top = Y(n) + 'px'; b.style.setProperty('--el', E.tone[1]); b.dataset.k = n.id; box.append(b); }
-    const n = R.NODES_OF[sel], has = M.knows(s, sel), left = M.spare(s, tab), carry = M.handOf(s, p).includes(sel), spell = R.SPELLS[sel], short = n.after && !M.knows(s, n.after), need = n.pts - left;
+    const n = R.NODES_OF[sel], has = M.knows(s, sel), left = M.spare(s, tab), seats = M.wheelOf(s, p), seat = seats.indexOf(sel), onWheel = U.btn(seat < 0 ? 'act' : 'act alt', seat < 0 ? 'Put on the wheel' : 'On your wheel', () => { if (seat >= 0) return wheelPage(seat); if (!seats.includes(null)) return wheelPage(0, sel); U.send({ t: 'carry', k: sel, on: true }); U.redo(); }), spell = R.SPELLS[sel], short = n.after && !M.knows(s, n.after), need = n.pts - left;
     const about = U.el('div', 'about leafinfo', U.el('b', '', n.name + (spell && !n.cap ? ` (${M.manaFor(s, sel) ? M.manaFor(s, sel) + ' mana' : 'free'})` : '')), U.el('p', '', n.does + (spell && G && M.manaFor(s, sel) > G.mana ? ` Your lantern holds ${G.mana}, so this needs a better glass.` : '')),
-      n.cap ? has ? U.el('div', 'row', useIt(s, p, sel), U.btn('act alt', carry ? 'Put it back' : 'Carry it', () => { U.send({ t: 'carry', k: sel, on: !carry }); U.redo(); })) : U.el('small', '', `Comes at ${E.name} level ${R.MAGIC.top}. Once an hour.`) :
-      has ? spell ? U.el('div', 'row', U.btn(carry ? 'act alt' : 'act', carry ? 'Carried. Put it back' : 'Carry it', () => { U.send({ t: 'carry', k: sel, on: !carry }); U.redo(); })) : U.el('small', '', 'Learned. It works by itself.')
+      n.cap ? has ? U.el('div', 'row', useIt(s, p, sel), onWheel) : U.el('small', '', `Comes at ${E.name} level ${R.MAGIC.top}. Once an hour.`) :
+      has ? spell ? U.el('div', 'row', onWheel) : U.el('small', '', 'Learned. It works by itself.')
         : U.el('div', 'row', U.btn('act', short ? `Learn ${R.NODES_OF[n.after].name} first` : need > 0 ? `Needs ${need} more point${need > 1 ? 's' : ''}` : `Learn for ${n.pts} point${n.pts > 1 ? 's' : ''}`, () => { U.send({ t: 'learn', k: sel }); U.redo(); }, !M.canLearn(s, sel))));
+    const towheel = U.btn('wheelb', '', () => wheelPage()); towheel.append(U.img('sp_' + (M.chosen(s, p) || R.ROOT[tab]), ''), 'Wheel');
     const L = M.castBar(s, tab), done = M.full(s, tab), bar = U.el('div', 'bar', U.el('i')); bar.firstChild.style.width = (L.need ? L.xp / L.need * 100 : 100) + '%'; bar.firstChild.style.background = E.tone[1];
     if (tab === 'dark') list.unshift(U.el('h3', '', 'What it costs'), U.el('p', 'toll', U.img('mark', 'i'), `You can hold ${M.holds(s)} marks. Each makes Dark hit harder, but one too many lets your shadow loose. Lamps and Light spells clear them.`));
-    body = [U.el('div', 'line points', U.el('b', '', `${E.name} level ${M.levelOf(s, tab)}`), U.el('b', '', done ? 'All learned' : `${left} point${left === 1 ? '' : 's'} to spend`)), U.el('div', 'castbar', bar, U.el('small', '', L.need ? `Cast ${E.name} spells${R.ITEMS.runetable ? ' or play its runes' : ''} to fill this.` : 'Casting has taught you all it can.')), box, about]; if (M.spent(s, tab)) list.push(U.el('div', 'row', U.btn('act alt', 'Take the points back', () => { sel = null; U.send({ t: 'unlearn', k: tab }); U.redo(); })));
+    body = [U.el('div', 'line points', U.el('b', '', `${E.name} level ${M.levelOf(s, tab)}`), U.el('b', '', done ? 'All learned' : `${left} point${left === 1 ? '' : 's'} to spend`), towheel), U.el('div', 'castbar', bar, U.el('small', '', L.need ? `Cast ${E.name} spells${R.ITEMS.runetable ? ' or play its runes' : ''} to fill this.` : 'Casting has taught you all it can.')), box, about]; if (M.spent(s, tab)) list.push(U.el('div', 'row', U.btn('act alt', 'Take the points back', () => { sel = null; U.send({ t: 'unlearn', k: tab }); U.redo(); })));
   }
   U.sheet('Magic', G ? `${G.name}: ${G.mana} mana` : 'Each element is a wild flame on an island somewhere.', tabs, ...body.filter(Boolean), ...list); $('sheet').scrollTop = keep;
 }

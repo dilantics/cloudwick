@@ -18,8 +18,8 @@ export const spareIn = (s, i) => all(s).reduce((n, k) => n + (k.inv[i] || 0), 0)
 const bed = (s, x, y) => Object.entries(R.BOSSES).some(([k, B]) => { const I = R.ISLANDS[B.isle]; return !s.beaten[k] && Math.hypot(I.cx - x, I.cy - y) < 3.8; });
 const props = new Set(Object.values(R.BOSSES).flatMap(B => [B, ...(B.parts || [])]).flatMap(B => [...(B.rocks || []), ...(B.lamps || [])]).map(q => q.join())); // boulders and lamps in their rooms
 const onStairs = (x, y) => { const q = S.STAIRS[S.isleAt(x, y)]; return !!q && Object.values(q).some(([a, b]) => Math.abs(a - x) < 2 && Math.abs(b - y) < 2); };
-let spots; const fixed = () => spots ||= new Set([...Object.values(S.SPOTS), ...Object.values(S.SHRINE_AT), ...Object.values(S.HATCH), ...Object.values(S.SECRET_AT)].map(q => S.key(...q)));
-function open(s, x, y, but) { const k = S.key(x, y), n = s.nodes[k]; return !!S.tileAt(s, x, y) && !n?.k && !s.beds[k]?.crop && !S.isBeacon(x, y) && !S.chestHere(s, x, y) && !fixed().has(k) && !props.has(x + ',' + y) && !Object.values(s.machines).some(m => m.x === x && m.y === y) && !all(s).some(q => q !== but && !q.on && q.x === x && q.y === y); }
+let spots; const fixed = () => spots ||= new Set([...Object.values(S.SPOTS), ...Object.values(S.SHRINE_AT), ...Object.values(S.HATCH)].map(q => S.key(...q)));
+function open(s, x, y, but) { const k = S.key(x, y), n = s.nodes[k]; return !!S.tileAt(s, x, y) && !n?.k && !s.beds[k]?.crop && !S.isBeacon(x, y) && !S.chestHere(s, x, y) && !S.secretHere(s, x, y) && !fixed().has(k) && !props.has(x + ',' + y) && !Object.values(s.machines).some(m => m.x === x && m.y === y) && !all(s).some(q => q !== but && !q.on && q.x === x && q.y === y); }
 const free = (s, x, y, but) => open(s, x, y, but) && !onStairs(x, y) && !bed(s, x, y);
 const round = (x, y, r, fn) => { for (let b = Math.floor(y - r); b <= y + r; b++) for (let a = Math.floor(x - r); a <= x + r; a++) if (a >= 0 && b >= 0 && a < W && b < R.H) fn(a, b); };
 // The free block nearest to x, y: first on the ground you can walk to from there, then anywhere.

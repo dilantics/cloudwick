@@ -297,8 +297,8 @@ export const MACHINES = { ...Rn.N_MACHINES, ...Tr.B_MACHINES, ...We.N_MACHINES, 
   pipe:    { cost: { pipe: 1 }, flat: true, blurb: 'Joins a chest to machines, both ways.' },
   dynamo:  { cost: { dynamo: 1 }, blurb: 'Burns fuel to power machines nearby.', v: [{ volts: 1, range: 4.2 }, { volts: 2, range: 5.2 }, { volts: 3, range: 6.2 }, { volts: 4, range: 7.2 }, { volts: 5, range: 8.2 }, { volts: 6, range: 9.2 }] },
   motor:   { cost: { motor: 1 }, draws: true, blurb: 'Drives electric rails.', v: [1, 2, 3, 4, 5, 6].map(volts => ({ volts })) },
-  picker:  { cost: { picker: 1 }, every: 1.1, blurb: 'Gathers for you and keeps it. Walk by to empty it.', v: [
-    { range: 3.6, dmg: 6, cap: 90, tier: 2, does: 'Gathers everything within 3 tiles, even coal and copper.' }, { range: 4.6, dmg: 12, cap: 180, tier: 4, does: 'Gathers within 4 tiles, twice as fast, and takes iron and tin too.' }, { range: 5.6, dmg: 24, cap: 360, tier: 8, does: 'Gathers within 5 tiles, faster still, and takes every ore there is.' }, { range: 6.6, dmg: 40, cap: 720, tier: 8, does: 'Gathers within 6 tiles, and much faster.' }, { range: 7.6, dmg: 64, cap: 1440, tier: 8, does: 'Gathers within 7 tiles, faster than any other.' }] },
+  picker:  { cost: { picker: 1 }, every: 1.1, blurb: 'Gathers all but ore for you. Walk by to empty it.', v: [
+    { range: 3.6, dmg: 6, cap: 90, tier: 2, does: 'Gathers all but ore within 3 tiles.' }, { range: 4.6, dmg: 12, cap: 180, tier: 4, does: 'Gathers within 4 tiles, twice as fast.' }, { range: 5.6, dmg: 24, cap: 360, tier: 8, does: 'Gathers within 5 tiles, faster still.' }, { range: 6.6, dmg: 40, cap: 720, tier: 8, does: 'Gathers within 6 tiles, and much faster.' }, { range: 7.6, dmg: 64, cap: 1440, tier: 8, does: 'Gathers within 7 tiles, faster than any other.' }] },
   jar:     { cost: { jar: 1 }, blurb: 'Rains on what grows around it.', v: [
     { range: 4.2, speed: 3, does: 'Everything within 4 tiles regrows three times faster.' }, { range: 6.2, speed: 5, does: 'Everything within 6 tiles regrows five times faster.' }] },
   kite:    { cost: { kite: 1 }, blurb: 'Carries things to your bag.', v: [
