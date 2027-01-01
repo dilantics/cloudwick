@@ -1,6 +1,6 @@
 // The magic you can touch: the Cast button with its wheel of spells, the mana drops, the tree screen, and the lists for Glide, Moonstep and Moon pocket.
-import * as R from './rules.js'; import * as S from './sim.js'; import * as M from './magic.js'; import * as Lode from './lode.js'; import * as Cr from './crowns.js';
-const EL = R.ELEMENTS, SVG = 'http://www.w3.org/2000/svg'; let U, tab = null, sel = null, face = [1, 0], press = null, fan = false, place = 0, held = null, manaSig = '', btnSig = '';
+import * as R from './rules.js'; import * as S from './sim.js'; import * as M from './magic.js'; import * as Lode from './lode.js'; import * as Cr from './crowns.js'; import { LINES } from './spelllines.js';
+const EL = R.ELEMENTS, SVG = 'http://www.w3.org/2000/svg'; let U, tab = null, sel = null, face = [1, 0], press = null, fan = false, place = 0, held = null, put1 = null, manaSig = '', btnSig = '';
 const $ = id => document.getElementById(id), st = () => U.state(), me = () => U.me();
 export function setup(o) {
   U = o; const b = $('castb');
@@ -19,22 +19,24 @@ function wheel(l, on, onTap, mid) {
   const box = U.el('div', 'wheel', ...l.map((k, i) => { const b = U.el('button', 'seat' + (k ? '' : ' none') + (i === on ? ' on' : '')); if (k) b.append(U.img('sp_' + k, '')); b.type = 'button'; b.ariaLabel = k ? R.SPELLS[k].name : 'Empty place'; if (k) { b.dataset.k = k; b.style.setProperty('--el', EL[R.SPELLS[k].el].tone[1]); } b.style.setProperty('--x', Math.sin(i * TURN).toFixed(3)); b.style.setProperty('--y', (-Math.cos(i * TURN)).toFixed(3)); b.onclick = () => onTap(i, k); return b; }), mid); return box;
 }
 const middle = k => { const q = k && R.SPELLS[k], c = q && M.costOf(st(), me(), k); return q ? [U.el('b', '', q.name), U.el('small', '', q.cap ? '' : c ? c + ' mana' : 'Free')] : []; };
+const line = k => k && R.SPELLS[k] ? LINES[k] || R.SPELLS[k].does : ''; // above the wheel, where no thumb is
 function open(on) {
   fan = on; const box = $('spells'); box.hidden = !on; if (!on) return; const l = M.wheelOf(st(), me()), now = M.chosen(st(), me()), mid = U.el('div', 'mid', ...middle(now));
-  box.replaceChildren(wheel(l, l.indexOf(now), (i, k) => { open(false); if (k) choose(k); else wheelPage(i); }, mid));
+  box.replaceChildren(wheel(l, l.indexOf(now), (i, k) => { open(false); if (k) choose(k); else wheelPage(i); }, mid), U.el('p', 'say', line(now)));
+  box.querySelectorAll('.seat').forEach((b, i) => { b.onpointerenter = e => { if (e.pointerType === 'mouse' && !press) box.querySelector('.say').textContent = line(l[i]); }; });
 }
 function under(e) { const r = $('spells').getBoundingClientRect(), d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); if (d < 56) return -1; const i = [...$('spells').querySelectorAll('.seat')].findIndex(b => { const q = b.getBoundingClientRect(); return Math.hypot(e.clientX - q.left - q.width / 2, e.clientY - q.top - q.height / 2) < 29; }); return i < 0 ? undefined : i; }
-function aim(at) { const q = [...$('spells').querySelectorAll('.seat')], k = at < 0 ? M.chosen(st(), me()) : M.wheelOf(st(), me())[at]; q.forEach((b, i) => b.classList.toggle('over', i === at)); $('spells').querySelector('.mid').replaceChildren(...middle(k)); }
+function aim(at) { const q = [...$('spells').querySelectorAll('.seat')], k = at < 0 ? M.chosen(st(), me()) : M.wheelOf(st(), me())[at]; q.forEach((b, i) => b.classList.toggle('over', i === at)); $('spells').querySelector('.mid').replaceChildren(...middle(k)); $('spells').querySelector('.say').textContent = line(k); }
 // Nobody is sliding: the middle becomes the way to change the wheel.
 function rest() { const b = U.el('button', 'mid edit', U.img('star', ''), U.el('b', '', 'Change')); b.type = 'button'; b.onclick = () => { open(false); wheelPage(); }; $('spells').querySelector('.mid').replaceWith(b); }
 // Fill the wheel: a place, then a spell. held = a spell that is waiting for a place, when all were taken.
-export function wheelPage(at, k = null) { const l = M.wheelOf(st(), me()), free = l.indexOf(null); place = at ?? Math.max(0, free); held = k; U.show(drawWheel); }
+export function wheelPage(at, k = null) { const l = M.wheelOf(st(), me()), free = l.indexOf(null); place = at ?? Math.max(0, free); held = k; put1 = null; U.show(drawWheel); }
 function drawWheel() {
-  const s = st(), l = M.wheelOf(s, me()), now = l[place]; if (U.again('wheel' + place + held + JSON.stringify([l, s.magic?.own]))) return; const keep = $('sheet').scrollTop;
-  const put = (i, k) => { U.tap(); U.send({ t: 'carry', k, on: true, at: i }); held = null; const free = M.wheelOf(st(), me()).indexOf(null); place = free < 0 ? i : free; U.redo(); };
-  const own = Object.keys(R.SPELLS).filter(k => M.knows(s, k)), mid = U.el('div', 'mid', ...middle(held || now));
+  const s = st(), l = M.wheelOf(s, me()), now = l[place]; if (U.again('wheel' + place + held + put1 + JSON.stringify([l, s.magic?.own]))) return; const keep = $('sheet').scrollTop;
+  const put = (i, k) => { U.tap(); U.send({ t: 'carry', k, on: true, at: i }); held = null; put1 = k; const free = M.wheelOf(st(), me()).indexOf(null); place = free < 0 ? i : free; U.redo(); };
+  const say = held || now || put1, own = Object.keys(R.SPELLS).filter(k => M.knows(s, k)), mid = U.el('div', 'mid', ...middle(held || now));
   if (now && !held) { const x = U.btn('act alt', 'Take off', () => { U.send({ t: 'carry', k: now, on: false }); U.redo(); }); mid.append(x); }
-  U.sheet('Spell wheel', held ? 'Pick a place for it.' : 'Pick a place, then a spell.', wheel(l, held ? -1 : place, i => { if (held) return put(i, held); U.tap(); place = i; U.redo(); }, mid),
+  U.sheet('Spell wheel', held ? 'Pick a place for it.' : 'Pick a place, then a spell.', wheel(l, held ? -1 : place, i => { if (held) return put(i, held); U.tap(); place = i; put1 = null; U.redo(); }, mid), say ? U.el('p', 'says', U.el('b', '', R.SPELLS[say].name + '. '), line(say)) : U.el('p', 'says'),
     U.el('div', 'shelves four owned', ...own.map(k => { const b = U.btn('shelf' + (l.includes(k) ? ' bare' : ''), '', () => put(place, k)); b.append(U.img('sp_' + k, ''), U.el('span', '', R.SPELLS[k].name)); b.dataset.k = k; return b; })), U.el('div', 'row', U.btn('act alt', 'Learn spells', () => { const q = held || l[place]; tree(q && R.SPELLS[q].el); })));
   $('sheet').scrollTop = keep;
 }

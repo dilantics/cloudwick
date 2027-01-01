@@ -3,9 +3,10 @@
 // The puzzles are in runeearth.js and its seven neighbours, runeui.js shows them.
 import * as R from './rules.js'; import * as Mg from './magic.js';
 export const HEARTS = 3, BACK = 5, TOP = 12, CALM = 2.4; // hearts for a run, a heart comes back every BACK rounds, rounds grow until TOP, and creatures leave you alone this close to the table
-// What a round pays: little at first, then much more, and times how long that puzzle takes next to minesweeper.
+// What a round pays: little at first, then much more, times how long that puzzle takes next to minesweeper, and MORE times all of it.
+export const MORE = 5;
 const LONG = { earth: 1, fire: .7, water: .7, wind: .6, light: 1.1, dark: .9 }, MOON = [2, 5, 14, 22, 30, 130, 160, 190, 220, 250, 280, 310];
-export const pay = (of, n) => { n = Math.min(TOP, n); return of === 'moon' ? MOON[n - 1] : Math.max(1, Math.round((n * n + n) * LONG[of])); };
+export const pay = (of, n) => { n = Math.min(TOP, n); return MORE * (of === 'moon' ? MOON[n - 1] : Math.max(1, Math.round((n * n + n) * LONG[of]))); };
 export const is = m => m?.kind === 'runetable';
 export const anyMagic = s => Object.values(s.magic?.awake || {}).some(Boolean);
 export const open = (s, el) => Object.hasOwn(R.ELEMENTS, el) && !!s.magic?.awake[el] && !Mg.hidden(s, el);
