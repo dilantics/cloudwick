@@ -39,10 +39,13 @@ export class Sky {
     const g = b.c.getContext('2d'); for (let y = 0; y < h; y += s) for (let x = 0; x < w; x += s) g.drawImage(b.eve ? evening(this.pics[b.id]) : this.pics[b.id], x, y);
     b.run?.cancel(); b.run = b.c.animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${-s * this.z}px,0,0)` }], { duration: s / b.v * 1000, iterations: Infinity }); b.run.startTime = 0; // all by one clock, so a picture and its evening copy stay together
   }
+  // Sliding layers wake the whole screen 60 times a second, even when nothing else moves. While the game draws less often they step along with it.
+  beat(b) { if (this.slow) { if (b.run.playState !== 'paused') b.run.pause(); b.run.currentTime = document.timeline.currentTime; } else if (b.run.playState !== 'running') b.run.startTime = 0; }
+  still() { for (const b of this.banks) if (b.run && b.run.playState !== 'paused') b.run.pause(); }
   // x, y: the camera in world pixels. dawn: 0 to 1. warm: how strong the evening colour is. night: 0 to 1.
   draw(x, y, dawn, cave, warm, night) {
     for (const [i, b] of this.banks.entries()) {
-      const a = (cave ? 0 : i < 4 ? (dawn < .99 ? 1 : 0) : dawn > .01 ? Math.min(1, dawn) : 0) * (b.eve ? Math.round(warm * 200) / 200 : 1); if (b.box.hidden !== !a) b.box.hidden = !a; if (!a) continue; if (!b.w) this.fill(b);
+      const a = (cave ? 0 : i < 4 ? (dawn < .99 ? 1 : 0) : dawn > .01 ? Math.min(1, dawn) : 0) * (b.eve ? Math.round(warm * 200) / 200 : 1); if (b.box.hidden !== !a) b.box.hidden = !a; if (!a) continue; if (!b.w) this.fill(b); this.beat(b);
       const m = v => ((v * b.par) % b.size + b.size) % b.size * this.z, to = `translate3d(${-m(x)}px,${-m(y)}px,0)`; if (b.to !== to) b.box.style.transform = b.to = to; if (b.a !== a) b.box.style.opacity = b.a = a;
     }
     const n = Math.round(night * 100) / 200; if (n !== this.n) { this.n = n; this.veil.hidden = !n; this.veil.style.opacity = n; } this.shine();

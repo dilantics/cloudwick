@@ -1,13 +1,11 @@
 // Magic, as plain data: the eight elements, their trees, what earns points in them, and the lantern glasses. js/magic.js is how it works.
 // Adding a spell is one more line in a tree here and one more entry in CAST in magic.js.
-// Each element: isle = where its wild flame lives, quest = [what to do, how many], goals = what earns mastery points, tree = what they buy.
-// A goal is [text, kind, id, steps]. 'n' goals count up and give a point at every step; the rest give one point and are read from the world itself.
+// Each element: isle = where its wild flame lives, quest = [what to do, how many], tree = what its points buy.
 // Levels: an element starts at 1, each goal point is a level, and casting fills a bar for up to MAGIC.casts more, so either way leads to level MAGIC.top, the last one. Every level is one point to spend.
 // cap = the last spell of an element. It costs no points and no mana: it comes by itself at the top level, and rests MAGIC.rest seconds of play after each use.
 // A spell or upgrade: tier = how deep in the tree, pts = its price, after = what must be learned first, mana = what a cast costs. plus = it improves another one.
 export const ELEMENTS = {
-  fire: { name: 'Fire', isle: 'dunes', tone: ['#d9482f', '#f47b34', '#ffb347', '#fff0a8'], quest: { n: 8, name: 'The dancing flame', how: 'A wild flame dances on the Dunes.', step: '' },
-    goals: [['Bars smelted', 'n', 'smelt', [25, 100, 300]], ['Spitters beaten', 'n', 'spitter', [5, 15, 40]], ['Finish the Shrine of Light', 'shrine', 'dunes'], ['Beat the Dune Swallower', 'boss', 'swallower'], ['Finish the Shrine of Fire', 'shrine', 'ember']],
+  fire: { name: 'Fire', isle: 'dunes', tone: ['#d9482f', '#f47b34', '#ffb347', '#fff0a8'], quest: { n: 8, name: 'The dancing flame', how: 'A wild flame dances on the Dunes, daring you to chase it.', step: '' },
     cols: 4, tree: {
       trail: { name: 'Flame trail', pts: 0, col: 1.5, mana: 2, tier: 0, does: 'For 4 seconds, fire burns where you walk.' },
       trail2: { name: 'Long trail', pts: 2, col: 0, tier: 1, after: 'trail', plus: 'trail', does: 'Flame trail lasts 7 seconds, and its fires burn longer.' },
@@ -30,8 +28,7 @@ export const ELEMENTS = {
       coat: { name: 'Ember coat', pts: 1, col: 2, mana: 3, tier: 5, after: 'camp2', does: 'Cold and ice can\u2019t slow you for 2 minutes.' },
       coat2: { name: 'Warm company', pts: 1, col: 2, tier: 6, after: 'coat', plus: 'coat', does: 'Ember coat lasts 5 minutes and warms friends who stand close.' },
       forge: { name: 'Great forge', pts: 0, cap: true, col: 1.5, mana: 0, tier: 7, does: 'Finishes up to 200 things in your furnaces and foundries.' } } },
-  water: { name: 'Water', isle: 'reef', tone: ['#1f6fa8', '#2f9fd0', '#7fd8ee', '#e6fbff'], quest: { n: 5, name: 'The curious flame', how: 'A wild flame watches the water at the Reef.', step: 'It drifts closer.' },
-    goals: [['Fish caught', 'n', 'fish', [10, 30, 80]], ['Shellbacks beaten', 'n', 'shellback', [5, 15, 40]], ['Finish the Shrine of Tides', 'shrine', 'reef'], ['Help Bobbin', 'help', 'tully'], ['Beat Old Tidecap', 'boss', 'tidecap']],
+  water: { name: 'Water', isle: 'reef', tone: ['#1f6fa8', '#2f9fd0', '#7fd8ee', '#e6fbff'], quest: { n: 5, name: 'The curious flame', how: 'A wild flame at the Reef is curious about fresh fish.', step: 'It drifts closer.' },
     cols: 4, tree: {
       bubble: { name: 'Bubble', pts: 0, col: 1.5, mana: 2, tier: 0, does: 'Lifts a small creature for 4 seconds. First hit counts double.' },
       bubble2: { name: 'Three bubbles', pts: 2, col: 0, tier: 1, after: 'bubble', plus: 'bubble', does: 'Bubble catches up to 3 creatures.' },
@@ -50,8 +47,7 @@ export const ELEMENTS = {
       call: { name: 'Fish call', pts: 1, col: 3, mana: 3, tier: 3, after: 'raft2', does: 'Fish bite twice as fast for 45 seconds.' },
       call2: { name: 'Far call', pts: 1, col: 3, tier: 4, after: 'call', plus: 'call', does: 'Fish call lasts 90 seconds.' },
       haul: { name: 'Great haul', pts: 0, cap: true, col: 1.5, mana: 0, tier: 5, does: 'Fifty casts at once, in any water you have reached.' } } },
-  earth: { name: 'Earth', isle: 'marsh', tone: ['#3f7a34', '#6bab45', '#b5dc6a', '#f4ffc4'], quest: { n: 6, name: 'The buried flame', how: 'A wild flame sleeps under the Marsh.', step: 'Something glows down there.' },
-    goals: [['Crops harvested', 'n', 'harvest', [20, 60, 150]], ['Ore seams broken', 'n', 'vein', [30, 100, 300]], ['Finish the Shrine of Weight', 'shrine', 'quarry'], ['Finish the Shrine of Roots', 'shrine', 'marsh'], ['Help Burble', 'help', 'fen']],
+  earth: { name: 'Earth', isle: 'marsh', tone: ['#3f7a34', '#6bab45', '#b5dc6a', '#f4ffc4'], quest: { n: 6, name: 'The buried flame', how: 'A wild flame sleeps somewhere in the Marsh’s clay.', step: 'Something glows down there.' },
     cols: 4, tree: {
       boulder: { name: 'Boulder', pts: 0, col: 1.5, mana: 2, tier: 0, does: 'Rolls a boulder ahead. Stuns small creatures.' },
       boulder2: { name: 'Rockslide', pts: 2, col: 0, tier: 1, after: 'boulder', plus: 'boulder', does: 'Rolls 3 boulders, side by side.' },
@@ -70,8 +66,7 @@ export const ELEMENTS = {
       burrow: { name: 'Burrow', pts: 1, col: 3, mana: 3, tier: 3, after: 'bridge2', does: 'Move fast underground for 5 seconds. Nothing can touch you. Not in a boss fight.' },
       burrow2: { name: 'Long burrow', pts: 1, col: 3, tier: 4, after: 'burrow', plus: 'burrow', does: 'Burrow lasts 8 seconds.' },
       portal: { name: 'Mine portal', pts: 0, cap: true, col: 1.5, mana: 0, tier: 5, does: 'Opens your own mine, with a floor of rich veins for each ore you have found.' } } },
-  wind: { name: 'Wind', isle: 'peaks', tone: ['#6b93a8', '#a9d3dc', '#ddf4f2', '#ffffff'], quest: { n: 10, name: 'The restless flame', how: 'A wild flame races around the Peaks.', step: '' },
-    goals: [['Trips by rope, ferry or gate', 'n', 'trip', [5, 20, 50]], ['Gale moths beaten', 'n', 'moth', [5, 15, 40]], ['Finish the Shrine of Wind', 'shrine', 'peaks'], ['Help Whisk', 'help', 'wren'], ['Clear the Thunder Mine', 'mine', 'peaks']],
+  wind: { name: 'Wind', isle: 'peaks', tone: ['#6b93a8', '#a9d3dc', '#ddf4f2', '#ffffff'], quest: { n: 10, name: 'The restless flame', how: 'A wild flame at the Peaks loves a race.', step: '' },
     cols: 4, tree: {
       gust: { name: 'Gust', pts: 0, col: 1.5, mana: 2, tier: 0, does: 'Blows back small creatures and anything thrown at you.' },
       gust2: { name: 'Gale', pts: 2, col: 0, tier: 1, after: 'gust', plus: 'gust', does: 'Gust reaches further, and hurts what it hits.' },
@@ -90,8 +85,7 @@ export const ELEMENTS = {
       leap: { name: 'Sky leap', pts: 1, col: 3, mana: 4, tier: 3, after: 'glide2', does: 'Jumps up to 14 tiles ahead, over open sky.' },
       leap2: { name: 'Great leap', pts: 1, col: 3, tier: 4, after: 'leap', plus: 'leap', does: 'Sky leap reaches 22 tiles.' },
       soar: { name: 'Flight', pts: 0, cap: true, col: 1.5, mana: 0, tier: 5, does: 'Fly for 10 minutes, anywhere the beacon lights.' } } },
-  moon: { name: 'Moon', isle: 'garden', tone: ['#5a3a9c', '#8d62d8', '#c9a8ff', '#f8ecff'], quest: { n: 5, name: 'The shy flame', how: 'Something keeps a wild flame in the Night Garden after dark.', step: 'It shines a little brighter.' },
-    goals: [['Night shades beaten', 'n', 'nshade', [5, 15, 40]], ['Nightbuds picked', 'n', 'nightbud', [10, 30, 80]], ['Finish the Shrine of Lamps', 'shrine', 'garden'], ['Help Hush', 'help', 'taper'], ['Beat the Snuffer', 'boss', 'snuffer']],
+  moon: { name: 'Moon', isle: 'garden', tone: ['#5a3a9c', '#8d62d8', '#c9a8ff', '#f8ecff'], quest: { n: 5, name: 'The shy flame', how: 'After dark, night shades guard a wild flame in the Night Garden.', step: 'It shines a little brighter.' },
     cols: 4, tree: {
       moonfall: { name: 'Moonfall', pts: 0, col: 1.5, mana: 3, tier: 0, does: 'A moonbeam hits the nearest creature three times as hard.' },
       moonfall2: { name: 'Full moon', pts: 2, col: 0, tier: 1, after: 'moonfall', plus: 'moonfall', does: 'Moonfall is wider, and stuns small creatures.' },
@@ -110,8 +104,7 @@ export const ELEMENTS = {
       double: { name: 'Moon double', pts: 1, col: 3, mana: 4, tier: 4, after: 'step2', does: 'A second Wick draws small creatures for 8 seconds.' },
       double2: { name: 'Bright double', pts: 1, col: 3, tier: 5, after: 'double', plus: 'double', does: 'Moon double stays for 14 seconds.' },
       slumber: { name: 'Long sleep', pts: 0, cap: true, col: 1.5, mana: 0, tier: 6, does: 'Crops, trees, ore and machines jump ahead 10 minutes.' } } },
-  light: { name: 'Light', isle: 'mirror', late: true, tone: ['#c98a1c', '#ffc93c', '#ffe98a', '#fffdf0'], quest: { n: 40, name: 'The wandering beam', how: 'A wild flame rides a beam of light over the Mirror Sky.', step: 'It is getting used to you.' },
-    goals: [['Lamps you have standing', 'n', 'lamps', [10, 20, 35, 50]], ['Glimmers beaten', 'n', 'glimmer', [5, 15, 40]], ['Finish the Shrine of Mirrors', 'shrine', 'mirror'], ['Beat the Twin Swan', 'boss', 'twinswan']],
+  light: { name: 'Light', isle: 'mirror', late: true, tone: ['#c98a1c', '#ffc93c', '#ffe98a', '#fffdf0'], quest: { n: 40, name: 'The wandering beam', how: 'A wild flame rides a beam of light over the Mirror Sky. It likes company.', step: 'It is getting used to you.' },
     cols: 4, tree: {
       beam: { name: 'Light beam', pts: 0, col: 1.5, mana: 2, tier: 0, does: 'A line of light, 8 tiles long. Creatures of the dark feel it twice.' },
       beam2: { name: 'Prism', pts: 2, col: 0, tier: 1, after: 'beam', plus: 'beam', does: 'Light beam splits into 3.' },
@@ -131,8 +124,7 @@ export const ELEMENTS = {
       bright2: { name: 'Well kept', pts: 1, col: 3, tier: 4, after: 'bright', plus: 'bright', does: 'Bright tools lasts 3 minutes and helps friends close by.' },
       copy: { name: 'Mirror image', pts: 0, cap: true, col: 1.5, mana: 0, tier: 5, does: 'Doubles one stack: wood, stone, ore or bars.' } } },
   // Dark opens only after Light. Every Dark spell leaves marks on Wick; magic.js says what they do.
-  dark: { name: 'Dark', isle: 'dark', late: true, tone: ['#120c20', '#3a2260', '#7a48b8', '#d8b8ff'], quest: { n: 26, name: 'The flame that isn\u2019t there', how: 'A shy flame hides from the lamps in the middle of the Dark Sun.', step: 'Something moves in the dark.' },
-    goals: [['Creatures beaten while you are marked', 'n', 'marked', [10, 30, 80, 200]], ['Times you beat your own shadow', 'n', 'ownshade', [1, 3, 5]], ['Finish the Shrine of the Dark Sun', 'shrine', 'dark'], ['Beat the Dark Sun', 'boss', 'darksun']],
+  dark: { name: 'Dark', isle: 'dark', late: true, tone: ['#120c20', '#3a2260', '#7a48b8', '#d8b8ff'], quest: { n: 26, name: 'The flame that isn\u2019t there', how: 'A shy flame on the Dark Sun. It dislikes lamps and sudden moves.', step: 'Something moves in the dark.' },
     cols: 4, tree: {
       grasp: { name: 'Shadow grasp', pts: 0, col: 1.5, mana: 1, tier: 0, does: '1 mark. Holds and hurts the nearest creature for 4 seconds, even a big one.' },
       grasp2: { name: 'Many hands', pts: 2, col: 0, tier: 1, after: 'grasp', plus: 'grasp', does: 'Shadow grasp holds 3 creatures.' },
@@ -152,8 +144,7 @@ export const ELEMENTS = {
       nightfall2: { name: 'Daybreak', pts: 1, col: 3, tier: 4, after: 'nightfall', plus: 'nightfall', does: 'Cast Nightfall at night, and morning comes.' },
       hunt: { name: 'Shadow hunt', pts: 0, cap: true, col: 1.5, mana: 0, tier: 5, does: 'Your shadow brings back 15 of what a creature drops.' } } },
   // Sun comes after the ending: its flame waits by the beacon until the other seven are won. Nothing shows it before that.
-  sun: { name: 'Sun', isle: 'beacon', late: true, last: true, tone: ['#b8336a', '#ff6f91', '#ffb27a', '#fffbe0'], quest: { n: 7, name: 'The sun\u2019s own flame', how: 'It waits by the beacon, curious about your magic.', step: 'It shines brighter.' },
-    goals: [['Bosses beaten again', 'n', 'rematch', [1, 3, 6, 10]], ['Creatures beaten in a Golden hour', 'n', 'golden', [10, 40, 100]], ['Crops and trees ripened by Harvest sun', 'n', 'ripened', [30, 150]]],
+  sun: { name: 'Sun', isle: 'beacon', late: true, last: true, tone: ['#b8336a', '#ff6f91', '#ffb27a', '#fffbe0'], quest: { n: 7, name: 'The sun\u2019s own flame', how: 'It waits by the beacon, curious about every kind of magic.', step: 'It shines brighter.' },
     cols: 4, tree: {
       burst: { name: 'Sunburst', pts: 0, col: 1.5, mana: 6, tier: 0, does: 'Burns every creature in view.' },
       burst2: { name: 'Second flare', pts: 3, col: 0, tier: 1, after: 'burst', plus: 'burst', does: 'Sunburst strikes twice.' },
@@ -180,7 +171,6 @@ export const GIFT = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) =>
 // The element each boss is weak to. Its spells aren't halved there, and for SOFT.secs after one lands, everything hits that boss harder. Helps, never needed.
 export const WEAK = { foreman: 'water', swallower: 'fire', tidecap: 'earth', topplestone: 'wind', snuffer: 'moon', greenkeeper: 'fire', keelback: 'wind', stormcrown: 'earth', twinswan: 'water', darksun: 'light', last: 'fire' }, SOFT = { times: 1.25, secs: 6 };
 export const GREET = { come: 1, stay: 4, go: 1.2, r: 1.7 }; // a wild flame comes up to whoever sets foot on its island for the first time
-export const COUNTED = [...new Set(Object.values(ELEMENTS).flatMap(E => E.goals.filter(g => g[1] === 'n').map(g => g[2])))];
 // Lantern glasses. mana = how much Wick can hold, tier = what a spell can hurt (like a blade), dmg = how hard.
 export const GLASSES = [null,
   { name: 'Tin lantern glass', in: { tin: 4, glass: 4 }, needs: 'dunes', plans: 'foreman', mana: 4, tier: 2, dmg: 4 },
@@ -193,7 +183,7 @@ export const GLASSES = [null,
 // The last spells. secs = how long it lasts, or how far ahead it jumps. Any of them can have a rest of its own, in seconds of play; without one it is MAGIC.rest.
 // soar: how long a flight is, its rest, how much faster than walking, and how many tiles it keeps from an awake boss's island.
 const LAST = { soar: { secs: 600, rest: 3600, speed: 1.7, clear: 8 }, haul: { casts: 50 }, slumber: { secs: 600, ms: 9 }, copy: { plain: 100, ore: 60, bar: 20 }, hunt: { n: 15, secs: 30 }, forge: { most: 200 } };
-export const MAGIC = { ...LAST, casts: 24, top: 25, rest: 3600, need: n => 20 + 20 * n, learnOwn: 4, learnAll: 1, perLevel: .01, ball: { speed: 11, secs: .68, seek: 7, times: 2, r: [1.3, 2.1] }, ring: { r: [1.7, 2.4], secs: [6, 9] }, rain: { n: [5, 8], reach: 7, wait: .8, r: 1.1, times: 2 }, camp: { r: 3, secs: [20, 30], every: [5, 3] }, mark: { reach: [60, 120], near: 2.5 }, every: 5, carry: 6,
+export const MAGIC = { ...LAST, casts: 24, top: 25, rest: 3600, need: n => 20 + 20 * n, learnOwn: 4, learnAll: 0, perLevel: .01, ball: { speed: 11, secs: .68, seek: 7, times: 2, r: [1.3, 2.1] }, ring: { r: [1.7, 2.4], secs: [6, 9] }, rain: { n: [5, 8], reach: 7, wait: .8, r: 1.1, times: 2 }, camp: { r: 3, secs: [20, 30], every: [5, 3] }, mark: { reach: [60, 120], near: 2.5 }, every: 5, carry: 6,
   sprite: { n: [1, 2], secs: [15, 20], every: 1.5, r: 5, times: .4 }, coat: [120, 300], wave: { speed: 9, secs: [.8, 1.15], r: [1.5, 2.1], times: 1.5, push: 9 }, spring: [2, 3], whirl: { r: [3.5, 4.6], secs: [4, 6], times: .5, every: .6, pull: 2.6 }, cloud: { r: [5, 9], wet: [120, 240] }, call: [45, 90],
   quake: { r: [3, 4.5], times: 1.5, stun: 1.5 }, skin: { n: [2, 4], secs: 40 }, thorns: { r: [2.2, 3], secs: [12, 18], times: .4, every: .8 }, seam: { n: [3, 6], near: 8 }, burrow: { secs: [5, 8], speed: 1.4 },
   blade: { speed: 16, secs: .56, r: .6, times: 1.5, fan: .35 }, haste: { secs: [20, 40], speed: 1.33 }, twister: { secs: [5, 8], speed: 3, r: 1.2, times: .6, every: .6 }, gather: [15, 40], leap: [14, 22],

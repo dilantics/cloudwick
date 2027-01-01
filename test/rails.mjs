@@ -10,7 +10,7 @@ const put = (p, x, y) => { p.x = x + .5; p.y = y + .5; };
 // The same 40 tiles walked, on plain rails, and on electric ones at each voltage.
 const time = (kind, v) => { const [s, p] = world(); lay(s, kind, row(X, Y, 44)); if (v) { lay(s, null, [[X + 2, Y - 1], [X + 4, Y - 1]]); s.machines[1] = { id: 1, kind: 'motor', x: X + 2, y: Y - 1, store: {}, cd: 0, v: v - 1 }; s.machines[2] = { id: 2, kind: 'dynamo', x: X + 4, y: Y - 1, store: {}, cd: 0, v: 3, fuel: 9, burn: 0 }; } put(p, X, Y); go(s, 1, 0); const t = run(s, 30, () => p.x < X + 40.5); assert(p.x >= X + 40.4); return [t, s]; };
 const [walked] = time(null), [plain] = time('rail'), [dead, ds] = time('erail'), live = [1, 2, 3, 4].map(v => time('erail', v)); console.log('40 tiles, seconds: walk', walked.toFixed(1), 'rail', plain.toFixed(1), 'electric', live.map(l => l[0].toFixed(1)).join(' '));
-assert(plain < walked / 2 && Math.abs(dead - plain) < .1); let was = plain; for (const [t] of live) { assert(t < was); was = t; } for (const [t, s] of live) { const d = s.machines[2]; assert.equal(d.fuel, 8, 'one coal is plenty'); assert(Math.abs(20 - d.burn - t * 4 ** (s.machines[1].v - 3)) < 1, 'and it only burns while riding'); }
+assert(plain < walked / 2 && Math.abs(dead - plain) < .1); let was = plain; for (const [t] of live) { assert(t < was); was = t; } for (const [t, s] of live) { const d = s.machines[2]; assert(Math.abs((9 - d.fuel) * 20 - d.burn - 2 ** (d.v | 0) * t * 4 ** (s.machines[1].v - 3)) < 2 ** (d.v | 0), 'and it only burns while riding'); }
 { const [, s] = live[0], d = s.machines[2]; go(s, 0, 0); run(s, 1); const b = d.burn; run(s, 5); assert.equal(d.burn, b, 'nothing burns with nobody riding'); }
 
 { // a bend, held one way all along; a turning; pulling back; letting go; stepping off

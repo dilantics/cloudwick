@@ -6,7 +6,8 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 html, body { margin: 0; height: 100%; overflow: hidden; }
 body { height: 100dvh; background: #33597a; color: var(--ink); font: 500 16px/1.4 Rubik, system-ui, sans-serif; position: fixed; inset: 0; }
 [hidden] { display: none !important; }
-#low, #high { position: absolute; left: 0; top: 0; }
+#low, #high, #ink { position: absolute; left: 0; top: 0; }
+#ink { width: 100%; height: 100%; pointer-events: none; }
 #low, #glow, .bank canvas { image-rendering: pixelated; will-change: transform; }
 #world { position: absolute; inset: 0; overflow: hidden; } .bank, .bank canvas, #glow, .veil { position: absolute; left: 0; top: 0; } .bank { will-change: transform; } .veil { width: 100%; height: 100%; background: rgb(16 18 48); }
 #glow { pointer-events: none; } #glow.plain { mix-blend-mode: plus-lighter; }
@@ -66,7 +67,7 @@ img.i { object-fit: contain; image-rendering: pixelated; width: 24px; height: 24
 .slot img, #sheet .cell img { width: 31px; height: 31px; object-fit: contain; image-rendering: pixelated; pointer-events: none; margin-bottom: 6px; }
 .slot span, #sheet .cell span { position: absolute; right: 6px; bottom: 3px; font: 400 21px/1 "Jersey 15", sans-serif; text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); }
 .slot.on { background: #4b3d58; box-shadow: inset 0 0 0 4px var(--gold); }
-.slot.want, #sheet .part.want { animation: want 1.1s ease-in-out infinite alternate; }
+.slot.want, #sheet .part.want { animation: want 1.1s ease-in-out 8 alternate; }
 @keyframes want { from { box-shadow: inset 0 0 0 3px rgb(255 207 107 / .25); } to { box-shadow: inset 0 0 0 3px var(--fire); } }
 .slot.up img { animation: up .25s var(--out); }
 
@@ -154,7 +155,7 @@ body.ending #top, body.ending #bottom { opacity: 0; pointer-events: none; }
 #sheet .shelf span { font: 400 clamp(14px, 4.2vw, 17px)/1 "Jersey 15", sans-serif; }
 #sheet .shelf.bare { opacity: .5; }
 #sheet .shelf[aria-pressed=true] { background: var(--gold); }
-#sheet .shelf.want { animation: want 1.1s ease-in-out infinite alternate; }
+#sheet .shelf.want { animation: want 1.1s ease-in-out 8 alternate; }
 #sheet .bareline { margin: 18px 0; }
 #sheet .have { grid-column: 3 / -1; }
 #sheet .inbag { margin-top: 18px; }
@@ -302,7 +303,7 @@ body.titled #sheet, body.titled #toast { z-index: 5; }
 #tip li.on { color: #ffb09c; font-weight: 600; }
 #food:empty { display: none; }
 #food img { width: 24px; height: 24px; margin-right: -2px; image-rendering: pixelated; }
-#food.low img { animation: lowfood 1s steps(2) infinite; }
+#food.low img { animation: lowfood 1s steps(2) 12; }
 @keyframes lowfood { 50% { translate: 0 -2px; } }
 @media (prefers-reduced-motion: reduce) { #food.low img { animation: none; } }
 #castb { position: absolute; right: 10px; bottom: calc(max(var(--sb), 8px) + 72px); width: 76px; height: 76px; border-radius: 50%; padding: 0 0 4px; border: 0; display: grid; place-content: center; justify-items: center; touch-action: none; -webkit-touch-callout: none; user-select: none; background: var(--paper); box-shadow: 0 0 0 4px var(--ink), inset 0 0 0 4px var(--el); }
@@ -323,7 +324,7 @@ body.titled #sheet, body.titled #toast { z-index: 5; }
 #sheet .treebox svg { position: absolute; inset: 0; width: 100%; height: 100%; } #sheet .treebox path { fill: none; stroke: #cdb9a0; stroke-width: 4; vector-effect: non-scaling-stroke; } #sheet .treebox path.has { stroke: var(--el); }
 #sheet .leaf { position: absolute; translate: -50% -28px; width: 96px; height: 78px; padding: 0; background: none; display: grid; justify-items: center; align-content: start; gap: 4px; }
 #sheet .leaf img { width: 48px; height: 48px; image-rendering: pixelated; box-shadow: 0 0 0 3px var(--ink); opacity: 1; filter: grayscale(1) brightness(1.1) opacity(.55); background: var(--paper); }
-#sheet .leaf.plus img { width: 38px; height: 38px; margin: 5px; } #sheet .leaf.has img { filter: none; } #sheet .leaf.can img { filter: none; animation: want 1.1s ease-in-out infinite alternate; box-shadow: 0 0 0 3px var(--fire); } #sheet .leaf.on img { box-shadow: 0 0 0 5px var(--gold); animation: none; }
+#sheet .leaf.plus img { width: 38px; height: 38px; margin: 5px; } #sheet .leaf.has img { filter: none; } #sheet .leaf.can img { filter: none; animation: want 1.1s ease-in-out 8 alternate; box-shadow: 0 0 0 3px var(--fire); } #sheet .leaf.on img { box-shadow: 0 0 0 5px var(--gold); animation: none; }
 #sheet .leaf span { font: 400 17px/1 "Jersey 15", sans-serif; white-space: nowrap; background: var(--paper); padding: 0 3px; }
 #sheet .leaf em { position: absolute; left: 50%; margin-left: 15px; top: -6px; min-width: 22px; height: 22px; background: var(--ink); color: #fff6da; font: 400 19px/21px "Jersey 15", sans-serif; }
 #sheet .leafinfo { min-height: 128px; } #sheet .points b { font: 400 22px/1 "Jersey 15", sans-serif; }
@@ -370,7 +371,7 @@ body.titled #sheet, body.titled #toast { z-index: 5; }
 #sheet .qnode.done { background: #a9dc8e; box-shadow: inset 0 0 0 3px #2f7a3a; } #sheet .qnode.note { background: #cfe6ea; box-shadow: inset 0 0 0 3px var(--teal); }
 #sheet .qtab.locked img, #sheet .qnode.locked img, #sheet .qabout.locked > img { filter: grayscale(1) opacity(.55); } #sheet .qnode.locked { background: #e3d5b8; }
 #sheet .qtab.locked::before, #sheet .qnode.locked::before { content: ''; position: absolute; right: 9px; bottom: 14px; width: 8px; height: 9px; border: 3px solid var(--ink); border-bottom: 0; box-sizing: border-box; } #sheet .qtab.locked::after, #sheet .qnode.locked::after { content: ''; position: absolute; right: 6px; bottom: 5px; width: 14px; height: 10px; background: var(--ink); }
-#sheet .qnode.next { animation: want 1.1s ease-in-out infinite alternate; } #sheet .qnode.on { outline: 4px solid var(--ink); outline-offset: -1px; z-index: 1; }
+#sheet .qnode.next { animation: want 1.1s ease-in-out 8 alternate; } #sheet .qnode.on { outline: 4px solid var(--ink); outline-offset: -1px; z-index: 1; }
 #sheet .qnode em { position: absolute; left: 50%; bottom: -7px; translate: -50% 0; padding: 0 4px; background: var(--ink); color: #fff6da; font: 400 15px/15px "Jersey 15", sans-serif; }
 #sheet .tick { position: absolute; right: -4px; top: -4px; width: 17px; height: 17px; background: #2f7a3a; } #sheet .tick::after { content: ''; position: absolute; left: 6px; top: 2px; width: 4px; height: 8px; border: solid #fff; border-width: 0 3px 3px 0; rotate: 45deg; box-sizing: content-box; translate: -1px 0; }
 #sheet .qabout { grid-column: 1 / -1; height: 196px; overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px 12px; background: var(--paper2); border-top: 4px solid #8a7350; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 6px 12px; align-content: start; align-items: center; }

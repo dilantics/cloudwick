@@ -96,7 +96,7 @@ function paint(ms) {
 export function warm() { if (on) return; if (of !== U.state() || performance.now() - scanAt > 6000) collect(); else paint(.8); }
 
 // ---------- every frame
-function layers() { const a = 1 - alpha; for (const c of [view.low, view.back.glow, view.high]) c.style.opacity = a >= 1 ? '' : a; cv.style.display = on && alpha > 0 || mode ? 'block' : 'none'; for (const c of [cv, mask, words]) { c.style.opacity = alpha; c.style.display = cv.style.display; } }
+function layers() { const a = 1 - alpha; for (const c of [view.low, view.back.glow, view.ink]) c.style.opacity = a >= 1 ? '' : a; cv.style.display = on && alpha > 0 || mode ? 'block' : 'none'; for (const c of [cv, mask, words]) { c.style.opacity = alpha; c.style.display = cv.style.display; } }
 export function frame(dt) { if (on) try { step(dt); } catch (e) { console.warn('the far view gave up', e); const was = mode; off(); if (was === 'show') { U.over(); U.done(); } } } // only a picture: the game goes on without it
 function step(dt) {
    t += dt; if (performance.now() - scanAt > 1500 && mode === 'look') collect(); paint(half || want.length > 40 ? 5 : 2.5); const home = real();

@@ -66,8 +66,8 @@ const nowOf = (s, m) => m.kind === 'dynamo' ? (live(m) ? P.coal * own(m) : 0) : 
 // What a source counts for against its cable. The weather leaves this alone, so a storm or a windy day never burns a line that was fine. Sun and moon never shine together.
 const countOf = (s, m, day) => m.kind === 'mill' ? windAt(m.x, m.y).n * own(m) : m.kind === 'sun' ? (day ? P.sun * own(m) : 0) : m.kind === 'moon' ? (day ? 0 : P.moon * own(m)) : nowOf(s, m);
 export const loadOf = (s, L) => Math.max(...[true, false].map(day => L.ms.reduce((n, m) => n + countOf(s, m, day), 0)));
-const heart = L => L.ms.some(m => m.kind === 'dawnheart'), charged = L => L.ms.filter(m => m.kind === 'battery' && m.charge > .01), push = m => VT(voltsOf(m)) * P.push;
-const freeOf = (s, L) => Math.min(L.max, (heart(L) ? P.heart : 0) + L.ms.reduce((n, m) => m.kind === 'dynamo' ? n : n + nowOf(s, m), 0)), battOf = L => Math.min(L.max, charged(L).reduce((n, b) => n + push(b), 0));
+const heart = L => L.ms.some(m => m.kind === 'dawnheart'), charged = L => (L.cells ||= L.ms.filter(m => m.kind === 'battery')).filter(m => m.charge > .01), push = m => VT(voltsOf(m)) * P.push;
+const freeOf = (s, L) => { const F = s._net?.free; if (!F) return sumFree(s, L); let v = F.get(L); if (v === undefined) F.set(L, v = sumFree(s, L)); return v; }, sumFree = (s, L) => Math.min(L.max, (heart(L) ? P.heart : 0) + L.ms.reduce((n, m) => m.kind === 'dynamo' ? n : n + nowOf(s, m), 0)), battOf = L => Math.min(L.max, charged(L).reduce((n, b) => n + push(b), 0));
 // For the screen and for wire that shocks: what a line carries right now, what its sources count for, and what it holds. Batteries only show when nothing else gives.
 export function carries(s, L) { const now = Math.min(L.max, freeOf(s, L) + L.ms.reduce((n, m) => m.kind === 'dynamo' ? n + nowOf(s, m) : n, 0)), load = loadOf(s, L); return { volts: now || battOf(L), load, max: L.max, held: load > L.max + 1e-6 }; }
 // More than the line can hold burns out one piece at a time: the one the strongest source is plugged into, and of two alike the one built last.
@@ -77,7 +77,7 @@ function tooMuch(s, L, ev) { const load = loadOf(s, L); if (load <= L.max + 1e-6
 export const LADDER = ['cable', 'bronzewire', 'steelwire', 'skywire', 'skycable4', 'skycable16', 'voltcable4', 'voltcable16'], fitFor = v => LADDER.find(k => P.wires[k].max >= v - 1e-6) || LADDER.at(-1), laidName = kind => R.ITEMS[wholeOf(kind)].name;
 const best = (l, f) => l.reduce((a, b) => (b && (!a || f(b) > f(a)) ? b : a), null);
 // The dynamos that get to this machine, through the air or along its line, strongest first.
-function reach(s, m) { const N = nets(s), L = N.of.get(m), l = []; for (const d of N.dyn) { if (!live(d)) continue; const air = d.air !== false && Math.hypot(d.x - m.x, d.y - m.y) <= S.statOf(d).range; if (air || L?.ms.includes(d)) l.push({ d, air }); } l.sort((a, b) => voltsOf(b.d) - voltsOf(a.d)); return { L, dyns: l }; }
+function reach(s, m) { const N = nets(s), L = N.of.get(m), l = []; for (const d of N.dyn) { if (!live(d)) continue; const air = d.air !== false && Math.hypot(d.x - m.x, d.y - m.y) <= S.statOf(d).range; if (air || (L && N.of.get(d) === L)) l.push({ d, air }); } l.sort((a, b) => voltsOf(b.d) - voltsOf(a.d)); return { L, dyns: l }; }
 const jarsOf = s => Object.values(s.machines).filter(o => o.kind === 'stormjar'), jarsBy = (s, m) => (s._net?.jars || jarsOf(s)).filter(o => Math.hypot(o.x - m.x, o.y - m.y) <= S.statOf(o).range), JAR = () => P.jar * VT(4);
 // What could reach a machine if it were the only one at work, for the rules and for the screen. volts is the step in R.VOLTS it would work at, 0 if there is too little for it. sum is the real number. from = the strongest thing feeding it.
 export function powerOf(s, m) {
@@ -88,7 +88,7 @@ export function powerOf(s, m) {
 }
 // Each tick: begin() counts what there is, feed() hands one machine all it needs or nothing, end() stores what is left. Machines are asked in the order they were built, so on a short line the same ones run every time.
 export function begin(s, dt) {
-  const N = nets(s); N.busy = true; N.jars = jarsOf(s); N.off = new Map(); N.pool = new Map([...N.dyn.map(d => [d.id, nowOf(s, d) * dt]), ...N.jars.map(j => [j.id, JAR() * dt])]); N.had = new Map(N.pool);
+  const N = nets(s); N.busy = true; N.jars = jarsOf(s); N.free = new Map(); N.off = new Map(); N.pool = new Map([...N.dyn.map(d => [d.id, nowOf(s, d) * dt]), ...N.jars.map(j => [j.id, JAR() * dt])]); N.had = new Map(N.pool);
   for (const L of N.all) { L.work = freeOf(s, L) * dt; L.flow = L.max * dt; L.batt = 0; N.had.set(L, L.work); for (const b of charged(L)) N.pool.set(b.id, Math.min(b.charge, push(b) * dt)); }
 }
 export function feed(s, m, dt, hot) {
@@ -100,7 +100,7 @@ export function feed(s, m, dt, hot) {
     for (const { d, air } of dyns) { if (enough()) break; take(d, !air); }
     if (L && !enough()) { const cells = charged(L), has = cells.reduce((n, b) => n + b.charge, 0), most = cells.reduce((n, b) => n + holds(b), 0); if (had >= VT(t) || has >= Math.min(left / dt * REST_SECS, most / 2)) for (const b of cells) { if (enough()) break; take(b, true); } }
     if (!enough()) continue;
-    if (L) { L.work -= free; L.flow = flow; } for (const [o, k] of got) { N.pool.set(o.id, N.pool.get(o.id) - k); if (o.kind === 'dynamo') { Fu.light(o); o.burn -= k / own(o); } else if (o.kind === 'battery') { o.charge = Math.max(0, o.charge - k); L.batt += k; } }
+    if (L) { L.work -= free; L.flow = flow; } for (const [o, k] of got) { N.pool.set(o.id, N.pool.get(o.id) - k); if (o.kind === 'dynamo') { Fu.spend(o, k / own(o)); } else if (o.kind === 'battery') { o.charge = Math.max(0, o.charge - k); L.batt += k; } }
     m.share = 1; m.got = VT(t); return R.HASTE[t];
   }
   const slow = plain(m) && !hot ? 1 : 0; N.off?.set(m.id, slow ? 2 : 1); return slow;
@@ -124,12 +124,12 @@ export function supply(s, L) { return { makes: Math.min(L.max, freeOf(s, L) + L.
 function fill(L, work) { for (const b of L.ms) { if (b.kind !== 'battery' || work <= 0) continue; const k = Math.min(work, holds(b) - (b.charge || 0)); if (k <= 0) continue; b.charge = (b.charge || 0) + k; work -= k; } return work; }
 // Coal into batteries. It costs the same coal as the same work straight from the dynamo, and stops when they are full.
 const room = L => L.ms.reduce((n, b) => b.kind === 'battery' ? n + Math.max(0, holds(b) - (b.charge || 0)) : n, 0);
-function stokers(s, L) { if (room(L) < .01) return []; const cells = L.ms.filter(b => b.kind === 'battery'); return nets(s).dyn.filter(d => live(d) && (L.ms.includes(d) || (d.air !== false && cells.some(b => Math.hypot(d.x - b.x, d.y - b.y) <= S.statOf(d).range)))).sort((a, b) => voltsOf(b) - voltsOf(a)); }
+function stokers(s, L, N = nets(s)) { if (room(L) < .01) return []; const cells = L.ms.filter(b => b.kind === 'battery'); return N.dyn.filter(d => live(d) && (N.of.get(d) === L || (d.air !== false && cells.some(b => Math.hypot(d.x - b.x, d.y - b.y) <= S.statOf(d).range)))).sort((a, b) => voltsOf(b) - voltsOf(a)); }
 export const stoker = (s, L) => stokers(s, L)[0] || null;
-function stoke(s, L) { const pool = nets(s).pool; for (const d of pool ? stokers(s, L) : []) { const k = Math.min(room(L), pool.get(d.id) || 0); if (k <= 0) continue; pool.set(d.id, pool.get(d.id) - k); Fu.light(d); d.burn -= k / own(d); fill(L, k); } }
+function stoke(s, L, N) { const pool = N.pool; for (const d of pool ? stokers(s, L, N) : []) { const k = Math.min(room(L), pool.get(d.id) || 0); if (k <= 0) continue; pool.set(d.id, pool.get(d.id) - k); Fu.spend(d, k / own(d)); fill(L, k); } }
 export function end(s, dt, ev, away) {
-  if (s._net) { s._net.busy = false; s._net.jars = null; }
-  const N = nets(s); for (const L of N.all) { if (L.work > 0) fill(L, L.work); L.work = 0; stoke(s, L); }
+  if (s._net) { s._net.busy = false; s._net.jars = s._net.free = null; }
+  const N = nets(s); for (const L of N.all) { if (L.work > 0) fill(L, L.work); L.work = 0; stoke(s, L, N); }
   if (N.pool) { if (!away) for (const d of N.dyn) if ((N.pool.get(d.id) ?? 0) < (N.had.get(d.id) || 0) - 1e-9) d.spin = 1; else delete d.spin; // every dynamo that worked turns
     N.pool = N.had = null; }
   if (N.off) { for (const id in s.machines) { const m = s.machines[id], o = N.off.get(m.id); if (o) m.off = o; else if (m.off) delete m.off; } N.off = null; }

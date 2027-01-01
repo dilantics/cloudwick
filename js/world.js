@@ -22,7 +22,7 @@ const HOLES = new Map(); // soft round holes in the dark, by size
 const seventh = s => { const u = s.stats.sunAt > 0 ? s.time - s.stats.sunAt : 99; return Math.max(0, Math.min(1, (u - 6) / 1.5)); };
 export class View {
   constructor(low, high) {
-    this.low = low; this.high = high; this.g = low.getContext('2d'); this.f = high.getContext('2d'); for (const k of ['fill', 'stroke', 'fillText', 'strokeText', 'fillRect', 'drawImage']) { const f = this.f, was = f[k]; f[k] = (...a) => { this.inked = true; return was.apply(f, a); }; } // the sharp layer is only wiped when something was drawn on it
+    this.low = low; this.high = high; this.g = low.getContext('2d'); this.ink = A.canvas(1, 1); this.ink.id = 'ink'; this.ink.hidden = true; high.before(this.ink); this.f = this.ink.getContext('2d'); for (const k of ['fill', 'stroke', 'fillText', 'strokeText', 'fillRect', 'drawImage']) { const f = this.f, was = f[k]; f[k] = (...a) => { this.inked = true; return was.apply(f, a); }; } // the sharp layer is only wiped when something was drawn on it
     this.art = A.sprites(); this.ground = new Map(); // painted in squares of 8 tiles, each when it first comes into view
     this.dark = A.canvas(1, 1); this.sky = A.clouds(256, 3, 26, ['#3a6787', '#47789a', '#5b8dab'], '#33597a'); this.puff = A.clouds(320, 8, 9, ['#5784a3', '#86a9b9', '#c9b3b4', '#f0c5b0']);
     this.sky2 = A.clouds(256, 3, 26, ['#dd9185', '#eba98d', '#f7c79c'], '#c97d80'); this.puff2 = A.clouds(320, 8, 9, ['#eda088', '#f7c29b', '#ffdfb2', '#fff3d2']);
@@ -30,11 +30,11 @@ export class View {
     this.parts = []; this.floats = []; this.shakes = {}; this.kites = []; this.zaps = []; this.bolts = []; this.shots = []; this.pops = {}; this.cam = { x: BEACON.x * T, y: BEACON.y * T }; this.t = 0; this.radius = R.LIGHT[0]; this.dawn = 0; this.shake = 0; this.resize();
   }
   resize() {
-    const w = innerWidth, h = innerHeight, dpr = Math.min(3, devicePixelRatio || 1);
+    const w = innerWidth, h = innerHeight, dpr = Math.min(2, devicePixelRatio || 1); // more than 2 warms a phone for no gain anyone can see
     this.z = Math.max(2, Math.min(5, Math.round(Math.min(w / 128, h / 225)))); this.w = Math.ceil(w / this.z) + 2; this.h = Math.ceil(h / this.z) + 2; this.dpr = dpr;
     for (const c of [this.low, this.dark]) { c.width = this.w; c.height = this.h; }
     this.back.resize(this.w, this.h, this.z); this.low.style.width = this.w * this.z + 'px'; this.low.style.height = this.h * this.z + 'px';
-    this.high.width = Math.round(w * dpr); this.high.height = Math.round(h * dpr); this.sw = w; this.sh = h;
+    this.ink.width = Math.round(w * dpr); this.ink.height = Math.round(h * dpr); this.inkKey = null; this.sw = w; this.sh = h;
   }
   repaint(s, x, y) {
     this.half = null; if (x == null) return this.ground.clear();
@@ -170,7 +170,7 @@ export class View {
       g.fillStyle = 'rgba(226,255,204,.85)'; if (!on(a, b - 1)) g.fillRect(x, y, T, 1); if (!on(a, b + 1)) g.fillRect(x, y + T - 1, T, 1); if (!on(a - 1, b)) g.fillRect(x, y, 1, T); if (!on(a + 1, b)) g.fillRect(x + T - 1, y, 1, T); } }
 
   // Drawing changes nothing in the world, so the power lines are worked out once and kept until the frame is done.
-  idle(s, dt) { this.t += dt; this.shake = 0; this.radius = this.keep ?? S.lightOf(s); for (const k of ['parts', 'floats', 'hits', 'zs', 'shots', 'zaps', 'bolts', 'flares', 'kites']) this[k].length = 0; } // while something else fills the screen
+  idle(s, dt) { this.back.still(); this.t += dt; this.shake = 0; this.radius = this.keep ?? S.lightOf(s); for (const k of ['parts', 'floats', 'hits', 'zs', 'shots', 'zaps', 'bolts', 'flares', 'kites']) this[k].length = 0; } // while something else fills the screen
   draw(s, me, dt, ui) { const N = S.nets(s), was = N.busy; N.busy = true; try { this.scene(s, me, dt, ui); } finally { N.busy = was; } }
   scene(s, me, dt, ui) { this.me = s.players[me] || me;
     const g = this.g, t = this.t += (this.dt = dt), A_ = this.art, p = s.players[me]; this.holder = me; this.holds = ui.build || ui.hold === 'none' ? null : ui.hold === 'sling' && S.held(s, p, 'sling') ? 'sling' : ui.hold === 'sword' && S.held(s, p, 'sword') ? 'sword' : 'tool';
@@ -449,7 +449,15 @@ export class View {
   ring(g, x, y, r) { g.fillStyle = '#d3f3ea'; for (let i = 0; i < 64; i++) { const a = i / 64 * 6.283; if (i % 2) g.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 1); } }
 
   // Crisp layer: numbers, the joystick and the pointer to your next goal.
+  // Where the pointer to the next goal sits at the edge of the screen: [x, y, angle], or nothing while the goal is in view.
+  arrow(ui) { if (!ui.goal?.at || ui.focus || (ui.build && this.sh - ui.pad.top - ui.pad.bottom < 260)) return null; const [x, y] = this.toScreen(ui.goal.at.x + .5, ui.goal.at.y + .5), mt = ui.pad.top + 28, mb = this.sh - ui.pad.bottom - 28; if (!(x < 0 || y < mt || x > this.sw || y > mb)) return null; const cx = this.sw / 2, cy = (mt + mb) / 2, dx = x - cx, dy = y - cy, q = Math.min((this.sw / 2 - 30) / Math.abs(dx || 1), (mb - mt) / 2 / Math.abs(dy || 1)), a = Math.atan2(dy, dx), px = cx + dx * q, py = cy + dy * q; return [px, py, a]; }
   top(s, p, dt, ui) {
+    const point = this.arrow(ui), ps = Object.values(s.players), sharp = v => Math.round(v * 2);
+    // When only the pointer and the names are up and neither has moved, last frame's picture still stands.
+    const key = (Lines.beneath(ui) && !this.cave) || this.floats.length || this.needs?.l > 0 || this.hits.length || this.zs.length || p.line?.fish || ui.stick ? null : (point ? sharp(point[0]) + ',' + sharp(point[1]) + ',' + point[2].toFixed(2) : '-') + (ps.length > 1 ? ps.map(q => { const [x, y] = this.toScreen(q.x, q.y); return q.name && !q.ride ? q.name + q.hue + sharp(x) + ',' + sharp(y) : ''; }).join('|') : '');
+    if (key != null && key === this.inkKey) return; this.inkKey = key; this.ontop(s, p, dt, ui, point); if (this.ink.hidden === !!this.inked) this.ink.hidden = !this.inked; // an empty layer is left out altogether
+  }
+  ontop(s, p, dt, ui, point) {
     const f = this.f, D = this.dpr; f.setTransform(D, 0, 0, D, 0, 0); if (this.inked) { f.clearRect(0, 0, this.sw, this.sh); this.inked = false; } f.imageSmoothingEnabled = false; f.textBaseline = 'middle'; f.lineJoin = 'round';
     f.font = '400 24px "Jersey 15", ui-rounded, sans-serif';
     if (Lines.beneath(ui) && !this.cave) Lines.names(this, f, s, p);
@@ -458,7 +466,7 @@ export class View {
     if (this.needs?.l > 0) { const n = this.needs; n.l -= dt; const [x, y] = this.toScreen(n.x, n.y); f.globalAlpha = Math.min(1, n.l * 3); f.fillStyle = '#fff4dc'; f.strokeStyle = A.INK; f.lineWidth = 3; f.beginPath(); f.arc(x, y - 10, 22, 0, 7); f.fill(); f.stroke(); f.drawImage(this.art.sword[n.k], x - 16, y - 26, 32, 32); f.globalAlpha = 1; }
     for (const o of this.hits) { o.l -= dt; const [x, y] = this.toScreen(o.x, o.y); f.globalAlpha = Math.max(0, Math.min(1, o.l * 4)); f.lineWidth = 4; f.strokeStyle = A.INK; f.strokeText(o.n, x, y - (.7 - o.l) * 40); f.fillStyle = '#ffd38a'; f.fillText(o.n, x, y - (.7 - o.l) * 40); } f.globalAlpha = 1; this.hits = this.hits.filter(o => o.l > 0);
     for (const o of this.zs) { o.l -= dt; o.y -= dt * .5; const [x, y] = this.toScreen(o.x + Math.sin(o.l * 3) * .12, o.y); f.globalAlpha = Math.max(0, Math.min(1, o.l)); f.lineWidth = 4; f.strokeStyle = A.INK; f.strokeText('z', x, y); f.fillStyle = '#fff6da'; f.fillText('z', x, y); } f.globalAlpha = 1; this.zs = this.zs.filter(o => o.l > 0);
-    if (ui.goal?.at && !ui.focus && !(ui.build && this.sh - ui.pad.top - ui.pad.bottom < 260)) { const [x, y] = this.toScreen(ui.goal.at.x + .5, ui.goal.at.y + .5), mt = ui.pad.top + 28, mb = this.sh - ui.pad.bottom - 28; if (x < 0 || y < mt || x > this.sw || y > mb) { const cx = this.sw / 2, cy = (mt + mb) / 2, dx = x - cx, dy = y - cy, q = Math.min((this.sw / 2 - 30) / Math.abs(dx || 1), (mb - mt) / 2 / Math.abs(dy || 1)), a = Math.atan2(dy, dx), px = cx + dx * q, py = cy + dy * q; f.save(); f.translate(px, py); f.fillStyle = '#ef6a4c'; f.strokeStyle = A.INK; f.lineWidth = 3; f.rotate(a); f.beginPath(); f.moveTo(20, 0); f.lineTo(4, -11); f.lineTo(4, 11); f.closePath(); f.stroke(); f.fill(); f.rotate(-a); f.beginPath(); f.arc(0, 0, 13, 0, 7); f.stroke(); f.fill(); f.drawImage(this.art.icons.flame, -10, -11, 20, 20); f.restore(); } }
+    if (point) { { const [px, py, a] = point; f.save(); f.translate(px, py); f.fillStyle = '#ef6a4c'; f.strokeStyle = A.INK; f.lineWidth = 3; f.rotate(a); f.beginPath(); f.moveTo(20, 0); f.lineTo(4, -11); f.lineTo(4, 11); f.closePath(); f.stroke(); f.fill(); f.rotate(-a); f.beginPath(); f.arc(0, 0, 13, 0, 7); f.stroke(); f.fill(); f.drawImage(this.art.icons.flame, -10, -11, 20, 20); f.restore(); } }
     if (p.line?.fish) this.tussle(f, s, p, ui, dt);
     if (ui.stick) { const j = ui.stick; f.globalAlpha = .55; f.lineWidth = 3; f.strokeStyle = '#fff6da'; f.beginPath(); f.arc(j.x, j.y, 44, 0, 7); f.stroke(); f.globalAlpha = .85; f.fillStyle = '#fff6da'; f.beginPath(); f.arc(j.x + j.dx * 34, j.y + j.dy * 34, 18, 0, 7); f.fill(); f.globalAlpha = 1; }
   }

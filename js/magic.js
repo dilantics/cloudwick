@@ -5,7 +5,7 @@
 import * as R from './rules.js'; import * as S from './sim.js'; import * as Lode from './lode.js'; import * as Cr from './crowns.js';
 const { ELEMENTS, NODES_OF, SPELLS, ROOT, GLASSES, MAGIC: M, W, H } = R, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], key = (x, y) => y * W + x, far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 let G = {}; export const wire = o => { G = o; }; // the few private pieces of sim.js that spells use
-export const blank = () => ({ glass: 0, awake: {}, quest: {}, count: {}, own: {}, xp: {} });
+export const blank = () => ({ glass: 0, awake: {}, quest: {}, own: {}, xp: {}, free: {} });
 export const magicOf = s => s.magic ||= blank();
 export const glassOf = s => GLASSES[s.magic?.glass | 0] || null;
 export const manaMax = s => glassOf(s)?.mana || 0;
@@ -22,20 +22,16 @@ export const handOf = (s, p) => (p?.hand || []).filter(id => knows(s, id));
 export const chosen = (s, p) => { const l = handOf(s, p); return glassOf(s) && (l.includes(p.spell) ? p.spell : l[0]) || null; };
 export const tintOf = (s, p) => { const c = chosen(s, p); return c ? SPELLS[c].el : ''; }; // the colour of Wick's flame
 
-// ---------- mastery points. Milestones are read from the world itself, so an older world has already earned them.
-const met = { shrine: (s, id) => S.blessed(s, id), boss: (s, id) => !!s.beaten[id], help: (s, id) => S.helped(s, id), mine: (s, id) => S.mineOf(s, id).done >= R.FLOORS };
-// Every goal of an element, with how many points it has given and can give.
-const awakeLight = s => !!s.found[ELEMENTS.light.isle];
-export const goalsOf = (s, el) => ELEMENTS[el].goals.map(([text, kind, id, steps]) => { if (kind !== 'n') { const got = met[kind](s, id) ? 1 : 0; return { text, got, of: 1 }; } const n = s.magic?.count[id] || 0, got = steps.filter(v => n >= v).length; return { text, got, of: steps.length, n, next: steps[got] }; });
-// Casting teaches too: xp fills a bar, and each time it is full the element gains a level. from = where this bar began, need = how long it is.
-export function castBar(s, el) { const most = M.casts - goalsOf(s, el).reduce((a, g) => a + g.got, 0); let n = 0, xp = s.magic?.xp?.[el] || 0; while (n < M.casts && xp >= M.need(n + 1)) xp -= M.need(++n); return { level: n, xp: n < most ? xp : 0, need: n < most ? M.need(n + 1) : 0 }; }
+// ---------- levels and points. Only casting and the Rune table teach: xp fills a bar, and each time it is full the element gains a level. need = how long it is.
+// free = points for what was learned while shrines, bosses and the like still gave levels. They stay with the element, also when the points are taken back.
+export function castBar(s, el) { let n = 0, xp = s.magic?.xp?.[el] || 0; while (n < M.casts && xp >= M.need(n + 1)) xp -= M.need(++n); return { level: n, xp: n < M.casts ? xp : 0, need: n < M.casts ? M.need(n + 1) : 0 }; }
 export const MOST_XP = Array.from({ length: M.casts }, (_, i) => M.need(i + 1)).reduce((a, b) => a + b, 0);
-export const earned = (s, el) => Math.min(M.top - 1, goalsOf(s, el).reduce((a, g) => a + g.got, 0) + castBar(s, el).level);
+export const earned = (s, el) => castBar(s, el).level;
 export const levelOf = (s, el) => s.magic?.awake[el] ? 1 + earned(s, el) : 0;
 export const power = (s, el) => 1 + M.perLevel * Math.max(0, levelOf(s, el) - 1); // every level makes that element hurt a little more
 export const full = (s, el) => Object.keys(ELEMENTS[el].tree).every(id => knows(s, id));
-// A cast teaches by the mana it took: most to its own element, a little to every other one that is awake.
-function practise(s, el, mana, ev) { if (!mana) return; const m = magicOf(s), X = m.xp ||= {}; for (const k of Object.keys(ELEMENTS)) if (m.awake[k]) { const was = levelOf(s, k); X[k] = Math.min(MOST_XP, (X[k] || 0) + mana * (k === el ? M.learnOwn : M.learnAll)); if (levelOf(s, k) > was) leveled(s, k, ev); } }
+// A cast teaches its own element by the mana it took. learnAll = what every other awake element gets too, nothing for now.
+function practise(s, el, mana, ev) { if (!mana) return; const m = magicOf(s), X = m.xp ||= {}; for (const k of Object.keys(ELEMENTS)) { const xp = mana * (k === el ? M.learnOwn : M.learnAll); if (!m.awake[k] || !xp) continue; const was = levelOf(s, k); X[k] = Math.min(MOST_XP, (X[k] || 0) + xp); if (levelOf(s, k) > was) leveled(s, k, ev); } }
 // What the puzzle table calls: points for one element that is awake.
 export function study(s, el, n, ev) { const m = s.magic; if (!m?.awake[el] || !(n > 0)) return; const was = levelOf(s, el); (m.xp ||= {})[el] = Math.min(MOST_XP, (m.xp[el] || 0) + n); if (levelOf(s, el) > was) leveled(s, el, ev); }
 // The last spell of an element. restOf = seconds of play until it can be used again; everyone in the world shares it.
@@ -45,22 +41,20 @@ export const restText = t => t > 60 ? Math.ceil(t / 60) + ' min' : Math.ceil(t) 
 function crown(s, ev) { for (const el in R.CAPS) if (s.magic?.awake[el] && s.magic.xp && !knows(s, R.CAPS[el]) && levelOf(s, el) >= M.top) { magicOf(s).own[R.CAPS[el]] = 1; ev.push({ e: 'crowned', el, id: R.CAPS[el] }); } }
 const leveled = (s, el, ev) => ev.push({ e: 'mastery', el, level: levelOf(s, el), n: full(s, el) ? 0 : spare(s, el) });
 export const spent = (s, el) => Object.keys(ELEMENTS[el].tree).reduce((a, id) => a + (knows(s, id) ? NODES_OF[id].pts : 0), 0);
-export const spare = (s, el) => Math.max(0, earned(s, el) - spent(s, el));
+export const spare = (s, el) => Math.max(0, earned(s, el) + (s.magic?.free?.[el] || 0) - spent(s, el));
 export const canLearn = (s, id) => { const n = NODES_OF[id]; if (n.cap) return !!s.magic?.awake[n.el] && !knows(s, id) && levelOf(s, n.el) >= M.top; return !!s.magic?.awake[n.el] && !knows(s, id) && (!n.after || knows(s, n.after)) && spare(s, n.el) >= n.pts; };
 function learn(s, id, ev, pid) { magicOf(s).own[id] = 1; if (SPELLS[id]) for (const p of Object.values(s.players)) { const l = p.hand ||= []; if (!l.includes(id) && handOf(s, p).length < M.carry) l.push(id); p.spell ||= id; } ev.push({ e: 'learned', id, pid }); }
 
-// ---------- counting. Points and quests listen to what already happens in the game.
-function count(s, what, ev, n = 1) { const C = magicOf(s).count, els = Object.keys(ELEMENTS).filter(el => ELEMENTS[el].goals.some(g => g[2] === what && g[1] === 'n')), was = els.map(el => earned(s, el)); C[what] = (C[what] || 0) + n; els.forEach((el, i) => { if (earned(s, el) > was[i] && s.magic.awake[el]) leveled(s, el, ev); }); }
-export const beat = (s, what) => { const k = what.startsWith('beat:') && what.slice(5); if (k && R.COUNTED.includes(k)) { (s._beat ||= []).push(k); } }; // creatures, by the name they go by
+// ---------- the quests listen to what already happens in the game.
+export const beat = (s, what) => { const k = what.startsWith('beat:') && what.slice(5); if (k === 'nshade' || k === 'ownshade') { (s._beat ||= []).push(k); } }; // creatures, by the name they go by
 export function heed(s, ev, from) {
   const at = (x, y) => S.isleAt(Math.floor(x), Math.floor(y)), end = ev.length;
   for (let i = from; i < end; i++) { const e = ev[i];
-    if (e.e === 'smelt') { if (R.METALS[e.item] || e.item === 'steel') count(s, 'smelt', ev); }
-    else if (e.e === 'strike') { const p = s.players[e.pid]; if (p) { if (p.cloak > s.time) { p.cloak = 0; ev.push({ e: 'uncloak', x: p.x, y: p.y, pid: e.pid }); } if (e.left <= 0 && p.marks > 0) count(s, 'marked', ev); if (e.left <= 0 && p.golden > s.time) count(s, 'golden', ev); } }
-    else if (e.e === 'harvest') count(s, 'harvest', ev); else if (e.e === 'arrive' && e.kind === 'leap') ev.push({ e: 'leapt', x: e.x, y: e.y, pid: e.pid }); else if (e.e === 'arrive' && /^(post|dock|gate)$/.test(e.kind)) count(s, 'trip', ev);
-    else if (e.e === 'caught' && e.fish && e.item !== 'crab') { count(s, 'fish', ev); if (/^reef/.test(e.fish)) quest(s, 'water', ev, e.pid); }
-    else if (e.e === 'broke') { if (R.NODES[e.kind].vein) count(s, 'vein', ev); else if (e.kind === 'nightbud') count(s, 'nightbud', ev); else if (e.kind === 'clay' && at(e.x, e.y) === 'marsh') quest(s, 'earth', ev); } }
-  for (const k of s._beat || []) { count(s, k, ev); if (k === 'ownshade') ev.push({ e: 'shadowback', won: true }); if (k === 'nshade' && S.night(s) > .5) quest(s, 'moon', ev); } s._beat = null;
+    if (e.e === 'strike') { const p = s.players[e.pid]; if (p) { if (p.cloak > s.time) { p.cloak = 0; ev.push({ e: 'uncloak', x: p.x, y: p.y, pid: e.pid }); } } }
+    else if (e.e === 'arrive' && e.kind === 'leap') ev.push({ e: 'leapt', x: e.x, y: e.y, pid: e.pid });
+    else if (e.e === 'caught' && e.fish && e.item !== 'crab') { if (/^reef/.test(e.fish)) quest(s, 'water', ev, e.pid); }
+    else if (e.e === 'broke') { if (e.kind === 'clay' && at(e.x, e.y) === 'marsh') quest(s, 'earth', ev); } }
+  for (const k of s._beat || []) { if (k === 'ownshade') ev.push({ e: 'shadowback', won: true }); if (k === 'nshade' && S.night(s) > .5) quest(s, 'moon', ev); } s._beat = null;
 }
 
 // ---------- the wild flames. Each one is loose on its island until its quest is done, and only a lantern with glass can hold it.
@@ -179,7 +173,7 @@ const touching = (s, x, y, r) => s.foes.filter(f => !S.hidden(f) && Math.hypot(f
 const stun = (f, t) => { if (small(f) && !(f.plate > 0)) { f.st = 'rest'; f.t = Math.max(t, f.st === 'rest' ? f.t : 0); } };
 const add = (s, o) => { (s.spells ||= []).push(o); if (s.spells.length > 60) s.spells.shift(); };
 const square = (dx, dy) => Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy)];
-export const hand = (...a) => G.give(...a), tally = (...a) => count(...a), flying = (s, p) => Cr.flying(s, p); // for js/crowns.js
+export const hand = (...a) => G.give(...a), flying = (s, p) => Cr.flying(s, p); // for js/crowns.js
 export const shut = (s, p) => S.floorOf(p) ? 'Not down in a mine' : S.bossAt(s, p) ? 'Not in the middle of this fight' : null;
 const fly = (s, p, pid, id, kind, d, ev) => { const q = landing(s, id); if (!q) return 'There is no safe ground to land on there'; p.mine = p.foe = p.line = null; p.raft = 0; p.ride = { x0: p.x, y0: p.y, x1: q[0] + .5, y1: q[1] + .5, t: 0, d, kind }; ev.push({ e: 'ride', kind, pid, x: p.x, y: p.y }); return null; };
 export const ORE_BARS = Object.keys(R.METALS).filter(k => R.RECIPES[k] && !R.RECIPES[k].at && !R.RECIPES[k].hot && R.RECIPES[k].in[R.METALS[k].ore]);
@@ -200,7 +194,7 @@ const CAST = {
     if (!free(s, Math.floor(q.x), Math.floor(q.y)) || !S.reachSet(s).has(key(Math.floor(q.x), Math.floor(q.y)))) return 'Something is in the way of your flame'; p.mine = p.foe = p.line = null; p.raft = 0; p.ride = { x0: p.x, y0: p.y, x1: q.x, y1: q.y, t: 0, d: .35, kind: 'gate' }; ev.push({ e: 'ride', kind: 'gate', pid, x: p.x, y: p.y }); if (!up) p.mark = null; },
   trail(s, p) { p.trail = s.time + M.trail[plus(s, 'trail')]; p._fire = null; },
   smelt(s, p, pid, a, ev) { let left = M.smelt[plus(s, 'smelt')], why = s.inv.silverore > 1 ? 'Silver needs an electric furnace' : 'No ore in your bag'; const got = {}; for (const k of [...ORE_BARS].reverse()) { const r = R.RECIPES[k]; if (!(s.inv[R.METALS[k].ore] >= r.in[R.METALS[k].ore]) || !S.unlocked(s, r)) continue; while (left > 0) { if (!Object.keys(r.in).every(i => s.inv[i] >= r.in[i])) { if (!got[k]) why = s.inv.coal ? 'Not enough ore' : 'Not enough coal'; break; } for (const i in r.in) s.inv[i] -= r.in[i]; got[k] = (got[k] || 0) + 1; left--; } }
-    if (!Object.keys(got).length) return why; for (const k in got) { G.give(s, k, got[k], p.x, p.y, ev, pid); ev.push({ e: 'gain', item: k, n: got[k], x: p.x, y: p.y - .6, pid }); count(s, 'smelt', ev, got[k]); } },
+    if (!Object.keys(got).length) return why; for (const k in got) { G.give(s, k, got[k], p.x, p.y, ev, pid); ev.push({ e: 'gain', item: k, n: got[k], x: p.x, y: p.y - .6, pid }); } },
   hop(s, p, pid, a, ev, dx, dy) { const tied = shut(s, p), here = S.isleAt(Math.floor(p.x), Math.floor(p.y)), reach = S.reachSet(s), was = [p.x, p.y]; for (let n = M.hop[plus(s, 'hop')]; n >= 1.4; n -= .5) for (const side of [0, .6, -.6]) { const x = Math.floor(p.x + dx * n - dy * side), y = Math.floor(p.y + dy * n + dx * side); if (!free(s, x, y) || (tied ? S.isleAt(x, y) !== here : !reach.has(key(x, y)) && S.isleAt(x, y) !== here)) continue; p.x = x + .5; p.y = y + .5; p.mine = p.line = null; p.dash = 0; p.safe = Math.max(p.safe, .35); ev.push({ e: 'hop', x: was[0], y: was[1], tx: p.x, ty: p.y, pid }); return; } return 'Nowhere to land that way'; },
   sprite(s, p, pid) { p.sprite = s.time + M.sprite.secs[plus(s, 'sprite')]; p._sting = 0; },
   coat(s, p) { const up = plus(s, 'coat'); for (const [, q] of crew(s, p, up)) { q.coat = s.time + M.coat[up]; q.cold = 0; } },
@@ -245,7 +239,7 @@ const CAST = {
     const half = mine.find(d => !d.b); if (half) half.b = [x, y]; else { const most = M.doors[plus(s, 'door')]; if (mine.length >= most) { const old = mine.slice(0, mine.length - most + 1); m.doors = l.filter(d => !old.includes(d)); } m.doors.push({ by: pid, a: [x, y], b: null }); } p._door = 1; },
   nightfall(s, p, pid, a, ev) { const h = S.hour(s), D = R.DAY, dark = h >= D.dusk && h < D.dawn; if (S.bossAt(s, p)) return 'Not in the middle of this fight'; if (dark && !plus(s, 'nightfall')) return 'It is night already'; s.shift = ((s.shift || 0) + ((dark ? 1 : D.night) - h + (h >= D.dawn && !dark ? 1 : 0)) * D.secs) % D.secs; ev.push({ e: dark ? 'daybreak' : 'nightfall', x: p.x, y: p.y, pid }); },
   burst(s, p, pid, a, ev) { if (s.time - (p._burst ?? -9) < M.burst.rest) return 'The sun needs a moment'; if (!near(s, p, M.burst.r).length) return NONE; p._burst = s.time; flare(s, p, pid, ev); if (plus(s, 'burst')) add(s, { k: 'burst', x: p.x, y: p.y, at: s.time, until: s.time + M.burst.wait, by: pid }); },
-  harvest(s, p, pid, a, ev) { const r = M.harvest[plus(s, 'harvest')], l = []; for (let y = Math.floor(p.y - r); y <= p.y + r; y++) for (let x = Math.floor(p.x - r); x <= p.x + r; x++) { const d = Math.hypot(x + .5 - p.x, y + .5 - p.y), b = s.beds[key(x, y)], n = s.nodes[key(x, y)]; if (d > r || x < 0 || x >= W) continue; if (b?.crop && b.t > .1) l.push([d, b, x, y]); else if (n?.k && n.t > .1 && !n.gen && /^(tree|tuft|bush|cactus|reed|nightbud)$/.test(n.k)) l.push([d, n, x, y]); } if (!l.length) return 'Nothing is growing close by'; l.sort((a, b) => a[0] - b[0]).forEach(([, o, x, y], i) => { o.t = .01; if (i < 40) ev.push({ e: 'bloom', x: x + .5, y: y + .5 }); }); count(s, 'ripened', ev, l.length); },
+  harvest(s, p, pid, a, ev) { const r = M.harvest[plus(s, 'harvest')], l = []; for (let y = Math.floor(p.y - r); y <= p.y + r; y++) for (let x = Math.floor(p.x - r); x <= p.x + r; x++) { const d = Math.hypot(x + .5 - p.x, y + .5 - p.y), b = s.beds[key(x, y)], n = s.nodes[key(x, y)]; if (d > r || x < 0 || x >= W) continue; if (b?.crop && b.t > .1) l.push([d, b, x, y]); else if (n?.k && n.t > .1 && !n.gen && /^(tree|tuft|bush|cactus|reed|nightbud)$/.test(n.k)) l.push([d, n, x, y]); } if (!l.length) return 'Nothing is growing close by'; l.sort((a, b) => a[0] - b[0]).forEach(([, o, x, y], i) => { o.t = .01; if (i < 40) ev.push({ e: 'bloom', x: x + .5, y: y + .5 }); }); },
   noon(s, p, pid) { lone(s, 'noon', pid); add(s, { k: 'noon', x: p.x, y: p.y, r: M.noon.r, next: s.time + .3, at: s.time, until: s.time + M.noon.secs[plus(s, 'noon')], by: pid }); },
   sunwalk(s, p) { const no = shut(s, p); if (no) return no; p.sunwalk = p.raft = s.time + M.sunwalk.secs[plus(s, 'sunwalk')]; },
   dawn(s, p) { for (const [, q] of crew(s, p, plus(s, 'dawn'))) q.dawn = s.time + M.dawn; },
@@ -292,7 +286,7 @@ export function craftGlass(s, n, ev, p, pid) { magicOf(s).glass = n; for (const 
 export function step(s, dt, ev) {
   meet(s, ev);
   if (!glassOf(s)) { for (const el of ['fire', 'wind']) { const f = flameAt(s, el); if (f) for (const [pid, p] of Object.entries(s.players)) if (!p.ride && Math.hypot(p.x - f[0], p.y - f[1]) < M.catch + .4 && !(s.time < p._slip)) { p._slip = s.time + 8; ev.push({ e: 'slip', el, pid }); } } return; }
-  crown(s, ev); Cr.stepHunt(s, ev); Cr.stepSleep(s, ev); const max = manaMax(s); stepLate(s, dt, ev); stalk(s, dt, ev); stepDoors(s, ev); if (s.magic.awake.sun) { const n = Object.values(s.again || {}).reduce((a, b) => a + b, 0), C = magicOf(s).count; if (n > (C.rematch || 0)) count(s, 'rematch', ev, n - (C.rematch || 0)); } if (awakeLight(s)) { const n = Object.values(s.machines).filter(LAMP).length, C = magicOf(s).count; if (n > (C.lamps || 0)) count(s, 'lamps', ev, n - (C.lamps || 0)); }
+  crown(s, ev); Cr.stepHunt(s, ev); Cr.stepSleep(s, ev); const max = manaMax(s); stepLate(s, dt, ev); stalk(s, dt, ev); stepDoors(s, ev);
   for (const [pid, p] of Object.entries(s.players)) {
     if (p.mana == null || p.mana > max) p.mana = max; if (p.mana < max) { if ((p._sip = (p._sip || 0) + dt * (S.dining(s, p, 'sip') ? R.SIPS : 1)) >= M.every) { p._sip = 0; p.mana++; } } else p._sip = 0;
     if (under(s, p)) p.cd = Math.max(p.cd || 0, .1); else if (p.burrow) { p.burrow = 0; p.safe = Math.max(p.safe || 0, .5); ev.push({ e: 'unburrow', x: p.x, y: p.y, pid }); } // nothing to strike with down there
@@ -336,10 +330,11 @@ export const rollAt = (o, now) => { const d = (now - o.at) * M.roll.speed; retur
 
 // ---------- saving
 export function restore(s, o) {
-  const q = o.magic; if (q && typeof q === 'object') { const m = magicOf(s), n = (v, b) => Number.isFinite(+v) ? Math.max(0, Math.min(b, Math.floor(+v))) : 0; m.glass = n(q.glass, GLASSES.length - 1); for (const el in ELEMENTS) if (q.met?.[el]) (m.met ||= {})[el] = 1; if (q.quiet) m.quiet = 1; if (!q.awake?.sun && q.shown > 0) { m.shown = n(q.shown, (1 << OTHERS.length) - 1); } for (const c of R.COUNTED) if (q.count?.[c] > 0) m.count[c] = n(q.count[c], 1e6); if (q.awake?.dark && Array.isArray(q.doors)) { const ok = a => Array.isArray(a) && a.length === 2 && a.every(Number.isInteger) && !!S.tileAt(s, ...a), l = q.doors.filter(d => ok(d?.a) && /^[a-z][a-z0-9_]{0,15}$/.test(d.by)).slice(-20); if (l.length) m.doors = l.map(d => ({ by: d.by, a: d.a.slice(), b: ok(d.b) ? d.b.slice() : null })); } if (!q.awake?.dark && q.ring > 0) m.ring = n(q.ring, (1 << M.six.length) - 1);
+  const q = o.magic; if (q && typeof q === 'object') { const m = magicOf(s), n = (v, b) => Number.isFinite(+v) ? Math.max(0, Math.min(b, Math.floor(+v))) : 0; m.glass = n(q.glass, GLASSES.length - 1); for (const el in ELEMENTS) if (q.met?.[el]) (m.met ||= {})[el] = 1; if (q.quiet) m.quiet = 1; if (!q.awake?.sun && q.shown > 0) { m.shown = n(q.shown, (1 << OTHERS.length) - 1); } if (q.awake?.dark && Array.isArray(q.doors)) { const ok = a => Array.isArray(a) && a.length === 2 && a.every(Number.isInteger) && !!S.tileAt(s, ...a), l = q.doors.filter(d => ok(d?.a) && /^[a-z][a-z0-9_]{0,15}$/.test(d.by)).slice(-20); if (l.length) m.doors = l.map(d => ({ by: d.by, a: d.a.slice(), b: ok(d.b) ? d.b.slice() : null })); } if (!q.awake?.dark && q.ring > 0) m.ring = n(q.ring, (1 << M.six.length) - 1);
     for (const el in ELEMENTS) if (q.awake?.[el] && q.xp?.[el] > 0) (m.xp ||= {})[el] = n(q.xp[el], MOST_XP);
+    for (const el in ELEMENTS) if (q.awake?.[el]) m.free[el] = M.casts; // what was learned stays, whatever taught it
     for (const el in R.CAPS) if (q.awake?.[el] && q.cap?.[el] > s.time) (m.cap ||= {})[el] = Math.min(s.time + restFor(R.CAPS[el]), +q.cap[el]);
-    for (const el in ELEMENTS) { if (q.awake?.[el]) { m.awake[el] = 1; m.own[ROOT[el]] = m.own[R.GIFT[el]] = 1; if (R.CAPS[el] && q.own?.[R.CAPS[el]]) m.own[R.CAPS[el]] = 1; let more = true; while (more) { more = false; for (const id in ELEMENTS[el].tree) if (q.own?.[id] && !NODES_OF[id].cap && canLearn(s, id)) { m.own[id] = 1; more = true; } } } else if (el !== 'dark' && el !== 'sun' && q.quest?.[el] > 0) m.quest[el] = n(q.quest[el], ELEMENTS[el].quest.n - 1); } Cr.restore(s, q); }
+    for (const el in ELEMENTS) { if (q.awake?.[el]) { m.awake[el] = 1; m.own[ROOT[el]] = m.own[R.GIFT[el]] = 1; if (R.CAPS[el] && q.own?.[R.CAPS[el]]) m.own[R.CAPS[el]] = 1; let more = true; while (more) { more = false; for (const id in ELEMENTS[el].tree) if (q.own?.[id] && !NODES_OF[id].cap && canLearn(s, id)) { m.own[id] = 1; more = true; } } } else if (el !== 'dark' && el !== 'sun' && q.quest?.[el] > 0) m.quest[el] = n(q.quest[el], ELEMENTS[el].quest.n - 1); } for (const el in m.free) { m.free[el] = Math.max(n(q.free?.[el], M.casts), spent(s, el) - earned(s, el)); if (!m.free[el]) delete m.free[el]; } Cr.restore(s, q); }
 }
 export function restorePlayer(s, p, q) { if (!glassOf(s)) return; p.mana = Math.min(manaMax(s), Math.max(0, Math.floor(+q.mana) || 0)); if (Array.isArray(q.hand)) p.hand = [...new Set(q.hand)].filter(k => typeof k === 'string' && Object.hasOwn(SPELLS, k) && knows(s, k)).slice(0, M.carry); if (p.hand?.includes(q.spell)) p.spell = q.spell; if (knows(s, 'soar') && q.soar > s.time) p.soar = Math.min(+q.soar, s.time + M.soar.secs); if (knows(s, 'mark') && q.mark && S.tileAt(s, Math.floor(q.mark.x), Math.floor(q.mark.y))) p.mark = { x: Math.floor(q.mark.x) + .5, y: Math.floor(q.mark.y) + .5 }; }
 export function welcome(s, p) { p.hand ||= Object.keys(SPELLS).filter(k => knows(s, k)).slice(0, M.carry); p.spell ||= p.hand[0] || null; } // a friend who joins later

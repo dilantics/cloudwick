@@ -559,7 +559,7 @@ function doAct(s, pid, a, ev) {
     }
     case 'scrap': case 'unscrap': case 'empty': case 'pouch': case 'lure': case 'join': { const m = s.machines[a.id]; if (m) Mk.act(s, m, a, p, ev, { no, near, pid, worn: i => wornBy(s).has(i), give: (i, n) => give(s, i, n, p.x, p.y, ev, pid), pay: c => pay(s, c, p) }); break; }
     case 'fuel': {
-      const m = s.machines[a.id]; if (m?.kind !== 'dynamo') break; const what = a.kind ?? 'coal'; if (!Fu.isFuel(what)) break; const room = R.FUEL - Fu.count(m), n = Math.min(Math.max(0, Math.floor(a.n) || 0), room, have(s, what, p));
+      const m = s.machines[a.id]; if (m?.kind !== 'dynamo') break; const what = a.kind ?? 'coal'; if (!Fu.isFuel(what)) break; const room = Fu.most(m) - Fu.count(m), n = Math.min(Math.max(0, Math.floor(a.n) || 0), room, have(s, what, p));
       if (n < 1) { no(room < 1 ? 'It is full' : 'Not enough ' + R.ITEMS[what].name.toLowerCase()); break; } pay(s, { [what]: n }, p); Fu.add(m, what, n); ev.push({ e: 'load', x: m.x, y: m.y, n }); break;
     }
     case 'secret': { if (!Object.hasOwn(R.SECRETS, a.id) || s.secrets[a.id] || !secretOpen(s, a.id) || !s.found[a.id]) break; const [x, y] = SECRET_AT[a.id]; if (Math.hypot(p.x - x - .5, p.y - y - .5) > 3) { no('Walk closer first'); break; } s.secrets[a.id] = true; learn(s, pid, 'exploring', R.WILD.secret, 5, ev); ev.push({ e: 'secret', id: a.id, x: x + .5, y, pid }); break; }
@@ -931,7 +931,7 @@ function turn(s, dt, ev, away) {
         let moved = o.store && collect(s, o, ev, 'kite');
         const F = o.kind === 'furnace' && o.auto && !away && RECIPES[o.recipe]; // tops up a small stock, and never takes your last few materials
         if (F && !o.next?.length && mixes(o, F) && (!F.hot || G.heats(o, F, powerOf(s, o)))) { const c = costIn(s, o, F); while (o.queue < 3 && s.inv[F.out] < 20 && Object.keys(c).every(i => s.inv[i] >= c[i] + 8)) { pay(s, c); o.queue++; if (c !== F.in) addDry(o, 1); moved = true; } }
-        if (o.kind === 'dynamo' && !away) for (const i of Fu.PIPED) while (Fu.count(o) < 10 && s.inv[i] > (i === 'coal' ? 16 : i === 'seedoil' && unlocked(s, RECIPES.steel) ? R.STEEL_OIL : 0)) { s.inv[i]--; Fu.add(o, i, 1); moved = true; }
+        if (o.kind === 'dynamo' && !away) for (const i of Fu.PIPED) while (Fu.count(o) < Fu.topUp(o) && s.inv[i] > (i === 'coal' ? 16 : i === 'seedoil' && unlocked(s, RECIPES.steel) ? R.STEEL_OIL : 0)) { s.inv[i]--; Fu.add(o, i, 1); moved = true; }
         if (moved) ev.push({ e: 'kite', x: m.x, y: m.y, tx: o.x, ty: o.y });
       }
     }
