@@ -15,6 +15,7 @@ A vertical-first island building game for the browser. No build step: serve this
 - `js/waters.js` fishing: lakes, the fish of every region, crabs and rods
 - `js/tiers.js` upgrading a machine in its own window, to any tier you know
 - `js/cans.js` watering can numbers, `js/watering.js` what they do, `js/canart.js` their pictures
+- `js/ground.js` digging up the islands' own ground, and the spots that stay
 - `js/bridges.js` wooden bridges, which leave the lake or pool under them as water
 - `js/trash.js` the trash can: throwing things away by hand and off the pipes; `js/trashart.js` its numbers and picture
 - `js/wellspring.js` the wellspring, water that never runs dry, learned with Water magic

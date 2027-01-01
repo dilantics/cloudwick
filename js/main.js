@@ -639,13 +639,13 @@ function tapAt(sx, sy, busy) {
   if (land && Echo.loose(s, tx, ty)) return sayDig();
   if (land && !busy) { ui.chase = null; if (me().mine != null) send({ t: 'mine' }); walkTo((a, b) => Math.floor(a) === tx && Math.floor(b) === ty, null, [tx, ty]); }
 }
-// Holding still: on a block, mine it. On land you laid, break it. With something to place, lay a line.
+// Holding still: on a block, mine it. On land, break it. With something to place, lay a line.
 function held(ptr) {
   if (!ptr || ptr.mode || open || !started) return; const [x, y] = view.toWorld(ptr.x, ptr.y), tx = Math.floor(x), ty = Math.floor(y), s = st();
-  if (ui.build?.cat === 'cast' || ui.build?.cat === 'lines') return; if (ui.build?.cat === 'water' && S.waterFor(s, tx, ty)) return; if (!ui.build && under(x, y)?.m?.kind === 'lightswitch') { ptr.did = 1; return machine(under(x, y).m.id); } if (ui.build && spotAt(x, y)) { ptr.mode = 'paint'; return place([tx, ty]); } const u = under(x, y), at = S.key(tx, ty), dig = () => { ptr.did = 1; if (idle()) return told(); walkTo((a, b) => S.inReach(s, { x: a, y: b }, tx, ty) && !(Math.floor(a) === tx && Math.floor(b) === ty), () => send({ t: 'mine', x: tx, y: ty, floor: true }), [tx, ty]); };
-  if (S.laidAt(s, at) === 'turf' && !s.nodes[at]?.gen && !S.tapOn(s, at) && (!u || (u.node && ((u.node[0] === tx && u.node[1] === ty) || (isTree(u.node) && !chops()))) || u.bed || u.sprout || (u.m && (u.m.x !== tx || u.m.y !== ty)))) return dig(); if (u?.node) { ptr.did = 1; const m = isTree(u.node) && S.tapOn(s, S.key(...u.node)); return m ? machine(m.id) : mineAt(u.node); }
+  if (ui.build?.cat === 'cast' || ui.build?.cat === 'lines') return; if (ui.build?.cat === 'water' && S.waterFor(s, tx, ty)) return; if (!ui.build && under(x, y)?.m?.kind === 'lightswitch') { ptr.did = 1; return machine(under(x, y).m.id); } if (ui.build && spotAt(x, y)) { ptr.mode = 'paint'; return place([tx, ty]); } const u = under(x, y), at = S.key(tx, ty), own = S.isOwn(s, tx, ty), dig = () => { ptr.did = 1; const stays = own && S.whyStays(s, tx, ty); if (stays) return toast(stays, 'No digging here', 2.5); if (idle()) return told(); walkTo((a, b) => S.inReach(s, { x: a, y: b }, tx, ty) && !(Math.floor(a) === tx && Math.floor(b) === ty), () => send({ t: 'mine', x: tx, y: ty, floor: true }), [tx, ty]); };
+  if (S.blockAt(s, at) === 'turf' && !s.nodes[at]?.gen && !S.tapOn(s, at) && !(own && u?.node && (isTree(u.node) ? chops() : S.whyStays(s, tx, ty))) && (!u || u.wild || (u.node && ((u.node[0] === tx && u.node[1] === ty) || (isTree(u.node) && !chops()))) || u.bed || u.sprout || (u.m && (u.m.x !== tx || u.m.y !== ty)))) return dig(); if (u?.node) { ptr.did = 1; const m = isTree(u.node) && S.tapOn(s, S.key(...u.node)); return m ? machine(m.id) : mineAt(u.node); }
   if (u?.bed && !s.beds[S.key(tx, ty)].crop) { ptr.did = 1; return idle() ? told() : send({ t: 'untill', x: tx, y: ty }); }
-  if (!u && S.laidAt(s, at)) dig();
+  if ((!u || u.wild) && S.blockAt(s, at)) dig();
 }
 hi.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') ui.hover = view.toWorld(e.clientX, e.clientY); }); hi.addEventListener('pointerleave', () => { ui.hover = null; });
 Thumbs.setup({ ui, send, me, img, held, tap: tapAt, place, spot: (x, y) => spotAt(x, y), spots: () => view.spots(st(), me(), ui.build), world: (x, y) => view.toWorld(x, y), land: (x, y) => !!S.tileAt(st(), x, y), left: () => st().inv[ui.build?.item], dir: () => dir, live: () => started, open: () => !!open, wake: () => Snd.wake(),

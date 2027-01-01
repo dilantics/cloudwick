@@ -14,7 +14,7 @@ const I = R.ISLANDS.greenwild, NEAR = (() => { const l = []; for (let y = I.cy -
 let ground = null; const spots = () => ground ||= NEAR();
 export const thickets = s => { let n = 0; for (const [x, y] of spots()) if (s.nodes[key(x, y)]?.k === 'thicket') n++; return n; };
 function bare(s, x, y) {
-  const k = key(x, y); if (s.nodes[k] || s.floors[k] || s.beds[k] || s.tubes?.[k] || s.wires?.[k] || !(S.isleAt(x, y) === 'greenwild' || s.tiles[k] === 'rock')) return false; const by = ([a, b], d) => Math.hypot(a - x, b - y) < d;
+  const k = key(x, y); if (S.hole(s, k) || s.nodes[k] || s.floors[k] || s.beds[k] || s.tubes?.[k] || s.wires?.[k] || !(S.isleAt(x, y) === 'greenwild' || s.tiles[k] === 'rock')) return false; const by = ([a, b], d) => Math.hypot(a - x, b - y) < d;
   if (by(S.SPOTS.clover, 1.6) || by(S.SHRINE_AT.greenwild, 1.8)) return false; for (const m of Object.values(s.machines)) if (by([m.x, m.y], 1.6)) return false; return !Object.values(s.players).some(p => by([p.x - .5, p.y - .5], 1.7));
 }
 export function spread(s, dt, ev, rand) {

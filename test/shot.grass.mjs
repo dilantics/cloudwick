@@ -6,7 +6,7 @@ const X = 62, Y = 78, set = what => p.evaluate(async ([X, Y, what]) => { const S
 const there = () => p.evaluate(async ([X, Y]) => { const S = await import('./js/sim.js'); return game.state.tiles[S.key(X, Y)]; }, [X, Y]);
 for (const hold of ['tool', 'plank']) for (const what of [null, 'tuft', 'bush', 'tree', 'young', 'wheat']) {
   await set(what); await p.evaluate(() => { game.ui.build = null; }); await p.waitForTimeout(500); if (hold === 'plank') await p.tap('.slot[data-item=plank]');
-  await press(X, Y, 700); try { await p.waitForFunction(async ([X, Y]) => { const S = await import('./js/sim.js'); return !game.state.tiles[S.key(X, Y)]; }, [X, Y], { timeout: 9000 }); } catch { await p.screenshot({ path: '/tmp/grass.png' }); throw Error(`${what} with ${hold} in hand stayed`); }
+  await press(X, Y, 700); try { await p.waitForFunction(([X, Y]) => !game.state.tiles[game.S.key(X, Y)], [X, Y], { timeout: 9000 }); } catch { await p.screenshot({ path: '/tmp/grass.png' }); throw Error(`${what} with ${hold} in hand stayed`); }
 }
 await set('tuft'); await p.evaluate(() => { game.ui.build = null; }); await p.waitForTimeout(500); { const [a, d] = await at(X, Y); await p.touchscreen.tap(a, d); } await p.waitForTimeout(2500); assert.equal(await there(), 'turf', 'a quick tap only cuts the grass');
 assert.deepEqual(errs, []); console.log('holding on grass blocks ok'); await b.close();

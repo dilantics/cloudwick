@@ -15,7 +15,7 @@ let ground = null; const lands = () => ground ||= Object.fromEntries([...WILD_RE
 export const turn = s => Math.floor((s.time + (s.shift || 0)) / (R.DAY.secs / WILD.sets)); // which morning or afternoon this is
 const raws = new WeakMap();
 // Bare ground only: nothing built, planted or standing on it.
-const free = (s, used, k) => !(used.has(k) || s.pools?.[k] || s.floors[k] || s.beds[k] || s.tubes?.[k] || s.nodes[k]?.k || s.nodes[k + W]?.k === 'tree');
+const free = (s, used, k) => !(used.has(k) || s.dug?.[k] || s.pools?.[k] || s.floors[k] || s.beds[k] || s.tubes?.[k] || s.nodes[k]?.k || s.nodes[k + W]?.k === 'tree');
 // Everything growing this half-day, picked or not. Taking one never moves the others; building on one moves only that one.
 function growing(s) {
   const e = turn(s), at = Math.floor(s.time * 4), was = raws.get(s); if (was && was.e === e && was.at === at) return was.l;
@@ -36,8 +36,8 @@ export const sight = (p, usual) => S.levelOf(p, 'exploring') >= 1 ? R.SIGHT : us
 export const known = (s, c) => !c.skill || Object.values(s.players).some(p => S.levelOf(p, c.skill[0]) >= c.skill[1]);
 
 // K is what sim.js lends: give, learn, rand, no.
-export function pick(s, p, pid, id, ev, K) {
-  const f = wilds(s).find(f => f.id === id); if (!f) return; if (Math.hypot(f.x - p.x, f.y - p.y) > WILD.near) return K.no('Walk closer first');
+export function pick(s, p, pid, id, ev, K, sure) {
+  const f = wilds(s).find(f => f.id === id); if (!f) return; if (!sure && Math.hypot(f.x - p.x, f.y - p.y) > WILD.near) return K.no('Walk closer first');
   if (f.dig && !(S.total(s, 'hoe') > 0)) return K.no('You need a hoe to dig here. A workbench can make one');
   const l = S.levelOf(p, 'exploring'), out = []; (s.wild ||= {})[f.id] = turn(s); for (const k in s.wild) if (s.wild[k] !== turn(s)) delete s.wild[k];
   if (Math.abs(f.x - p.x) > .1) p.face = Math.sign(f.x - p.x); p.swing = .25;

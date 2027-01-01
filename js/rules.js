@@ -172,7 +172,7 @@ export const PLANK_REACH = 4;
 export const TILES = {
   plank: { name: 'Planks',       cost: { plank: 1 }, solid: false, blurb: 'Sags more than 4 tiles from solid ground.' },
   bridge: { name: 'Wooden bridge', cost: { bridge: 1 }, solid: false, blurb: 'Goes over lakes and pools, and you can still fish there. Lay it on a block in a lake to get that water back.' },
-  turf:  { name: 'Grass block',  cost: { turf: 1 },  solid: true, grows: [['tuft', .6], ['bush', .4]], blurb: 'Bushes grow on it, and so do saplings. Hold your finger on a placed one to take it back, with whatever grows there.' },
+  turf:  { name: 'Grass block',  cost: { turf: 1 },  solid: true, grows: [['tuft', .6], ['bush', .4]], blurb: 'Bushes grow on it, and so do saplings. Hold your finger on one to take it up, with whatever grows there.' },
   rock:  { name: 'Stone',        cost: { stone: 1 }, solid: true, blurb: 'One stone, one tile.' },
   sand:  { name: 'Sand',         cost: { sand: 1 },  solid: true, grows: [['dune', .6], ['cactus', .4]], blurb: 'Sand mounds and cacti grow on it.' },
   reef:  { name: 'Reef',         cost: {}, solid: true, wild: true },
