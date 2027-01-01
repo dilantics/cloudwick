@@ -50,7 +50,7 @@ export const canLearn = (s, id) => { const n = NODES_OF[id]; if (n.cap) return !
 function learn(s, id, ev, pid) { magicOf(s).own[id] = 1; if (SPELLS[id]) for (const p of Object.values(s.players)) seat(s, p, id); ev.push({ e: 'learned', id, pid }); }
 
 // ---------- the quests listen to what already happens in the game.
-export const beat = (s, what) => { const k = what.startsWith('beat:') && what.slice(5); if (k === 'nshade' || k === 'ownshade') { (s._beat ||= []).push(k); } }; // creatures, by the name they go by
+export const beat = (s, what) => { const k = what.startsWith('beat:') && what.slice(5); if (k === 'ownshade') { (s._beat ||= []).push(k); } }; // creatures, by the name they go by
 export function heed(s, ev, from) {
   const at = (x, y) => S.isleAt(Math.floor(x), Math.floor(y)), end = ev.length;
   for (let i = from; i < end; i++) { const e = ev[i];
@@ -58,7 +58,7 @@ export function heed(s, ev, from) {
     else if (e.e === 'arrive' && e.kind === 'leap') ev.push({ e: 'leapt', x: e.x, y: e.y, pid: e.pid });
     else if (e.e === 'caught' && e.fish && e.item !== 'crab') { if (/^reef/.test(e.fish)) quest(s, 'water', ev, e.pid); }
     else if (e.e === 'broke') { if (e.kind === 'clay' && at(e.x, e.y) === 'marsh') quest(s, 'earth', ev); } }
-  for (const k of s._beat || []) { if (k === 'ownshade') ev.push({ e: 'shadowback', won: true }); if (k === 'nshade' && S.night(s) > .5) quest(s, 'moon', ev); } s._beat = null;
+  for (const k of s._beat || []) { if (k === 'ownshade') ev.push({ e: 'shadowback', won: true }); } s._beat = null;
 }
 
 // ---------- the wild flames. Each one is loose on its island until its quest is done, and only a lantern with glass can hold it.
@@ -70,10 +70,12 @@ export const showing = (s, p, k) => { if (!SPELLS[k] || !sunReady(s) || p.ride |
 const sunSpot = () => [R.BEACON.x + 2.5, R.BEACON.y + .7], ones = b => { let n = 0; for (b |= 0; b; b >>= 1) n += b & 1; return n; };
 export const shownTo = (s, el) => !!((s.magic?.shown | 0) & 1 << OTHERS.indexOf(el));
 function show(s, pid, k, ev) { const m = s.magic, [x, y] = sunSpot(), p = s.players[pid], el = SPELLS[k].el; m.shown = (m.shown | 0) | 1 << OTHERS.indexOf(el); ev.push({ e: 'shown', el, x: p.x, y: p.y - .6, tx: x, ty: y - .6, pid }); m.quest.sun = ones(m.shown) - 1; quest(s, 'sun', ev, pid); }
-export const questOpen = (s, el) => ELEMENTS[el].last ? risen(s) && !s.magic?.awake[el] : !!s.found[ELEMENTS[el].isle] && !s.magic?.awake[el] && (el !== 'dark' || !!s.magic?.awake.light);
+// Whether an element's flame can be found yet: its island is, and whatever held it there is beaten.
+export const reached = (s, el) => !!ELEMENTS[el].last || !!s.found[ELEMENTS[el].isle] && (!ELEMENTS[el].after || !!s.beaten[ELEMENTS[el].after]);
+export const questOpen = (s, el) => ELEMENTS[el].last ? risen(s) && !s.magic?.awake[el] : reached(s, el) && !s.magic?.awake[el];
 function quest(s, el, ev, pid) {
-  if (!questOpen(s, el) || !glassOf(s)) return; const m = magicOf(s), Q = ELEMENTS[el].quest, n = m.quest[el] = (m.quest[el] || 0) + 1; if (n < Q.n) { if (el !== 'light' || n % 10 === 0) ev.push({ e: 'flamequest', el, n, of: Q.n, pid }); return; }
-  delete m.quest[el]; if (el === 'sun') delete m.shown; if (el === 'dark') { delete m.ring; delete m.still; } m.awake[el] = 1; for (const p of Object.values(s.players)) p.mana = manaMax(s); const [x, y] = flameAt(s, el, true) || [0, 0]; delete m.greet; for (const id of [ROOT[el], R.GIFT[el]]) if (!knows(s, id)) learn(s, id, ev, pid); ev.push({ e: 'awake', el, x, y, pid });
+  if (!questOpen(s, el) || !glassOf(s)) return; const m = magicOf(s), Q = ELEMENTS[el].quest, n = m.quest[el] = (m.quest[el] || 0) + 1; if (n < Q.n) { if (el === 'moon' ? n === 6 : el !== 'light' || n % 10 === 0) ev.push({ e: 'flamequest', el, n, of: Q.n, pid }); return; }
+  delete m.quest[el]; if (el === 'sun') delete m.shown; if (el === 'dark') { delete m.ring; delete m.still; } m.awake[el] = 1; for (const p of Object.values(s.players)) p.mana = manaMax(s); const [x, y] = flameAt(s, el, true) || [0, 0]; delete m.greet; for (const id of [ROOT[el], R.GIFT[el]]) if (!knows(s, id)) learn(s, id, ev, pid); ev.push({ e: 'awake', el, x, y, pid }); if (el === 'moon') { delete m.shy; delete m.seen; }
 }
 const spots = {}; // where a flame can stand: open ground on its island, each spot well away from the one before
 function spotsOf(el) {
@@ -84,17 +86,24 @@ function spotsOf(el) {
 // Where a flame is now, worked out from the clock and how far its quest has got, so nothing about it is sent or saved. Null when it can't be seen.
 export function flameAt(s, el, any) {
   if (!any && !questOpen(s, el)) return null; const l = ELEMENTS[el].late ? [] : spotsOf(el), n = s.magic?.quest[el] || 0, I = R.ISLANDS[ELEMENTS[el].isle];
-  if (el === 'sun') return sunSpot(); if (el === 'light') { const t = s.time; return [I.cx + .5 + Math.sin(t * .42) * 4.7, I.cy + .5 + Math.sin(t * .29 + 1) * 3.7]; } if (el === 'dark') return any || lampsOut(s) >= M.six.length ? [I.cx + .5, I.cy + .5] : null;
+  if (el === 'sun') return sunSpot(); if (el === 'light') { const t = s.time; return [I.cx + .5 + Math.sin(t * .42) * 4.7, I.cy + .5 + Math.sin(t * .29 + 1) * 3.7]; } if (el === 'dark') return any || lampsOut(s) >= M.six.length ? [I.cx + .5, I.cy - 1.6] : null; // north of the stone that wakes the Long Dark again
   if (el === 'fire') return l[n % l.length]; if (el === 'wind') return l[(n + Math.floor(s.time / M.hops)) % l.length];
-  if (el === 'moon') return any || S.night(s) > .5 ? l[2] : null; if (el === 'earth') return n || any ? l[1] : null;
+  if (el === 'moon') return any || S.night(s) > .5 ? s.magic?.shy || l[2] : null; if (el === 'earth') return n || any ? l[1] : null;
   const a = s.time * .25, r = 1.9 - n * .15; return [I.cx + .5 + Math.cos(a) * I.rx * r, I.cy + .5 + Math.sin(a) * I.ry * r]; // out over the water
 }
 // The six lamps round the dark flame. m.ring has a bit for each one that is out; they only change here.
 export const ringAt = () => { const I = R.ISLANDS[ELEMENTS.dark.isle]; return M.six.map(([a, b]) => [I.cx + .5 + a, I.cy + .5 + b]); };
 export const lampsOut = s => { let n = 0; for (let b = s.magic?.ring | 0; b; b >>= 1) n += b & 1; return n; };
 export const questAt = (s, el) => el === 'sun' ? ones(s.magic?.shown) : el === 'dark' ? lampsOut(s) + Math.floor(s.magic?.still || 0) : s.magic?.quest[el] || 0;
+// The shy flame creeps up on whoever has their back to it, and stops when anyone on the Frost looks its way. m.shy is where it is, m.seen whether it is being looked at.
+function stepShy(s, dt, ev) {
+  const m = s.magic, K = M.shy, f = flameAt(s, 'moon'); if (!f) { delete m.shy; delete m.seen; return; }
+  let best = null, bd = 99, seen = false; for (const [pid, p] of Object.entries(s.players)) { if (p.ride || S.floorOf(p) || S.isleAt(Math.floor(p.x), Math.floor(p.y)) !== ELEMENTS.moon.isle) continue; if (Math.hypot(p.dx, p.dy) > .15) p._look = [p.dx, p.dy]; const [a, b] = p._look || [p.face || 1, 0], x = f[0] - p.x, y = f[1] - p.y, d = Math.hypot(x, y); if (d < K.sees && a * x + b * y > 0) seen = true; if (d < bd) { bd = d; best = [pid, p]; } }
+  if (!best || m.greet) { delete m.seen; return; } if (seen) { m.seen = 1; return; } delete m.seen;
+  if (bd > K.gap) { const p = best[1], k = Math.min(1, K.creep * dt / bd); m.shy = [f[0] + (p.x - f[0]) * k, f[1] + (p.y - f[1]) * k]; } if (bd < K.near && (m._shy = (m._shy || 0) + dt) >= 1) { m._shy -= 1; quest(s, 'moon', ev, best[0]); }
+}
 function stepLate(s, dt, ev) {
-  const m = s.magic; if (!m) return;
+  const m = s.magic; if (!m) return; if (questOpen(s, 'moon')) stepShy(s, dt, ev);
   if (questOpen(s, 'light')) { const f = flameAt(s, 'light'), at = Object.entries(s.players).find(([, p]) => !p.ride && Math.hypot(p.x - f[0], p.y - f[1]) < M.wander.r); if (at && (m._beam = (m._beam || 0) + dt) >= 1) { m._beam -= 1; quest(s, 'light', ev, at[0]); } }
   if (!questOpen(s, 'dark')) return;
   ringAt().forEach(([x, y], i) => { if ((m.ring | 0) & 1 << i) return; for (const [pid, p] of Object.entries(s.players)) if (!p.ride && Math.hypot(p.x - x, p.y - y) < 1) { m.ring = (m.ring | 0) | 1 << i; ev.push({ e: 'lampout', x, y, n: lampsOut(s), of: M.six.length, pid }); return; } });
@@ -106,7 +115,7 @@ export const flames = s => Object.keys(ELEMENTS).map(el => ({ el, at: greeting(s
 // The first time somebody sets foot on its island, a wild flame flies up, circles them, and goes back to where it lives.
 function meet(s, ev) {
   const g = s.magic?.greet, K = R.GREET; if (g && (s.time > g.at + K.come + K.stay + K.go || !s.players[g.pid] || !questOpen(s, g.el))) delete s.magic.greet; if (s.magic?.greet) return;
-  for (const [pid, p] of Object.entries(s.players)) { if (p.ride || S.floorOf(p)) continue; const here = S.isleAt(Math.floor(p.x), Math.floor(p.y)), el = here && Object.keys(ELEMENTS).find(el => ELEMENTS[el].isle === here || ELEMENTS[el].last && here === 'home'); if (!el || s.magic?.met?.[el] || !questOpen(s, el)) continue; const m = magicOf(s); (m.met ||= {})[el] = 1; m.greet = { el, pid, at: s.time }; ev.push({ e: 'greet', el, x: p.x, y: p.y, glass: !!glassOf(s), ...(el === 'sun' ? { lacks: lacks(s) } : {}), pid }); return; }
+  for (const [pid, p] of Object.entries(s.players)) { if (p.ride || S.floorOf(p)) continue; const here = S.isleAt(Math.floor(p.x), Math.floor(p.y)), el = here && Object.keys(ELEMENTS).find(el => ELEMENTS[el].isle === here || ELEMENTS[el].last && here === 'home'); if (!el || s.magic?.met?.[el] || !questOpen(s, el) || ELEMENTS[el].after && s.time - (s._fell ??= s.time) < 12) continue; const m = magicOf(s); (m.met ||= {})[el] = 1; m.greet = { el, pid, at: s.time }; ev.push({ e: 'greet', el, x: p.x, y: p.y, glass: !!glassOf(s), ...(el === 'sun' ? { lacks: lacks(s) } : {}), pid }); return; }
 }
 function greeting(s, el) {
   const g = s.magic?.greet, p = g?.el === el && s.players[g.pid]; if (!p) return null; const K = R.GREET, t = s.time - g.at, a = t * 2.6, by = [p.x + Math.cos(a) * K.r, p.y - .2 + Math.sin(a) * K.r * .7], mix = (u, v, k) => { k = Math.max(0, Math.min(1, k)); k = k * k * (3 - 2 * k); return [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k]; };
@@ -340,7 +349,7 @@ export const rollAt = (o, now) => { const d = (now - o.at) * M.roll.speed; retur
 
 // ---------- saving
 export function restore(s, o) {
-  const q = o.magic; if (q && typeof q === 'object') { const m = magicOf(s), n = (v, b) => Number.isFinite(+v) ? Math.max(0, Math.min(b, Math.floor(+v))) : 0; m.glass = n(q.glass, GLASSES.length - 1); for (const el in ELEMENTS) if (q.met?.[el]) (m.met ||= {})[el] = 1; if (q.quiet) m.quiet = 1; if (!q.awake?.sun && q.shown > 0) { m.shown = n(q.shown, (1 << OTHERS.length) - 1); } if (q.awake?.dark && Array.isArray(q.doors)) { const ok = a => Array.isArray(a) && a.length === 2 && a.every(Number.isInteger) && !!S.tileAt(s, ...a), l = q.doors.filter(d => ok(d?.a) && /^[a-z][a-z0-9_]{0,15}$/.test(d.by)).slice(-20); if (l.length) m.doors = l.map(d => ({ by: d.by, a: d.a.slice(), b: ok(d.b) ? d.b.slice() : null })); } if (!q.awake?.dark && q.ring > 0) m.ring = n(q.ring, (1 << M.six.length) - 1);
+  const q = o.magic; if (q && typeof q === 'object') { const m = magicOf(s), n = (v, b) => Number.isFinite(+v) ? Math.max(0, Math.min(b, Math.floor(+v))) : 0; m.glass = n(q.glass, GLASSES.length - 1); for (const el in ELEMENTS) if (q.met?.[el] && (el !== 'moon' || o.found?.frost)) (m.met ||= {})[el] = 1; if (q.quiet) m.quiet = 1; if (!q.awake?.sun && q.shown > 0) { m.shown = n(q.shown, (1 << OTHERS.length) - 1); } if (q.awake?.dark && Array.isArray(q.doors)) { const ok = a => Array.isArray(a) && a.length === 2 && a.every(Number.isInteger) && !!S.tileAt(s, ...a), l = q.doors.filter(d => ok(d?.a) && /^[a-z][a-z0-9_]{0,15}$/.test(d.by)).slice(-20); if (l.length) m.doors = l.map(d => ({ by: d.by, a: d.a.slice(), b: ok(d.b) ? d.b.slice() : null })); } if (!q.awake?.dark && q.ring > 0) m.ring = n(q.ring, (1 << M.six.length) - 1);
     for (const el in ELEMENTS) if (q.awake?.[el] && q.xp?.[el] > 0) (m.xp ||= {})[el] = n(q.xp[el], MOST_XP);
     for (const el in ELEMENTS) if (q.awake?.[el]) m.free[el] = M.casts; // what was learned stays, whatever taught it
     for (const el in R.CAPS) if (q.awake?.[el] && q.cap?.[el] > s.time) (m.cap ||= {})[el] = Math.min(s.time + restFor(R.CAPS[el]), +q.cap[el]);

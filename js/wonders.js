@@ -30,13 +30,13 @@ export const W_ITEMS = { ...Object.fromEntries(W_KINDS.map(k => [k, { name: STUF
 export const W_PLACE = { moonchest: ['machine', 'crate', 'moon'] };
 export const W_CRAFT = {
   windboots:  { in: { windsilk: 6, cord: 2 }, n: 1, once: true, needs: 'peaks', magic: 'wind' },
-  cometboots: { in: { windsilk: 12, moonstone: 4, moonsilver: 6 }, n: 1, once: true, needs: 'garden', magic: 'moon' },
+  cometboots: { in: { windsilk: 12, moonstone: 4, moonsilver: 6 }, n: 1, once: true, needs: 'frost', magic: 'moon' },
   lodering:   { in: { lodestone: 6, bronze: 4 }, n: 1, once: true, needs: 'marsh', magic: 'earth' },
   emberring:  { in: { heartcoal: 9, bronze: 6, amber: 4 }, n: 1, once: true, needs: 'marsh', magic: 'fire' },
   tidecork:   { in: { tideglass: 6, pearl: 2 }, n: 1, once: true, needs: 'reef', magic: 'water' },
   farlens:    { in: { prism: 9, twinsilver: 3 }, n: 1, once: true, needs: 'mden', magic: 'light' },
-  nightstrap: { in: { shadowthread: 9, coldash: 4 }, n: 1, once: true, needs: 'ddeep', magic: 'dark' },
-  moonchest:  { in: { moonstone: 6, moonsilver: 6, plank: 8 }, n: 2, needs: 'garden', magic: 'moon' },
+  nightstrap: { in: { shadowthread: 9, dawnmetal: 2 }, n: 1, once: true, needs: 'last', magic: 'dark' },
+  moonchest:  { in: { moonstone: 6, moonsilver: 6, plank: 8 }, n: 2, needs: 'frost', magic: 'moon' },
 };
 const PLAIN = { silver: 'silver bars', thread: 'thread' };
 export const W_WHERE = { ...Object.fromEntries(Object.values(TURNS).map(id => { const n = NODES_OF[id]; return [n.turn[2], `Made from ${PLAIN[n.turn[0]] || n.turn[0]} with ${n.name}, a ${ELEMENTS[n.el].name} spell.`]; })), ...Object.fromEntries(Object.entries(WONDERS).map(([k, W]) => [k, W.does])), moonchest: 'Moon chests of one color share what is inside, however far apart.' };

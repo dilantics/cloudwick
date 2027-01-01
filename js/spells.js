@@ -89,7 +89,7 @@ export const ELEMENTS = {
       leap2: { name: 'Great leap', pts: 1, col: 3, tier: 4, after: 'leap', plus: 'leap', does: 'Sky leap reaches 22 tiles.' },
       silkspin: { name: 'Silkspin', pts: 0, lv: 10, col: 3, mana: 3, tier: 0, turn: ['fibre', 10, 'windsilk'], does: 'Turns 10 fibre into windsilk, up to 3 times.' },
       soar: { name: 'Flight', pts: 0, cap: true, col: 1.5, mana: 0, tier: 5, does: 'Fly for 10 minutes, anywhere the beacon lights.' } } },
-  moon: { name: 'Moon', isle: 'garden', tone: ['#5a3a9c', '#8d62d8', '#c9a8ff', '#f8ecff'], quest: { n: 5, name: 'The shy flame', how: 'After dark, night shades guard a wild flame in the Night Garden.', step: 'It shines a little brighter.' },
+  moon: { name: 'Moon', isle: 'frost', tone: ['#5a3a9c', '#8d62d8', '#c9a8ff', '#f8ecff'], quest: { n: 12, name: 'The shy flame', how: 'A wild flame comes out on the Frost after dark. It hates being looked at.', step: 'It is right behind you.' },
     cols: 4, tree: {
       moonfall: { name: 'Moonfall', pts: 0, col: 1.5, mana: 3, tier: 0, does: 'A moonbeam hits the nearest creature three times as hard.' },
       moonfall2: { name: 'Full moon', pts: 2, col: 0, tier: 1, after: 'moonfall', plus: 'moonfall', does: 'Moonfall is wider, and stuns small creatures.' },
@@ -129,8 +129,8 @@ export const ELEMENTS = {
       bright2: { name: 'Well kept', pts: 1, col: 3, tier: 4, after: 'bright', plus: 'bright', does: 'Bright tools lasts 3 minutes and helps friends close by.' },
       lightcatch: { name: 'Lightcatch', pts: 0, lv: 10, col: 3, mana: 3, tier: 0, turn: ['glass', 5, 'prism'], does: 'Turns 5 glass into a prism, up to 3 times.' },
       copy: { name: 'Mirror image', pts: 0, cap: true, col: 1.5, mana: 0, tier: 5, does: 'Doubles one stack: wood, stone, ore or bars.' } } },
-  // Dark opens only after Light. Every Dark spell leaves marks on Wick; magic.js says what they do.
-  dark: { name: 'Dark', isle: 'dark', late: true, tone: ['#120c20', '#3a2260', '#7a48b8', '#d8b8ff'], quest: { n: 26, name: 'The flame that isn\u2019t there', how: 'A shy flame on the Dark Sun. It dislikes lamps and sudden moves.', step: 'Something moves in the dark.' },
+  // Dark's flame is left behind where the Long Dark fell. Every Dark spell leaves marks on Wick; magic.js says what they do.
+  dark: { name: 'Dark', isle: 'last', after: 'longdark', late: true, tone: ['#120c20', '#3a2260', '#7a48b8', '#d8b8ff'], quest: { n: 26, name: 'The flame that isn\u2019t there', how: 'Something stayed behind where the Long Dark fell. It dislikes lamps and sudden moves.', step: 'Something moves in the dark.' },
     cols: 4, tree: {
       grasp: { name: 'Shadow grasp', pts: 0, col: 1.5, mana: 1, tier: 0, does: '1 mark. Holds and hurts the nearest creature for 4 seconds, even a big one.' },
       grasp2: { name: 'Many hands', pts: 2, col: 0, tier: 1, after: 'grasp', plus: 'grasp', does: 'Shadow grasp holds 3 creatures.' },
@@ -168,7 +168,7 @@ export const ELEMENTS = {
       zenith: { name: 'New day', pts: 0, cap: true, col: 1.5, mana: 0, tier: 5, does: 'Every other last spell is ready again.' } } },
 };
 // The two rows of the Magic page.
-export const ROWS = { Nature: ['fire', 'water', 'earth', 'wind'], Sky: ['moon', 'light', 'dark', 'sun'] };
+export const ROWS = { Nature: ['fire', 'water', 'earth', 'wind'], Sky: ['moon', 'dark', 'light', 'sun'] };
 // Every node by id, with the element it belongs to.
 export const NODES_OF = {}; for (const el in ELEMENTS) for (const id in ELEMENTS[el].tree) NODES_OF[id] = { ...ELEMENTS[el].tree[id], id, el };
 export const SPELLS = Object.fromEntries(Object.entries(NODES_OF).filter(([, n]) => !n.plus)); // the ones you cast
@@ -177,7 +177,7 @@ export const TURNS = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) =
 export const ROOT = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) => [el, Object.keys(E.tree)[0]]));
 export const GIFT = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) => [el, Object.keys(E.tree).find(id => id !== ROOT[el] && !E.tree[id].pts && !E.tree[id].cap && !E.tree[id].lv)])); // comes with the flame too, to be of use right away
 // The element each boss is weak to. Its spells aren't halved there, and for SOFT.secs after one lands, everything hits that boss harder. Helps, never needed.
-export const WEAK = { foreman: 'water', swallower: 'fire', tidecap: 'earth', topplestone: 'wind', snuffer: 'moon', greenkeeper: 'fire', keelback: 'wind', stormcrown: 'earth', twinswan: 'water', darksun: 'light', last: 'fire' }, SOFT = { times: 1.25, secs: 6 };
+export const WEAK = { foreman: 'water', swallower: 'fire', tidecap: 'earth', topplestone: 'wind', snuffer: 'fire', greenkeeper: 'fire', keelback: 'wind', stormcrown: 'earth', twinswan: 'water', darksun: 'light', last: 'fire' }, SOFT = { times: 1.25, secs: 6 };
 export const GREET = { come: 1, stay: 4, go: 1.2, r: 1.7 }; // a wild flame comes up to whoever sets foot on its island for the first time
 // Lantern glasses. mana = how much Wick can hold, tier = what a spell can hurt (like a blade), dmg = how hard.
 export const GLASSES = [null,
@@ -201,5 +201,5 @@ export const MAGIC = { ...LAST, casts: 24, top: 25, rest: 3600, need: n => 20 + 
   // Sun. rest = seconds between two bursts, by = how close to its flame a spell has to be cast to count.
   burst: { r: 10, times: 3, wait: 1, rest: 2 }, harvest: [12, 24], noon: { r: 4.5, secs: [20, 35], times: .6, every: .6 }, sunwalk: { secs: [60, 180], speed: 1.6 }, dawn: 180, golden: [15, 25], by: 3.5,
   // Dark. marks = what a spell leaves, hold = how many Wick can carry (and one more every 5 levels), fade = seconds for one to go, away from a lamp and beside one.
-  marks: { grasp: 1, cloak: 1, door: 3, swallow: 2, sip: 2, helper: 2, nightfall: 1 }, hold: 5, holdEvery: 5, fade: [8, 4], markPower: .1, clears: 2, shadow: { hp: 6, speed: 3.1, still: 4, wind: .6, rest: 1.3, secs: 90 }, still: 20, six: [[-3, -2], [3, -2], [-3, 2], [3, 2], [0, -3], [0, 3]],
+  marks: { grasp: 1, cloak: 1, door: 3, swallow: 2, sip: 2, helper: 2, nightfall: 1 }, hold: 5, holdEvery: 5, fade: [8, 4], shy: { sees: 9, near: 7, creep: 1.5, gap: 1.2 }, markPower: .1, clears: 2, shadow: { hp: 6, speed: 3.1, still: 4, wind: .6, rest: 1.3, secs: 90 }, still: 20, six: [[-3, -2], [3, -2], [-3, 2], [3, 2], [0, -3], [0, 3]],
   grasp: { n: [1, 3], secs: 4, times: .5, every: .66 }, swallow: { r: [3, 4.5], secs: 1.5, times: 3.5, pull: 5 }, sip: { n: [1, 3], times: 2 }, eclipse: [10, 14], cloak: [8, 14], helper: [30, 60], doors: [1, 2], again: .5, glide: 90, catch: .95, hops: 3, boss: .5, trail: [4, 7], burn: [3, 5], burnEvery: .6, burnHit: .5, smelt: [5, 12], hop: [4, 6], bubble: 4, bubbles: [1, 3], raft: [12, 20], raftSpeed: [1, 1.35], roll: { speed: 9, secs: .9, r: .85, stun: 2 }, grow: [5, 8], growNear: 4, bridge: [10, 20], gust: [3.5, 5], reap: [5, 8], reapNear: [6, 9], fall: { wait: 1, r: [1.3, 2.2], times: 3, stun: 2, reach: 7 }, pocket: 45, friend: 4 };

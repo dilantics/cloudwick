@@ -17,6 +17,7 @@ export const BOSS = {
   swallower: { id: 'boss-sparks', name: 'Flying Sparks', secs: 52, key: 0 },
   tidecap: { id: 'boss-undertow', name: 'Undertow', secs: 64, key: 5 },
   snuffer: { id: 'boss-low', name: 'Low Flame', secs: 60, key: 0 },
+  hushfang: { id: 'boss-paws', name: 'Held Breath', secs: 72, key: 4 },
   longdark: { id: 'boss-dark', name: 'Almost Out', secs: 72, key: -2 },
   topplestone: { id: 'boss-stones', name: 'Five Stones', secs: 64, key: -3 },
   greenkeeper: { id: 'boss-roots', name: 'Old Roots', secs: 60, key: -3 },
