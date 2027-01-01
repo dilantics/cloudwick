@@ -10,6 +10,17 @@ export function plan(s, m, to, p) {
   for (let v = from; v < to; v++) { const k = R.kitOf(m.kind, v); if (S.have(s, k, p) >= 1) { kits.push(k); cost[k] = 1; } else for (const i in R.UPGRADES[m.kind][v].cost) cost[i] = (cost[i] || 0) + R.UPGRADES[m.kind][v].cost[i]; }
   return { cost, kits, steps: to - from };
 }
+// ---------- at the workbench: a machine made at a tier right away, for its own price and every step up to it. 'drill+3' is a drill of tier 3.
+export const asTier = i => { const [kind, v] = String(i).split('+'); return v && R.UPGRADES[kind]?.[v - 1] ? { kind, v: +v } : null; };
+export function recipe(s, kind, v, p) {
+  const C = Object.hasOwn(R.UPGRADES, kind) && R.CRAFT[kind]; if (!C || !S.unlocked(s, C)) return null; const P = plan(s, { kind, v: 0 }, v, p); if (!P) return null;
+  const cost = { ...C.in }; for (const i in P.cost) cost[i] = (cost[i] || 0) + P.cost[i]; return { ...P, cost };
+}
+// The tiers to offer there, best first: known, and its metals have been in hand once. So no pot that takes a metal only a better pot can mix.
+const smelted = new Set(Object.values(R.RECIPES).map(q => q.out)), held = (s, U) => Object.keys(U.cost).every(i => !smelted.has(i) || s.had?.[i]);
+export function offered(s, kind) {
+  if (!R.CRAFT[kind] || !S.unlocked(s, R.CRAFT[kind])) return []; const l = [kind], n = top(s, { kind, v: 0 }); for (let v = 1; v <= n && (held(s, R.UPGRADES[kind][v - 1]) || s.had?.[R.kitOf(kind, v - 1)]); v++) l.unshift(kind + '+' + v); return l;
+}
 // ---------- the window. aim = the tier looked at, pick(v) looks at another
 const metal = U => U.name.split(' ')[0], low = t => t[0].toLowerCase() + t.slice(1), all = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1);
 export function box({ s, m, me, aim, pick, send, el, btn, img, cost, boss, lent }) {

@@ -17,6 +17,11 @@ export function panel(h) {
     return sheet(S.nameOf(m), V.does, item(l[0] || 'fish', !w ? 'No water here any more.' : held >= V.cap ? 'It is full.' : `One catch every ${every()} seconds.`, `${holds}${l.length ? ' Inside: ' + l.map(i => `${m.store[i]} ${nm(i)}`).join(', ') + '.' : ''}`), power(), el('small', '', 'Walking by collects everything but junk. A recycler right beside the net takes the junk by itself.'), row(...[take(), away].filter(Boolean)), better());
   }
   const inside = Object.keys(m.store).filter(i => m.store[i] > 0), list = inside.length ? ` Inside: ${inside.map(i => `${m.store[i]} ${nm(i)}`).join(', ')}.` : '';
+  if (m.kind === 'drill' && V.dig) {
+    const F = M.finds(s, m), more = Object.keys(V.finds).length - F.length; if (sig(JSON.stringify([F, m.store]))) return;
+    return sheet(S.nameOf(m), V.does, item(inside[0] || 'ore', held >= V.cap ? 'It is full.' : `${V.dig} ores every ${every()} seconds.`, `${holds}${list}`), power(),
+      el('div', '', el('h3', '', 'What it digs up'), el('div', 'finds', ...F.map(([k, q]) => { const c = el('span', '', img(R.NODES[k].drop, ''), `${Math.max(1, Math.round(q * 100))}%`); c.dataset.tip = R.NODES[k].drop; return c; })), more ? el('small', '', `${more} more kind${more > 1 ? 's' : ''} of ore will join once you can mine ${more > 1 ? 'them' : 'it'} yourself.`) : null), better(), row(away));
+  }
   if (m.kind === 'hammer' || m.kind === 'drill') {
     const Q = M.reach(s, m), one = m.kind === 'hammer'; if (sig(JSON.stringify([Q, m.store]))) return; const seen = one ? `${Q.n} generator block${Q.n === 1 ? '' : 's'} beside it.` : `${Q.n} vein${Q.n === 1 ? '' : 's'} within reach, ${Q.up || 'none'} grown now.`;
     return sheet(S.nameOf(m), V.does, item(inside[0] || Q.kinds[0] || (one ? 'stone' : 'ore'), !Q.n ? 'Nothing here it can work on.' : held >= V.cap ? 'It is full.' : one ? `One strike every ${every()} seconds.` : !Q.up ? 'Waiting for ore to grow back.' : `One vein every ${every()} seconds.`, Q.n ? `${seen} ${holds}${list}` : one ? 'It needs the fresh stone of a generator right beside it.' : 'It needs a vein within reach that your best pickaxe could break.'), power(), better(), row(away));

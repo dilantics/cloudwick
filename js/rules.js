@@ -794,6 +794,8 @@ export const MINES = {
   frost:  { name: 'The Blue Mine',    isle: 'frost',  off: [-3, 2], opens: { blade: 8 }, blade: 8, mark: 'mfrost', foes: ['nshade', 'icebound'],   elite: 'The Long Winter',  tone: '#b4e8ee', twist: { ice: { r: 1.7, secs: 4 } } },
   ember:  { name: 'The Furnace Mine', isle: 'ember',  off: [3, 2],  opens: { lock: 'crucible' }, blade: 8, mark: 'mfire', foes: ['icebound', 'cinder'], elite: 'The Stoker', tone: '#ff7f66', twist: { twice: .55, speed: 1.9 } },
 };
+// Hints in the other five mines are off for now, as the owner asked (2027-01-01). Set this to true to bring them all back; the Quarry stays quiet.
+export const MINE_HINTS = false, hushed = m => !!MINES[m].quiet || !MINE_HINTS;
 // The same three jobs everywhere. 1: beat enough creatures. 2: get one to break the wall for you. 3: pickaxe to open the plate, then the blade.
 export const FLOORS = 3, FLOOR = { rects: [[2, 0, 7, 11], [0, 2, 11, 7]],
   1: { pack: [2, 1], beat: 6, nodes: { geode: 3, rock: 3 } },

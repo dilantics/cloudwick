@@ -439,7 +439,7 @@ export class View {
     if (/^(bench|furnace|pot|kettle)$/.test(b.kind)) for (const m of Object.values(s.machines)) if (m.reach && S.reachOf(m) < R.ANY) this.ring(g, X(m.x + .5), Y(m.y + .5), S.reachOf(m) * T);
     if (b.kind === 'post') for (const m of Object.values(s.machines)) if (m.kind === 'post') this.ring(g, X(m.x + .5), Y(m.y + .5), R.MACHINES.post.travel.range * T);
     if (def?.v?.[0].range) for (const m of Object.values(s.machines)) if (m.kind === b.kind) this.ring(g, X(m.x + .5), Y(m.y + .5), S.statOf(m).range * T);
-    if (def?.v?.[0].range && ui.hover) this.ring(g, X(Math.floor(ui.hover[0]) + .5), Y(Math.floor(ui.hover[1]) + .5), S.statOf({ kind: b.kind, v: s.spare[b.kind]?.at(-1) }).range * T);
+    if (def?.v?.[0].range && ui.hover && S.statOf({ kind: b.kind, v: s.spare[b.kind]?.at(-1) }).range) this.ring(g, X(Math.floor(ui.hover[0]) + .5), Y(Math.floor(ui.hover[1]) + .5), S.statOf({ kind: b.kind, v: s.spare[b.kind]?.at(-1) }).range * T);
   }
   ring(g, x, y, r) { g.fillStyle = '#d3f3ea'; for (let i = 0; i < 64; i++) { const a = i / 64 * 6.283; if (i % 2) g.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 1); } }
 

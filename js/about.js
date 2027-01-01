@@ -1,5 +1,5 @@
 // What a craftable thing does, and why anyone would want one: the card on a line at the workbench, and the picture lists for things in tiers.
-import * as R from './rules.js'; import * as S from './sim.js'; import * as Hu from './hunger.js';
+import * as R from './rules.js'; import * as S from './sim.js'; import * as Hu from './hunger.js'; import * as Ti from './tiers.js';
 // Said here only where the rules have no words of their own. Anything else speaks for itself through its blurb.
 const WHY = {
   tool1: 'Breaks rocks and fresh stone, which bare hands can’t.',
@@ -23,8 +23,12 @@ const WHY = {
 };
 const plain = i => R.ITEMS[i].name.toLowerCase(), times = (i, T) => T.uses ? ` Good for ${T.uses} ${{ tool: 'blocks', sword: 'hits', sling: 'throws' }[R.ITEMS[i].gear] || 'uses'} before it needs mending.` : '';
 export const gearOf = i => ({ tool: R.TOOLS, sword: R.SWORDS, sling: R.SLINGS })[R.ITEMS[i]?.gear]?.[R.ITEMS[i].n];
+export const nameOf = i => { const t = Ti.asTier(i); return t ? R.UPGRADES[t.kind][t.v - 1].name : R.ITEMS[i].name; };
+// A machine in the bag goes by its best tier, because that one goes down first.
+export const inBag = (s, i) => { const v = s.inv[i] > 0 && R.UPGRADES[i] && s.spare?.[i]?.at(-1); return v ? nameOf(i + '+' + v) : R.ITEMS[i].name; };
 // One or two sentences. Empty when nothing is known about it, which test/about.mjs does not allow for anything craftable.
 export function does(i) {
+  const tier = Ti.asTier(i); if (tier) return [WHY[tier.kind] || R.MACHINES[tier.kind].blurb, R.MACHINES[tier.kind].v[tier.v].does].join(' ');
   const T = gearOf(i), P = R.PLACE[i], M = R.MACHINES[i], K = R.KITS[i], F = R.FOOD[i], fed = F ? Hu.says(i) : '', first = WHY[i];
   if (T) return (first || (i.startsWith('sling') ? S.source(i) : T.blurb)) + times(i, T);
   if (K) return S.source(i).replace(/ Made at a workbench from .*$/, '');
@@ -37,6 +41,7 @@ export function does(i) {
 }
 // What it goes into, out of what the player can already make. Never names a recipe that is still ahead.
 export function goesInto(s, i) {
+  if (Ti.asTier(i)) return '';
   const out = [], put = n => out.includes(n) || out.push(n), B = R.REPAIRS[s.stage]?.cost[i]; let kits = 0;
   for (const g of ['tool', 'sword']) { const T = (g === 'tool' ? R.TOOLS : R.SWORDS)[s[g] + 1]; if (T?.cost[i] && !S.heldBack(s, T)) put(T.name.toLowerCase()); }
   const chests = R.CHOICES.crate; for (const k in R.CRAFT) { const C = R.CRAFT[k]; if (![C.in, ...(C.or || [])].some(c => c[i]) || !S.unlocked(s, C) || (R.ITEMS[k].pack && R.ITEMS[k].pack <= s.pack)) continue; if (R.KITS[k]) kits++; else put(chests.includes(k) ? 'storage chests' : plain(k)); }
@@ -48,6 +53,7 @@ export function goesInto(s, i) {
 // What one round of a thing takes: at the workbench or by hand if that is known yet, else in a furnace or pot. Null when it is only found, or still ahead.
 const fits = (s, p, c) => Math.min(...Object.keys(c).map(i => Math.floor(S.have(s, i, p) / c[i])));
 export function madeOf(s, i, p) {
+  const t = Ti.asTier(i); if (t) return Ti.recipe(s, t.kind, t.v, p)?.cost || null;
   const T = gearOf(i), C = R.CRAFT[i]; if (T) return T.cost; if (C && S.unlocked(s, C)) { const l = [C.in, ...(C.or || [])]; return l.find(c => fits(s, p, c) > 0) || C.in; }
   return Object.values(R.RECIPES).find(q => q.out === i && S.unlocked(s, q))?.in || null;
 }
@@ -60,9 +66,11 @@ export function part(s, p, i, short) {
 // The tiers of one thing that can be made now, best first. Pickaxes and blades join once one has been made.
 export function tiers(s, k) {
   if (k === 'tool' || k === 'sword') return (k === 'tool' ? R.TOOLS : R.SWORDS).map((_, n) => k + n).slice(1, s[k] + 1).reverse();
+  if (R.UPGRADES[k]) return Ti.offered(s, k); if (R.KITS[k]) return R.UPGRADES[R.KITS[k].kind].map((_, v) => R.kitOf(R.KITS[k].kind, v)).filter(i => S.unlocked(s, R.CRAFT[i])).reverse();
   if (k === 'sling') k = 'sling1'; return (R.CHOICES[k] || []).filter(i => S.unlocked(s, R.CRAFT[i])).reverse();
 }
 // A pick holds until a better tier turns up, then the best one is on top again.
 export const pickOf = (chosen, id, list) => list.includes(chosen[id]?.i) && chosen[id].top === list[0] ? chosen[id].i : list[0];
 // The few words beside each tier in the list.
-export function note(i) { const T = gearOf(i); return T ? `Strength ${T.dmg}` : R.CANS[i] ? `${R.CANS[i].holds} pours` : /crate$/.test(i) ? `${R.chestRoom({ tier: i.slice(0, -5) }) / R.HOT} rows` : ''; }
+export function note(i) { const t = Ti.asTier(i) || (R.KITS[i] ? { kind: R.KITS[i].kind, v: R.KITS[i].v + 1 } : R.UPGRADES[i] ? { kind: i, v: 0 } : null), V = t && R.MACHINES[t.kind].v[t.v];
+  if (V) return V.volts ? `${R.VOLTS[V.volts].toLocaleString('en')} volts` : V.range ? `${Math.floor(V.range)} tiles` : 'No power'; const T = gearOf(i); return T ? `Strength ${T.dmg}` : R.CANS[i] ? `${R.CANS[i].holds} pours` : /crate$/.test(i) ? `${R.chestRoom({ tier: i.slice(0, -5) }) / R.HOT} rows` : ''; }

@@ -38,15 +38,16 @@ const LADDER = {
     { volts: 6, secs: 4, cap: 1920, more: 2, blocks: 4, does: 'Works four generator blocks, and gets three times as much from each. Takes up to 16,384 volts.' }],
     up: [['Copper hammer', { copper: 10, gear: 4, bracket: 3 }, V12], ['Bronze hammer', { bronze: 10, gear: 6, amber: 4 }, V48], ['Steel hammer', { steel: 10, coil: 2, shell: 4 }, V120], ['Skysteel hammer', { skysteel: 12, coil: 3, feather: 6 }, { needs: 'ppit', plans: 'tidecap' }], ['Dawnmetal hammer', { dawnmetal: 10, coil: 5, embercore: 6 }, DAWN], ['Voltsteel hammer', { voltsteel: 12, brightcoil: 1, zapwool: 8 }, VOLT]] },
   // tier = the hardest ore it can bite, like a pickaxe. more = ore on top of the 3 a picker gets, which is why a picker may leave it a vein (claimed in makers.js).
-  drill: { on: 2, name: 'Vein drill', blurb: 'Digs out ore veins around it, and waits for them to grow back.',
+  // From steel on it needs no vein: it digs the ground it stands on. dig = ores a time, one kind each time, and finds = the loot table (bigger comes up more often). No coal: a row of drills would dig up its own fuel, and power has to be built.
+  drill: { on: 2, name: 'Vein drill', blurb: 'Digs out ore veins around it, and waits for them to grow back. From steel on it digs ore straight out of the ground.',
     in: { stone: 40, copper: 12, plank: 20, gear: 6 }, v: [
     { volts: 0, secs: 30, cap: 18, tier: 2, range: 1.6, more: 0, does: 'Coal and copper right beside it. Half a minute for each vein.' },
     { volts: 1, secs: 8, cap: 60, tier: 3, range: 3.6, more: 1, does: 'Iron too, within 3 tiles, and 1 more ore from each vein. Takes up to 16 volts.' },
     { volts: 2, secs: 8, cap: 120, tier: 5, range: 4.6, more: 1, does: 'Tin and silver too, within 4 tiles. Takes up to 64 volts.' },
-    { volts: 3, secs: 9, cap: 240, tier: 6, range: 5.6, more: 2, does: 'Stormite too, within 5 tiles, and 2 more ore from each vein. Takes up to 256 volts.' },
-    { volts: 4, secs: 9, cap: 480, tier: 8, range: 6.6, more: 2, does: 'Every ore there is, within 6 tiles, and 2 more from each vein. Takes up to 1,024 volts.' },
-    { volts: 5, secs: 9, cap: 960, tier: 8, range: 7.6, more: 3, does: 'Reaches 7 tiles, and gets 3 more ore from each vein. Takes up to 4,096 volts.' },
-    { volts: 6, secs: 9, cap: 1920, tier: 8, range: 8.6, more: 4, does: 'Reaches 8 tiles, and gets 4 more ore from each vein. Takes up to 16,384 volts.' }],
+    { volts: 3, secs: 9, cap: 240, dig: 3, finds: { ore: 34, ironore: 30, tinore: 19, silverore: 12, stormore: 5 }, does: 'Needs no vein. Digs a mix of ores out of the ground, up to stormite. Takes up to 256 volts.' },
+    { volts: 4, secs: 9, cap: 480, dig: 3, finds: { ore: 26, ironore: 25, tinore: 20, silverore: 15, stormore: 8, rimeore: 4, emberore: 2 }, does: 'Digs faster and deeper, and now and then finds rime or emberite. Takes up to 1,024 volts.' },
+    { volts: 5, secs: 9, cap: 960, dig: 4, finds: { ore: 20, ironore: 21, tinore: 20, silverore: 17, stormore: 11, rimeore: 6, emberore: 4, leafore: 1 }, does: 'Digs up 4 ores at a time, rare ones more often, and a little leafgold. Takes up to 4,096 volts.' },
+    { volts: 6, secs: 9, cap: 1920, dig: 5, finds: { ore: 13, ironore: 18, tinore: 19, silverore: 19, stormore: 13, rimeore: 9, emberore: 6, leafore: 3 }, does: 'Digs up 5 ores at a time, and rare ones most often of all. Takes up to 16,384 volts.' }],
     up: [['Copper drill', { copper: 16, gear: 8, bracket: 6, core: 4 }, V12], ['Bronze drill', { bronze: 18, gear: 8, amber: 8 }, V48], ['Steel drill', { steel: 18, coil: 3, shell: 8 }, V120], ['Skysteel drill', { skysteel: 20, coil: 5, feather: 12 }, { needs: 'ppit', plans: 'tidecap' }], ['Dawnmetal drill', { dawnmetal: 16, coil: 8, frostcore: 12 }, DAWN], ['Voltsteel drill', { voltsteel: 18, brightcoil: 3, zapwool: 12 }, VOLT]] },
   // wets = beds it waters at a time.
   sprinkler: { on: 3, name: 'Sprinkler', blurb: 'Waters growing beds around it. A watered bed grows twice as fast for 25 seconds.',
@@ -107,6 +108,7 @@ const LADDER = {
     up: [['Skysteel gardener', { skysteel: 20, coil: 6, petal: 12 }, { needs: 'garden', plans: 'tidecap' }], ['Dawnmetal gardener', { dawnmetal: 18, coil: 8, petal: 18 }, DAWN], ['Voltsteel gardener', { voltsteel: 20, brightcoil: 2, thorn: 12 }, VOLT]] },
 };
 export const JOIN = { steel: 10, coil: 4, gear: 6 }, JOIN_FROM = 3; // what combining costs, and the lowest tier it takes
+export const DEEP = 3; // the first drill that needs no vein
 export const POUCH = 24, HOLDS = 50;        // seeds a farmhand or saplings a forester carries, things a recycler takes at once
 // Share of casts by hand that bring junk, from a fishing level up. Set by the owner. rules.js wins if it has junkAt(level) of its own.
 export const HOOKED = [[0, 1 / 6], [1, 1 / 10], [5, 1 / 15], [10, 1 / 20], [15, 0]];
