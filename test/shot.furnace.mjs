@@ -1,4 +1,4 @@
-// The cards in the furnace and the mixing pot, by finger and by mouse. PORT, and OUT for pictures.
+// The cards in the furnace and the foundry, by finger and by mouse. PORT, and OUT for pictures.
 import { play } from './play.mjs'; import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); import assert from 'assert';
 const b = await chromium.launch(), errs = [], port = process.env.PORT || 8123, out = process.env.OUT || '/tmp';
 await Promise.all([['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }], ['wide', { viewport: { width: 1280, height: 760 } }]].map(async ([name, o]) => {

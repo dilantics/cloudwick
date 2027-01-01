@@ -7,7 +7,7 @@ const WHY = {
   turf: 'New ground for your island. Tall grass, bushes and saplings grow on it, and a hoe turns it into garden beds.', hoe: 'Turns grass into garden beds, so you can grow your own food.',
   rod: 'Catches fish in the clouds and in lakes. Fish are food, and some leave useful things.', bucket: 'Carries water. Pour out your own fishing pool, or move your stone generator.', toolkit: 'Shows the pipes and wires under everything, and lets you change where each side goes.', dolly: 'Moves a storage chest without emptying it. What is inside, its metal, its reach and its sorting all come along.', trashcan: 'Throws away what you no longer want. You can still take back the last few things. With pipes it does it by itself, for the things you pick.',
   bait: 'Used up as you fish. Bites come sooner, and prizes a little more often.', compost: 'Use it on a growing crop. It grows twice as fast and gives one more.', wildseed: 'Sow them in a garden bed to grow a wild berry, a mushroom and a herb at home.',
-  // Out of a furnace or a pot.
+  // Out of a furnace or a foundry.
   coal: 'Fuel for smelting and for dynamos. Lamps need a piece too.', copper: 'The first metal. Gears, wires and your first machines are made of it.', iron: 'Harder than copper. Good for brackets, buckets and better tools.', tin: 'A soft, light metal, good for lamps and mixing.', silver: 'A bright metal for a sharper blade, a better pickaxe and finer parts.', stormite: 'It still hums with lightning. A pickaxe, a blade and armor are made of it, and it goes into skysteel.', rime: 'So cold that a pickaxe made of it breaks emberite, and a blade slows what it cuts.', emberite: 'It still glows inside. A burning blade, pickaxe, sling and armor are made of it.',
   bronze: 'Copper and tin in one, harder than either. Good for tools, armor and machines.', steel: 'Iron made harder, for strong machines and parts.', skysteel: 'Lighter than steel, and stronger. Fine machines are made of it.', moonsilver: 'Silver that has soaked up the night. Even old shadows feel it.', dawnmetal: 'Three metals in one, as bright as morning. Machines made of it take 4,096 volts.', voltsteel: 'Dawnmetal, pearl and storm in one, for machines only. They take 16,384 volts.',
   leafgold: 'A metal that still grows. What you make of it does too.', pearlsteel: 'Steel the sea has worked on for years. What you make of it pulls, waves and shields.', stormglass: 'Lightning caught in glass. What you make of it lets it out again.', twinsilver: 'It has a reflection of its own, and so do the tools and armor made of it.', sunmetal: 'What is left of a sun. The strongest tools and armor there are.',
@@ -64,14 +64,24 @@ export function part(s, p, i, short) {
   const can = [C.in, ...(C.or || [])].reduce((a, c) => a + fits(s, p, c), 0); return can < 1 ? { how: 'none' } : { how: 'craft', n: C.once ? 1 : Math.min(99, can, Math.ceil(short / (C.n || 1))) };
 }
 // ---------- things in tiers
+// More things that share a line, worst first: the first one holds the place on its shelf. Wires, and cables by size.
+const W = R.POWER.wires, wires = f => Object.keys(W).filter(k => R.CRAFT[k] && f(W[k])).sort((a, b) => W[a].max - W[b].max), bareOne = w => w.open || w.core;
+export const LINES = [wires(bareOne), ...[1, 4, 16].map(x => wires(w => !bareOne(w) && (w.x || 1) === x))].filter(l => l.length > 1);
+export const lineOf = i => LINES.find(l => l.includes(i));
+// What a line offers: known, and its metal has been in hand once. If that leaves nothing, the next one to aim for.
+const smelted = new Set(Object.values(R.RECIPES).map(q => q.out));
+function onLine(s, l) {
+  const known = l.filter(i => S.unlocked(s, R.CRAFT[i])), had = known.filter(i => Object.keys(R.CRAFT[i].in).every(k => !smelted.has(k) || s.had?.[k])); return had.length ? had.reverse() : known.slice(0, 1);
+}
 // The tiers of one thing that can be made now, best first. Pickaxes and blades join once one has been made.
 export function tiers(s, k) {
   if (k === 'tool' || k === 'sword') return (k === 'tool' ? R.TOOLS : R.SWORDS).map((_, n) => k + n).slice(1, s[k] + 1).filter(i => k === 'tool' || !R.SWORDS[R.ITEMS[i].n].side || s.had?.[i] || S.total(s, i) > 0).reverse();
   if (R.UPGRADES[k]) return Ti.offered(s, k); if (R.KITS[k]) return R.UPGRADES[R.KITS[k].kind].map((_, v) => R.kitOf(R.KITS[k].kind, v)).filter(i => S.unlocked(s, R.CRAFT[i])).reverse();
+  const l = lineOf(k); if (l) return onLine(s, l);
   if (k === 'sling') k = 'sling1'; return (R.CHOICES[k] || []).filter(i => S.unlocked(s, R.CRAFT[i])).reverse();
 }
 // A pick holds until a better tier turns up, then the best one is on top again.
 export const pickOf = (chosen, id, list) => list.includes(chosen[id]?.i) && chosen[id].top === list[0] ? chosen[id].i : list[0];
 // The few words beside each tier in the list.
 export function note(i) { const t = Ti.asTier(i) || (R.KITS[i] ? { kind: R.KITS[i].kind, v: R.KITS[i].v + 1 } : R.UPGRADES[i] ? { kind: i, v: 0 } : null), V = t && R.MACHINES[t.kind].v[t.v];
-  if (V) return V.volts ? `${R.VOLTS[V.volts].toLocaleString('en')} volts` : V.range ? `${Math.floor(V.range)} tiles` : 'No power'; const T = gearOf(i); return T ? `Strength ${T.dmg}` : R.CANS[i] ? `${R.CANS[i].holds} pours` : /crate$/.test(i) ? `${R.chestRoom({ tier: i.slice(0, -5) }) / R.HOT} rows` : ''; }
+  if (V) return V.volts ? `${R.VOLTS[V.volts].toLocaleString('en')} volts` : V.range ? `${Math.floor(V.range)} tiles` : 'No power'; const T = gearOf(i); if (W[i]) return `${W[i].max.toLocaleString('en')} volts`; return T ? `Strength ${T.dmg}` : R.CANS[i] ? `${R.CANS[i].holds} pours` : /crate$/.test(i) ? `${R.chestRoom({ tier: i.slice(0, -5) }) / R.HOT} rows` : ''; }

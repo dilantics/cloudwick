@@ -8,7 +8,7 @@ export function begin() { tabs = step = null; tab = 'main'; sel = {}; top = {}; 
 function pic(name, cls = '') {
   const A = U.art(); if (A.icons[name]) return U.img(name, cls); const src = PIC[name] ||= (R.PEOPLE[name] ? [A.people[name]].flat()[0] : name.startsWith('shrine_') ? A.shrine(name.slice(7))[0] : [A[name]].flat().find(Boolean))?.toDataURL(); return Object.assign(U.img('quests', cls), src ? { src } : {});
 }
-export function open(to) { if (to && Q.TABS[to]) tab = to; if (!Q.tabsOf(st(), me()).includes(tab)) tab = 'main'; delete sel[tab]; delete top[tab]; U.show(draw); }
+export function open(to, at) { if (to && Q.TABS[to]) tab = to; if (!Q.tabsOf(st(), me()).includes(tab)) tab = 'main'; delete sel[tab]; delete top[tab]; if (at) sel[tab] = at; U.show(draw); }
 const word = { done: 'Done', open: 'To do', note: 'Good to know', locked: 'Locked' };
 function draw() {
   const s = st(), p = me(), now = Q.tabsOf(s, p), v = Q.look(s, p, tab), T = Q.TABS[tab], next = T.main ? Q.nowAt(v) : null; fresh.delete(tab); $('questb').classList.toggle('dot', fresh.size > 0);

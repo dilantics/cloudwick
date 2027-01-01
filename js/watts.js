@@ -12,10 +12,10 @@ export const POWER = {
   shock: 1,
   sap: { every: 120, cap: 1 },                        // seconds for one sap from the tree the tap hangs on
   wind: [ // by tiles from the beacon: how many machines a windmill runs there
-    { from: 0, n: 3 / 16, name: 'Still air' }, { from: 15, n: 1 / 4, name: 'A breeze' }, { from: 40, n: 3 / 8, name: 'Good wind' }, { from: 90, n: 1 / 2, name: 'A gale' }],
+    { from: 0, n: 3 / 8, name: 'Still air' }, { from: 15, n: 1 / 2, name: 'A breeze' }, { from: 40, n: 3 / 4, name: 'Good wind' }, { from: 90, n: 1, name: 'A gale' }],
   lamp: { draw: .02, near: 6 },                       // a lamp uses a fiftieth of a machine. near = how far a switch reaches when it is not in a room
   coal: 1, jar: 1,  heart: 65536,                               // a dynamo, whatever it burns, and a storm jar for what stands near it
-  tailwind: 2, sun: 1 / 4, tide: 1 / 2, moon: 1 / 4,
+  tailwind: 2, sun: 1 / 2, tide: 1, moon: 1 / 2,
   push: 4, store: [6400, 48000, 340000, 2560000, 16e6, 96e6],                    // how many machines of its own metal a battery runs at once, and the work it holds, by tier
   strike: { work: 76800, storm: 10, peaks: 60 },        // one strike, and the seconds between strikes in a storm and on the Windy Peaks
 };

@@ -15,6 +15,7 @@ export const K_UPGRADES = { kettle: [
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 export const coming = m => (m.pots || []).reduce((n, q) => n + q.n, 0);
 export const room = (m, n) => sum(m.store) + coming(m) + n <= HOLD;
+export const fits = (m, n) => Math.max(0, Math.floor((HOLD - sum(m.store) - coming(m)) / n));
 export const needs = q => q.a === q.b ? { [q.a]: q.each * 2 } : { [q.a]: q.each, [q.b]: q.each };
 export const keeps = m => (m.v | 0) > 0 && m.dish || null;
 export const secsLeft = m => m.pots?.length ? (m.left > 0 ? m.left : SECS) + (m.pots.length - 1) * SECS : 0;

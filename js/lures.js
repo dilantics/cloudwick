@@ -1,8 +1,8 @@
 import { amount } from './toolkit.js';
 // The lure lamp and the spark coil. The lamp brings creatures you have already beaten in that part of the sky, one at a time; the coil strikes the ones it has dazed and keeps what they leave.
-// A lured creature is not one of s.foes: it never hurts anyone, can't be fought, gives no Combat XP and counts for no lock, quest or book page.
+// A lured creature is not one of s.foes: it never hurts anyone, can't be fought, gives a coil the small share of points any machine gets (teach.js) and counts for no lock, quest or book page.
 // Numbers are in autos.js. m.lured = [{ k: kind, i: island it comes from, x, y: where it set out from, at: when, hp }]. Where it is now follows from the time, so co-op sends it only once.
-import * as R from './rules.js'; import * as S from './sim.js';
+import * as R from './rules.js'; import * as S from './sim.js'; import { note } from './teach.js';
 export const GAP = 8, PACE = 1.3, STAND = .95, FROM = 5;   // tiles between lamps, how fast they drift in, how close they stop, how far off they appear
 const regionOf = id => R.NEAR[id] || id, has = k => Object.hasOwn(R.FOES, k ?? '');
 // Everything that could ever come to a lamp here: the everyday creatures of the dark places nearby, and the two kinds in the mine below. Never bosses, plated ones or things a boss makes.
@@ -35,7 +35,7 @@ export function target(s, m) { const V = S.statOf(m); for (const id in s.machine
 export function zap(s, m, dt, ev, io) {
   const V = S.statOf(m); if (S.stored(m) >= V.cap) return; const T = target(s, m); if (!T) return; const go = io.feed(s, m, dt, true); if (!go) return;
   m.left ??= V.secs; if ((m.left -= dt * go) > 0) return; m.left = V.secs; const { lamp, c, q, L } = T; c.hp -= V.dmg; c.z = Math.round(s.time * 100) / 100; const done = c.hp <= 0;
-  if (done) { lamp.lured = lamp.lured.filter(o => o !== c); m.store[L.drop[0]] = (m.store[L.drop[0]] || 0) + L.drop[1]; } ev.push({ e: 'coil', id: m.id, x: m.x + .5, y: m.y - .5, tx: q.x, ty: q.y - .4, kind: c.k, ...(done ? { done } : {}) });
+  if (done) { const F = R.FOES[c.k]; note(m, 'combat', F.xp, F.blade > 2 || F.deep ? 5 : 3); lamp.lured = lamp.lured.filter(o => o !== c); m.store[L.drop[0]] = (m.store[L.drop[0]] || 0) + L.drop[1]; } ev.push({ e: 'coil', id: m.id, x: m.x + .5, y: m.y - .5, tx: q.x, ty: q.y - .4, kind: c.k, ...(done ? { done } : {}) });
 }
 export const busy = (s, m) => !!S.powerOf(s, m).volts && (m.kind === 'lurelamp' ? (m.lured?.length || 0) < S.statOf(m).waits && calls(s, m).length > 0 : S.stored(m) < S.statOf(m).cap && !!target(s, m));
 export function want(s, m, k) { if (m.kind !== 'lurelamp') return; if (k == null) delete m.wants; else if (has(k) && livesBy(s, m).some(o => o.k === k && beaten(s, o))) m.wants = k; else return; delete m.call; SEEN.delete(m); }
@@ -46,7 +46,7 @@ export function panel(h, { item, row, every, holds, held, sig, V, Pw }) {
   const { s, m, id, send, el, btn, img, sheet, redo, better, away } = h, watts = Pw.volts ? el('p', '', el('b', '', amount(s, m, Pw)[0]), amount(s, m, Pw)[1]) : el('p', '', el('b', '', 'No power, so it does nothing. '), 'It needs electricity: a source nearby, or a wire plugged in.');
   if (m.kind === 'sparkcoil') {
     const T = target(s, m), lamp = Object.values(s.machines).some(o => o.kind === 'lurelamp' && Math.hypot(o.x - m.x, o.y - m.y) <= V.range), inside = Object.keys(m.store).filter(i => m.store[i] > 0); if (sig(!!T, lamp, JSON.stringify(m.store))) return;
-    return sheet(S.nameOf(m), V.does, item(inside[0] || 'sparkcoil', held >= V.cap ? 'It is full.' : !lamp ? 'No lure lamp close enough.' : T ? `Striking ${low(R.FOES[T.c.k].name)}.` : 'Waiting for something to strike.', `${holds}${inside.length ? ` Inside: ${inside.map(i => `${m.store[i]} ${nm(i)}`).join(', ')}.` : ''}`), watts, el('small', '', `It only strikes creatures a lure lamp has dazed, so stand it within ${Math.floor(V.range)} tiles of one. They give no Combat XP.`), held ? row(btn('act', 'Take everything', () => { send({ t: 'empty', id }); redo(); })) : null, better(), row(away));
+    return sheet(S.nameOf(m), V.does, item(inside[0] || 'sparkcoil', held >= V.cap ? 'It is full.' : !lamp ? 'No lure lamp close enough.' : T ? `Striking ${low(R.FOES[T.c.k].name)}.` : 'Waiting for something to strike.', `${holds}${inside.length ? ` Inside: ${inside.map(i => `${m.store[i]} ${nm(i)}`).join(', ')}.` : ''}`), watts, el('small', '', `It only strikes creatures a lure lamp has dazed, so stand it within ${Math.floor(V.range)} tiles of one.`), held ? row(btn('act', 'Take everything', () => { send({ t: 'empty', id }); redo(); })) : null, better(), row(away));
   }
   const all = livesBy(s, m), known = all.filter(o => beaten(s, o)), can = known.filter(o => o.blade <= V.tier), n = m.lured?.length || 0, tough = known.length - can.length, wild = all.filter(o => !o.mine && !beaten(s, o)).length, deep = all.find(o => o.mine && !beaten(s, o)); if (sig(n, m.wants, known.length, can.length, m.call)) return;
   const pick = (k, icon, label) => { const b = btn('pick', '', () => { send({ t: 'lure', id, kind: k }); redo(); }); b.append(img(icon), el('span', '', label)); b.ariaPressed = (m.wants ?? null) === k; return b; }, secs = m.wants && can.some(o => o.k === m.wants) ? every(V.secs * slow(m.wants)) : null;

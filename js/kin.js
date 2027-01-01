@@ -31,9 +31,9 @@ export const KIN = {
     dozecap:  { n: 1, name: 'Dozecap', trick: 'spores', blade: 4, hp: 24, speed: 0, dmg: 0, wind: 1, rest: .5, big: true, every: 7, cloud: 1.9, secs: 3, drop: ['petal', 2], xp: 14, tip: 'Its spores make you slow. Fight outside the cloud.' } },
   ppit: {
     // A pair with lightning between them.
-    sparkimp: { n: 2, name: 'Spark imp', trick: 'arc', blade: 4, hp: 18, speed: 1.6, dmg: 1, wind: 1, rest: 2.6, off: 2.2, warn: .9, on: 1.3, wide: .4, span: 6.5, drop: ['feather', 1], xp: 14, tip: 'Lightning jumps between the two. Beat one and the other is stunned.' },
+    sparkimp: { n: 2, name: 'Spark imp', trick: 'arc', blade: 4, hp: 12, speed: 1.6, dmg: 1, wind: 1, rest: 2.6, off: 2.2, warn: .9, on: 1.3, wide: .4, span: 6.5, drop: ['feather', 1], xp: 14, tip: 'Lightning jumps between the two. Beat one and the other is stunned.' },
     // Drifts over your head and strikes whatever is under it.
-    thunderhead: { n: 1, late: true, name: 'Thunderhead', trick: 'strike', blade: 4, hp: 24, speed: 1.9, dmg: 1, wind: 1, rest: 1.8, r: 1.25, zap: 12, big: true, drop: ['feather', 1], xp: 16, tip: 'Its lightning hits everything below. Lead it over the others.' } },
+    thunderhead: { n: 1, late: true, name: 'Thunderhead', trick: 'strike', blade: 4, hp: 18, speed: 1.9, dmg: 1, wind: 1, rest: 1.8, r: 1.25, zap: 12, big: true, drop: ['feather', 1], xp: 16, tip: 'Its lightning hits everything below. Lead it over the others.' } },
   fpit: {
     // Never stands still for long. Every third hop it throws snow.
     hare:     { n: 1, name: 'Rime hare', trick: 'hop', blade: 5, hp: 27, speed: 6.5, dmg: 1, wind: 1, rest: 1.5, lob: 7, snow: 1.6, drop: ['frostcore', 1], xp: 18, tip: 'Three hops, then a snowball that slows you. It rests after the throw.' },

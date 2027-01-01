@@ -66,7 +66,7 @@ const toBench = () => { const b = Object.values(s.machines).filter(m => m.kind =
 function craft(k, n) { const C = R.CRAFT[k], c = Math.ceil((n - s.inv[k]) / C.n), r = {}; for (const i in C.in) r[i] = C.in[i] * c; need(r); idle(.8 * SLOW); if (!C.hand) toBench(); if (!act({ t: 'craft', kind: k, n: c })) throw Error('craft ' + k); }
 const satchel = () => { const n = s.pack + 1, C = R.CRAFT['pack' + n]; if (!C || !S.unlocked(s, C)) return; need(C.in); toBench(); if (!act({ t: 'craft', kind: 'pack' + n, n: 1 }) || s.pack !== n) throw Error('pack'); mark(R.PACKS[n].name); };
 const tool = () => { toBench(); if (!act({ t: 'tool' })) throw Error('tool'); };
-// Steel: improve the pot, stand a dynamo by it and keep it in coal.
+// Steel: improve the foundry, stand a dynamo by it and keep it in coal.
 function heat(f, v) { while ((f.v | 0) < v) { need({ [R.kitOf(f.kind, f.v)]: 1 }); walk(f.x, f.y, 1); if (!act({ t: 'upgrade', id: f.id })) throw Error('pot'); mark(S.nameOf(f)); } if (!power(f)) { put('dynamo', [f.x, f.y]); if (!power(f)) throw Error('dynamo too far'); } }
 function power(f) { return Object.values(s.machines).find(m => m.kind === 'dynamo' && Math.hypot(m.x - f.x, m.y - f.y) <= S.statOf(m).range); }
 function stoke(f) { const d = power(f); if ((d.fuel || 0) >= 20) return; need({ coal: s.inv.coal + 0 || 30 }); walk(d.x, d.y, 1); act({ t: 'fuel', id: d.id, n: Math.min(30, s.inv.coal - 5) }); }

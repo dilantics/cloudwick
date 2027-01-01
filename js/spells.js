@@ -1,4 +1,4 @@
-// Magic, as plain data: the seven elements, their trees, what earns points in them, and the lantern glasses. js/magic.js is how it works.
+// Magic, as plain data: the eight elements, their trees, what earns points in them, and the lantern glasses. js/magic.js is how it works.
 // Adding a spell is one more line in a tree here and one more entry in CAST in magic.js.
 // Each element: isle = where its wild flame lives, quest = [what to do, how many], goals = what earns mastery points, tree = what they buy.
 // A goal is [text, kind, id, steps]. 'n' goals count up and give a point at every step; the rest give one point and are read from the world itself.
@@ -10,8 +10,8 @@ export const ELEMENTS = {
     cols: 4, tree: {
       trail: { name: 'Flame trail', pts: 0, col: 1.5, mana: 2, tier: 0, does: 'For 4 seconds, fire burns where you walk.' },
       trail2: { name: 'Long trail', pts: 2, col: 0, tier: 1, after: 'trail', plus: 'trail', does: 'Flame trail lasts 7 seconds, and its fires burn longer.' },
-      smelt: { name: 'Field smelt', pts: 1, col: 2, mana: 3, tier: 1, after: 'trail', does: 'Turns up to 5 bars\u2019 worth of ore in your bag into bars. Uses coal, like a furnace, and is not hot enough for silver.' },
-      smelt2: { name: 'Great smelt', pts: 2, col: 2, tier: 2, after: 'smelt', plus: 'smelt', does: 'Field smelt makes up to 12 bars at once.' },
+      smelt: { name: 'Field smelt', pts: 0, col: 2, mana: 3, tier: 1, after: 'trail', does: 'Turns up to 5 bars\u2019 worth of ore in your bag into bars. Uses coal, like a furnace, and is not hot enough for silver.' },
+      smelt2: { name: 'Great smelt', pts: 3, col: 2, tier: 2, after: 'smelt', plus: 'smelt', does: 'Field smelt makes up to 12 bars at once.' },
       hop: { name: 'Spark hop', pts: 1, col: 3, mana: 1, tier: 1, after: 'trail', does: 'Jumps 4 tiles the way you face, over gaps too.' },
       hop2: { name: 'Far spark', pts: 2, col: 3, tier: 2, after: 'hop', plus: 'hop', does: 'Spark hop reaches 6 tiles.' },
       ball: { name: 'Fireball', pts: 1, col: 1, mana: 2, tier: 1, after: 'trail', does: 'Flies at the nearest creature and bursts, hurting everything beside it.' },
@@ -33,8 +33,8 @@ export const ELEMENTS = {
     cols: 4, tree: {
       bubble: { name: 'Bubble', pts: 0, col: 1.5, mana: 2, tier: 0, does: 'Lifts a small creature for 4 seconds. Your first hit on it counts double.' },
       bubble2: { name: 'Three bubbles', pts: 2, col: 0, tier: 1, after: 'bubble', plus: 'bubble', does: 'Bubble catches up to 3 creatures.' },
-      stream: { name: 'Stream home', pts: 1, col: 2, mana: 3, tier: 1, after: 'bubble', does: 'Sends your things to whichever chest already holds the same, however far. Your hotbar stays.' },
-      stream2: { name: 'Quick stream', pts: 2, col: 2, tier: 2, after: 'stream', plus: 'stream', cost: 1, does: 'Stream home costs 1 mana.' },
+      stream: { name: 'Stream home', pts: 0, col: 2, mana: 3, tier: 1, after: 'bubble', does: 'Sends your things to whichever chest already holds the same, however far. Your hotbar stays.' },
+      stream2: { name: 'Quick stream', pts: 3, col: 2, tier: 2, after: 'stream', plus: 'stream', cost: 1, does: 'Stream home costs 1 mana.' },
       raft: { name: 'Cloud raft', pts: 1, col: 3, mana: 4, tier: 1, after: 'bubble', does: 'For 12 seconds you can walk on open sky, as far as the beacon\u2019s light. When it ends you are put back on land.' },
       raft2: { name: 'Swift raft', pts: 3, col: 3, tier: 2, after: 'raft', plus: 'raft', does: 'Cloud raft lasts 20 seconds and moves faster.' },
       wave: { name: 'Wave', pts: 1, col: 1, mana: 2, tier: 1, after: 'bubble', does: 'Rolls away from you, hurting creatures and pushing small ones along.' },
@@ -52,8 +52,8 @@ export const ELEMENTS = {
     cols: 4, tree: {
       boulder: { name: 'Boulder', pts: 0, col: 1.5, mana: 2, tier: 0, does: 'Rolls a boulder the way you face. It hits hard, and stuns small creatures.' },
       boulder2: { name: 'Rockslide', pts: 2, col: 0, tier: 1, after: 'boulder', plus: 'boulder', does: 'Rolls 3 boulders, side by side.' },
-      regrow: { name: 'Regrow', pts: 1, col: 2, mana: 4, tier: 1, after: 'boulder', does: 'Finishes 5 growing crops, trees or plants around you.' },
-      regrow2: { name: 'Wild growth', pts: 2, col: 2, tier: 2, after: 'regrow', plus: 'regrow', does: 'Regrow finishes 8, and waters the beds around you.' },
+      regrow: { name: 'Regrow', pts: 0, col: 2, mana: 4, tier: 1, after: 'boulder', does: 'Finishes 5 growing crops, trees or plants around you.' },
+      regrow2: { name: 'Wild growth', pts: 3, col: 2, tier: 2, after: 'regrow', plus: 'regrow', does: 'Regrow finishes 8, and waters the beds around you.' },
       bridge: { name: 'Rootbridge', pts: 1, col: 3, mana: 2, tier: 1, after: 'boulder', does: 'Lays up to 10 tiles in a line the way you face, from blocks in your bag.' },
       bridge2: { name: 'Long roots', pts: 3, col: 3, tier: 2, after: 'bridge', plus: 'bridge', does: 'Rootbridge lays up to 20 tiles.' },
       quake: { name: 'Quake', pts: 1, col: 1, mana: 3, tier: 1, after: 'boulder', does: 'Shakes the ground around you. It hurts everything close, and stuns small creatures.' },
@@ -71,8 +71,8 @@ export const ELEMENTS = {
     cols: 4, tree: {
       gust: { name: 'Gust', pts: 0, col: 1.5, mana: 2, tier: 0, does: 'Blows small creatures back and clears anything thrown at you.' },
       gust2: { name: 'Gale', pts: 2, col: 0, tier: 1, after: 'gust', plus: 'gust', does: 'Gust reaches further, and hurts what it hits.' },
-      reap: { name: 'Harvest wind', pts: 1, col: 2, mana: 3, tier: 1, after: 'gust', does: 'Picks 5 ripe crops nearby and carries them to you.' },
-      reap2: { name: 'Long harvest', pts: 2, col: 2, tier: 2, after: 'reap', plus: 'reap', does: 'Harvest wind picks 8, from further away.' },
+      reap: { name: 'Harvest wind', pts: 0, col: 2, mana: 3, tier: 1, after: 'gust', does: 'Picks 5 ripe crops nearby and carries them to you.' },
+      reap2: { name: 'Long harvest', pts: 3, col: 2, tier: 2, after: 'reap', plus: 'reap', does: 'Harvest wind picks 8, from further away.' },
       glide: { name: 'Glide', pts: 1, col: 3, mana: 5, tier: 1, after: 'gust', does: 'Flies you to a nearby island you have walked on.' },
       glide2: { name: 'High wind', pts: 3, col: 3, tier: 2, after: 'glide', plus: 'glide', does: 'Glide reaches any island you have walked on.' },
       blade: { name: 'Wind blade', pts: 1, col: 1, mana: 2, tier: 1, after: 'gust', does: 'Flies 9 tiles and cuts everything in its way.' },
@@ -90,8 +90,8 @@ export const ELEMENTS = {
     cols: 4, tree: {
       moonfall: { name: 'Moonfall', pts: 0, col: 1.5, mana: 3, tier: 0, does: 'A moonbeam lands on the nearest creature a second later, for three times your spell strength.' },
       moonfall2: { name: 'Full moon', pts: 2, col: 0, tier: 1, after: 'moonfall', plus: 'moonfall', does: 'Moonfall is wider, and stuns small creatures.' },
-      pocket: { name: 'Moon pocket', pts: 1, col: 2, mana: 2, tier: 1, after: 'moonfall', does: 'Opens any of your chests from anywhere.' },
-      pocket2: { name: 'Open pocket', pts: 1, col: 2, tier: 2, after: 'pocket', plus: 'pocket', cost: 0, does: 'Moon pocket is free.' },
+      pocket: { name: 'Moon pocket', pts: 0, col: 2, mana: 2, tier: 1, after: 'moonfall', does: 'Opens any of your chests from anywhere.' },
+      pocket2: { name: 'Open pocket', pts: 2, col: 2, tier: 2, after: 'pocket', plus: 'pocket', cost: 0, does: 'Moon pocket is free.' },
       step: { name: 'Moonstep', pts: 3, col: 3, mana: 8, tier: 2, after: 'pocket', does: 'Takes you to any island you have walked on, at once.' },
       step2: { name: 'Moon path', pts: 2, col: 3, tier: 3, after: 'step', plus: 'step', cost: 6, does: 'Moonstep costs 6 mana, and brings a friend who stands close.' },
       arc: { name: 'Crescent', pts: 1, col: 1, mana: 2, tier: 1, after: 'moonfall', does: 'A blade of moonlight flies out and comes back, cutting both ways.' },
@@ -104,23 +104,23 @@ export const ELEMENTS = {
       bench2: { name: 'Long evening', pts: 1, col: 2, tier: 4, after: 'bench', plus: 'bench', does: 'Moon bench stays for 3 minutes.' },
       double: { name: 'Moon double', pts: 1, col: 3, mana: 4, tier: 4, after: 'step2', does: 'A second Wick made of moonlight stands here for 8 seconds, and small creatures go for it.' },
       double2: { name: 'Bright double', pts: 1, col: 3, tier: 5, after: 'double', plus: 'double', does: 'Moon double stays for 14 seconds.' } } },
-  light: { name: 'Light', isle: 'mirror', late: true, tone: ['#c98a1c', '#ffc93c', '#ffe98a', '#fffdf0'], quest: { n: 40, name: 'The wandering beam', how: 'A sunbeam wanders over the Mirror Sky, and a wild flame rides in it. Stay in the light for 40 seconds in all.', step: 'It is getting used to you.' },
+  light: { name: 'Light', isle: 'mirror', late: true, tone: ['#c98a1c', '#ffc93c', '#ffe98a', '#fffdf0'], quest: { n: 40, name: 'The wandering beam', how: 'A beam of light wanders over the Mirror Sky, and a wild flame rides in it. Stay in the light for 40 seconds in all.', step: 'It is getting used to you.' },
     goals: [['Lamps you have standing', 'n', 'lamps', [10, 20, 35, 50]], ['Glimmers beaten', 'n', 'glimmer', [5, 15, 40]], ['Finish the Shrine of Mirrors', 'shrine', 'mirror'], ['Beat the Twin Swan', 'boss', 'twinswan']],
     cols: 4, tree: {
-      beam: { name: 'Sunbeam', pts: 0, col: 1.5, mana: 2, tier: 0, does: 'A line of light, 8 tiles long. Creatures of the dark feel it twice.' },
-      beam2: { name: 'Prism', pts: 2, col: 0, tier: 1, after: 'beam', plus: 'beam', does: 'Sunbeam splits into 3.' },
-      day: { name: 'Daylight', pts: 1, col: 2, mana: 3, tier: 1, after: 'beam', does: 'For a minute, ore and secrets shine through within 15 tiles, and arrows point to what is out of sight.' },
-      day2: { name: 'Long day', pts: 2, col: 2, tier: 2, after: 'day', plus: 'day', does: 'Daylight reaches 30 tiles and lasts 3 minutes.' },
+      beam: { name: 'Light beam', pts: 0, col: 1.5, mana: 2, tier: 0, does: 'A line of light, 8 tiles long. Creatures of the dark feel it twice.' },
+      beam2: { name: 'Prism', pts: 2, col: 0, tier: 1, after: 'beam', plus: 'beam', does: 'Light beam splits into 3.' },
+      day: { name: 'Daylight', pts: 0, col: 2, mana: 3, tier: 1, after: 'beam', does: 'For a minute, ore and secrets shine through within 15 tiles, and arrows point to what is out of sight.' },
+      day2: { name: 'Long day', pts: 3, col: 2, tier: 2, after: 'day', plus: 'day', does: 'Daylight reaches 30 tiles and lasts 3 minutes.' },
       lampstep: { name: 'Lampstep', pts: 1, col: 3, mana: 5, tier: 1, after: 'beam', does: 'Takes you to a lamp you have placed, on land joined to Home.' },
       lampstep2: { name: 'Shared light', cost: 3, pts: 3, col: 3, tier: 2, after: 'lampstep', plus: 'lampstep', does: 'Lampstep costs 3 mana and brings friends who stand close.' },
       halo: { name: 'Halo', pts: 1, col: 1, mana: 3, tier: 1, after: 'beam', does: 'Stops the next hit completely. Lasts up to 15 seconds.' },
       halo2: { name: 'Bright halo', pts: 2, col: 0, tier: 2, after: 'halo', plus: 'halo', does: 'Halo stops the next two hits, for up to 25 seconds.' },
       flash: { name: 'Flash', pts: 2, col: 1, mana: 4, tier: 2, after: 'halo', does: 'Blinds every creature close by for 3 seconds. Bosses only blink.' },
       flash2: { name: 'Dazzle', pts: 2, col: 0, tier: 3, after: 'flash', plus: 'flash', does: 'Flash reaches further, and hurts.' },
-      pillar: { name: 'Sun pillar', pts: 3, col: 1, mana: 6, tier: 3, after: 'flash', does: 'A column of sunlight stands on the nearest creature for 8 seconds and burns what is in it.' },
-      pillar2: { name: 'High noon', pts: 1, col: 1, tier: 4, after: 'pillar', plus: 'pillar', does: 'Sun pillar is wider and stands for 12 seconds.' },
-      sunny: { name: 'Sunny spell', pts: 1, col: 2, mana: 4, tier: 3, after: 'day2', does: 'Sun falls around you for a minute. Crops, trees and plants there grow twice as fast.' },
-      sunny2: { name: 'Long summer', pts: 1, col: 2, tier: 4, after: 'sunny', plus: 'sunny', does: 'Sunny spell reaches further and lasts 2 minutes.' },
+      pillar: { name: 'Light pillar', pts: 3, col: 1, mana: 6, tier: 3, after: 'flash', does: 'A column of light stands on the nearest creature for 8 seconds and burns what is in it.' },
+      pillar2: { name: 'Great pillar', pts: 1, col: 1, tier: 4, after: 'pillar', plus: 'pillar', does: 'Light pillar is wider and stands for 12 seconds.' },
+      sunny: { name: 'Warm glow', pts: 1, col: 2, mana: 4, tier: 3, after: 'day2', does: 'Light falls around you for a minute. Crops, trees and plants there grow twice as fast.' },
+      sunny2: { name: 'Long glow', pts: 1, col: 2, tier: 4, after: 'sunny', plus: 'sunny', does: 'Warm glow reaches further and lasts 2 minutes.' },
       bright: { name: 'Bright tools', pts: 1, col: 3, mana: 3, tier: 3, after: 'lampstep2', does: 'For a minute, nothing you hold wears out.' },
       bright2: { name: 'Well kept', pts: 1, col: 3, tier: 4, after: 'bright', plus: 'bright', does: 'Bright tools lasts 3 minutes and helps friends close by.' } } },
   // Dark opens only after Light. Every Dark spell leaves marks on Wick; magic.js says what they do.
@@ -129,8 +129,8 @@ export const ELEMENTS = {
     cols: 4, tree: {
       grasp: { name: 'Shadow grasp', pts: 0, col: 1.5, mana: 1, tier: 0, does: '1 mark. Dark hands hold the nearest creature for 4 seconds and hurt it, even a big one.' },
       grasp2: { name: 'Many hands', pts: 2, col: 0, tier: 1, after: 'grasp', plus: 'grasp', does: 'Shadow grasp holds 3 creatures.' },
-      cloak: { name: 'Dusk cloak', pts: 1, col: 2, mana: 2, tier: 1, after: 'grasp', does: '1 mark. Creatures can\u2019t see you for 8 seconds, or until you strike. Bosses still do.' },
-      cloak2: { name: 'Long dusk', pts: 2, col: 2, tier: 2, after: 'cloak', plus: 'cloak', does: 'Dusk cloak lasts 14 seconds.' },
+      cloak: { name: 'Dusk cloak', pts: 0, col: 2, mana: 2, tier: 1, after: 'grasp', does: '1 mark. Creatures can\u2019t see you for 8 seconds, or until you strike. Bosses still do.' },
+      cloak2: { name: 'Long dusk', pts: 3, col: 2, tier: 2, after: 'cloak', plus: 'cloak', does: 'Dusk cloak lasts 14 seconds.' },
       door: { name: 'Shadow door', pts: 1, col: 3, mana: 4, tier: 1, after: 'grasp', does: '3 marks. Leaves a door. Cast it again elsewhere for its twin, and anyone can walk through. Cast beside one to take both back.' },
       door2: { name: 'Twin doors', pts: 3, col: 3, tier: 2, after: 'door', plus: 'door', does: 'You can keep two pairs of doors.' },
       swallow: { name: 'Swallow', pts: 1, col: 1, mana: 2, tier: 1, after: 'grasp', does: '2 marks. A pit opens under the nearest creature, drags in what is near, and shuts.' },
@@ -143,11 +143,33 @@ export const ELEMENTS = {
       helper2: { name: 'Tireless', pts: 1, col: 2, tier: 4, after: 'helper', plus: 'helper', does: 'Second shadow helps for a minute.' },
       nightfall: { name: 'Nightfall', pts: 1, col: 3, mana: 5, tier: 3, after: 'door2', does: '1 mark. Night comes at once, for everyone.' },
       nightfall2: { name: 'Daybreak', pts: 1, col: 3, tier: 4, after: 'nightfall', plus: 'nightfall', does: 'Cast Nightfall at night, and morning comes.' } } },
+  // Sun comes after the ending: its flame waits by the beacon until the other seven are won. Nothing shows it before that.
+  sun: { name: 'Sun', isle: 'beacon', late: true, last: true, tone: ['#b8336a', '#ff6f91', '#ffb27a', '#fffbe0'], quest: { n: 7, name: 'The sun\u2019s own flame', how: 'It waits by the beacon. Cast one spell of each element beside it.', step: 'It shines brighter.' },
+    goals: [['Bosses beaten again', 'n', 'rematch', [1, 3, 6, 10]], ['Creatures beaten in a Golden hour', 'n', 'golden', [10, 40, 100]], ['Crops and trees ripened by Harvest sun', 'n', 'ripened', [30, 150]]],
+    cols: 4, tree: {
+      burst: { name: 'Sunburst', pts: 0, col: 1.5, mana: 6, tier: 0, does: 'Burns every creature in view.' },
+      burst2: { name: 'Second flare', pts: 3, col: 0, tier: 1, after: 'burst', plus: 'burst', does: 'Sunburst strikes twice.' },
+      harvest: { name: 'Harvest sun', pts: 0, col: 2, mana: 6, tier: 1, after: 'burst', does: 'Ripens every crop and tree within 12 tiles.' },
+      harvest2: { name: 'Endless summer', pts: 3, col: 2, tier: 2, after: 'harvest', plus: 'harvest', does: 'Harvest sun reaches 24 tiles.' },
+      noon: { name: 'High noon', pts: 2, col: 1, mana: 6, tier: 1, after: 'burst', does: 'A small sun hangs over you for 20 seconds and burns what comes near.' },
+      noon2: { name: 'Long noon', pts: 2, col: 0, tier: 2, after: 'noon', plus: 'noon', does: 'High noon lasts 35 seconds.' },
+      sunwalk: { name: 'Sunwalk', pts: 2, col: 3, mana: 5, tier: 1, after: 'burst', does: 'Walk on open sky for a minute, and fast.' },
+      sunwalk2: { name: 'Long walk', pts: 2, col: 3, tier: 2, after: 'sunwalk', plus: 'sunwalk', does: 'Sunwalk lasts 3 minutes.' },
+      dawn: { name: 'Second dawn', pts: 2, col: 1, mana: 8, tier: 2, after: 'noon', does: 'If you fall in the next 3 minutes, you get up with full hearts.' },
+      dawn2: { name: 'Shared dawn', pts: 2, col: 1, tier: 3, after: 'dawn', plus: 'dawn', does: 'Second dawn covers friends close by.' },
+      golden: { name: 'Golden hour', pts: 3, col: 2, mana: 8, tier: 3, after: 'harvest2', does: 'All other spells are free for 15 seconds.' },
+      golden2: { name: 'Long gold', pts: 3, col: 2, tier: 4, after: 'golden', plus: 'golden', does: 'Golden hour lasts 25 seconds.' } } },
 };
+// The two rows of the Magic page.
+export const ROWS = { Nature: ['fire', 'water', 'earth', 'wind'], Sky: ['moon', 'light', 'dark', 'sun'] };
 // Every node by id, with the element it belongs to.
 export const NODES_OF = {}; for (const el in ELEMENTS) for (const id in ELEMENTS[el].tree) NODES_OF[id] = { ...ELEMENTS[el].tree[id], id, el };
 export const SPELLS = Object.fromEntries(Object.entries(NODES_OF).filter(([, n]) => !n.plus)); // the ones you cast
 export const ROOT = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) => [el, Object.keys(E.tree)[0]]));
+export const GIFT = Object.fromEntries(Object.entries(ELEMENTS).map(([el, E]) => [el, Object.keys(E.tree).find(id => id !== ROOT[el] && !E.tree[id].pts)])); // comes with the flame too, to be of use right away
+// The element each boss is weak to. Its spells aren't halved there, and for SOFT.secs after one lands, everything hits that boss harder. Helps, never needed.
+export const WEAK = { foreman: 'water', swallower: 'fire', tidecap: 'earth', topplestone: 'wind', snuffer: 'moon', greenkeeper: 'fire', keelback: 'wind', stormcrown: 'earth', twinswan: 'water', darksun: 'light', last: 'fire' }, SOFT = { times: 1.25, secs: 6 };
+export const GREET = { come: 1, stay: 4, go: 1.2, r: 1.7 }; // a wild flame comes up to whoever sets foot on its island for the first time
 export const COUNTED = [...new Set(Object.values(ELEMENTS).flatMap(E => E.goals.filter(g => g[1] === 'n').map(g => g[2])))];
 // Lantern glasses. mana = how much Wick can hold, tier = what a spell can hurt (like a blade), dmg = how hard.
 export const GLASSES = [null,
@@ -165,6 +187,8 @@ export const MAGIC = { casts: 15, need: n => 20 + 20 * n, learnOwn: 4, learnAll:
   arc: { far: 6, secs: 1.1, r: .8, times: 1 }, lull: { r: 8, secs: [8, 14] }, stars: { n: [8, 12], every: .35, wait: .4, reach: 8, r: .9, times: .8 }, bench: [60, 180], double: { secs: [8, 14], r: 8 },
   // Light. kin = creatures that feel it twice.
   beam: { long: 8, r: .7, times: 1.5, fan: .4, kin: 2 }, halo: { n: [1, 2], secs: [15, 25] }, flash: { r: [5, 7.5], secs: 3, times: 1 }, pillar: { r: [1.7, 2.3], secs: [8, 12], times: .4, every: .5 }, day: { r: [15, 30], secs: [60, 180] }, sunny: { r: [6, 9], secs: [60, 120] }, bright: [60, 180], wander: { r: 1.3 },
+  // Sun. rest = seconds between two bursts, by = how close to its flame a spell has to be cast to count.
+  burst: { r: 10, times: 3, wait: 1, rest: 2 }, harvest: [12, 24], noon: { r: 4.5, secs: [20, 35], times: .6, every: .6 }, sunwalk: { secs: [60, 180], speed: 1.6 }, dawn: 180, golden: [15, 25], by: 3.5,
   // Dark. marks = what a spell leaves, hold = how many Wick can carry (and one more every 5 levels), fade = seconds for one to go, away from a lamp and beside one.
   marks: { grasp: 1, cloak: 1, door: 3, swallow: 2, sip: 2, helper: 2, nightfall: 1 }, hold: 5, holdEvery: 5, fade: [8, 4], markPower: .1, clears: 2, shadow: { hp: 6, speed: 3.1, still: 4, wind: .6, rest: 1.3, secs: 90 }, still: 20, six: [[-3, -2], [3, -2], [-3, 2], [3, 2], [0, -3], [0, 3]],
   grasp: { n: [1, 3], secs: 4, times: .5, every: .66 }, swallow: { r: [3, 4.5], secs: 1.5, times: 3.5, pull: 5 }, sip: { n: [1, 3], times: 2 }, eclipse: [10, 14], cloak: [8, 14], helper: [30, 60], doors: [1, 2], again: .5, glide: 90, catch: .95, hops: 3, boss: .5, trail: [4, 7], burn: [3, 5], burnEvery: .6, burnHit: .5, smelt: [5, 12], hop: [4, 6], bubble: 4, bubbles: [1, 3], raft: [12, 20], raftSpeed: [1, 1.35], roll: { speed: 9, secs: .9, r: .85, stun: 2 }, grow: [5, 8], growNear: 4, bridge: [10, 20], gust: [3.5, 5], reap: [5, 8], reapNear: [6, 9], fall: { wait: 1, r: [1.3, 2.2], times: 3, stun: 2, reach: 7 }, pocket: 45, friend: 4 };

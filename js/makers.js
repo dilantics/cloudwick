@@ -1,6 +1,6 @@
 // What the machines in autos.js do. sim.js calls step() once a tick for each of them and passes in what it keeps to itself.
 import * as R from './rules.js'; import * as S from './sim.js';
-import * as Lu from './lures.js'; import * as Fb from './fishbook.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, DEEP, POUCH, HOLDS, hooked } from './autos.js';
+import * as Te from './teach.js'; import * as Lu from './lures.js'; import * as Fb from './fishbook.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, DEEP, POUCH, HOLDS, hooked } from './autos.js';
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], { W } = R, UNIT = 24; // recyclers count in 1/288ths, so thirds and quarters of a third all come out even
 export const is = m => Object.hasOwn(AUTOS, m?.kind ?? '');
 const at = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y), has = o => Object.hasOwn(JUNK, o);
@@ -49,8 +49,8 @@ const put = (m, i, n) => { if (n > 0) m.store[i] = (m.store[i] || 0) + n; };
 function spray(s, m, V, l, ev) { for (const o of l) o.b.wet = R.WATERED; ev.push({ e: 'spray', id: m.id, x: m.x, y: m.y, at: l.map(o => o.k) }); }
 // A picked bed is planted again with a seed of its own, so a garden never runs out. Emberbloom has no seed, so its bed is left empty.
 function pick(s, m, V, { b, k }, ev) {
-  if (!b.crop) { const C = R.CROPS[m.sows]; m.seeds--; s.beds[k] = { crop: m.sows, t: C.secs, wet: 0 }; ev.push({ e: 'tended', id: m.id, x: m.x, y: m.y, k, kind: m.sows }); return; }
-  const kind = b.crop, C = R.CROPS[kind]; for (const i in C.out) put(m, i, C.out[i] - (i === C.seed ? 1 : 0) + (b.rich ? R.RICH.more : 0)); s.beds[k] = C.seed ? { crop: kind, t: C.secs, wet: 0 } : { crop: null, t: 0, wet: 0 }; ev.push({ e: 'tended', id: m.id, x: m.x, y: m.y, k, kind, ripe: true });
+  if (!b.crop) { const C = R.CROPS[m.sows]; m.seeds--; Te.note(m, 'farming', 1, 1); s.beds[k] = { crop: m.sows, t: C.secs, wet: 0 }; ev.push({ e: 'tended', id: m.id, x: m.x, y: m.y, k, kind: m.sows }); return; }
+  const kind = b.crop, C = R.CROPS[kind]; Te.note(m, 'farming', C.xp[0], C.xp[1]); for (const i in C.out) put(m, i, C.out[i] - (i === C.seed ? 1 : 0) + (b.rich ? R.RICH.more : 0)); s.beds[k] = C.seed ? { crop: kind, t: C.secs, wet: 0 } : { crop: null, t: 0, wet: 0 }; ev.push({ e: 'tended', id: m.id, x: m.x, y: m.y, k, kind, ripe: true });
 }
 const junkNow = s => Object.keys(JUNK).filter(k => !JUNK[k].after || s.found[JUNK[k].after]);
 export const junk = (s, rand) => { const l = junkNow(s); return l[Math.floor(rand(s) * l.length)]; };
@@ -61,7 +61,7 @@ function haul(s, m, V, [x, y], ev, { rand }) {
   take(V.junk, 'junk'); take(region === 'reef' && !pool && V.pearl, 'pearl'); take(lake && R.CRABS[region + 'k'] && V.crab, 'crab');
   if (V.bar && !pool) { const l = R.CHEST.metals.filter(k => s.found[R.METALS[k].needs]); take(V.bar, l[Math.floor(rand(s) * l.length)]); }
   if (i === 'junk') i = junk(s, rand); if (!i) { const l = R.GOODS[region].filter(g => !['pearl', 'petal', 'thread'].includes(g[0])); if (l.length && rand(s) < .45) { const g = l[Math.floor(rand(s) * l.length)]; i = g[0]; n = m.v ? g[1] : 1; } else i = 'fish'; } Fb.fished(s, i);
-  put(m, i, n); ev.push({ e: 'hauled', id: m.id, x: m.x, y: m.y, item: i, n });
+  put(m, i, n); Te.note(m, 'fishing', R.FISH.xp, 5); ev.push({ e: 'hauled', id: m.id, x: m.x, y: m.y, item: i, n });
 }
 // Hammers and drills wind up first, which takes the power, then strike the moment something is there to hit.
 const REACH = { hammer: (s, m, V) => blocks(s, m, V).map(k => ({ k, n: s.nodes[k] })), drill: veins };
@@ -73,7 +73,7 @@ function strike(s, m, dt, ev, io) {
 // A deep drill never waits for anything but room.
 function delve(s, m, dt, ev, io) {
   const V = S.statOf(m); if (!room(s, m)) return; const l = finds(s, m); if (!l.length) return; if (!(m.left > 0)) m.left = V.secs; if ((m.left -= dt * io.feed(s, m, dt)) > 0) return; m.left += V.secs;
-  let v = io.rand(s); const i = (l.find(([, q]) => (v -= q) < 0) || l[0])[0]; put(m, R.NODES[i].drop, V.dig); ev.push({ e: 'dug', id: m.id, x: m.x, y: m.y, item: R.NODES[i].drop, n: V.dig });
+  let v = io.rand(s); const i = (l.find(([, q]) => (v -= q) < 0) || l[0])[0]; put(m, R.NODES[i].drop, V.dig); Te.note(m, 'mining', R.NODES[i].xp[1] * V.dig / 3, R.NODES[i].xp[2]); /* a vein is about 3 ores */ ev.push({ e: 'dug', id: m.id, x: m.x, y: m.y, item: R.NODES[i].drop, n: V.dig });
 }
 // A forester winds up the same way. Saplings go first, so a pouch is soon planted.
 const ripe = (s, k) => s.nodes[k]?.k === 'tree' && up(s.nodes[k]);

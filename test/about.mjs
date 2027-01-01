@@ -3,7 +3,7 @@ import assert from 'assert'; import * as S from '../js/sim.js'; import * as R fr
 const all = [...Object.keys(R.CRAFT), ...R.TOOLS.map((_, n) => 'tool' + n).slice(1), ...R.SWORDS.map((_, n) => 'sword' + n).slice(1)];
 const mute = all.filter(i => Ab.does(i).length < 12 || /undefined|NaN|\[object/.test(Ab.does(i))); assert.deepEqual(mute, [], 'these can be crafted but say nothing about what they do. Give each a blurb where its rules are, or a line in WHY in js/about.js: ' + mute);
 for (const i of all) { assert(!/^Make (at|by) |Made at a workbench/.test(Ab.does(i)), i + ' only says how it is made'); assert(Ab.does(i).length < 260, i + ' goes on for too long'); }
-// The same for whatever comes out of a furnace or a pot.
+// The same for whatever comes out of a furnace or a foundry.
 for (const k in R.RECIPES) { const i = R.RECIPES[k].out, t = Ab.does(i); assert(t.length > 12 && t.length < 260 && !/undefined|NaN|,\./.test(t), i + ' comes out of a furnace or pot but says nothing good about itself: give it a line in WHY in js/about.js'); assert(!/^(Smelt|Mix|Cook) \d/.test(t), i + ' only says how it is made'); assert(!/,\./.test(S.source(i)), i); if (R.DISHES[i]) assert.match(t, /For \d+ minutes: /, i + ' leaves out what it does'); }
 // No shelf holds something that can't be described.
 for (const H of Object.values(R.SHELVES)) for (const i of H.items) assert(all.includes(i), i + ' is on a shelf but has no recipe');

@@ -1,3 +1,4 @@
+import { foundry } from './foundryart.js';
 import { trashArt } from './trashart.js';
 import { wellArt } from './wellspring.js';
 import { kettleArt } from './kettleart.js';
@@ -119,7 +120,7 @@ export function sprites() { const FIRE = FIRE0;
   S.clay = [0, 1].map(v => { const C = ['#7a4a44', '#a5695a', '#c98d74', '#e9b89a'], a = P(24, 18); a.b(9, 11, 8, 5.5, C, v).b(16, 12, 6.5, 4.5, C, v + 3).b(12, 7, 6, 4.5, C, v + 6).l(6, 10, 11, 12, C[0]).l(13, 7, 17, 9, C[0]); return a.o().c(); });
   S.reed = [0, 1].map(v => { const a = P(20, 26); for (const [x, h, l] of v ? [[4, 9, -1], [8, 3, 0], [12, 7, 1], [15, 11, 2]] : [[3, 10, -1], [7, 6, 0], [11, 2, 0], [15, 8, 1]]) { a.l(9 + (x - 9) * .5, 25, x + l, h, '#5f9a52', 1).l(10 + (x - 9) * .5, 25, x + l + 1, h + 2, '#3f7a48', 1).r(x + l - 1, h - 1, 3, 6, '#8a5640').r(x + l - 1, h - 1, 1, 6, '#b57c4e'); } return a.o().c(); });
   S.wreck = [0].map(() => { const a = P(30, 28); a.b(15, 21, 13, 6, WOOD, 2).l(3, 18, 27, 21, WOOD[0]).l(4, 22, 25, 24, WOOD[0]).l(14, 20, 16, 2, WOOD[1], 2).r(17, 4, 9, 9, '#e6dcc8').r(17, 4, 9, 2, '#fff6e0').l(18, 13, 25, 12, '#b9a98f').r(20, 7, 4, 3, '#d9735c'); return a.o().c(); });
-  const pot = C => [0, 1].map(on => { const a = P(26, 28); a.r(4, 25, 4, 3, ROCK[0]).r(18, 25, 4, 3, ROCK[0]); if (on) a.r(9, 24, 8, 3, FIRE[1]).r(11, 23, 4, 3, FIRE[3]); a.b(13, 16, 11, 9, C, 1).r(3, 7, 20, 3, C[1]).r(3, 7, 20, 1, C[3]).b(13, 8, 8.5, 2.2, on ? ['#c98a3a', '#f0b04a', '#ffe08c'] : ['#2a2036', '#3a2e48']).r(7, 14, 12, 2, BRASS[1]).r(7, 14, 12, 1, BRASS[3]).l(18, 7, 23, 0, WOOD[2], 2); return a.o().c(); }); S.pot = pot(['#5a3a48', '#86566a', '#b0788a', '#d9a8b0']); [BZ, ['#4a5068', '#6b7288', '#858da4', '#c3c8d2'], SK, LOOKS.dawnmetal, LOOKS.voltsteel].forEach((M, n) => { S['pot' + (n + 2)] = pot(M); });
+  const pot = M => foundry(P, { ROCK, INK }, M); S.pot = pot(); [BZ, ['#4a5068', '#6b7288', '#858da4', '#c3c8d2'], SK, LOOKS.dawnmetal, LOOKS.voltsteel].forEach((M, n) => { S['pot' + (n + 2)] = pot(M); });
   // Poses as for the shades: 0/1 idle, 2 warning, 3 lunging, 4 open and tired.
   S.shellback = [0, 1, 2, 3, 4].map(pose => { const C = ['#7a3f4e', '#b05c5a', '#dc8a6a', '#f6c08e'], a = P(28, 24), y = pose === 2 ? 1 : pose === 1 ? 0 : 0; if (pose === 4 || pose === 3) { a.b(23, 16, 4, 4, ['#4a8a86', '#6bb9a8', '#a9e0c8'], 1).r(23, 14, 2, 2, INK); } a.r(5, 20, 4, 3, '#4a8a86').r(16, 20, 4, 3, '#4a8a86'); a.b(13, 13 - y, 11, 9 + y, C, 1); for (const [x, q] of [[8, 9], [15, 7], [12, 13], [19, 13]]) a.b(x, q - y, 2.4, 2, [C[2], C[3]]); if (pose === 4) a.b(13, 18, 7, 3, ['#6bb9a8', '#a9e0c8', '#d9f7e0']); else a.r(9, 18, 3, 2, pose === 2 ? '#ff7f66' : '#e8f4ff').r(15, 18, 3, 2, pose === 2 ? '#ff7f66' : '#e8f4ff'); return a.o('#1c1218').c(); });
   // Old Tidecap. Poses: 0/1 walking, 2 claw up, 4 open, 5 asleep.
@@ -282,7 +283,7 @@ export function sprites() { const FIRE = FIRE0;
   I.pin = P(16, 16).r(7, 2, 3, 11, BRASS[2]).r(7, 2, 1, 11, BRASS[3]).r(9, 3, 1, 10, BRASS[0]).r(4, 2, 9, 3, BRASS[1]).r(4, 2, 9, 1, BRASS[3]).r(7, 13, 2, 1, BRASS[0]).r(5, 7, 7, 2, '#e85b45').o().c();
   I.eye = P(16, 16).b(8, 8, 6, 6, ['#3f7f94', '#7cc4cf', '#c3f0ea', '#ffffff']).r(7, 6, 3, 5, '#1c4a55').p(6, 5, '#fff').o().c();
   const bar = c => P(16, 16).r(4, 6, 9, 3, c[3]).r(3, 9, 11, 4, c[1]).r(3, 9, 11, 1, c[2]).r(5, 7, 4, 1, '#ffffff').o().c(), BRONZE = ['#7a4f22', '#a8752f', '#d9a24a', '#f5d58a'], STEEL = ['#343f58', '#54668a', '#8098bc', '#c3d6ee'];
-  I.bronze = bar(BRONZE); I.steel = bar(STEEL); I.pot = S.pot[0]; I.skysteel = bar(['#2f5a86', '#4c8cc0', '#86c4e8', '#d8f3ff']); I.moonsilver = bar(['#5a5590', '#8d88c8', '#c3bff0', '#f4f1ff']); I.petallamp = S.petallamp; I.stormjar = S.stormjar;
+  I.bronze = bar(BRONZE); I.steel = bar(STEEL); I.pot = S.pot[1]; I.skysteel = bar(['#2f5a86', '#4c8cc0', '#86c4e8', '#d8f3ff']); I.moonsilver = bar(['#5a5590', '#8d88c8', '#c3bff0', '#f4f1ff']); I.petallamp = S.petallamp; I.stormjar = S.stormjar;
   I.dawnmetal = bar(['#b0604a', '#f0925c', '#ffc878', '#fff3c4']); I.voltsteel = bar(LOOKS.voltsteel);
   I.frostcore = P(16, 16).b(8, 8, 5, 6, ['#3f7ea0', '#6cb0cc', '#a8dcea', '#f0fcff'], 2).l(8, 3, 8, 13, '#f0fcff').l(4, 6, 12, 10, '#f0fcff').l(12, 6, 4, 10, '#f0fcff').r(7, 7, 2, 2, '#fff').o('#152a44').c();
   I.embercore = P(16, 16).b(8, 9, 5.4, 5, ['#2c2028', '#4a343c', '#6c4c4e'], 1).b(8, 9, 3, 3, ['#c4423a', '#f47c4c', '#ffd08a', '#fff3c4']).l(4, 7, 6, 10, '#f47c4c').l(12, 7, 10, 11, '#f47c4c').o('#160c14').c();

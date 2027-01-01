@@ -4,7 +4,7 @@ import * as R from './rules.js'; import * as S from './sim.js'; import * as Fu f
 import { standing, whyNot as noTap } from './taps.js';
 const P = R.POWER, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], FREE = { mill: 1, sun: 1, tide: 1, moon: 1, dawnheart: 1 };
 const machineAt = (s, x, y) => Object.values(s.machines).find(m => m.x === x && m.y === y);
-// Anything that uses power: furnaces, pots, and any machine marked draws in MACHINES (a rail motor).
+// Anything that uses power: furnaces, foundries, and any machine marked draws in MACHINES (a rail motor).
 export const uses = m => S.cooks(m) || !!R.MACHINES[m.kind].draws;
 export const electric = m => uses(m) || m.kind === 'dynamo' || m.kind === 'battery' || !!R.MACHINES[m.kind].source;
 const voltsOf = m => S.statOf(m).volts | 0, live = Fu.live;

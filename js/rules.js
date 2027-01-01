@@ -66,7 +66,7 @@ export const ITEMS = { ...A.A_ITEMS,
   cloth:  { name: 'Sailcloth' },
   coil:   { name: 'Storm coil' }, brazier: { name: 'Brazier' },
   sail:   { name: 'Sail' },
-  pot:    { name: 'Mixing pot' },
+  pot:    { name: 'Foundry' },
   crate:  { name: 'Storage chest' },
   ...F.F_ITEMS,
   sunroot: { name: 'Sunroot' }, saltleaf: { name: 'Saltleaf' }, windbean: { name: 'Windbean' }, frostberry: { name: 'Frostberry' },
@@ -293,8 +293,8 @@ export const MACHINES = { ...Tr.B_MACHINES, ...We.N_MACHINES, ...Fu.U_MACHINES, 
   crate:   { cost: { crate: 1 }, blurb: 'Holds 28 more kinds of things. Crafting close by can use what is inside.' },
   furnace: { cost: { furnace: 1 }, blurb: 'Burns logs into coal, and smelts copper and glass.', v: [0, 1, 2, 3, 4, 5, 6].map(volts => ({ volts })) },
   pot:     { cost: { pot: 1 }, blurb: 'Mixes metals into new ones.', v: [0, 2, 3, 4, 5, 6].map(volts => ({ volts })) },
-  pipe:    { cost: { pipe: 1 }, flat: true, blurb: 'Joins a chest to the machines beside it. Goods flow in, and furnaces, pots and dynamos take what they need.' },
-  dynamo:  { cost: { dynamo: 1 }, blurb: 'Burns coal or other fuel to power electric furnaces and pots nearby.', v: [{ volts: 1, range: 4.2 }, { volts: 2, range: 5.2 }, { volts: 3, range: 6.2 }, { volts: 4, range: 7.2 }, { volts: 5, range: 8.2 }, { volts: 6, range: 9.2 }] },
+  pipe:    { cost: { pipe: 1 }, flat: true, blurb: 'Joins a chest to the machines beside it. Goods flow in, and furnaces, foundries and dynamos take what they need.' },
+  dynamo:  { cost: { dynamo: 1 }, blurb: 'Burns coal or other fuel to power electric furnaces and foundries nearby.', v: [{ volts: 1, range: 4.2 }, { volts: 2, range: 5.2 }, { volts: 3, range: 6.2 }, { volts: 4, range: 7.2 }, { volts: 5, range: 8.2 }, { volts: 6, range: 9.2 }] },
   motor:   { cost: { motor: 1 }, draws: true, blurb: 'Drives the electric rails beside it, and every electric rail joined to them.', v: [1, 2, 3, 4, 5, 6].map(volts => ({ volts })) },
   picker:  { cost: { picker: 1 }, every: 1.1, blurb: 'Gathers for you and keeps it. Walk by to empty it.', v: [
     { range: 3.6, dmg: 6, cap: 90, tier: 2, does: 'Gathers everything within 3 tiles, even coal and copper.' }, { range: 4.6, dmg: 12, cap: 180, tier: 4, does: 'Gathers within 4 tiles, twice as fast, and takes iron and tin too.' }, { range: 5.6, dmg: 24, cap: 360, tier: 8, does: 'Gathers within 5 tiles, faster still, and takes every ore there is.' }, { range: 6.6, dmg: 40, cap: 720, tier: 8, does: 'Gathers within 6 tiles, and much faster.' }, { range: 7.6, dmg: 64, cap: 1440, tier: 8, does: 'Gathers within 7 tiles, faster than any other.' }] },
@@ -356,14 +356,14 @@ MACHINES.furnace.v[1].does += ' Hot enough for silver.'; MACHINES.pot.v[1].does 
 for (const V of MACHINES.dynamo.v) V.does = `Gives ${VOLTS[V.volts].toLocaleString('en-US')} volts to what stands within ${Math.floor(V.range)} tiles. A machine of the same metal takes just that. One coal lasts ${COAL_LASTS} seconds at full power.`;
 export const UPGRADES = { ...Ke.K_UPGRADES, ...Fu.U_UPGRADES, ...A.A_UPGRADES, ...E.P_UPGRADES,
   furnace: [{ name: 'Copper electric furnace', cost: { copper: 12, gear: 4, bracket: 2 }, needs: 'pit', plans: 'foreman' }, { name: 'Bronze electric furnace', cost: { bronze: 12, gear: 4, pane: 4 }, needs: 'marsh', plans: 'foreman' }, { name: 'Steel electric furnace', cost: { steel: 12, coil: 2, shell: 4 }, needs: 'flats', plans: 'foreman' }, { name: 'Skysteel electric furnace', cost: { skysteel: 12, coil: 4, moonsilver: 4 }, needs: 'garden', plans: 'foreman' }, { name: 'Dawnmetal electric furnace', cost: { dawnmetal: 10, coil: 5, embercore: 6 }, needs: 'epit', lock: 'crucible', plans: 'foreman' }, { name: 'Voltsteel electric furnace', cost: { voltsteel: 12, brightcoil: 1, zapwool: 6 }, needs: 'sden', plans: 'foreman' }],
-  pot:    [{ name: 'Bronze electric pot', cost: { bronze: 12, gear: 4, pane: 4, silver: 2 }, needs: 'marsh', plans: 'foreman' }, { name: 'Steel electric pot', cost: { steel: 12, coil: 2, shell: 4 }, needs: 'flats', plans: 'foreman' }, { name: 'Skysteel electric pot', cost: { skysteel: 12, coil: 4, moonsilver: 4 }, needs: 'garden', plans: 'foreman' }, { name: 'Dawnmetal electric pot', cost: { dawnmetal: 10, coil: 5, frostcore: 6 }, needs: 'epit', lock: 'crucible', plans: 'foreman' }, { name: 'Voltsteel electric pot', cost: { voltsteel: 12, brightcoil: 1, tarrope: 6 }, needs: 'sden', plans: 'foreman' }],
+  pot:    [{ name: 'Bronze electric foundry', cost: { bronze: 12, gear: 4, pane: 4, silver: 2 }, needs: 'marsh', plans: 'foreman' }, { name: 'Steel electric foundry', cost: { steel: 12, coil: 2, shell: 4 }, needs: 'flats', plans: 'foreman' }, { name: 'Skysteel electric foundry', cost: { skysteel: 12, coil: 4, moonsilver: 4 }, needs: 'garden', plans: 'foreman' }, { name: 'Dawnmetal electric foundry', cost: { dawnmetal: 10, coil: 5, frostcore: 6 }, needs: 'epit', lock: 'crucible', plans: 'foreman' }, { name: 'Voltsteel electric foundry', cost: { voltsteel: 12, brightcoil: 1, tarrope: 6 }, needs: 'sden', plans: 'foreman' }],
   dynamo: [{ name: 'Bronze dynamo', cost: { bronze: 11, gear: 5, amber: 5 }, needs: 'marsh', plans: 'foreman' }, { name: 'Steel dynamo', cost: { steel: 11, coil: 1, amber: 6 }, needs: 'bar', plans: 'foreman' }, { name: 'Skysteel dynamo', cost: { skysteel: 11, coil: 3, feather: 6 }, needs: 'ppit', plans: 'foreman' }, { name: 'Dawnmetal dynamo', cost: { dawnmetal: 11, coil: 5, embercore: 8 }, needs: 'epit', lock: 'crucible', plans: 'foreman' }, { name: 'Voltsteel dynamo', cost: { voltsteel: 11, brightcoil: 2, zapwool: 8 }, needs: 'sden', plans: 'foreman' }],
   motor:  [{ name: 'Bronze motor', cost: { bronze: 12, gear: 4, amber: 4 }, needs: 'marsh', plans: 'foreman' }, { name: 'Steel motor', cost: { steel: 12, coil: 2, shell: 4 }, needs: 'bar', plans: 'foreman' }, { name: 'Skysteel motor', cost: { skysteel: 12, coil: 3, feather: 6 }, needs: 'ppit', plans: 'foreman' }, { name: 'Dawnmetal motor', cost: { dawnmetal: 10, coil: 4, frostcore: 6 }, needs: 'epit', lock: 'crucible', plans: 'foreman' }, { name: 'Voltsteel motor', cost: { voltsteel: 12, brightcoil: 1, tarrope: 6 }, needs: 'sden', plans: 'foreman' }],
   picker: [{ name: 'Bronze picker', cost: { bronze: 10, gear: 6, shell: 6 }, needs: 'flats', plans: 'tidecap' }, { name: 'Skysteel picker', cost: { skysteel: 12, coil: 3, feather: 8, frostcore: 6 }, needs: 'fpit', plans: 'snuffer' }, { name: 'Dawnmetal picker', cost: { dawnmetal: 12, coil: 5, feather: 12, embercore: 8 }, needs: 'epit', lock: 'crucible', plans: 'snuffer' }, { name: 'Voltsteel picker', cost: { voltsteel: 14, brightcoil: 2, thorn: 10 }, needs: 'sden', plans: 'snuffer' }],
   jar:    [{ name: 'Silver rain jar', cost: { silver: 10, pane: 6, pearl: 4, shell: 6 }, needs: 'flats', plans: 'tidecap' }],
   kite:   [{ name: 'Moonsilver kite', cost: { moonsilver: 5, sail: 4, feather: 8 }, needs: 'garden', plans: 'snuffer' }],
 };
-// Every step up is a kit made at the workbench, then used on the machine. kitOf('pot', 1) is what makes a bronze pot a steel one.
+// Every step up is a kit made at the workbench, then used on the machine. kitOf('pot', 1) is what makes a bronze foundry a steel one.
 export const kitOf = (kind, v) => UPGRADES[kind]?.[v | 0] ? `kit${kind}${(v | 0) + 1}` : null;
 export const KITS = {}; for (const kind in UPGRADES) UPGRADES[kind].forEach((U, v) => { const k = kitOf(kind, v); KITS[k] = { kind, v }; ITEMS[k] = { name: U.name.replace(' electric', '') + ' upgrade' }; });
 // Metal trim: one bar gives these the colours of any metal you can make. Looks only. Fences that touch change together.
@@ -480,6 +480,7 @@ export const SHELVES = {
   house:   { name: 'House', icon: 'door', items: ['woodwall', 'wall', 'door', 'window', 'cot', 'mount', 'table', 'chair', 'bookcase', 'potplant', 'clock', 'tank', 'board', 'brick', 'claytile', 'rug'] },
   benches: { name: 'Stations', icon: 'bench',   items: ['bench', 'crate', 'trashcan', 'furnace', 'pot', 'kettle', 'trough', 'nest'] },
   machines: { name: 'Machines',   icon: 'recycler',    items: ['wellspring', 'pipe', 'dynamo', ...E.P_KINDS, 'picker', 'jar', 'kite', 'stormjar', 'lamp', 'petallamp'], empty: 'Beat bosses to learn how to make machines.' },
+  energy:  { name: 'Energy',      icon: 'bolt',    items: ['dynamo', 'mill', 'sun', 'tide', 'moon', 'stormjar', 'rod480', 'dawnheart', 'battery'], empty: 'Beat the Foreman to learn how to make power.' },
   cables:  { name: 'Cables',      icon: 'cable',   items: ['cable', 'cable4', 'cable16', 'bronzecable', 'bronzecable4', 'bronzecable16', 'steelcable', 'steelcable4', 'steelcable16', 'skycable', 'skycable4', 'skycable16', 'dawncable', 'dawncable4', 'dawncable16', 'voltcable', 'voltcable4', 'voltcable16', 'bronzewire', 'steelwire', 'skywire', 'dawnwire', 'voltwire', 'bare', 'pipe'], empty: 'Beat bosses to learn how to join machines up.' },
   upgrades: { name: 'Upgrades',   icon: 'kitpot2', items: ['pot', 'furnace', 'dynamo', ...Object.keys(E.P_UPGRADES), 'picker', 'jar', 'kite'].flatMap(k => UPGRADES[k].map((_, v) => kitOf(k, v))), empty: 'Beat the Foreman to learn how to make machines better.' },
   travel:  { name: 'Travel',      icon: 'post',    items: ['rail', 'erail', 'motor', 'post', 'dock', 'homespark', 'gate', 'lighttower'], empty: 'Reach more islands to learn faster ways around.' },
@@ -490,7 +491,7 @@ SHELVES.benches.items.splice(SHELVES.benches.items.indexOf('pot') + 1, 0, 'compr
 SHELVES.upgrades.items.push(...UPGRADES.kettle.map((_, v) => kitOf('kettle', v))); SHELVES.machines.items.unshift(...Object.keys(A.A_CRAFT)); for (const k in A.A_UPGRADES) SHELVES.upgrades.items.push(...UPGRADES[k].map((_, v) => kitOf(k, v)));
 SHELVES.parts.items.push('cloth', 'scale', 'compost', 'bait'); SHELVES.machines.items.push('glowlamp'); SHELVES.armor.items.splice(1, 0, 'scalecap', 'scalecoat');
 for (const k in F.F_WAYS) CRAFT[k].or = [...(CRAFT[k].or || []), ...F.F_WAYS[k]]; SHELVES.parts.items.push('thread', 'glow'); Re.ways(CRAFT); SHELVES.parts.items.push(...Object.keys(Re.V_CRAFT));
-SHELVES.machines.items = SHELVES.machines.items.filter(i => !SHELVES.cables.items.includes(i));
+SHELVES.machines.items = SHELVES.machines.items.filter(i => !SHELVES.cables.items.includes(i) && !SHELVES.energy.items.includes(i));
 // Everything machines can gather while the game is closed, for the whole world.
 export const AWAY_TOTAL = 30;
 
@@ -507,11 +508,11 @@ export const RECIPES = { ...Fu.U_RECIPES, ...L.L_RECIPES, ...E.P_RECIPES,
   salad:  { name: 'Salad', in: { saltleaf: 2, melon: 1 }, out: 'salad', secs: 5, mine: 'reef' },
   bake:   { name: 'Bake', in: { windbean: 2, bread: 1 }, out: 'bake', secs: 5, mine: 'peaks' },
   pie:    { name: 'Pie', in: { frostberry: 2, bread: 1 }, out: 'pie', secs: 5, mine: 'frost' },
-  // at = the machine that makes it, n = how many come out. hot = only electricity gets a pot that hot. Iron melts far above copper and tin.
-  // pot = how good the pot must be: 1 bronze electric, 2 steel electric. Each one opens the next metal.
+  // at = the machine that makes it, n = how many come out. hot = only electricity gets a foundry that hot. Iron melts far above copper and tin.
+  // pot = how good the foundry must be: 1 bronze electric, 2 steel electric. Each one opens the next metal.
   bronze: { name: 'Bronze', in: { copper: 1, tin: 1, coal: 1 }, out: 'bronze', n: 2, secs: 6, at: 'pot', needs: 'marsh' },
   skysteel: { name: 'Skysteel', in: { iron: 1, stormite: 1 }, out: 'skysteel', n: 2, secs: 6, at: 'pot', needs: 'ppit', hot: true, pot: 2 },
-  // Only the crucible's own fire is hot enough. Once its keepers are beaten, any mixing pot can borrow it.
+  // Only the crucible's own fire is hot enough. Once its keepers are beaten, any foundry can borrow it.
   dawnmetal: { name: 'Dawnmetal', in: { moonsilver: 1, rime: 1, emberite: 1 }, out: 'dawnmetal', secs: 6, at: 'pot', needs: 'epit', lock: 'crucible' },
   // For machines only, like steel and skysteel. Each tier of pot opens the metal of the next.
   voltsteel: { name: 'Voltsteel', in: { dawnmetal: 1, pearlsteel: 1, stormglass: 1 }, out: 'voltsteel', n: 2, secs: 8, at: 'pot', needs: 'sden', hot: true, pot: 4 },
@@ -633,7 +634,7 @@ export const LOCKS = {
   // This one holds a boss shut instead of an ore.
   court:   { isle: 'garden', foe: 'nshade', n: 8, name: 'The Lamp Court', what: 'night shades', boss: 'snuffer', done: 'Something south of the garden can hear you now.' },
   rimeore: { isle: 'fpit', foe: 'icebound', n: 6, name: 'The ice wall', what: 'the icebound' },
-  crucible: { isle: 'epit', foe: 'cinder', n: 6, name: 'The crucible', what: 'cinders', done: 'Mixing pots can now make dawnmetal.' },
+  crucible: { isle: 'epit', foe: 'cinder', n: 6, name: 'The crucible', what: 'cinders', done: 'Foundries can now make dawnmetal.' },
 };
 // Bosses. Each sleeps in its own arena until you come near with the right blade, and holds one piece
 // that a beacon repair needs. set: how long before a charge its line is fixed; until then it keeps turning to face you, turn radians a second. crack = the only moments when hits count in full.
@@ -690,7 +691,7 @@ export const FOES = {
   egg:    { name: 'Sand egg', blade: 1, hp: 8, speed: 0, dmg: 0, still: true, big: true, hatch: 8, into: 'spitter', drop: ['dust', 1], xp: 0 },
   tpearl: { name: 'Tide pearl', blade: 1, hp: 1, speed: 0, dmg: 0, still: true, big: true, plate: 3, feeds: .008, drop: ['dust', 1], xp: 0 },
   // Its wingbeat throws you back. It can't throw you off an edge.
-  moth:    { name: 'Gale moth', blade: 4, hp: 24, speed: 2.1, dmg: 1, wind: .9, rest: 1.3, drop: ['feather', 1], xp: 16, push: 3 },
+  moth:    { name: 'Gale moth', blade: 4, hp: 18, speed: 2.1, dmg: 1, wind: .9, rest: 1.3, drop: ['feather', 1], xp: 16, push: 3 },
   nshade:  { name: 'Night shade', blade: 4, hp: 24, speed: 2, dmg: 1, wind: .8, rest: 1.2, drop: ['petal', 2], xp: 16, twice: .6 },
   elder:   { name: 'Elder shade', blade: 1, hp: 24, speed: 1.35, dmg: 2, wind: .95, rest: 1.5, drop: ['spark', 3], xp: 18, big: true },
 };

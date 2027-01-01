@@ -2,7 +2,7 @@
 import assert from 'assert/strict'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import * as Q from '../js/quests.js'; import { pack, unpack } from '../js/save.js';
 const world = (stage = 0) => { const s = S.newWorld(5), p = S.join(s, 'a'); s.stage = stage; s.driftIn = s.skyNext = 1e9; s.sword = 1; s.tool = 2; s.gifts.start = s.made = true; s.fresh = false; for (const kind of ['bench', 'furnace', 'pot']) s.machines[s.nextId] = { id: s.nextId++, kind, x: 60, y: 70 + s.nextId, store: {} }; return { s, p }; }, on = s => S.glows(s).filter(Boolean).length;
 // one for each element
-assert.equal(R.WON, 6); assert.deepEqual([...R.GLOWS].sort(), Object.keys(R.ELEMENTS).sort()); assert.equal(R.GLOWS.at(-2), 'light'); assert.equal(R.GLOWS.at(-1), 'dark'); assert(R.REPAIRS.every((r, n) => !!r.el === n < R.WON)); assert(R.LIGHT.every((l, n) => !n || l > R.LIGHT[n - 1])); assert.equal(R.LIGHT.length, R.REPAIRS.length + 1);
+assert.equal(R.WON, 6); assert.deepEqual([...R.GLOWS].sort(), Object.keys(R.ELEMENTS).filter(el => el !== 'sun').sort()); assert.equal(R.GLOWS.at(-2), 'light'); assert.equal(R.GLOWS.at(-1), 'dark'); assert(R.REPAIRS.every((r, n) => !!r.el === n < R.WON)); assert(R.LIGHT.every((l, n) => !n || l > R.LIGHT[n - 1])); assert.equal(R.LIGHT.length, R.REPAIRS.length + 1);
 for (let n = 0; n <= R.REPAIRS.length; n++) { const { s } = world(n); assert.equal(on(s), Math.min(n, 6)); s.beaten.darksun = true; assert.equal(on(s), Math.min(n, 6) + 1); }
 // no repair needs magic, and nothing in one comes from growing, cooking or a rare catch
 for (const r of R.REPAIRS) for (const i in r.cost) assert(!R.FOOD[i] && !R.CROPS[i] && !/^(glass\d|prize|rare|ember$)/.test(i), i);

@@ -1,0 +1,7 @@
+// Cooking many batches in one go: each is paid for, and no more go in than fit.
+import assert from 'node:assert/strict'; import * as S from '../js/sim.js'; import * as Ke from '../js/kettle.js';
+const world = () => { const s = S.newWorld(5), p = S.join(s, 'a'), m = s.machines[80] = { id: 80, kind: 'kettle', x: p.x | 0, y: p.y | 0, store: {}, cd: 0 }; return { s, p, m, Q: S.kettleFor(p), act: a => { const ev = []; S.act(s, 'a', { t: 'brew', id: 80, a: 'fish', b: 'sunroot', ...a }, ev); return ev; } }; };
+{ const { s, m, Q, act } = world(); s.inv.fish = s.inv.sunroot = 99; const fit = Ke.fits(m, Q.makes); assert(fit > 2); act({ n: 3 }); assert.equal(m.pots.length, 3); assert.equal(s.inv.fish, 99 - 3 * Q.each); act({}); assert.equal(m.pots.length, 4, 'one without a number'); act({ n: 999 }); assert.equal(m.pots.length, fit); assert.equal(s.inv.sunroot, 99 - fit * Q.each); assert.equal(Ke.fits(m, Q.makes), 0); assert(act({ n: 1 }).some(e => e.e === 'no')); S.act(s, 'a', { t: 'cancel', id: 80 }, []); assert.equal(s.inv.fish, 99, 'all of it comes back'); }
+{ const { s, m, Q, act } = world(); s.inv.fish = 99; s.inv.sunroot = Q.each * 2 + Q.each - 1; act({ n: 9 }); assert.equal(m.pots.length, 2, 'stops when something runs out'); assert.equal(s.inv.sunroot, Q.each - 1); }
+for (const n of [0, -3, NaN, '2', {}, null, 1.9, Infinity]) { const { s, m, act } = world(); s.inv.fish = s.inv.sunroot = 99; act({ n }); assert(m.pots.length >= 1 && m.pots.length <= Ke.HOLD, String(n)); }
+console.log('loading many: ok');

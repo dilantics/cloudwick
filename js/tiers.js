@@ -16,7 +16,7 @@ export function recipe(s, kind, v, p) {
   const C = Object.hasOwn(R.UPGRADES, kind) && R.CRAFT[kind]; if (!C || !S.unlocked(s, C)) return null; const P = plan(s, { kind, v: 0 }, v, p); if (!P) return null;
   const cost = { ...C.in }; for (const i in P.cost) cost[i] = (cost[i] || 0) + P.cost[i]; return { ...P, cost };
 }
-// The tiers to offer there, best first: known, and its metals have been in hand once. So no pot that takes a metal only a better pot can mix.
+// The tiers to offer there, best first: known, and its metals have been in hand once. So no pot that takes a metal only a better foundry can mix.
 const smelted = new Set(Object.values(R.RECIPES).map(q => q.out)), held = (s, U) => Object.keys(U.cost).every(i => !smelted.has(i) || s.had?.[i]);
 export function offered(s, kind) {
   if (!R.CRAFT[kind] || !S.unlocked(s, R.CRAFT[kind])) return []; const l = [kind], n = top(s, { kind, v: 0 }); for (let v = 1; v <= n && (held(s, R.UPGRADES[kind][v - 1]) || s.had?.[R.kitOf(kind, v - 1)]); v++) l.unshift(kind + '+' + v); return l;

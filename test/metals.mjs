@@ -7,7 +7,7 @@ for (const m of bars) assert(ids.includes('bar_' + m), 'no quest for ' + m); R.T
 for (const n of all) { assert(n.cost && Object.keys(n.cost).length, n.id + ' has no cost'); assert(n.text.length > 30 && n.text.length < 330 && !/undefined|NaN|\[object|\.\.|\. \./.test(n.text), `${n.id} (${n.text.length}): ${n.text}`); if (process.argv[2]) console.log(`${n.name} | ${n.text}`); }
 // What it says is what the rules ask.
 const text = m => all.find(n => n.id === 'bar_' + m).text; for (const m in R.METALS) { const L = R.LOCKS[R.METALS[m].ore]; if (L) assert(text(m).includes(`${L.n} ${L.what.replace("the ", "")}`), m); assert.equal(/electric/.test(text(m)), !!R.RECIPES[m].hot, m); assert(text(m).includes(R.TOOLS[R.METALS[m].tool].name.toLowerCase()), m); }
-assert(/bronze electric pot/.test(text('steel')) && /1 fish oil/.test(text('steel')) && /2 seed oil/.test(text('steel')) && /steel electric pot/.test(text('skysteel')));
+assert(/bronze electric foundry/.test(text('steel')) && /1 fish oil/.test(text('steel')) && /2 seed oil/.test(text('steel')) && /steel electric foundry/.test(text('skysteel')));
 for (const P of Q.TABS.main.parts) if (P.order) assert.deepEqual(P.order.split(' ').sort(), Object.keys(P.at).sort(), P.name + ' orders every step');
 // A new world sees none of it, and the Quarry shows copper only.
 { const s = world(); assert(!Q.tabsOf(s, s.players.a).includes('metals')); s.found.quarry = true; assert.deepEqual(look(s, 'metals').parts.map(P => P.name), ['Copper']); s.found.pit = true; assert.deepEqual(look(s, 'metals').parts.map(P => P.name), ['Copper', 'Iron']); }
