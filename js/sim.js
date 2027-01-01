@@ -699,7 +699,7 @@ function doAct(s, pid, a, ev) {
       if (!C.hand && !atBench(s, p)) { no('Walk to a workbench first'); break; }
       if (R.ITEMS[a.kind].pack) { // a backpack goes straight on, and takes the place of the last one
         const n = R.ITEMS[a.kind].pack; if (n !== (s.pack | 0) + 1) break; if (!canPay(s, C.in, p)) { no('Not enough ' + missing(s, C.in, p)); break; } pay(s, C.in, p); s.pack = n; tidy(s); ev.push({ e: 'pack', n, slots: roomIn(s), x: p.x, y: p.y, pid }); break; }
-      if (R.ITEMS[a.kind].glass) { const n = R.ITEMS[a.kind].glass; if (n <= (s.magic?.glass | 0)) break; if (!canPay(s, C.in, p)) { no('Not enough ' + missing(s, C.in, p)); break; } pay(s, C.in, p); Mg.craftGlass(s, n, ev, p, pid); break; } // it goes straight into Wick's lantern
+      if (R.ITEMS[a.kind].glass) { const n = R.ITEMS[a.kind].glass; if (n !== (s.magic?.glass | 0) + 1) break; if (!canPay(s, C.in, p)) { no('Not enough ' + missing(s, C.in, p)); break; } pay(s, C.in, p); Mg.craftGlass(s, n, ev, p, pid); break; } // it goes straight into Wick's lantern
       if (R.ITEMS[a.kind].rod) { const n = R.ITEMS[a.kind].rod; if (n !== rodOf(s) + 1) break; if (!total(s, 'rod')) { no('Make a fishing rod first'); break; } if (!canPay(s, C.in, p)) { no('Not enough ' + missing(s, C.in, p)); break; } pay(s, C.in, p); s.rod = n; ev.push({ e: 'rod', n, x: p.x, y: p.y, pid }); break; } // it takes the old one's place
       const costOf = () => [C.in, ...(C.or || [])].find(c => canPay(s, c, p)) || C.in, first = costOf(); // some things can be made in more ways than one
       if (canPay(s, first, p) && !canCarry(s, a.kind) && !Object.keys(first).some(i => s.inv[i] > 0 && s.inv[i] <= first[i])) { no('Your bag is full'); break; }

@@ -1,0 +1,6 @@
+// Lantern glasses are made one after another.
+import assert from 'node:assert/strict'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import { pack, unpack } from '../js/save.js';
+const world = glass => { const s = S.newWorld(5), p = S.join(s, 'a'); for (const k in R.ISLANDS) s.found[k] = true; for (const k in R.BOSSES) s.beaten[k] = true; s.tool = 9; s.pack = 3; s.magic = { ...(s.magic || {}), glass }; s.machines = { 900: { id: 900, kind: 'bench', x: p.x | 0, y: p.y | 0, store: {}, cd: 0 } }; const make = n => { for (const i in R.GLASSES[n].in) s.inv[i] = R.GLASSES[n].in[i]; S.act(s, 'a', { t: 'craft', kind: 'glass' + n, n: 1 }, []); return Object.keys(R.GLASSES[n].in).every(i => s.inv[i] === 0); }; return { s, make }; }, last = R.GLASSES.length - 1;
+{ const { s, make } = world(0); for (let n = 1; n <= last; n++) { for (let k = 1; k <= last; k++) if (k !== n) { assert(!make(k), `glass ${k} after ${n - 1} costs nothing`); assert.equal(s.magic.glass, n - 1); } assert(make(n)); assert.equal(s.magic.glass, n); } }
+{ const { s, make } = world(4), t = unpack(pack(s)).s; assert.equal(t.magic.glass, 4, 'a world that skipped some keeps its glass'); assert(!make(2)); assert(make(5)); assert.equal(s.magic.glass, 5); }
+console.log('glasses in order: ok');
