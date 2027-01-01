@@ -13,7 +13,7 @@ export const CANS = map(C => C), CAN_IDS = Object.keys(CANS);
 export const CAN_GIFT = 'can3';   // what a farmer who had the old free watering gets, once: the same 3 by 3 beds
 export const CAN_ITEMS = map(C => ({ name: C.name + ' watering can' }));
 export const CAN_PLACE = map((_, n) => ['water', 'can' + (n + 1)]);
-export const CAN_USES = map(C => ({ cost: {}, blurb: `Tap a growing crop to water ${C.covers}. Tap a lake or your spring to fill it.` }));
+export const CAN_USES = map(C => ({ cost: {}, blurb: `Waters ${C.covers}. Fill it at a lake or your spring.` }));
 export const CAN_CRAFT = map(C => ({ in: C.in, n: 1, once: true, ...C.at }));
 export const CAN_GEAR = map(C => ({ name: C.name + ' watering can', uses: C.holds, water: true })); // its bar is the water left
-export const CAN_WHERE = map(C => `Waters ${C.covers} for ${C.wet} seconds, ${C.holds} times. Crops grow twice as fast while wet. Fill it at a lake or your spring.`);
+export const CAN_WHERE = map(C => `Waters ${C.covers}, ${C.holds} times. Wet crops grow twice as fast.`);

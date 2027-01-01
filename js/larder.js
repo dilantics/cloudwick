@@ -7,9 +7,9 @@ export const RICH = { speed: 2, more: 1 };     // a fertilized crop grows this m
 
 export const L_ITEMS = { flax: { name: 'Flax' }, scale: { name: 'Fish scales' }, glow: { name: 'Glow drops' }, compost: { name: 'Fertilizer' }, bait: { name: 'Bait' }, glowlamp: { name: 'Glow lamp' } };
 export const L_PLACE = { flax: ['sow', 'flax'], compost: ['rich', 'compost'], glowlamp: ['machine', 'glowlamp'] };
-export const L_USES = { compost: { cost: { compost: 1 }, blurb: 'Tap a growing crop. It grows twice as fast and gives one more.' }, flax: { cost: { flax: 1 }, blurb: 'Tap a garden bed to plant it. One gives two or more.' } };
+export const L_USES = { compost: { cost: { compost: 1 }, blurb: 'A crop grows twice as fast and gives one more.' }, flax: { cost: { flax: 1 }, blurb: 'Tap a garden bed to plant it. One gives two or more.' } };
 export const L_CROPS = { flax: { name: 'Flax', secs: 90, seed: 'flax', out: { flax: 2 }, xp: [6, 5] } };
-export const L_MACHINES = { glowlamp: { cost: { glowlamp: 1 }, safe: 4, blurb: 'Nothing from the dark comes within 4 tiles of it.' } };
+export const L_MACHINES = { glowlamp: { cost: { glowlamp: 1 }, safe: 4, blurb: 'Keeps dark creatures 4 tiles away.' } };
 // seen = shown once that thing has ever been held. or = a list of other ways to pay. also = what comes along with it. alt = the world gives this too, so nothing plans on making it.
 export const L_CRAFT = {
   compost:  { in: { fish: 1, fibre: 2 }, n: 3, hand: true, seen: ['fish', 'shroom'] },
@@ -20,7 +20,7 @@ export const L_CRAFT = {
 };
 export const CORD_OR = [{ flax: 2 }];
 export const L_RECIPES = { straw: { name: 'Coal from straw', in: { wheat: 3 }, out: 'coal', n: 2, secs: 4, seen: 'wheat' } };
-export const L_WHERE = { flax: 'Hides in tall grass now and then, once you have reached the Dunes. Plant one to grow more. It makes cord and sailcloth.', glow: 'Fish that bite after dark leave some, and so does a rare find pressed at a workbench.' };
+export const L_WHERE = { flax: 'Hides in tall grass now and then. Plant one to grow more. Makes cord and sailcloth.', glow: 'From fish that bite after dark, or a rare find at a workbench.' };
 // The set goes before the metal ones, so better metal still takes its place by itself.
 export const L_SETS = { scale: { name: 'Fishscale', needs: 'dunes', drop: 'cord', power: 'Slow burn', does: 'You get hungry a third slower.', hunger: 2 / 3 } };
 export const SCALES = { cap: 6, coat: 12 }, SCALE_TONE = ['#2f6f7f', '#4fa3ac', '#8fd6d0', '#e0fff4'];

@@ -33,4 +33,4 @@ export function restore(s, o, num) {
 const the = n => n.replace(/^The /, 'the ');
 export const where = id => { const F = R.FISHES[id], I = R.ISLANDS[F.region]; return F.lake ? `${the(R.LAKES[F.region].name)}${F.region === 'home' || /marsh|quarry/i.test(R.LAKES[F.region].name) ? '' : ', ' + the(I.name)}` : F.region === 'home' ? 'the clouds around Home' : `the clouds around ${the(I.name)}`; };
 export const dark = id => R.FISHES[id].kind === 2;
-export const task = s => { const q = s.gulp; return !q ? 'Say hello on the Meadow, at the edge of the pond.' : !q.id ? 'Nothing more today. The next request comes in the morning.' : q.got ? `You caught the ${R.FISHES[q.id].name}. Show it to Gulp on the Meadow.` : `Now: a ${R.FISHES[q.id].name}, from ${where(q.id)}${dark(q.id) ? ', after dark' : ''}.`; };
+export const task = s => { const q = s.gulp; return !q ? 'Say hello on the Meadow, at the edge of the pond.' : !q.id ? 'Nothing more today. Come back in the morning.' : q.got ? `You caught the ${R.FISHES[q.id].name}. Show it to Gulp on the Meadow.` : `Now: a ${R.FISHES[q.id].name}, from ${where(q.id)}${dark(q.id) ? ', after dark' : ''}.`; };

@@ -21,14 +21,14 @@ export const KINDS = { plant: PLANT,
   },
   // Slide until something stops you. Pick up every spark, then stop on the star.
   slide: {
-    say: 'Ice! You slide until something stops you. Gather the sparks, then stop on the star.',
+    say: 'You slide until something stops you. Gather the sparks, then stop on the star.',
     start: L => { const G = grid(L); return { G, me: find(G, '@')[0], left: find(G, '*'), goal: find(G, 'G')[0] }; },
     move: (s, d) => { let me = s.me, left = s.left; for (let n; (n = go(s.G, me, d)) >= 0;) { me = n; if (left.includes(n)) left = left.filter(q => q !== n); } return me === s.me ? null : { ...s, me, left }; },
     tap: (s, i) => toward(s.G, s.me, i), moves: () => [0, 1, 2, 3], done: s => s.me === s.goal && !s.left.length, id: s => s.me + ':' + s.left,
   },
   // One path over every tile, never twice.
   stroke: {
-    say: 'Grow one path over every tile, without crossing it. Tap the next tile.',
+    say: 'Grow one path over every tile without crossing it.',
     start: L => { const G = grid(L); return { G, path: find(G, '@'), n: G.c.filter(c => c !== '#').length }; },
     move: (s, i) => near(s.G, s.path[s.path.length - 1], i) < 0 || s.path.includes(i) ? null : { ...s, path: [...s.path, i] },
     tap: (s, i) => i, moves: s => DIR.map((_, d) => go(s.G, s.path[s.path.length - 1], d)).filter(i => i >= 0), done: s => s.path.length === s.n, id: s => s.path[s.path.length - 1] + ':' + [...s.path].sort((a, b) => a - b),
@@ -63,7 +63,7 @@ export const KINDS = { plant: PLANT,
   },
   // Pour from pool to pool until the marked one is right.
   pour: {
-    say: 'Tap a pool, then where to pour it. It pours until one is empty or one is full.',
+    say: 'Tap a pool, then where to pour it.',
     start: L => ({ cap: L.cap, a: [...L.a], goal: L.goal }),
     move: (s, m) => { const f = m >> 3, t = m & 7, n = Math.min(s.a[f], s.cap[t] - s.a[t]); if (f === t || !(n > 0)) return null; const a = [...s.a]; a[f] -= n; a[t] += n; return { ...s, a }; },
     moves: s => s.a.flatMap((_, f) => s.a.map((_, t) => f * 8 + t)), done: s => s.a[s.goal[0]] === s.goal[1], id: s => s.a.join(),

@@ -6,7 +6,7 @@ export const available = () => saves() || together();
 // Things both players should hear about, whoever did them.
 export const SHARED = new Set(['repair', 'found', 'gift', 'unseal', 'won', 'gen', 'helped', 'room']);
 export function setup(ctx) { m = ctx; const q = new URLSearchParams(location.search).get('join'); if (q && together()) { invited = q.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); history.replaceState(null, '', location.pathname); } }
-const WHY = { closed: 'No open world has that code. Check it, and ask your friend to keep their game open.', full: 'Someone else is already playing there.', taken: 'Could not open a room. Try again.', unreachable: 'Could not connect. Check your internet and try again.', version: 'One of you has an older version of the game. Refresh both pages.', none: 'Your friend’s game did not answer. Ask them to open it and tap Invite a friend.' };
+const WHY = { closed: 'No open world has that code. Your friend\u2019s game has to be open.', full: 'Someone else is already playing there.', taken: 'Could not open a room. Try again.', unreachable: 'Could not connect. Check your internet and try again.', version: 'One of you has an older version of the game. Refresh both pages.', none: 'No answer. Ask your friend to tap Invite a friend.' };
 const text = () => m.pack(m.state()), textOf = id => id === W.current() && !m.remote() ? text() : W.text(id), EVERY = 60000, IDLE = 5 * 60000; // how often a world goes online, and how often if nobody did anything
 const again = () => m.redraw(), say = t => { said = t; again(); };
 const task = async (name, fn) => { if (busy) return; busy = name; said = ''; again(); try { await fn(); } catch (e) { console.warn('online:', e?.message || e); said = e?.why ? WHY[e.why] : e?.code === 'confirm' ? 'New accounts are not switched on yet. Try again later.' : C.why(e); } busy = ''; again(); };
@@ -38,7 +38,7 @@ async function round() {
       else if (what === 'drop') W.drop(id); else if (what === 'push') await send(id);
     } catch (e) { trouble = e; } if (!here()) return;
   }
-  pushAt = performance.now(); if (trouble) { state = 'offline'; throw trouble; } state = 'saved'; okAt = Date.now(); looked = l0; if (copied) m.toast('This world was also played somewhere else. Both are in your list now.', copied, 5);
+  pushAt = performance.now(); if (trouble) { state = 'offline'; throw trouble; } state = 'saved'; okAt = Date.now(); looked = l0; if (copied) m.toast('This world was also played elsewhere. Both are in your list.', copied, 5);
 }
 const send = async id => { if (!await C.push(me.id, id, textOf(id))) throw new Error('saved somewhere else at the same moment'); };
 // What a player would notice: who stands where, what they carry, what stands in the world. Clocks and growing plants alone are no reason to save online.
@@ -61,7 +61,7 @@ export function saved(kept) {
 // ---------- the list of worlds
 const mins = n => n < 60 ? `${n} min` : `${Math.floor(n / 60)} h ${n % 60} min`, about = w => { if (w.mins == null) try { const o = JSON.parse(W.text(w.id)), s = o.s; w.stage = s.stage; w.six = o.rev >= 14 ? 1 : undefined; w.mins = Math.round(s.time / 60); } catch {} const n = W.rungs(w), up = n - R.WON; return `${up < 0 ? `${n} of ${R.WON} repairs` : up ? `Beacon lit, ${up} of ${R.REPAIRS.length - R.WON} upgrades` : 'Beacon lit'}, ${mins(w.mins || 0)}`; };
 // Opens another world. The one that was open is already written down.
-const readable = id => { if (m.reads(W.text(id))) return true; m.toast('It was saved by a newer version of the game. Refresh the page, then open it.', 'Refresh to play this world', 6); return false; };
+const readable = id => { if (m.reads(W.text(id))) return true; m.toast('Refresh the page, then open it.', 'Refresh to play this world', 6); return false; };
 function open(id, quiet) { if (room) stop(); W.choose(id); m.home(); if (!quiet) { m.close(); m.toast('', W.world(id)?.name || ''); } }
 export function addWorld(state, name, kind) { if (W.all().length >= W.MOST) return false; m.save(); put(); if (room) stop(); W.choose(W.add(null, { name, class: kind || undefined })); m.begin(state); if (kind) m.send({ t: 'class', skill: kind }); m.play(); m.save(); put(); return true; }
 function erase(id) { const mine = id === W.current(), was = W.world(id); if (mine && room) stop(); W.bin(id); if (mine) { const next = W.all()[0]; if (next) W.choose(next.id); m.home(); m.save(); } if (me && was.owner === me.id) task('bin', sync); m.toast(`${was.name} is gone`); }
@@ -102,25 +102,25 @@ function mine(out) {
 export function row() { if (!available()) return ''; const { el, btn } = m; return el('div', 'line', together() ? 'Play together' : 'Online', btn('pick', m.remote() || room ? 'Playing' : 'Open', () => { form = false; m.show(panel); })); }
 export function panel() {
   const { el, btn } = m; if (m.again(['net', me?.id, form, state, said, busy, code, !!room?.guest, m.remote(), !!link].join('|'))) return; const note = said || busy ? el('p', 'net', said || 'One moment…') : null;
-  if (m.remote()) return m.sheet('Playing together', 'You are in your friend’s world. Your own world is safe and waiting. You have your own bag here. It and your skills are kept in this world for next time. Put things in a chest to share them.', el('div', 'row', btn('act', 'Go back to my world', () => leave('You are back in your own world'))));
+  if (m.remote()) return m.sheet('Playing together', 'You are in your friend’s world, with your own bag. Share things through a chest.', el('div', 'row', btn('act', 'Go back to my world', () => leave('You are back in your own world'))));
   const field = (type, hint, auto) => { const i = document.createElement('input'); i.type = type; i.placeholder = i.ariaLabel = hint; i.autocomplete = auto; i.autocapitalize = 'none'; i.spellcheck = false; return i; };
   if (form && !me) {
     const old = m.sheetEl().querySelector('.user')?.value || '', oldPass = m.sheetEl().querySelector('input[type=password]')?.value || '', mail = Object.assign(field('text', 'Username', 'username'), { className: 'user', maxLength: 16 }), pass = field('password', 'Password, 8 or more characters', 'current-password'); mail.value = old; pass.value = oldPass;
     const go = fn => { const a = mail.value.trim(), b = pass.value; if (!C.okName(a) || b.length < 8) { note2.textContent = !C.okName(a) ? 'A username has 3 to 16 letters, numbers or _.' : 'Use at least 8 characters for the password.'; return; } task('account', async () => { me = await fn(a, b); form = !m.started(); pushAt = 0; call(nameOf(me)); await sync(); }); }, note2 = el('p', 'net', said || (busy ? 'One moment…' : ''));
     const f = document.createElement('form'); f.append(mail, pass); f.onsubmit = e => { e.preventDefault(); go(C.signIn); };
     f.append(el('div', 'row', btn('act', 'Sign in', () => {}, busy), Object.assign(btn('act alt', 'Make account', () => go(C.signUp), busy), { type: 'button' })));
-    return m.sheet('Save online', 'An account saves your worlds online, so you can carry on from any phone or computer. You can always play without one.', f, note2, el('small', '', 'Your friends see your username over your head. Keep your password somewhere safe, because there is no way to reset it.'));
+    return m.sheet('Save online', 'An account saves your worlds online, for any phone or computer.', f, note2, el('small', '', 'Friends see your username. Your password can’t be reset, so keep it safe.'));
   }
-  if (form && me) return m.sheet('Your account', 'Your worlds are saved online every minute while you play. Sign in with the same username on another phone or computer to carry on there.', ...mine(true), note);
+  if (form && me) return m.sheet('Your account', 'Your worlds are saved online every minute. Sign in on another device to carry on there.', ...mine(true), note);
   if (!m.started() && !me) {
     const c = field('text', 'Friend’s code', 'off'), i = field('text', 'Your name', 'nickname'); c.maxLength = 8; c.className = 'codein'; c.autocapitalize = 'characters'; i.maxLength = 16; i.className = 'myname'; i.value = W.myName(); i.onchange = () => call(i.value);
-    return m.sheet('Join a world', 'Your friend gets a code from “Invite a friend” in their settings. You have your own bag there, and your own worlds stay as they are.', el('div', 'line', 'Your name', i), el('div', 'row', c, btn('act', 'Join', () => c.value.trim() ? task('room', () => enter(c.value)) : c.focus(), busy)), note);
+    return m.sheet('Join a world', 'Your friend finds the code under “Invite a friend” in their settings.', el('div', 'line', 'Your name', i), el('div', 'row', c, btn('act', 'Join', () => c.value.trim() ? task('room', () => enter(c.value)) : c.focus(), busy)), note);
   }
   const kids = [], alone = !saves();
   if (!together()) ; else if (code) kids.push(el('p', '', room?.guest ? friend() + ' is here.' : 'Send your friend this link, or tell them the code. Keep your game open.'), el('div', 'code', code), el('div', 'row', btn('act', navigator.share ? 'Send the link' : 'Copy the link', share), btn('act alt', 'Stop', () => { stop(); m.toast('You are playing on your own again'); again(); })), el('div', 'row', btn('act alt', 'Use a new code', () => task('room', async () => { stop(); await host(true); }), busy)));
-  else { const c = field('text', 'Friend’s code', 'off'); c.maxLength = 8; c.className = 'codein'; c.autocapitalize = 'characters'; kids.push(el('p', '', 'Two players share one world. Each has their own bag and skills, and chests are shared. Your friend needs no account, but with one their things follow them to any device.'), el('div', 'row', m.started() ? btn('act', 'Invite a friend', () => task('room', () => host()), busy) : 'To invite a friend, open your world first. The button is in its settings.'), el('div', 'row', c, btn('act alt', 'Join', () => c.value.trim() ? task('room', () => enter(c.value)) : c.focus(), busy))); }
+  else { const c = field('text', 'Friend’s code', 'off'); c.maxLength = 8; c.className = 'codein'; c.autocapitalize = 'characters'; kids.push(el('p', '', 'Two players share one world. Bags are separate, chests are shared. No account needed.'), el('div', 'row', m.started() ? btn('act', 'Invite a friend', () => task('room', () => host()), busy) : 'To invite a friend, open your world and go to settings.'), el('div', 'row', c, btn('act alt', 'Join', () => c.value.trim() ? task('room', () => enter(c.value)) : c.focus(), busy))); }
   if (together() && !me) { const i = field('text', 'Your name', 'nickname'); i.maxLength = 16; i.className = 'myname'; i.value = W.myName(); i.onchange = () => call(i.value); kids.unshift(el('div', 'line', 'Your name', i)); }
-  const known = Object.values(m.state().guests || {}).map(p => p.name).filter(Boolean); if (known.length) kids.push(el('small', 'who', `This world keeps the bag and skills of ${known.slice(-6).join(', ')} for next time.`));
+  const known = Object.values(m.state().guests || {}).map(p => p.name).filter(Boolean); if (known.length) kids.push(el('small', 'who', `Saved here: ${known.slice(-6).join(', ')}.`));
   if (note) kids.push(note); if (me) kids.push(...mine(!code)); else if (!alone && !code) kids.push(el('div', 'line', 'Save your worlds online', btn('pick', 'Sign in', () => { form = true; said = ''; again(); })));
   m.sheet(together() ? 'Play together' : 'Online', '', ...kids);
 }

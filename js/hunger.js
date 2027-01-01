@@ -2,7 +2,7 @@
 // Nothing here touches the world: sim.js calls it, main.js reads it.
 import { T_FILLS } from './feasts.js';
 export const BARS = 10, SECS = 60, LOAVES = 10; // LOAVES wait in the first chest, and older worlds and new friends get them once
-export const MEND = 5, SLUGGISH = 2;     // at this many bars or fewer: hearts stop coming back, and Wick gets slow
+export const MEND = 5, SLUGGISH = 2;     // at this many bars or fewer: hearts stop healing, and Wick gets slow
 export const SLOW = { walk: .7, act: .7 };
 export const STARVE = 10, WAKE = 6;      // at no bars, a heart goes every STARVE seconds. Whoever faints wakes with WAKE bars or more
 export const REST = 30;                  // after this long standing about with nothing to do, hunger waits too
@@ -35,5 +35,5 @@ export const shown = p => Array.from({ length: BARS }, (_, i) => { const at = v 
 export const card = (p, rate = 1) => {
   const l = shown(p), sum = i => l.reduce((n, a) => n + a[i], 0) / 2, food = p.food ?? BARS, kept = sum(1), m = (food + (p.sated ?? 0)) * SECS / 60 / rate, at = food <= 0 ? 0 : food <= SLUGGISH ? SLUGGISH : food <= MEND ? MEND : null;
   return { have: `${sum(0)} of ${BARS} bars${kept ? `, ${kept} golden` : ''}`, lasts: food <= 0 ? 'Wick is starving.' : m < 1.5 ? 'Empty in about a minute.' : `Empty in about ${Math.round(m)} minutes.`,
-    steps: [[MEND, 'hearts stop coming back'], [SLUGGISH, 'Wick walks and works slower'], [0, `a heart goes out every ${STARVE} seconds`]].map(([n, t]) => ({ n, text: `At ${n} bars, ${t}.`, on: at !== null && n >= at })) };
+    steps: [[MEND, 'hearts stop healing'], [SLUGGISH, 'Wick walks and works slower'], [0, `a heart goes out every ${STARVE} seconds`]].map(([n, t]) => ({ n, text: `At ${n} bars, ${t}.`, on: at !== null && n >= at })) };
 };

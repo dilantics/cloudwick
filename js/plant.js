@@ -16,7 +16,7 @@ export function answers(L, max = 2) {
   go(0); return [...out.values()];
 }
 export const PLANT = {
-  say: 'Give each tree a sapling right beside it. Saplings never touch, not even at the corners. The numbers say how many go in each row and column.',
+  say: 'One sapling beside each tree. Saplings never touch, even at corners. Numbers count each row and column.',
   start: L => ({ G: { w: L.rows[0].length, h: L.rows.length, c: [...L.rows.join('')] }, on: [...L.rows.join('')].map(() => false), row: L.row, col: L.col }),
   move: (s, i) => { if (s.G.c[i] !== '.') return null; const on = [...s.on]; on[i] = !on[i]; return { ...s, on }; },
   tap: (s, i) => i, moves: s => s.G.c.map((c, i) => c === '.' ? i : -1).filter(i => i >= 0), id: s => s.on.map(Number).join(''),

@@ -2,9 +2,9 @@
 // the beds around it wet, like the spring at Home. Next to lava it makes one block of stone at a time, like water you poured.
 export const N_ITEMS = { wellspring: { name: 'Wellspring' } };
 export const N_PLACE = { wellspring: ['machine', 'wellspring'] };
-export const N_MACHINES = { wellspring: { cost: { wellspring: 1 }, blurb: 'Water that never runs dry. Fill any number of buckets and watering cans here. Beds close by count as watered.' } };
+export const N_MACHINES = { wellspring: { cost: { wellspring: 1 }, blurb: 'Endless water for buckets, cans and beds close by.' } };
 export const N_CRAFT = { wellspring: { in: { stone: 40, pearl: 4, waterbucket: 2 }, n: 1, also: { bucket: 2 }, back: 'You get the two buckets back, empty.', needs: 'reef', magic: 'water' } };
-export const N_WHERE = { wellspring: 'Make it at a workbench, once Water magic is yours.' };
+export const N_WHERE = { wellspring: 'Make it at a workbench, with Water magic.' };
 export const is = m => m.kind === 'wellspring';
 // Water that no bucket can empty: the melted spring, or a wellspring.
 export const flows = m => (m.kind === 'ice' && m.left <= 0) || is(m);

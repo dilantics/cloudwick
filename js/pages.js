@@ -21,21 +21,21 @@ function lamps(U) {
   const { el, s } = U, n = S.lamps(s), boss = Object.keys(R.LAMPS).find(k => S.dim(s, k)), [way, id] = (U.leaf || '').split(':'), W = WAYS[way], seen = W && s.found[W.at(id)];
   const face = (w, k) => w === 'people' ? U.drawn('hammer', [U.art.people[k]].flat()[0]) : w === 'shrines' ? U.drawn('hammer', U.art.shrine(k)[W_LIT(s, k)]) : U.img(R.MINES[k].mark, '');
   return [head(U, 'Lamps by the beacon', `${n} of ${S.LAMPS_ALL} lit`),
-    el('p', '', 'Some bosses stay asleep until enough lamps are lit. You light one by helping a sky creature, finishing a shrine or clearing a mine. A lit lamp stays lit.'),
+    el('p', '', 'Some bosses need lit lamps to wake. Help a sky creature, finish a shrine or clear a mine to light one.'),
     el('div', 'part lampnext', U.img('lamp', ''), el('div', '', el('b', '', boss ? `${S.dim(s, boss)} more to wake ${the(R.FOES[boss].name)}` : 'Enough are lit for every boss'), boss ? el('small', '', `It needs ${R.LAMPS[boss]}, and you have ${n}.`) : null)),
-    W ? note(U, seen ? W.name(id) : 'Not found yet', seen ? W.text(s, id, U) : 'Somewhere you have not been yet.') : note(U, 'Which ones are left?', 'Faded ones are not lit yet. Tap one to see where it is.'),
+    W ? note(U, seen ? W.name(id) : 'Not found yet', seen ? W.text(s, id, U) : 'Somewhere you have not been yet.') : note(U, 'Which ones are left?', 'Tap a faded one to see where it is.'),
     ...Object.entries(WAYS).flatMap(([w, Y]) => [head(U, Y.title, `${Y.list.filter(k => Y.done(s, k)).length} of ${Y.list.length}`), el('p', 'each', Y.how), el('div', 'grid leafs', ...Y.list.map(k => {
       const t = w + ':' + k, b = U.btn('cell' + (Y.done(s, k) ? '' : s.found[Y.at(k)] ? ' unlit' : ' shade') + (U.leaf === t ? ' on' : ''), '', () => U.pick(t)); b.append(face(w, k)); b.dataset.leaf = t; b.ariaLabel = (s.found[Y.at(k)] ? Y.name(k) : 'Not found yet') + (Y.done(s, k) ? ', lit' : ''); return b; }))]),
-    ...(S.lampsOf(s).shrines ? [el('h3', '', 'Shrine switches'), el('p', 'each', 'A finished shrine can calm one dark place, so fewer creatures come. Leave it off when you want what they drop.'), ...Object.keys(R.SHRINES).filter(k => S.blessed(s, k)).map(U.calmSwitch)] : [])];
+    ...(S.lampsOf(s).shrines ? [el('h3', '', 'Shrine switches'), el('p', 'each', 'On: fewer creatures come there.'), ...Object.keys(R.SHRINES).filter(k => S.blessed(s, k)).map(U.calmSwitch)] : [])];
 }
 const W_LIT = (s, k) => S.blessed(s, k) ? 3 : 0;
 function pictures(U) {
   const { el, s } = U, n = PICS.filter(k => s.secrets[k]).length, id = U.leaf, C = R.SECRETS[id], got = s.secrets[id], worn = U.worn || '';
   const dot = (k, name, tone) => { const b = U.btn('dye', '', () => U.send({ t: 'scarf', id: k || null })); b.style.background = `linear-gradient(${tone[2]} 0 30%, ${tone[1]} 30% 72%, ${tone[0]} 72%)`; b.ariaPressed = worn === k; b.ariaLabel = name + ' scarf'; return b; };
   return [head(U, 'Pictures', `${n} of 10 found`),
-    el('p', '', 'Ten islands each hide one small place, such as a flooded shaft or a sealed door. Open it to find a picture and a scarf in a new color.'),
+    el('p', '', 'Ten islands each hide a picture and a scarf.'),
     !C ? note(U, n < 10 ? 'Where are the rest?' : 'All ten found', n < 10 ? 'Tap a question mark for a hint.' : 'Every hidden place is open.') : !s.found[id] ? note(U, 'Not found yet', 'On an island you have not been to yet.') : note(U, C.name, got ? `${on(id)}. It held the ${C.scarf.toLowerCase()} scarf.` : `${on(id)}. ${S.secretOpen(s, id) ? 'Walk up to it and it will open.' : U.wants(C.need)}`),
     el('div', 'photos', ...PICS.map(k => { const b = U.btn('photo' + (id === k ? ' on' : ''), '', () => U.pick(k)); b.append(s.secrets[k] ? U.shown(R.SECRETS[k].pic) : el('div', 'blank', '?')); b.dataset.leaf = k; b.ariaLabel = s.secrets[k] ? R.SECRETS[k].name : 'Not found yet'; return b; })),
-    el('h3', '', 'Scarf'), el('p', 'each', 'Pictures and finished pages of this book each bring one.'), el('div', 'dyes', dot('', 'Coral', ['#b83a3a', '#e85b45', '#ff8d63']), ...PICS.filter(k => s.secrets[k]).map(k => dot(k, R.SECRETS[k].scarf, R.SECRETS[k].tone)), ...Object.keys(R.PAGES).filter(k => s.pages?.[k]).map(k => dot(k, R.PAGES[k].scarf, R.PAGES[k].tone)), ...(gulpScarf(s) ? [dot('gulp', R.scarfOf('gulp').scarf, R.scarfOf('gulp').tone)] : []))];
+    el('h3', '', 'Scarf'), el('p', 'each', 'From pictures and finished pages.'), el('div', 'dyes', dot('', 'Coral', ['#b83a3a', '#e85b45', '#ff8d63']), ...PICS.filter(k => s.secrets[k]).map(k => dot(k, R.SECRETS[k].scarf, R.SECRETS[k].tone)), ...Object.keys(R.PAGES).filter(k => s.pages?.[k]).map(k => dot(k, R.PAGES[k].scarf, R.PAGES[k].tone)), ...(gulpScarf(s) ? [dot('gulp', R.scarfOf('gulp').scarf, R.scarfOf('gulp').tone)] : []))];
 }
 export const body = (tab, U) => (tab === 'lamps' ? lamps : pictures)(U);

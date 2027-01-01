@@ -57,7 +57,7 @@ export const CRAB = { each: 2, back: 180, near: 1.9, pace: 1.7, rest: .35 }; // 
 // Better rods. Each takes the place of the last one, and costs prize fish.
 export const RODS = [
   { name: 'Fishing rod' },
-  { name: 'Tin rod', in: { tin: 4, thread: 4, prize: 1 }, needs: 'dunes', does: 'Fish bite a fifth sooner, prizes come more often, and the line holds a little longer.' },
-  { name: 'Silver rod', in: { silver: 4, cord: 2, prize: 2 }, needs: 'bar', does: 'Fish bite two fifths sooner, you can cast farther, and the line holds longer.' },
-  { name: 'Rime rod', in: { rime: 4, coil: 1, prize: 4 }, needs: 'fpit', does: 'Fish bite in half the time, prizes come often, and the line is hard to snap.' }];
+  { name: 'Tin rod', in: { tin: 4, thread: 4, prize: 1 }, needs: 'dunes', does: 'Fish bite a fifth sooner, and prizes come more often.' },
+  { name: 'Silver rod', in: { silver: 4, cord: 2, prize: 2 }, needs: 'bar', does: 'Fish bite two fifths sooner, and you cast farther.' },
+  { name: 'Rime rod', in: { rime: 4, coil: 1, prize: 4 }, needs: 'fpit', does: 'Fish bite in half the time, and the line is hard to snap.' }];
 export const BITES = [1, .8, .6, .5], CASTS = [5, 5, 7, 7];

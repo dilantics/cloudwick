@@ -21,7 +21,7 @@ function solid(s) {
 }
 export const holds = (s, k) => s.stats?.sunAt > 0 || reading.has(s) || solid(s).has(k);
 export const gone = (s, k, isle) => isle === 'dark' && !holds(s, k);
-export const noBuild = (s, x, y) => on(x, y) && !holds(s, key(x, y)) && 'Nothing holds in the dark. Set a lamp at the edge of the light';
+export const noBuild = (s, x, y) => on(x, y) && !holds(s, key(x, y)) && 'Too dark. Set a lamp at the edge of the light';
 export const noGround = noBuild;
 export const dull = (s, k, n) => n.k === 'sunore' && !holds(s, k) && 'It is out in the dark. Bring a lamp closer';
 const seen = new WeakMap(), quiet = new WeakMap();

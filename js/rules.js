@@ -171,9 +171,9 @@ for (const k in METALS) if (!METALS[k].old) NODES[METALS[k].ore] = { name: METAL
 // Land you can place. Planks must stay within PLANK_REACH of solid ground.
 export const PLANK_REACH = 4;
 export const TILES = {
-  plank: { name: 'Planks',       cost: { plank: 1 }, solid: false, blurb: 'Sags more than 4 tiles from solid ground.' },
-  bridge: { name: 'Wooden bridge', cost: { bridge: 1 }, solid: false, blurb: 'Goes over lakes and pools, and you can still fish there. Lay it on a block in a lake to get that water back.' },
-  turf:  { name: 'Grass block',  cost: { turf: 1 },  solid: true, grows: [['tuft', .6], ['bush', .4]], blurb: 'Bushes grow on it, and so do saplings. Hold your finger on one to take it up, with whatever grows there.' },
+  plank: { name: 'Planks',       cost: { plank: 1 }, solid: false, blurb: 'Reaches 4 tiles from solid ground.' },
+  bridge: { name: 'Wooden bridge', cost: { bridge: 1 }, solid: false, blurb: 'Goes over lakes and pools. You can still fish there.' },
+  turf:  { name: 'Grass block',  cost: { turf: 1 },  solid: true, grows: [['tuft', .6], ['bush', .4]], blurb: 'Bushes and saplings grow on it.' },
   rock:  { name: 'Stone',        cost: { stone: 1 }, solid: true, blurb: 'One stone, one tile.' },
   sand:  { name: 'Sand',         cost: { sand: 1 },  solid: true, grows: [['dune', .6], ['cactus', .4]], blurb: 'Sand mounds and cacti grow on it.' },
   reef:  { name: 'Reef',         cost: {}, solid: true, wild: true },
@@ -186,7 +186,7 @@ export const TILES = {
 // Floors lie on top of land you already have (s.floors), and things can stand on them. Placing the same one again picks it up.
 export const COVERS = { path: { name: 'Pebble path' }, board: { name: 'Wood floor' }, brick: { name: 'Stone brick floor' }, claytile: { name: 'Clay tile floor' }, rug: { name: 'Wool rug' }, rail: { name: 'Rail' }, erail: { name: 'Electric rail' } };
 for (const k in COVERS) Object.assign(COVERS[k], { cost: { [k]: 1 }, blurb: 'Lay it on land. Tap it again to take it back.' });
-COVERS.rail.blurb = 'Tap to lay the first one, then walk on to carry the line along. Push along it to ride.'; COVERS.erail.blurb = 'Lay it like a rail, or pass over old rails to swap them. A rail motor beside it makes carts fast.';
+COVERS.rail.blurb = 'Tap to lay one, then walk on to carry the line along.'; COVERS.erail.blurb = 'Lay it like a rail. A rail motor beside it makes carts fast.';
 // Rails (js/rails.js). Speeds are tiles a second; walking is 3.9. drive is by volts, like HASTE: a line without power runs like plain rails.
 export const RAILS = { kinds: { rail: 1, erail: 2 }, plain: 9, drive: [9, 13, 16, 19, 22, 25, 28], climb: .12, leave: .25, pull: 16, brake: 45, fast: 7.5 };
 // A room is up to ROOM tiles of land shut in by walls, with a door.
@@ -197,15 +197,15 @@ Object.assign(ITEMS, C.CAN_ITEMS);
 export const PLACE = { ...Tr.B_PLACE, ...We.N_PLACE, ...Fu.U_PLACE, ...T.T_PLACE, ...Re.V_PLACE, ...C.CAN_PLACE, ...L.L_PLACE, ...F.F_PLACE, ...A.A_PLACE, ...E.P_PLACE, stone: ['tile', 'rock'], dolly: ['dolly', 'dolly'], plank: ['tile', 'plank'], bridge: ['tile', 'bridge'], turf: ['tile', 'turf'], sand: ['tile', 'sand'], sapling: ['plant', 'sapling'], hoe: ['till', 'bed'], seed: ['sow', 'wheat'], melonseed: ['sow', 'melon'], rod: ['cast', 'rod'], bucket: ['scoop', 'bucket'], waterbucket: ['pour', 'water'], bread: ['eat', 'bread'], lunch: ['eat', 'lunch'], kettle: ['machine', 'kettle'], nest: ['machine', 'nest'], path: ['floor', 'path'], table: ['machine', 'table'], chair: ['machine', 'chair'], bookcase: ['machine', 'bookcase'], potplant: ['machine', 'potplant'], clock: ['machine', 'clock'], tank: ['machine', 'tank'], hedge: ['machine', 'hedge'], campfire: ['machine', 'campfire'], pinwheel: ['machine', 'pinwheel'], scarecrow: ['machine', 'scarecrow'], birdbath: ['machine', 'birdbath'], bustforeman: ['machine', 'bustforeman'], bustswallower: ['machine', 'bustswallower'], busttidecap: ['machine', 'busttidecap'], bustsnuffer: ['machine', 'bustsnuffer'], bustlongdark: ['machine', 'bustlongdark'], mount: ['machine', 'mount'], cot: ['machine', 'cot'], starlamp: ['machine', 'starlamp'], cooked: ['eat', 'cooked'], melon: ['eat', 'melon'], ember: ['eat', 'ember'], soup: ['eat', 'soup'], salad: ['eat', 'salad'], bake: ['eat', 'bake'], pie: ['eat', 'pie'], sunroot: ['sow', 'sunroot'], saltleaf: ['sow', 'saltleaf'], windbean: ['sow', 'windbean'], frostberry: ['sow', 'frostberry'], lava: ['machine', 'lava'], ice: ['machine', 'ice'], bench: ['machine', 'bench'], crate: ['machine', 'crate'], furnace: ['machine', 'furnace'], pot: ['machine', 'pot'], picker: ['machine', 'picker'], jar: ['machine', 'jar'], kite: ['machine', 'kite'], lamp: ['machine', 'lamp'], petallamp: ['machine', 'petallamp'], stormjar: ['machine', 'stormjar'], dynamo: ['machine', 'dynamo'], pipe: ['pipe', 'pipe'], toolkit: ['lines', 'toolkit'], rail: ['floor', 'rail'], erail: ['floor', 'erail'], motor: ['machine', 'motor'], homespark: ['home', 'homespark'], trough: ['machine', 'trough'], rug: ['floor', 'rug'], board: ['floor', 'board'], brick: ['floor', 'brick'], claytile: ['floor', 'claytile'], woodwall: ['machine', 'woodwall'], wall: ['machine', 'wall'], window: ['machine', 'window'], door: ['machine', 'door'], cake: ['eat', 'cake'], fence: ['machine', 'fence'], flowers: ['machine', 'flowers'], seat: ['machine', 'seat'], banner: ['machine', 'banner'], stonelamp: ['machine', 'stonelamp'], lighttower: ['machine', 'lighttower'], post: ['machine', 'post'], dock: ['machine', 'dock'], gate: ['machine', 'gate'] };
 // Uses that are not simply setting something down.
 export const USES = { ...T.T_USES, ...Re.V_USES, ...C.CAN_USES, ...L.L_USES, ...F.F_USES,
-  pipe: { cost: { pipe: 1 }, blurb: 'Carries things between chests and machines, under anything. Tap one again to take it up. A toolkit sets which way each side goes.' }, bare: { cost: { bare: 1 }, blurb: 'Shocks you if you step on it while power runs through it. Holds 64 volts over open ground. Tap it again to take it up.' }, cable: { cost: { cable: 1 }, blurb: 'Holds 64 volts, all sources on the line together. Runs under anything. Tap it again to take it up.' }, ...Object.fromEntries(['bronzewire', 'steelwire', 'skywire', 'dawnwire', 'voltwire'].map(k => [k, { cost: { [k]: 1 }, blurb: `Shocks you if you step on it while power runs through it. Holds ${E.POWER.wires[k].max.toLocaleString('en-US')} volts over open ground. Tap a weaker line to upgrade all of it: a cable keeps its rubber and stays safe.` }])), ...Object.fromEntries(Object.keys(E.POWER.wires).filter(k => E.POWER.wires[k].as).map(k => [k, { cost: { [k]: 1 }, blurb: `Holds ${E.POWER.wires[k].max.toLocaleString('en-US')} volts, all sources on the line together. Tap a weaker line to swap all of it.` }])),
-  dolly: { cost: {}, blurb: 'Tap a storage chest to load it, with everything in it. Then tap a free tile close by to set it down.' },
-  toolkit: { cost: {}, blurb: 'Shows the pipes and wires under everything. Tap a side to change it, or a machine to plug it in.' },
+  pipe: { cost: { pipe: 1 }, blurb: 'Carries things between chests and machines. Tap it again to take it up.' }, bare: { cost: { bare: 1 }, blurb: 'Holds 64 volts. Shocks you while it has power. Tap it again to take it up.' }, cable: { cost: { cable: 1 }, blurb: 'Holds 64 volts. Runs under anything. Tap it again to take it up.' }, ...Object.fromEntries(['bronzewire', 'steelwire', 'skywire', 'dawnwire', 'voltwire'].map(k => [k, { cost: { [k]: 1 }, blurb: `Holds ${E.POWER.wires[k].max.toLocaleString('en-US')} volts. Shocks you while it has power. Tap a weaker line to upgrade all of it.` }])), ...Object.fromEntries(Object.keys(E.POWER.wires).filter(k => E.POWER.wires[k].as).map(k => [k, { cost: { [k]: 1 }, blurb: `Holds ${E.POWER.wires[k].max.toLocaleString('en-US')} volts. Tap a weaker line to swap all of it.` }])),
+  dolly: { cost: {}, blurb: 'Tap a storage chest to load it. Then tap a free tile to set it down.' },
+  toolkit: { cost: {}, blurb: 'Tap a side to change it, or a machine to plug it in.' },
   bed:   { cost: {}, blurb: 'Tap grass to turn it into a garden bed. Hold an empty bed to undo it.' },
   wheat: { cost: { seed: 1 }, blurb: 'Tap a garden bed to sow it.' },
   melon: { cost: { melonseed: 1 }, blurb: 'Tap a garden bed to sow it.' },
   ...Object.fromEntries(['sunroot', 'saltleaf', 'windbean', 'frostberry'].map(k => [k, { cost: { [k]: 1 }, blurb: 'Tap a garden bed to plant it. One gives two or more.' }])),
   homespark: { cost: {}, blurb: 'Tap it, hold still for a second, and Wick is Home.' },
-  bucket: { cost: {}, blurb: 'Tap water to fill it. A lake or a pool loses that tile. Your spring never runs dry.' }, water: { cost: { waterbucket: 1 }, blurb: `Tap open ground to pour it, or a gap in a lake to fill it. ${POOL.size} tiles together make a pool with fish.` },
+  bucket: { cost: {}, blurb: 'Tap water to fill it. Your spring never runs dry.' }, water: { cost: { waterbucket: 1 }, blurb: `Tap open ground to pour it. ${POOL.size} tiles together make a pool with fish.` },
   rod:   { cost: {}, blurb: 'Tap the clouds near the edge, or a lake. When the float dips, tap again!' },
 };
 // Crops grow in garden beds. Water within WET tiles, or they grow at DRY speed. They never die.
@@ -266,9 +266,9 @@ export const NEST = { near: 3, secs: 300, gifts: 10 };
 export const PET_LEVELS = [20, 80, 200, 400]; // jobs done to reach levels 2, 3, 4 and 5. 2 and 4 bring a choice, 3 and 5 make it quicker
 export const PETS = {
   pip:     { name: 'Pip',     what: 'a cloud chick', from: 'egg',  job: 'Fetches things that lie within 6 tiles of you.', range: 6, every: 1.2,
-    picks: { 2: [['Long nose', 'Fetches from 10 tiles away.'], ['Quick feet', 'Fetches twice as often.']], 4: [['Lucky beak', 'Every tenth thing brings one extra.'], ['Tidy', 'Puts what it fetches in a chest within 8 tiles that already has some.']] } },
+    picks: { 2: [['Long nose', 'Fetches from 10 tiles away.'], ['Quick feet', 'Fetches twice as often.']], 4: [['Lucky beak', 'Every tenth thing brings one extra.'], ['Tidy', 'Puts what it fetches in a chest that has some, within 8 tiles.']] } },
   flutter: { name: 'Flutter', what: 'a lamp moth',   from: 'wool', job: 'Pecks what you are fighting, for a quarter of your blade.', part: .25, range: 5, every: 1.5,
-    picks: { 2: [['Dazzle', 'Every fourth peck stuns a small creature.'], ['Sharp', 'Pecks for a third of your blade.']], 4: [['Bright', 'What it pecks takes half again as much from your sling.'], ['Dusty', 'Small creatures it pecks move a third slower.']] } },
+    picks: { 2: [['Dazzle', 'Every fourth peck stuns a small creature.'], ['Sharp', 'Pecks for a third of your blade.']], 4: [['Bright', 'Your sling hurts what it pecks half again as much.'], ['Dusty', 'Small creatures it pecks move a third slower.']] } },
   button:  { name: 'Button',  what: 'a bell kid',    from: 'milk', job: 'Picks ripe crops within 5 tiles and brings them to you.', range: 5, every: 2,
     picks: { 2: [['Green hooves', 'Waters the beds it picks from.'], ['Grazer', 'Cuts tall grass and bushes too.']], 4: [['Snack', 'Every tenth crop heals you one heart.'], ['Bell', 'Animals close by give their gifts a quarter faster.']] } },
 };
@@ -277,7 +277,7 @@ export const DAY = { secs: 720, dusk: .62, night: .7, dawn: .92, bite: .6 };
 // Things that happen in the sky. Always kind, always short, never needed. when: only by day or only by night.
 export const SKY_EVERY = [300, 480]; // seconds of play from one to the next
 export const SKIES = { ...E.P_SKIES,
-  stars: { name: 'Falling stars', secs: 45,  when: 'night', n: 3, say: 'Three are coming down close by. They wait where they land.', does: 'Three stars land near you. They make lanterns.' },
+  stars: { name: 'Falling stars', secs: 45,  when: 'night', n: 3, say: 'Three are coming down close by.', does: 'Three stars land near you. They make lanterns.' },
   shoal: { name: 'Glowing shoal', secs: 120, when: 'night', say: 'Every catch brings twice as much for a while.', does: 'Every catch brings twice as much.' },
   rain:  { name: 'Warm rain',     secs: 90,  when: 'day',   say: 'Every bed is watered while it lasts.', does: 'Waters every bed while it lasts.' },
   wind:  { name: 'Tailwind',      secs: 120, when: 'day',   speed: 1.2, say: 'You walk a fifth faster while it blows.', does: 'You walk a fifth faster while it blows.' },
@@ -288,27 +288,27 @@ export const SPROUT = 45; // seconds before new ground starts growing
 Object.assign(ITEMS, Fu.U_ITEMS); Object.assign(ITEMS, We.N_ITEMS); Object.assign(ITEMS, Tr.B_ITEMS);
 export const MACHINES = { ...Tr.B_MACHINES, ...We.N_MACHINES, ...Fu.U_MACHINES, ...F.F_MACHINES, ...A.A_MACHINES, ...E.P_MACHINES,
   lava:    { cost: { lava: 1 }, blurb: 'Water in line with it, with one tile between, makes stone.' },
-  ice:     { cost: { ice: 1 }, blurb: 'Melts into a spring. Leave one empty tile between it and the lava.' },
+  ice:     { cost: { ice: 1 }, blurb: 'Melts into a spring. Leave one tile between it and the lava.' },
   bench:   { cost: { bench: 1 }, blurb: 'Opens the bigger recipes.' },
-  crate:   { cost: { crate: 1 }, blurb: 'Holds 28 more kinds of things. Crafting close by can use what is inside.' },
+  crate:   { cost: { crate: 1 }, blurb: 'Holds 28 more kinds of things.' },
   furnace: { cost: { furnace: 1 }, blurb: 'Burns logs into coal, and smelts copper and glass.', v: [0, 1, 2, 3, 4, 5, 6].map(volts => ({ volts })) },
   pot:     { cost: { pot: 1 }, blurb: 'Mixes metals into new ones.', v: [0, 2, 3, 4, 5, 6].map(volts => ({ volts })) },
-  pipe:    { cost: { pipe: 1 }, flat: true, blurb: 'Joins a chest to the machines beside it. Goods flow in, and furnaces, foundries and dynamos take what they need.' },
-  dynamo:  { cost: { dynamo: 1 }, blurb: 'Burns coal or other fuel to power electric furnaces and foundries nearby.', v: [{ volts: 1, range: 4.2 }, { volts: 2, range: 5.2 }, { volts: 3, range: 6.2 }, { volts: 4, range: 7.2 }, { volts: 5, range: 8.2 }, { volts: 6, range: 9.2 }] },
-  motor:   { cost: { motor: 1 }, draws: true, blurb: 'Drives the electric rails beside it, and every electric rail joined to them.', v: [1, 2, 3, 4, 5, 6].map(volts => ({ volts })) },
+  pipe:    { cost: { pipe: 1 }, flat: true, blurb: 'Joins a chest to machines, both ways.' },
+  dynamo:  { cost: { dynamo: 1 }, blurb: 'Burns fuel to power machines nearby.', v: [{ volts: 1, range: 4.2 }, { volts: 2, range: 5.2 }, { volts: 3, range: 6.2 }, { volts: 4, range: 7.2 }, { volts: 5, range: 8.2 }, { volts: 6, range: 9.2 }] },
+  motor:   { cost: { motor: 1 }, draws: true, blurb: 'Drives electric rails.', v: [1, 2, 3, 4, 5, 6].map(volts => ({ volts })) },
   picker:  { cost: { picker: 1 }, every: 1.1, blurb: 'Gathers for you and keeps it. Walk by to empty it.', v: [
     { range: 3.6, dmg: 6, cap: 90, tier: 2, does: 'Gathers everything within 3 tiles, even coal and copper.' }, { range: 4.6, dmg: 12, cap: 180, tier: 4, does: 'Gathers within 4 tiles, twice as fast, and takes iron and tin too.' }, { range: 5.6, dmg: 24, cap: 360, tier: 8, does: 'Gathers within 5 tiles, faster still, and takes every ore there is.' }, { range: 6.6, dmg: 40, cap: 720, tier: 8, does: 'Gathers within 6 tiles, and much faster.' }, { range: 7.6, dmg: 64, cap: 1440, tier: 8, does: 'Gathers within 7 tiles, faster than any other.' }] },
   jar:     { cost: { jar: 1 }, blurb: 'Rains on what grows around it.', v: [
     { range: 4.2, speed: 3, does: 'Everything within 4 tiles regrows three times faster.' }, { range: 6.2, speed: 5, does: 'Everything within 6 tiles regrows five times faster.' }] },
   kite:    { cost: { kite: 1 }, blurb: 'Carries things to your bag.', v: [
-    { range: 8.5, every: 1.5, does: 'Empties machines within 8 tiles and keeps furnaces loaded.' }, { range: 14.5, every: .8, does: 'Empties machines within 14 tiles, almost at once, and keeps furnaces loaded.' }] },
-  lamp:    { cost: { lamp: 1 }, safe: 3, blurb: 'Shades and their kin keep 3 tiles away from it.' },
+    { range: 8.5, every: 1.5, does: 'Empties machines within 8 tiles and keeps furnaces loaded.' }, { range: 14.5, every: .8, does: 'Empties machines within 14 tiles at once, and keeps furnaces loaded.' }] },
+  lamp:    { cost: { lamp: 1 }, safe: 3, blurb: 'Keeps dark creatures 3 tiles away.' },
   ...L.L_MACHINES,
-  petallamp: { cost: { petallamp: 1 }, safe: 5, blurb: 'Nothing from the dark comes within 5 tiles of it.' },
-  stormjar: { cost: { stormjar: 1 }, blurb: 'A storm that hurries other machines.', v: [{ range: 5.2, speed: 3, volts: 4, does: 'Pickers and kites within 5 tiles work three times as fast. It also gives 1,024 volts there with no coal.' }] },
+  petallamp: { cost: { petallamp: 1 }, safe: 5, blurb: 'Keeps dark creatures 5 tiles away.' },
+  stormjar: { cost: { stormjar: 1 }, blurb: 'A storm that hurries other machines.', v: [{ range: 5.2, speed: 3, volts: 4, does: 'Pickers and kites within 5 tiles work three times as fast. Gives 1,024 volts there.' }] },
   cot:     { cost: { cot: 1 }, blurb: 'Sleep here once it gets dark, and wake up in the morning.' },
   nest:    { cost: { nest: 1 }, blurb: 'A sleeping bundle wakes here, if a furnace or a lamp is close.' },
-  kettle:  { cost: { kettle: 1 }, blurb: `Any two ingredients make a meal that does both things. A batch takes ${Ke.SECS} seconds.`, ...Ke.K_STATS },
+  kettle:  { cost: { kettle: 1 }, blurb: `Cooks any two ingredients into a meal that does both things.`, ...Ke.K_STATS },
   trough:  { cost: { trough: 1 }, cap: 12, blurb: 'Fill it with wheat, and animals come to live beside it.' },
   // Only for looks.
   woodwall: { cost: { woodwall: 1 }, deco: true, wall: true, blurb: 'Nobody walks through it.' },
@@ -319,7 +319,7 @@ export const MACHINES = { ...Tr.B_MACHINES, ...We.N_MACHINES, ...Fu.U_MACHINES, 
   flowers: { cost: { flowers: 1 }, deco: true, blurb: 'Just for looks.' },
   seat:    { cost: { seat: 1 }, deco: true, blurb: 'Just for looks.' },
   banner:  { cost: { banner: 1 }, deco: true, blurb: 'Just for looks.' },
-  starlamp: { cost: { starlamp: 1 }, deco: true, blurb: 'A piece of the sky on a post, just for looks. It won\u2019t keep shades away.' },
+  starlamp: { cost: { starlamp: 1 }, deco: true, blurb: 'Just for looks. It won\u2019t keep shades away.' },
   table: { cost: { table: 1 }, deco: true, blurb: 'Just for looks.' },
   chair: { cost: { chair: 1 }, deco: true, blurb: 'Just for looks.' },
   bookcase: { cost: { bookcase: 1 }, deco: true, blurb: 'Nobody knows who wrote them.' },
@@ -337,8 +337,8 @@ export const MACHINES = { ...Tr.B_MACHINES, ...We.N_MACHINES, ...Fu.U_MACHINES, 
   bustsnuffer: { cost: { bustsnuffer: 1 }, deco: true, blurb: 'To remember the fight by.' },
   bustlongdark: { cost: { bustlongdark: 1 }, deco: true, blurb: 'To remember the fight by.' },
   mount: { cost: { mount: 1 }, deco: true, blurb: 'It was at least this big.' },
-  lighttower: { cost: { lighttower: 1 }, blurb: 'Carries the beacon\u2019s light 15 tiles in every direction, so you can build past its edge. The beacon feeds one after its third repair, and one more with each repair after that.' },
-  stonelamp: { cost: { stonelamp: 1 }, deco: true, blurb: 'A soft glow, just for looks. It won\u2019t keep shades away.' },
+  lighttower: { cost: { lighttower: 1 }, blurb: 'Carries the beacon\u2019s light 15 tiles farther. Each repair from the third on feeds one.' },
+  stonelamp: { cost: { stonelamp: 1 }, deco: true, blurb: 'Just for looks. It won\u2019t keep shades away.' },
   // Fast travel. Each kind reaches others of its kind; you still bridge to an island once yourself.
   post:    { cost: { post: 1 }, travel: { range: 45, speed: 11 }, blurb: 'Ride the rope to another post within 45 tiles.' },
   dock:    { cost: { dock: 1 }, travel: { range: 999, speed: 22 }, blurb: 'A little ferry flies to any other dock.' },
@@ -350,10 +350,10 @@ for (const k in MACHINES) MACHINES[k].name = ITEMS[k].name;
 // Pipes move this many of one thing a second out of each machine. Furnaces rest once the chests on the line hold PIPE_KEEP of what they make.
 export const PIPE_MOVES = 4, PIPE_KEEP = 64;
 export const VOLTS = [0, 16, 64, 256, 1024, 4096, 16384], HASTE = [1, 1.5, 2, 3, 4, 5, 6], COAL_LASTS = 20, FUEL = 50;
-for (const k of ['furnace', 'pot']) for (const V of MACHINES[k].v) if (V.volts) V.does = `Takes up to ${VOLTS[V.volts].toLocaleString('en-US')} volts, which makes it ${HASTE[V.volts]} times as fast. ${k === 'pot' ? 'With enough power, only steel needs coal.' : 'With power it needs no coal.'}`;
-for (const V of MACHINES.motor.v) V.does = `Takes up to ${VOLTS[V.volts].toLocaleString('en-US')} volts, which moves carts at ${(RAILS.drive[V.volts] / 3.9).toFixed(1)} times walking speed.`;
+for (const k of ['furnace', 'pot']) for (const V of MACHINES[k].v) if (V.volts) V.does = `${HASTE[V.volts]} times as fast${k === 'pot' ? '' : ', with no coal'}. Takes up to ${VOLTS[V.volts].toLocaleString('en-US')} volts.`;
+for (const V of MACHINES.motor.v) V.does = `Carts go ${(RAILS.drive[V.volts] / 3.9).toFixed(1)} times walking speed. Takes up to ${VOLTS[V.volts].toLocaleString('en-US')} volts.`;
 MACHINES.furnace.v[1].does += ' Hot enough for silver.'; MACHINES.pot.v[1].does += ' Hot enough for steel.'; MACHINES.pot.v[2].does += ' Hot enough for skysteel and moonsilver.'; MACHINES.pot.v[4].does += ' Hot enough for voltsteel.';
-for (const V of MACHINES.dynamo.v) V.does = `Gives ${VOLTS[V.volts].toLocaleString('en-US')} volts to what stands within ${Math.floor(V.range)} tiles. A machine of the same metal takes just that. One coal lasts ${COAL_LASTS} seconds at full power.`;
+for (const V of MACHINES.dynamo.v) V.does = `Gives ${VOLTS[V.volts].toLocaleString('en-US')} volts to what stands within ${Math.floor(V.range)} tiles. One coal lasts ${COAL_LASTS} seconds.`;
 export const UPGRADES = { ...Ke.K_UPGRADES, ...Fu.U_UPGRADES, ...A.A_UPGRADES, ...E.P_UPGRADES,
   furnace: [{ name: 'Copper electric furnace', cost: { copper: 12, gear: 4, bracket: 2 }, needs: 'pit', plans: 'foreman' }, { name: 'Bronze electric furnace', cost: { bronze: 12, gear: 4, pane: 4 }, needs: 'marsh', plans: 'foreman' }, { name: 'Steel electric furnace', cost: { steel: 12, coil: 2, shell: 4 }, needs: 'flats', plans: 'foreman' }, { name: 'Skysteel electric furnace', cost: { skysteel: 12, coil: 4, moonsilver: 4 }, needs: 'garden', plans: 'foreman' }, { name: 'Dawnmetal electric furnace', cost: { dawnmetal: 10, coil: 5, embercore: 6 }, needs: 'epit', lock: 'crucible', plans: 'foreman' }, { name: 'Voltsteel electric furnace', cost: { voltsteel: 12, brightcoil: 1, zapwool: 6 }, needs: 'sden', plans: 'foreman' }],
   pot:    [{ name: 'Bronze electric foundry', cost: { bronze: 12, gear: 4, pane: 4, silver: 2 }, needs: 'marsh', plans: 'foreman' }, { name: 'Steel electric foundry', cost: { steel: 12, coil: 2, shell: 4 }, needs: 'flats', plans: 'foreman' }, { name: 'Skysteel electric foundry', cost: { skysteel: 12, coil: 4, moonsilver: 4 }, needs: 'garden', plans: 'foreman' }, { name: 'Dawnmetal electric foundry', cost: { dawnmetal: 10, coil: 5, frostcore: 6 }, needs: 'epit', lock: 'crucible', plans: 'foreman' }, { name: 'Voltsteel electric foundry', cost: { voltsteel: 12, brightcoil: 1, tarrope: 6 }, needs: 'sden', plans: 'foreman' }],
@@ -479,7 +479,7 @@ export const SHELVES = {
   decor:   { name: 'Decor', icon: 'flowers', items: ['fence', 'seat', 'flowers', 'banner', 'stonelamp', 'starlamp', 'hedge', 'campfire', 'pinwheel', 'scarecrow', 'birdbath', 'path', 'bustforeman', 'bustswallower', 'busttidecap', 'bustsnuffer', 'bustlongdark'] },
   house:   { name: 'House', icon: 'door', items: ['woodwall', 'wall', 'door', 'window', 'cot', 'mount', 'table', 'chair', 'bookcase', 'potplant', 'clock', 'tank', 'board', 'brick', 'claytile', 'rug'] },
   benches: { name: 'Stations', icon: 'bench',   items: ['bench', 'crate', 'trashcan', 'furnace', 'pot', 'kettle', 'trough', 'nest'] },
-  machines: { name: 'Machines',   icon: 'recycler',    items: ['wellspring', 'pipe', 'dynamo', ...E.P_KINDS, 'picker', 'jar', 'kite', 'stormjar', 'lamp', 'petallamp'], empty: 'Beat bosses to learn how to make machines.' },
+  machines: { name: 'Machines',   icon: 'recycler',    items: ['wellspring', 'pipe', 'dynamo', ...E.P_KINDS, 'picker', 'jar', 'kite', 'stormjar', 'lamp', 'petallamp'], empty: 'Beat bosses to learn machines.' },
   energy:  { name: 'Energy',      icon: 'bolt',    items: ['dynamo', 'mill', 'sun', 'tide', 'moon', 'stormjar', 'rod480', 'dawnheart', 'battery'], empty: 'Beat the Foreman to learn how to make power.' },
   cables:  { name: 'Cables',      icon: 'cable',   items: ['cable', 'cable4', 'cable16', 'bronzecable', 'bronzecable4', 'bronzecable16', 'steelcable', 'steelcable4', 'steelcable16', 'skycable', 'skycable4', 'skycable16', 'dawncable', 'dawncable4', 'dawncable16', 'voltcable', 'voltcable4', 'voltcable16', 'bronzewire', 'steelwire', 'skywire', 'dawnwire', 'voltwire', 'bare', 'pipe'], empty: 'Beat bosses to learn how to join machines up.' },
   upgrades: { name: 'Upgrades',   icon: 'kitpot2', items: ['pot', 'furnace', 'dynamo', ...Object.keys(E.P_UPGRADES), 'picker', 'jar', 'kite'].flatMap(k => UPGRADES[k].map((_, v) => kitOf(k, v))), empty: 'Beat the Foreman to learn how to make machines better.' },
@@ -497,7 +497,7 @@ export const AWAY_TOTAL = 30;
 
 export const MELT = 3; // seconds for ice to become a spring
 export const REACH = 2.7; // how far you can mine
-export const PLANT = { name: 'Sapling', cost: { sapling: 1 }, blurb: 'Grows into a tree on grass. Tap a growing one with a pickaxe or an empty hand to pull it up.' };
+export const PLANT = { name: 'Sapling', cost: { sapling: 1 }, blurb: 'Grows into a tree on grass.' };
 export const AUTO_REPLANT = 3; // after planting this many by hand, Wick replants without being told
 
 export const RECIPES = { ...Fu.U_RECIPES, ...L.L_RECIPES, ...E.P_RECIPES,
@@ -534,12 +534,12 @@ export const TOOLS = [
   { name: 'Bare hands',   dmg: 1, cost: {}, blurb: '' },
   { name: 'Wooden pickaxe', uses: 60, fix: 'plank', dmg: 1, cost: { plank: 3, stick: 2 }, blurb: 'Now you can break stone.' },
   { name: 'Stone pickaxe', uses: 130, fix: 'stone', dmg: 2, cost: { stone: 3, stick: 2 }, blurb: 'Twice as strong. Breaks coal, copper and cacti.' },
-  { name: 'Copper pickaxe', uses: 200, fix: 'copper', dmg: 3, cost: { copper: 3, stick: 2, dust: 2 }, needs: 'quarry', blurb: 'Breaks iron, and goes through stone half again as fast.' },
-  { name: 'Iron pickaxe', uses: 300, fix: 'iron', dmg: 5, cost: { iron: 3, stick: 2, core: 2 }, needs: 'pit', blurb: 'Breaks tin, and most things in two or three swings.' },
-  { name: 'Bronze pickaxe', uses: 400, fix: 'bronze', dmg: 7, cost: { bronze: 3, stick: 2, amber: 2 }, needs: 'marsh', blurb: 'Salt water does it no harm. Breaks silver.' },
-  { name: 'Silver pickaxe', uses: 600, fix: 'silver', dmg: 10, cost: { silver: 3, stick: 2, shell: 2 }, sweep: { near: 1, part: .5 }, needs: 'flats', blurb: 'Breaks stormite. Swings also chip the four blocks beside the one you hit.' },
-  { name: 'Stormite pickaxe', uses: 800, fix: 'stormite', dmg: 13, reach: 2, cost: { stormite: 3, stick: 2, feather: 2 }, sweep: { near: 1, part: 1 }, needs: 'ppit', blurb: 'Hits the four blocks beside it just as hard. Breaks rime, and reaches 2 tiles farther.' },
-  { name: 'Rime pickaxe', uses: 1000, fix: 'rime', dmg: 18, reach: 2, cost: { rime: 3, stick: 2, frostcore: 2 }, sweep: { near: 2, part: 1 }, needs: 'fpit', blurb: 'Hits all eight blocks around. Cold enough to break emberite.' },
+  { name: 'Copper pickaxe', uses: 200, fix: 'copper', dmg: 3, cost: { copper: 3, stick: 2, dust: 2 }, needs: 'quarry', blurb: 'Breaks iron, and stone faster.' },
+  { name: 'Iron pickaxe', uses: 300, fix: 'iron', dmg: 5, cost: { iron: 3, stick: 2, core: 2 }, needs: 'pit', blurb: 'Breaks tin.' },
+  { name: 'Bronze pickaxe', uses: 400, fix: 'bronze', dmg: 7, cost: { bronze: 3, stick: 2, amber: 2 }, needs: 'marsh', blurb: 'Breaks silver.' },
+  { name: 'Silver pickaxe', uses: 600, fix: 'silver', dmg: 10, cost: { silver: 3, stick: 2, shell: 2 }, sweep: { near: 1, part: .5 }, needs: 'flats', blurb: 'Breaks stormite. Also chips the four blocks beside.' },
+  { name: 'Stormite pickaxe', uses: 800, fix: 'stormite', dmg: 13, reach: 2, cost: { stormite: 3, stick: 2, feather: 2 }, sweep: { near: 1, part: 1 }, needs: 'ppit', blurb: 'Breaks rime. Hits the four blocks beside too, and reaches 2 tiles farther.' },
+  { name: 'Rime pickaxe', uses: 1000, fix: 'rime', dmg: 18, reach: 2, cost: { rime: 3, stick: 2, frostcore: 2 }, sweep: { near: 2, part: 1 }, needs: 'fpit', blurb: 'Breaks emberite. Hits all eight blocks around.' },
   { name: 'Emberite pickaxe', uses: 1100, fix: 'emberite', dmg: 21, reach: 2, cost: { emberite: 3, stick: 2, embercore: 2 }, sweep: { near: 2, part: 1 }, needs: 'ember', blurb: 'Hits all eight blocks around, and harder than rime.' },
 ];
 
@@ -550,11 +550,11 @@ export const SWORDS = [
   { name: 'Bare hands', dmg: 1, cost: {} },
   { name: 'Copper blade', uses: 100, fix: 'copper', dmg: 2, cost: { copper: 2, stick: 1 }, needs: 'quarry', blurb: 'Shades feel this one.' },
   { name: 'Iron blade', uses: 150, fix: 'iron', dmg: 4, cost: { iron: 2, stick: 1 }, needs: 'pit', blurb: 'Breaks a brute\u2019s shield.' },
-  { name: 'Bronze blade', uses: 190, fix: 'bronze', dmg: 5, cost: { bronze: 2, stick: 1 }, needs: 'marsh', blurb: 'Two metals in one. Hits harder than iron, and lasts longer.' },
+  { name: 'Bronze blade', uses: 190, fix: 'bronze', dmg: 5, cost: { bronze: 2, stick: 1 }, needs: 'marsh', blurb: 'Hits harder than iron, and lasts longer.' },
   { name: 'Silver blade', uses: 225, fix: 'silver', dmg: 6, reach: .6, cost: { silver: 2, stick: 1 }, needs: 'bar', blurb: 'Reaches further, and slips under a shell.' },
   { name: 'Moonsilver blade', uses: 450, fix: 'moonsilver', dmg: 9, reach: .6, side: true, tier: 5, share: .75, mana: 1, cost: { moonsilver: 3, stick: 1 }, needs: 'garden', blurb: 'Every creature it beats gives back 1 mana. It grows with your best blade, and hits at least three quarters as hard.' },
   { name: 'Stormite blade', uses: 500, fix: 'stormite', dmg: 10, reach: .6, arc: { every: 4, n: 1, far: 4, part: .5 }, cost: { stormite: 2, stick: 1 }, needs: 'ppit', blurb: 'Every fourth swing, a spark jumps on to one more creature.' },
-  { name: 'Rime blade', uses: 550, fix: 'rime', dmg: 11, reach: .6, snare: 1.2, cost: { rime: 2, stick: 1 }, needs: 'fpit', blurb: 'Cold creeps into small creatures it cuts, and they move at half speed for a moment.' },
+  { name: 'Rime blade', uses: 550, fix: 'rime', dmg: 11, reach: .6, snare: 1.2, cost: { rime: 2, stick: 1 }, needs: 'fpit', blurb: 'Small creatures it cuts move at half speed for a moment.' },
   { name: 'Emberite blade', uses: 600, fix: 'emberite', dmg: 13, reach: .6, spread: 2.4, cost: { emberite: 2, stick: 1 }, needs: 'ember', blurb: 'Its fire jumps to everything nearby.' },
 ];
 // uses = blocks broken or hits landed before a tool is worn out. Better material, longer life.
@@ -585,13 +585,13 @@ export const FISH = { xp: 5, wait: [2.5, 6], bite: 1.3, pity: 4 };
 // What Wick wears has its own row above the bag and takes up none of its slots. gift: found for good on a small islet, always on.
 export const OUTFIT = {
   cap:   { name: 'Cap', does: 'One extra heart.', none: 'Beat the Foreman and reach the Dunes to learn to make one. It adds a heart.' },
-  coat:  { name: 'Armor', does: 'Two extra hearts.', none: 'Make a Thick coat at a workbench once you reach the Dunes. It adds two hearts.' },
-  shield: { name: 'Shield', does: 'A Guard button shows up when creatures are near. Raised, it takes a heart off a blow. Raised just in time, the blow does nothing.', none: 'Beat the Foreman and reach the Dunes to learn to make a buckler.' },
+  coat:  { name: 'Armor', does: 'Two extra hearts.', none: 'Reach the Dunes to learn to make a Thick coat. It adds two hearts.' },
+  shield: { name: 'Shield', does: 'Hold Guard to take a heart off a blow. Just in time, the blow does nothing.', none: 'Beat the Foreman and reach the Dunes to learn to make a buckler.' },
   scarf: { name: 'Scarf', does: 'Just for looks. Hidden places hold more colours.' },
   boots: { name: 'Boots',  gift: 'boots', none: 'Something for your feet waits on a small islet north-west of Home.' },
   reach: { name: 'Gloves', gift: 'reach', none: 'Something for your hands waits on a small islet.' },
   charm: { name: 'Charm',  gift: 'charm', none: 'A small islet up north holds a lucky one.' },
-  keep: { name: 'Keepsake', does: '', none: 'Beat a boss a second time and it leaves something behind. A stone stands where each one fell.' },
+  keep: { name: 'Keepsake', does: '', none: 'Beat a boss a second time and it leaves something behind.' },
   pack: { name: 'Pack', none: 'Reach the Quarry, then make a Satchel at a workbench for one more row in your bag.' },
   seeds: { name: 'Pouch',  gift: 'seeds', none: 'A small islet up north holds something for growing things.' },
 };
@@ -600,9 +600,9 @@ export const HEARTS = 5, COAT = 2, CAP = 1; // a coat and a cap add this many, w
 export const SETS = { ...L.L_SETS,
   iron:    { name: 'Iron', needs: 'dunes', plans: 'foreman', drop: 'core', power: 'Hold on', does: 'With two hearts or fewer, no hit takes more than one.' },
   bronze:  { name: 'Bronze', needs: 'marsh', drop: 'amber', power: 'Vein fury', does: 'Break an ore, and your next blade hit within 10 seconds lands twice as hard.', secs: 10, times: 2 },
-  silver:  { name: 'Silver', needs: 'flats', drop: 'shell', power: 'Cutting dash', does: 'Dashing through a creature strikes it. Dashing takes Combat level 2.', boss: .5 },
+  silver:  { name: 'Silver', needs: 'flats', drop: 'shell', power: 'Cutting dash', does: 'Dashing through a creature strikes it. Needs Dash.', boss: .5 },
   stormite: { name: 'Stormite', needs: 'ppit', drop: 'feather', power: 'Skipping stones', does: 'Every sling shot jumps to one more creature close by, at half strength.', near: 3 },
-  moonsilver: { name: 'Moonsilver', needs: 'garden', drop: 'petal', power: 'Moon guard', does: 'A perfectly timed guard gives back one heart, once every 8 seconds.', every: 8 },
+  moonsilver: { name: 'Moonsilver', needs: 'garden', drop: 'petal', power: 'Moon guard', does: 'A perfectly timed guard gives back one heart.', every: 8 },
   emberite: { name: 'Emberite', needs: 'epit', drop: 'embercore', power: 'Untouched', does: 'Go 10 seconds without being hit, and your blade lands half again as hard.', secs: 10, times: 1.5 },
 };
 // Everything that goes in a worn slot. In a set's name order, so the last one owned is the newest.
@@ -610,10 +610,10 @@ export const ARMOR = { coat: { slot: 'coat' }, buckler: { slot: 'shield' } }, WO
 // A sling hits from afar, slowly and safely: hold it and stand still. tier = the hardest creature it can hurt. Each throw takes a stone.
 export const SLING = { range: 5, every: .7, still: .25, ammo: 'stone' };
 export const SLINGS = [null,
-  { name: 'Sling', dmg: 2, tier: 2, uses: 150, fix: 'tin', needs: 'dunes', cost: { tin: 2, cord: 1, stick: 2 }, blurb: 'Hold it and stand still. Wick throws stones at whatever is near.' },
+  { name: 'Sling', dmg: 2, tier: 2, uses: 150, fix: 'tin', needs: 'dunes', cost: { tin: 2, cord: 1, stick: 2 }, blurb: 'Hold it and stand still to throw stones.' },
   { name: 'Silver sling', dmg: 3, tier: 4, uses: 225, fix: 'silver', needs: 'bar', cost: { silver: 2, cord: 1, stick: 2 }, blurb: 'Hard enough for shellbacks, once they open.' },
   { name: 'Moonsilver sling', dmg: 5, tier: 5, uses: 450, fix: 'moonsilver', needs: 'garden', cost: { moonsilver: 2, cord: 1, stick: 2 }, blurb: 'Old shadows feel these stones.' },
-  { name: 'Emberite sling', dmg: 7, tier: 8, share: .5, uses: 600, fix: 'emberite', needs: 'epit', cost: { emberite: 2, cord: 1, stick: 2 }, blurb: 'Every stone arrives burning, and hits harder with every better blade you make.' }];
+  { name: 'Emberite sling', dmg: 7, tier: 8, share: .5, uses: 600, fix: 'emberite', needs: 'epit', cost: { emberite: 2, cord: 1, stick: 2 }, blurb: 'Its stones burn, and grow with your best blade.' }];
 SLINGS.forEach((T, n) => { if (n) { ITEMS['sling' + n] = { name: T.name, gear: 'sling', n }; CRAFT['sling' + n] = { in: T.cost, n: 1, needs: T.needs, once: true }; } });
 // A glass or a sling with a share grows with the best blade made so far, and hurts whatever that blade can.
 export const grown = (G, n) => G?.share ? { ...G, tier: Math.max(G.tier, n), dmg: Math.max(G.dmg, Math.round(G.share * (SWORDS[n]?.dmg || 0))) } : G || null;
@@ -703,12 +703,12 @@ export const LIGHT = [36, 66, 84, 112, 165, 172, 180];
 // Light towers: how far each one lights, the repair that brings the first, and how far their light stays from places the beacon has not reached.
 export const TOWER = { r: 15, from: 3, gap: 10 };
 export const REPAIRS = [
-  { el: 'earth', name: 'The earth frame', cost: { gear: 4, bracket: 4, stone: 15, pin: 1 }, blurb: 'Stone and copper, for Earth. Sets the beacon upright, so its light reaches the Dunes.' },
-  { el: 'water', name: 'The water lens', cost: { pane: 4, cord: 3, gear: 2, tin: 2, waterbucket: 1, eye: 1 }, blurb: 'Glass with water inside, for Water. Lets the light through, all the way to the Hollow.' },
-  { el: 'wind', name: 'The wind coil', cost: { stone: 200, copper: 60, coil: 4, sail: 2, shell: 3, bell: 1 }, blurb: 'Coils under two sails, for Wind. Turns by itself and never tires.' },
-  { el: 'moon', name: 'The moon mirror', cost: { stone: 300, copper: 80, iron: 60, mirror: 4, petallamp: 2, singstone: 1, nheart: 1 }, blurb: 'Moonsilver and petals, for Moon. Bends the light around the dark, to the Frost and the Ember.' },
-  { el: 'fire', name: 'The fire ring', cost: { stone: 300, copper: 100, iron: 80, brazier: 4 }, blurb: 'Four braziers from the Ember, for Fire. While they burn, the Dawn key can be made.' },
-  { el: 'light', name: 'The dawn light', cost: { stone: 400, copper: 120, iron: 120, firstlight: 1 }, blurb: 'The first light itself, for Light. Relights the beacon for good.' },
+  { el: 'earth', name: 'The earth frame', cost: { gear: 4, bracket: 4, stone: 15, pin: 1 }, blurb: 'For Earth. Its light will reach the Dunes.' },
+  { el: 'water', name: 'The water lens', cost: { pane: 4, cord: 3, gear: 2, tin: 2, waterbucket: 1, eye: 1 }, blurb: 'For Water. Its light will reach the Hollow.' },
+  { el: 'wind', name: 'The wind coil', cost: { stone: 200, copper: 60, coil: 4, sail: 2, shell: 3, bell: 1 }, blurb: 'For Wind. Its light will reach the Windy Peaks and the Night Garden.' },
+  { el: 'moon', name: 'The moon mirror', cost: { stone: 300, copper: 80, iron: 60, mirror: 4, petallamp: 2, singstone: 1, nheart: 1 }, blurb: 'For Moon. Its light will reach the Frost and the Ember.' },
+  { el: 'fire', name: 'The fire ring', cost: { stone: 300, copper: 100, iron: 80, brazier: 4 }, blurb: 'For Fire. With it, you can make the Dawn key.' },
+  { el: 'light', name: 'The dawn light', cost: { stone: 400, copper: 120, iron: 120, firstlight: 1 }, blurb: 'For Light. Relights the beacon for good.' },
 ];
 // The beacon's seven lights, in the order they come on. The last has no repair: it comes on when the Dark Sun is beaten.
 export const GLOWS = [...REPAIRS.map(r => r.el), 'dark'];
@@ -777,14 +777,14 @@ export const NEAR_WAY = 10; // how close a dock or gate has to stand
 // Shrines, one island each: three rooms of one small puzzle. Leave and come back whenever you like. Finishing one changes something for good.
 // kind: which puzzle in puzzles.js. gem: the colour of its light. off: where it likes to stand.
 export const SHRINES = {
-  quarry: { name: 'The Shrine of Weight',  kind: 'push',    gem: '#ffb347', off: [3, 2],  calms: 'pit', gift: 'A switch to calm the Dark End, where the iron is. While it is on, only one small creature comes at a time.' },
-  dunes:  { name: 'The Shrine of Light',   kind: 'mirrors', gem: '#fff0a0', off: [-3, 2], calms: 'dpit', gift: 'A switch to calm the Dune Hollow, where the tin is. While it is on, only one small creature comes at a time.' },
-  marsh:  { name: 'The Shrine of Roots',   kind: 'stroke',  gem: '#8bcf62', off: [-3, 2], calms: 'hollow', gift: 'A switch to calm the Hollow. While it is on, only one small creature comes at a time.' },
-  reef:   { name: 'The Shrine of Tides',   kind: 'pour',    gem: '#8fdce6', off: [2, -2], calms: 'flats', gift: 'A switch to calm the Shell Flats. While it is on, only one small creature comes at a time.' },
-  peaks:  { name: 'The Shrine of Wind',    kind: 'vanes',   gem: '#cfe9f5', off: [-3, -2], calms: 'ppit', gift: 'A switch to calm the Storm Ledge, where the stormite is. While it is on, only one small creature comes at a time.' },
-  garden: { name: 'The Shrine of Lamps',   kind: 'lights',  gem: '#c9b0ff', off: [3, 2],  calms: 'garden', gift: 'A switch to calm the Night Garden. While it is on, only one small creature comes at a time.' },
-  frost:  { name: 'The Shrine of Ice',     kind: 'slide',   gem: '#b4e8ee', off: [3, -2], calms: 'fpit', gift: 'A switch to calm the Ice Hollow, where the rime is. While it is on, only one small creature comes at a time.' },
-  ember:  { name: 'The Shrine of Fire',    kind: 'pipes',   gem: '#ff7f66', off: [-3, -2], calms: 'epit', gift: 'A switch to calm the Crucible. While it is on, only one small creature comes at a time.' },
+  quarry: { name: 'The Shrine of Weight',  kind: 'push',    gem: '#ffb347', off: [3, 2],  calms: 'pit', gift: 'A switch to calm the Dark End.' },
+  dunes:  { name: 'The Shrine of Light',   kind: 'mirrors', gem: '#fff0a0', off: [-3, 2], calms: 'dpit', gift: 'A switch to calm the Dune Hollow.' },
+  marsh:  { name: 'The Shrine of Roots',   kind: 'stroke',  gem: '#8bcf62', off: [-3, 2], calms: 'hollow', gift: 'A switch to calm the Hollow.' },
+  reef:   { name: 'The Shrine of Tides',   kind: 'pour',    gem: '#8fdce6', off: [2, -2], calms: 'flats', gift: 'A switch to calm the Shell Flats.' },
+  peaks:  { name: 'The Shrine of Wind',    kind: 'vanes',   gem: '#cfe9f5', off: [-3, -2], calms: 'ppit', gift: 'A switch to calm the Storm Ledge.' },
+  garden: { name: 'The Shrine of Lamps',   kind: 'lights',  gem: '#c9b0ff', off: [3, 2],  calms: 'garden', gift: 'A switch to calm the Night Garden.' },
+  frost:  { name: 'The Shrine of Ice',     kind: 'slide',   gem: '#b4e8ee', off: [3, -2], calms: 'fpit', gift: 'A switch to calm the Ice Hollow.' },
+  ember:  { name: 'The Shrine of Fire',    kind: 'pipes',   gem: '#ff7f66', off: [-3, -2], calms: 'epit', gift: 'A switch to calm the Crucible.' },
 };
 export const ROOMS = 3;
 
@@ -819,9 +819,9 @@ for (const m in MINES) { const M = MINES[m], dmg = SWORDS[M.blade].dmg;
 Object.assign(ISLANDS, STARTERS); // last, so nothing older changes place
 // A mine's mark opens two tempers: a power for the pickaxe and one for the blade. Each holds one at a time. Swapping is free.
 export const TEMPERS = {
-  mstone: { bar: 'copper', tool: { name: 'Tremor', does: 'Every fourth block you break shakes loose all the stone and ore within 2 tiles.' }, sword: { name: 'Breaker', does: 'Shields, shells and armour let twice as much through.' } },
+  mstone: { bar: 'copper', tool: { name: 'Tremor', does: 'Every fourth block you break also breaks stone and ore within 2 tiles.' }, sword: { name: 'Breaker', does: 'Shields, shells and armour let twice as much through.' } },
   msand:  { bar: 'tin',      tool: { name: 'Sifter', does: 'Sand, clay and stone sometimes hide a bar of a metal you can already smelt.' }, sword: { name: 'Mirage', does: 'After a dash, a false Wick draws creatures away for 2 seconds.' } },
-  mtide:  { bar: 'silver',   tool: { name: 'Undertow', does: 'Everything on the ground flies to you from 8 tiles away.' },                sword: { name: 'Riptide', does: 'Hits drag small creatures closer instead of knocking them back.' } },
+  mtide:  { bar: 'silver',   tool: { name: 'Undertow', does: 'Everything on the ground flies to you from 8 tiles away.' },                sword: { name: 'Riptide', does: 'Hits drag small creatures closer.' } },
   mstorm: { bar: 'stormite', tool: { name: 'Chain', does: 'Breaking an ore also breaks three more of its kind within 5 tiles.' },            sword: { name: 'Thunder', does: 'Every sixth hit also strikes three others nearby.' } },
   mfrost: { bar: 'rime',     tool: { name: 'Ice step', does: 'Walk off an edge and the clouds freeze under you: 6 tiles, for 10 seconds.' }, sword: { name: 'Chill', does: 'Hits slow creatures to half speed for 2 seconds.' } },
   mfire:  { bar: 'emberite', tool: { name: 'Smelter', does: 'Ore breaks straight into bars. No furnace, no coal.' },                       sword: { name: 'Blaze', does: 'A beaten creature bursts and burns the ones around it.' } },
@@ -842,11 +842,11 @@ export const REMATCH = {
 export const REWARD = { bars: 5, shards: 3 };
 // Keepsakes: the first rematch win of each boss leaves one. One is worn at a time.
 export const KEEPSAKES = {
-  whistle:   { name: 'Foreman\u2019s whistle', does: 'Your dash smashes stone and rocks in its way. Dashing takes Combat level 2.' },
-  tooth:     { name: 'Swallower\u2019s tooth', does: 'Stand still for two seconds and small creatures lose sight of you. Your next blow on one lands twice as hard.', secs: 2, times: 2 },
+  whistle:   { name: 'Foreman\u2019s whistle', does: 'Your dash smashes stone and rocks. Needs Dash.' },
+  tooth:     { name: 'Swallower\u2019s tooth', does: 'Stand still for two seconds to hide from small creatures. Your next blow is twice as hard.', secs: 2, times: 2 },
   barnacle:  { name: 'Tidecap\u2019s barnacle', does: 'Your buckler stays up twice as long.', times: 2 },
   levelstone: { name: 'Level stone', does: 'Wind and wingbeats push you half as far.', times: .5 },
-  snuffwick: { name: 'Snuffer\u2019s wick', does: 'Your flare reaches twice as far. Flare comes with Combat level 3.', times: 2 },
+  snuffwick: { name: 'Snuffer\u2019s wick', does: 'Your flare reaches twice as far. Needs Flare.', times: 2 },
   lastember: { name: 'Last ember', does: 'A cap and a coat from two different sets each give their own power.' },
 };
 for (const k in KEEPSAKES) { ITEMS[k] = { name: KEEPSAKES[k].name }; ARMOR[k] = { slot: 'keep' }; }
@@ -866,13 +866,13 @@ export const KEEP = i => !!ITEMS[i]?.gear || /^(coat|nap\w+|dawnkey|homespark|la
 // Where each thing comes from, for the pop-up on a material. Things made from others describe themselves.
 Object.assign(RECIPES, T.T_RECIPES); // last in the furnace
 export const WHERE = { ...We.N_WHERE, ...T.T_WHERE, ...Re.V_WHERE, ...C.CAN_WHERE, waterbucket: 'Hold an empty bucket and tap a lake or your spring.', ...L.L_WHERE, ...F.F_WHERE, ...A.A_WHERE, sap: 'Hang a sap tap on a tree and wait a little.',
-  sunroot: 'Creatures on floor 1 of the Glass Mine drop it. Plant one to grow more.', saltleaf: 'Creatures on floor 1 of the Salt Mine drop it. Plant one to grow more.', windbean: 'Creatures on floor 1 of the Thunder Mine drop it. Plant one to grow more.', frostberry: 'Creatures on floor 1 of the Blue Mine drop it. Plant one to grow more.',
+  sunroot: 'From floor 1 of the Glass Mine. Plant one to grow more.', saltleaf: 'From floor 1 of the Salt Mine. Plant one to grow more.', windbean: 'From floor 1 of the Thunder Mine. Plant one to grow more.', frostberry: 'From floor 1 of the Blue Mine. Plant one to grow more.',
   wood: 'Chop trees.', sapling: 'Falls from trees now and then.', stone: 'Mine rocks, or your stone generator.', fibre: 'Cut tall grass and bushes.', coal: 'Mine it at the Quarry with a stone pickaxe, or burn logs in a furnace.',
   ore: 'Mine it at the Quarry with a stone pickaxe.', ironore: 'Mine it in the Dark End, east of the Quarry, with a copper pickaxe.', tinore: 'Mine it in the Dune Hollow, west of the Dunes, with an iron pickaxe.', silverore: 'Mine it on the Silver Isle, west of the Reef, with a bronze pickaxe.', stormore: 'Mine it on the Storm Ledge, west of the Windy Peaks, with a silver pickaxe.', rimeore: 'Mine it in the Ice Hollow, west of the Frost, with a stormite pickaxe.', emberore: 'Mine it on the Ember, south-east of the Lamp Court, with a rime pickaxe.',
   sand: 'Dig sand mounds at the Dunes.', thread: 'Cut cacti at the Dunes with a stone pickaxe, or twist it from wild herbs.', clay: 'Dig clay banks at the Marsh.', reed: 'Cut reeds at the Marsh.', petal: 'Pick nightbuds in the Night Garden, south of the Hollow.', cloth: 'Salvage it from the wreck on the Shell Flats, east of the Reef.',
   fallen: 'Falls on some nights, close to where you stand.', egg: 'Keep cloud hens beside a feeding trough.', wool: 'Keep woollies beside a feeding trough.', milk: 'Keep bell goats beside a feeding trough.',
-  seed: 'Cut tall grass.', wheat: 'Grow wheat seeds in a garden bed.', melon: 'Grow melon seeds in a garden bed.', ember: 'Grow wheat and melon side by side. Now and then one becomes an emberbloom.', fish: 'Fish from any edge with a rod, or in a lake or a pool.', prize: 'The rarest fish of any water. Keep casting, and it will come.', crab: 'Scoop one up beside a lake with a crab net.', pearl: 'Fish at the Reef.',
-  dust: 'Beat shades in the Dark End, east of the Quarry. You need a copper blade.', core: 'Beat the brute in the Dark End, east of the Quarry. An iron blade breaks its shield.', spark: 'Beat shades in the Hollow.', amber: 'Beat spitters in the Dune Hollow, west of the Dunes.', shell: 'Beat shellbacks on the Shell Flats, east of the Reef.', feather: 'Beat gale moths on the Storm Ledge, west of the Windy Peaks.', frostcore: 'Beat the icebound in the Ice Hollow, west of the Frost.', embercore: 'Beat cinders by the crucible, south-east of the Ember. A dynamo burns one for 40 seconds, twice as long as a coal.', shard: 'Break geodes and beat creatures in the mines.',
+  seed: 'Cut tall grass.', wheat: 'Grow wheat seeds in a garden bed.', melon: 'Grow melon seeds in a garden bed.', ember: 'Grow wheat and melon side by side.', fish: 'Fish from any edge with a rod, or in a lake or a pool.', prize: 'The rarest fish of any water.', crab: 'Scoop one up beside a lake with a crab net.', pearl: 'Fish at the Reef.',
+  dust: 'Beat shades in the Dark End, east of the Quarry. You need a copper blade.', core: 'Beat the brute in the Dark End, east of the Quarry. An iron blade breaks its shield.', spark: 'Beat shades in the Hollow.', amber: 'Beat spitters in the Dune Hollow, west of the Dunes.', shell: 'Beat shellbacks on the Shell Flats, east of the Reef.', feather: 'Beat gale moths on the Storm Ledge, west of the Windy Peaks.', frostcore: 'Beat the icebound in the Ice Hollow, west of the Frost.', embercore: 'Beat cinders by the crucible, south-east of the Ember. Burns for 40 seconds in a dynamo.', shard: 'Break geodes and beat creatures in the mines.',
   pin: 'Beat the Foreman, north of the Quarry.', eye: 'Beat the Dune Swallower, north of the Dunes.', bell: 'Beat Old Tidecap, on the Shoal, south of the Reef.', singstone: 'Beat Topplestone, on the Bald Crag, north of the Storm Ledge.', nheart: 'Beat the Snuffer, in the Lamp Court, south of the Night Garden.', firstlight: 'Beat the Long Dark, far to the south.',
 };
 

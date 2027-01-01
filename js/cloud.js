@@ -22,11 +22,11 @@ export function why(e) {
   if (c === 'user_already_exists' || c === 'email_exists' || /already registered/i.test(m)) return 'That username is taken. If it is yours, tap Sign in.';
   if (c === 'invalid_credentials' || /invalid login/i.test(m)) return 'That username and password do not match.';
   if (c === 'weak_password' || /password should/i.test(m)) return 'Use a longer password, at least 8 characters.';
-  if (c === 'email_address_invalid' || /validate email/i.test(m)) return 'That username does not work here. Try another one.';
+  if (c === 'email_address_invalid' || /validate email/i.test(m)) return 'That username does not work. Try another.';
   if (c === 'over_request_rate_limit' || e?.status === 429) return 'Too many tries. Wait a few minutes.';
-  if (/too many worlds/i.test(m)) return 'Your account has no room for another world. Delete one first.';
+  if (/too many worlds/i.test(m)) return 'Your account is full. Delete a world first.';
   if (c === 'signup_disabled') return 'New accounts are closed right now.';
-  return 'Could not reach the online service. Your worlds are still saved on this device.';
+  return 'No connection. Your worlds are still saved on this device.';
 }
 export async function user() { if (!hasSession()) return null; const c = await client(), { data } = await c.auth.getSession(); return data.session?.user || null; }
 // Players have a username and no email. The service wants an address, so it gets one made from the username, where no mail is ever sent.

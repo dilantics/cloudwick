@@ -28,5 +28,5 @@ function draw() {
 // Once a second: has a new tab come in, or a locked one opened? The first look at a world only takes note.
 export function frame() {
   if (performance.now() < wait) return; wait = performance.now() + 1000; const now = Q.tabsOf(st(), me()).filter(k => !Q.shut(st(), me(), k)), was = tabs, at = Q.nowAt(Q.look(st(), me(), 'main')); if (step && at !== step && !U.isOpen()) { fresh.add('main'); $('questb').classList.add('dot'); } step = at; tabs = now; if (!was) return;
-  for (const k of now) if (!was.includes(k)) { fresh.add(k); $('questb').classList.add('dot'); if (k !== 'skills') U.news([`${Q.TABS[k].about} Top left, whenever you like.`, `New in the questbook: ${Q.TABS[k].name}`]); }
+  for (const k of now) if (!was.includes(k)) { fresh.add(k); $('questb').classList.add('dot'); if (k !== 'skills') U.news([`${Q.TABS[k].about} It is top left.`, `New in the questbook: ${Q.TABS[k].name}`]); }
 }

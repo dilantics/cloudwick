@@ -120,7 +120,7 @@ export function end(s, dt, ev, away) {
   if (N.pool) { if (!away) for (const d of N.dyn) if ((N.pool.get(d.id) ?? 0) < (N.had.get(d.id) || 0) - 1e-9) d.spin = 1; else delete d.spin; // every dynamo that worked turns
     N.cut = new Map(); for (const [id, l] of N.asked) { const v = level(l, N.had.get(id) || 0); if (v < Infinity) N.cut.set(id, v / N.dt); } N.pool = N.asked = N.had = null; }
   if (away) return; for (const L of nets(s).all) tooMuch(s, L, ev); const storm = S.sky(s) === 'storm';
-  for (const id in s.machines) { const m = s.machines[id]; if (m.kind !== 'rod480') continue; const every = storm ? P.strike.storm : S.watersAt(s, m.x, m.y).region === 'peaks' ? P.strike.peaks : 0; if (!every) { m.cd = P.strike.storm; continue; } if ((m.cd = Math.min(m.cd, every) - dt) > 0) continue; m.cd = every; let L = nets(s).of.get(m); if (L && L.max < own(m)) { burnOut(s, L, m, own(m), ev); L = null; } const lost = L ? fill(L, P.strike.work) : P.strike.work; ev.push({ e: 'bolt', x: m.x, y: m.y, id: m.id, kept: P.strike.work - lost }); }
+  for (const id in s.machines) { const m = s.machines[id]; if (m.kind !== 'rod480') continue; const every = storm ? P.strike.storm : S.watersAt(s, m.x, m.y).region === 'peaks' ? P.strike.peaks : 0; if (!every) { m.cd = P.strike.storm; continue; } if ((m.cd = Math.min(m.cd, every) - dt) > 0) continue; m.cd = every; let L = nets(s).of.get(m); if (L && L.max < own(m)) { burnOut(s, L, m, own(m), ev); L = null; } const work = P.strike.work * 4 ** (m.v | 0), lost = L ? fill(L, work) : work; ev.push({ e: 'bolt', x: m.x, y: m.y, id: m.id, kept: work - lost }); }
 }
 // Electric lamps. m.glow is 'on' or 'off'; without it a lamp lights from dusk to dawn. m.lit is worked out each tick. They rest while the game is closed.
 export const GLOWS = ['dusk', 'on', 'off'];
@@ -139,7 +139,7 @@ export function whyNotWire(s, kind, x, y) {
   if (!R.ITEMS[kind]) return 'Nothing to lay'; const was = s.wires[k], T = P.wires[kind], low = R.ITEMS[kind].name.toLowerCase();
   if (T.open || (T.core && (!was || P.wires[was].open))) { const n = s.nodes[k]; if (s.floors[k] || s.beds[k] || machineAt(s, x, y) || (n?.k && (n.t <= 0 || n.nat || n.planted))) return 'Wire needs open ground. A cable can run underneath'; }
   if (was && was !== 'cable' && !T.core && P.wires[was].max > T.max) return `A better ${P.wires[was].open ? 'wire' : 'cable'} is here already. The toolkit takes it up`;
-  if (!(s.inv[kind] > 0)) return 'Not enough ' + low; if (T.core && thick(was) && !(s.inv.cable > 0)) return `It also needs a copper cable here, for the rubber. ${R.ITEMS[T.whole].name} needs nothing else`; if ((T.core || T.as) && was && !weak(s, kind, k).length) return 'This whole line carries that much already';
+  if (!(s.inv[kind] > 0)) return 'Not enough ' + low; if (T.core && thick(was) && !(s.inv.cable > 0)) return `It needs a copper cable here first. ${R.ITEMS[T.whole].name} does not`; if ((T.core || T.as) && was && !weak(s, kind, k).length) return 'This whole line carries that much already';
   return null;
 }
 // A cable also covers open wire that holds no more than it does.

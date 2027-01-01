@@ -44,7 +44,7 @@ export const F_FOOD = { berries: { heal: 1, fed: 40, does: 'Mends a heart.' }, s
 export const F_WAYS = { bait: [{ berries: 3 }], compost: [{ shroom: 3 }] };
 export const F_MACHINES = { specimen: { cost: { specimen: 1 }, deco: true, blurb: 'Under glass, it never fades.' } };
 export const F_CRAFT = { thread: { in: { herb: 1 }, n: 2, needs: 'dunes', seen: 'herb', alt: true, wild: true }, glow: { in: { rarefind: 1 }, n: 3, needs: 'dunes', seen: 'rarefind', alt: true, wild: true }, wildseed: { in: { berries: 1, shroom: 1, herb: 1 }, n: 3, skill: ['exploring', 10] }, specimen: { in: { glass: 2, rarefind: 1 }, n: 1, needs: 'dunes' } };
-export const F_WHERE = { berries: 'They grow wild on most islands. New ones come up every morning and afternoon. Good for bait.', shroom: 'They grow wild on most islands. Some only show after dark. Good for fertilizer.', herb: 'It grows wild on most islands. Some only show after dark. The stems twist into thread.', rarefind: 'One grows on each island every few days. Loose earth holds one now and then. Pressed at a workbench, it gives glow drops.' };
+export const F_WHERE = { berries: 'They grow wild on most islands. Good for bait.', shroom: 'They grow wild on most islands. Good for fertilizer.', herb: 'It grows wild on most islands. Twists into thread.', rarefind: 'One grows on each island every few days. Gives glow drops at a workbench.' };
 export const F_TASTES = {
   berries:  { word: 'Tangy',    dish: 'crumble', as: 'sturdy', does: 'Your tools wear out half as fast.' },
   shroom:   { word: 'Earthy',   dish: 'risotto', as: 'crops',  does: 'Every harvest gives one more.' },

@@ -26,11 +26,11 @@ const each = f => Object.fromEntries(Object.entries(VINES).map(([k, V]) => [k, f
 export const span = n => n >= ANY ? 'anywhere' : `within ${n} tiles`;
 const feeds = k => REACHES.filter(T => T.cost?.[k]).map(T => span(T.reach)).join(', then ');
 export const V_ITEMS = each((k, V) => ({ name: V.name })), V_PLACE = each(k => ['sow', k]);
-export const V_USES = each((k, V) => ({ cost: { [k]: 1 }, blurb: `${V.soil ? `Plant it in a garden bed, on grass or ${V.on}.` : 'Tap a garden bed to plant it.'} One gives two. Chests use it to lend to things ${feeds(k)}.` }));
+export const V_USES = each((k, V) => ({ cost: { [k]: 1 }, blurb: `${V.soil ? `Plant it in a garden bed, on grass or ${V.on}.` : 'Plant it in a garden bed.'} Feed it to a chest, and things you make ${feeds(k)} can use what is inside.` }));
 export const V_CROPS = each((k, V) => ({ name: V.name, secs: V.secs, seed: k, out: { [k]: 2 }, xp: [V.xp, 5] }));
 // alt: nothing else in the game needs one, so nothing plans on making it.
 export const V_CRAFT = Object.fromEntries(grafts.map(k => [k, { in: VINES[k].from, n: 1, needs: VINES[k].at, seen: Object.keys(VINES[k].from)[0], alt: true }]));
-export const V_WHERE = each((k, V) => (V.from ? `${V.say} The first is grafted at a workbench, then plant it to grow more.` : 'Hides in tall grass now and then, once you have reached the Quarry. Plant one to grow more.') + ` Feed it to a storage chest, and what you make ${feeds(k)} can use what is inside. ${V.also}`);
+export const V_WHERE = each((k, V) => (V.from ? `Make the first at a workbench, then plant it.` : 'Hides in tall grass now and then. Plant one to grow more.') + ` Feed it to a chest, and things you make ${feeds(k)} can use what is inside. ${V.also}`);
 // The second use of each: one more way to make something that can be made already.
 export const V_WAYS = { cord: { cling: 4 }, cloth: { shellvine: 2 }, glow: { moonvine: 1 }, compost: { goldvine: 1 }, mirror: { twinvine: 2 } };
 export function ways(CRAFT) { for (const k in V_WAYS) { const C = CRAFT[k]; C.or = [...(C.or || []), V_WAYS[k]]; if (C.seen) C.seen = [].concat(C.seen, Object.keys(V_WAYS[k])); } }

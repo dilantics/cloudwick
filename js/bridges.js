@@ -3,7 +3,7 @@
 // lake. Where an older world has some, a bridge laid on top takes the block's place and the water is back.
 import * as R from './rules.js'; import * as S from './sim.js'; import { at as gulpAt } from './gulp.js';
 const { W, H } = R, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], key = (x, y) => y * W + x;
-export const KEEP = 'There is a lake here. Lay a wooden bridge, and the water stays';
+export const KEEP = 'Lay a wooden bridge to cross water';
 export const bridgeAt = (s, x, y) => !!s.bridges?.[key(x, y)];
 export const laidAt = (s, k) => s.bridges?.[k] ? 'bridge' : s.tiles[k]; // what a player has put down here
 // A lake somebody built over with blocks.

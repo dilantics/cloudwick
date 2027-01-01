@@ -41,11 +41,11 @@ export const FAR_TUCKS = by(L => L.crop[0]), FAR_NAMES = Object.fromEntries(Obje
 export const GRIP = 1 / 3; // how much of an anchor's drag the word `grip` takes away, and how much longer lightning warns with the word `calm`, a crystal waits with `echo`, or a lamp burns with `glow`
 const has = k => HERE.includes(k), feast = (region, next, as, does) => LIFE[region] && [LIFE[region].feast[0], { region, name: LIFE[region].feast[1], as, next, does }];
 export const FAR_FEASTS = Object.fromEntries([
-  has('fleet') ? feast('greenwild', 'the Sunken Fleet', ['dig', 'hard', 'grip'], 'Your pickaxe swings a quarter faster, your blade hits 15% harder, and an anchor slows you less.') : feast('greenwild', 'the Keeper\u2019s Grove', ['dig', 'hard'], 'Your pickaxe swings a quarter faster, and your blade hits 15% harder.'),
-  has('storm') ? feast('fleet', 'the Stormfront', ['quick', 'mend', 'calm'], 'You swing your blade faster, lost hearts come back twice as fast, and lightning warns you a third longer.') : feast('fleet', 'Old Keelback', ['quick', 'mend'], 'You swing your blade faster, and lost hearts come back twice as fast.'),
-  has('mirror') ? feast('storm', 'the Mirror Sky', ['ore', 'hard', 'echo'], 'Every second ore you break gives one more, your blade hits 15% harder, and a broken crystal waits a third longer for its twin.') : feast('storm', 'Stormcrown', ['ore', 'hard'], 'Every ore you break gives one more, and your blade hits 15% harder.'),
-  has('dark') ? feast('mirror', 'the Dark Sun', ['hearts', 'quick', 'glow'], 'You have two extra hearts, you swing your blade faster, and lamps at the Dark Sun burn a third longer.') : feast('mirror', 'Twinswan', ['hearts', 'quick'], 'You have two extra hearts, and you swing your blade faster.'),
-  feast('dark', 'the last fight', ['hearts', 'mend', 'hard'], 'You have two extra hearts, lost hearts come back twice as fast, and your blade hits 15% harder.'),
+  has('fleet') ? feast('greenwild', 'the Sunken Fleet', ['dig', 'hard', 'grip'], 'Pickaxe a quarter faster, blade 15% harder, and an anchor slows you less.') : feast('greenwild', 'the Keeper\u2019s Grove', ['dig', 'hard'], 'Pickaxe a quarter faster, and blade 15% harder.'),
+  has('storm') ? feast('fleet', 'the Stormfront', ['quick', 'mend', 'calm'], 'Blade swings faster, hearts come back twice as fast, and lightning warns you longer.') : feast('fleet', 'Old Keelback', ['quick', 'mend'], 'Blade swings faster, and hearts come back twice as fast.'),
+  has('mirror') ? feast('storm', 'the Mirror Sky', ['ore', 'hard', 'echo'], 'Every second ore gives one more, blade 15% harder, and a crystal waits longer for its twin.') : feast('storm', 'Stormcrown', ['ore', 'hard'], 'Every ore gives one more, and blade 15% harder.'),
+  has('dark') ? feast('mirror', 'the Dark Sun', ['hearts', 'quick', 'glow'], 'Two extra hearts, blade swings faster, and lamps at the Dark Sun burn longer.') : feast('mirror', 'Twinswan', ['hearts', 'quick'], 'Two extra hearts, and blade swings faster.'),
+  feast('dark', 'the last fight', ['hearts', 'mend', 'hard'], 'Two extra hearts, hearts come back twice as fast, and blade 15% harder.'),
 ].filter(Boolean));
 // Which region the clouds around each place belong to: its own now, not an older one.
 export function settle(NEAR) { for (const r in LIFE) { delete NEAR[r]; for (const k of LIFE[r].by) NEAR[k] = r; } }
