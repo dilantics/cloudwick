@@ -16,13 +16,16 @@ export function wish(s, rand, no) {
 }
 export function step(s, ev, rand) { const q = s.gulp; if (!q || q.id || day(s) <= q.day) return; wish(s, rand); ev.push({ e: 'gulp', what: 'wish', id: s.gulp.id }); }
 export function caught(s, id, ev, pid) { const q = s.gulp; if (q?.id !== id || q.got) return; q.got = true; ev.push({ e: 'gulp', what: 'got', id, by: pid }); }
-export function act(s, p, pid, a, ev, { no, give, rand }) {
+export function act(s, p, pid, a, ev, { no, give, rand, teach }) {
   if (!s.found[GULP.isle]) return; if (!by(p)) return no('Walk closer first'); const q = s.gulp, [x, y] = at();
   if (!q) { wish(s, rand); ev.push({ e: 'gulp', what: 'met', id: s.gulp.id, x, y, pid }); return; }
   if (a.do === 'swap' && q.id && !q.got && q.swap !== day(s)) { wish(s, rand, q.id); s.gulp.swap = day(s); ev.push({ e: 'gulp', what: 'swap', id: s.gulp.id, pid }); return; }
   if (a.do !== 'give' || !q.id || !q.got) return; const id = q.id; for (const [i, n] of q.pay) if (give(i, n)) ev.push({ e: 'gain', item: i, n, x: p.x, y: p.y - .6, pid });
-  q.done++; q.id = null; q.pay = []; q.got = false; q.day = day(s); ev.push({ e: 'gulp', what: 'fed', id, n: q.done, x, y, pid });
+  teach(base(s, p) / R.SKILLS.fishing.pace); q.done++; q.id = null; q.pay = []; q.got = false; q.day = day(s); ev.push({ e: 'gulp', what: 'fed', id, n: q.done, x, y, pid });
 }
+// Fishing XP this player gets for the next fish shown. Whole numbers, with the Angler's extra already in.
+const base = (s, p) => { const l = S.levelOf(p, 'fishing'); return l >= R.LEVELS.length ? 0 : Math.round(Math.max(GULP.catches * R.FISH.xp * R.SKILLS.fishing.pace, GULP.share * (R.LEVELS[l] - (R.LEVELS[l - 1] || 0))) * (((s.gulp?.done | 0) + 1) % GULP.every ? 1 : GULP.times) / 4) * 4; };
+export const xp = (s, p) => base(s, p) * (p.main === 'fishing' ? R.MAIN.learn : 1);
 export const scarf = s => (s.gulp?.done | 0) >= GULP.wear;
 export function restore(s, o, num) {
   const q = o.gulp; if (!q || typeof q !== 'object') return; const now = day(s), fish = id => typeof id === 'string' && Object.hasOwn(R.FISHES, id), id = fish(q.id) && can(s, q.id) ? q.id : null, g = s.gulp = { day: Math.min(now, Math.floor(num(q.day, -1, 1e6))), id, pay: [], got: !!id && q.got === true, done: Math.floor(num(q.done, 0, 1e5)), last: Array.isArray(q.last) ? q.last.filter(fish).slice(-GULP.last) : [] };

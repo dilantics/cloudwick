@@ -42,9 +42,9 @@ const LADDER = {
   // for a steel one, fewer the rarer the ore, and rich more for each better one. What is left is always 80% stone and 20% coal. All the owner's rules.
   drill: { on: 2, name: 'Vein drill', blurb: 'Mines ore veins. From steel on, it digs ore out of plain ground.',
     in: { stone: 40, copper: 12, plank: 20, gear: 6 }, v: [
-    { volts: 0, secs: 40, cap: 18, tier: 2, range: 1.6, more: 0, does: 'Coal and copper right beside it.' },
-    { volts: 1, secs: 66, cap: 60, tier: 3, range: 3.6, more: 1, does: 'Iron too, within 3 tiles, and 1 more ore a vein. Needs 16 volts.' },
-    { volts: 2, secs: 8, cap: 120, tier: 5, range: 4.6, more: 1, does: 'Tin and silver too, within 4 tiles. Needs 64 volts.' },
+    { volts: 0, secs: 51, cap: 18, tier: 2, range: 1.6, more: 0, does: 'Coal and copper right beside it.' },
+    { volts: 1, secs: 83, cap: 60, tier: 3, range: 3.6, more: 1, does: 'Iron too, within 3 tiles, and 1 more ore a vein. Needs 16 volts.' },
+    { volts: 2, secs: 15, cap: 120, tier: 5, range: 4.6, more: 1, does: 'Tin and silver too, within 4 tiles. Needs 64 volts.' },
     { volts: 3, secs: 18, cap: 240, dig: 1, tier: 6, rich: 0, does: 'Needs no vein, but is slower than bronze. Digs the ore of the place it stands in. Needs 256 volts.' },
     { volts: 4, secs: 12, cap: 480, dig: 1, tier: 8, rich: 10, does: 'Digs rime, emberite and leafgold too. Needs 1,024 volts.' },
     { volts: 5, secs: 10, cap: 960, dig: 1, tier: 8, rich: 20, does: 'Digs faster. Needs 4,096 volts.' },
