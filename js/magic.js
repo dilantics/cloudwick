@@ -2,13 +2,13 @@
 // Each player keeps mana, a wheel of eight places for spells (p.hand, null = empty) and the one that is chosen. What a spell leaves in the world is in s.spells, for a few seconds.
 // Dark is the odd one: its spells leave marks on Wick, and past what Wick can hold, Wick's own shadow gets loose. Light clears marks.
 // Everything comes in through act(): spell, choose, carry, learn, unlearn. Nothing in the game ever needs a spell.
-import * as Lk from './locks.js'; import * as R from './rules.js'; import * as S from './sim.js'; import * as Lode from './lode.js'; import * as Cr from './crowns.js';
+import * as Lk from './locks.js'; import * as R from './rules.js'; import * as S from './sim.js'; import * as Lode from './lode.js'; import * as Cr from './crowns.js'; import * as Wo from './wonders.js';
 const { ELEMENTS, NODES_OF, SPELLS, ROOT, GLASSES, MAGIC: M, W, H } = R, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], key = (x, y) => y * W + x, far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 let G = {}; export const wire = o => { G = o; }; // the few private pieces of sim.js that spells use
 export const blank = () => ({ glass: 0, awake: {}, quest: {}, own: {}, xp: {}, free: {} });
 export const magicOf = s => s.magic ||= blank();
 export const glassOf = s => GLASSES[s.magic?.glass | 0] || null;
-export const manaMax = s => glassOf(s)?.mana || 0;
+export const manaMax = s => glassOf(s) ? glassOf(s).mana + Wo.holds(s) : 0;
 export const manaOf = (s, p) => Math.min(manaMax(s), p?.mana ?? manaMax(s));
 export const knows = (s, id) => !!s.magic?.own[id];
 const plus = (s, id) => knows(s, id + '2') ? 1 : 0;
@@ -301,6 +301,8 @@ export function act(s, p, pid, a, ev, no) {
 }
 const TIMED = ['golden', 'dawn', 'sunwalk', 'halo', 'day', 'bright', 'cloak', 'helper', 'loose', 'sprite', 'coat', 'call', 'skin', 'haste', 'bench'];
 export const ACTS = new Set(['lode', 'spell', 'choose', 'carry', 'learn', 'unlearn', 'noextra']);
+// The Shadow bracelet: blows that land with a blade bring mana back, every few of them. Spells and slings never count, so magic can't feed itself.
+export function drink(s, p, pid, f, ev) { const n = Wo.sips(s); if (!n || manaOf(s, p) >= manaMax(s)) return; p._blows = (p._blows || 0) + 1; if (p._blows < n) return; p._blows = 0; p.mana = manaOf(s, p) + 1; ev.push({ e: 'sipped', x: f.x, y: f.y - .4, tx: p.x, ty: p.y - .5 }); }
 export function craftGlass(s, n, ev, p, pid) { magicOf(s).glass = n; for (const q of Object.values(s.players)) q.mana = manaMax(s); ev.push({ e: 'glass', n, x: p.x, y: p.y, pid }); }
 
 // ---------- a moment of magic
@@ -309,7 +311,7 @@ export function step(s, dt, ev) {
   if (!glassOf(s)) { for (const el of ['fire', 'wind']) { const f = flameAt(s, el); if (f) for (const [pid, p] of Object.entries(s.players)) if (!p.ride && Math.hypot(p.x - f[0], p.y - f[1]) < M.catch + .4 && !(s.time < p._slip)) { p._slip = s.time + 8; ev.push({ e: 'slip', el, pid }); } } return; }
   crown(s, ev); Cr.stepHunt(s, ev); Cr.stepSleep(s, ev); const max = manaMax(s); stepLate(s, dt, ev); stalk(s, dt, ev); stepDoors(s, ev);
   for (const [pid, p] of Object.entries(s.players)) {
-    if (p.mana == null || p.mana > max) p.mana = max; if (p.mana < max) { if ((p._sip = (p._sip || 0) + dt * (S.dining(s, p, 'sip') ? R.SIPS : 1)) >= M.every) { p._sip = 0; p.mana++; } } else p._sip = 0;
+    if (p.mana == null || p.mana > max) p.mana = max; if (p.mana < max) { if ((p._sip = (p._sip || 0) + dt * (Wo.flow(s) + (S.dining(s, p, 'sip') ? R.SIPS - 1 : 0))) >= M.every) { p._sip = 0; p.mana++; } } else p._sip = 0;
     if (under(s, p)) p.cd = Math.max(p.cd || 0, .1); else if (p.burrow) { p.burrow = 0; p.safe = Math.max(p.safe || 0, .5); ev.push({ e: 'unburrow', x: p.x, y: p.y, pid }); } // nothing to strike with down there
     if (p.marks > 0) { if ((p._fade = (p._fade || 0) + dt) >= M.fade[byLamp(s, p) ? 1 : 0]) { p._fade = 0; p.marks--; } } else p._fade = 0;
     if (p.eclipse && p.eclipse <= s.time) { p.eclipse = 0; ev.push({ e: 'eclipseend', x: p.x, y: p.y, pid }); const n = p.owed || 0; p.owed = 0; mark(s, p, pid, n, ev); }

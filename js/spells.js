@@ -182,17 +182,17 @@ export const WEAK = { foreman: 'water', swallower: 'fire', tidecap: 'earth', top
 export const GREET = { come: 1, stay: 4, go: 1.2, r: 1.7 }; // a wild flame comes up to whoever sets foot on its island for the first time
 // Lantern glasses. mana = how much Wick can hold, tier = what a spell can hurt even without the blade for it, dmg = how hard.
 export const GLASSES = [null,
-  { name: 'Tin lantern glass', in: { tin: 4, glass: 4 }, needs: 'dunes', plans: 'foreman', mana: 4, tier: 2, dmg: 4 },
-  { name: 'Silver lantern glass', in: { silver: 6, glass: 4, shell: 2 }, needs: 'bar', mana: 5, tier: 4, dmg: 6 },
-  { name: 'Stormite lantern glass', in: { stormite: 6, glass: 4, feather: 3 }, needs: 'ppit', mana: 6, tier: 4, dmg: 7 },
-  { name: 'Moonsilver lantern glass', in: { moonsilver: 6, glass: 4, petal: 4 }, needs: 'garden', mana: 7, tier: 5, dmg: 9 },
-  { name: 'Rime lantern glass', in: { rime: 6, glass: 4, frostcore: 2 }, needs: 'fpit', mana: 8, tier: 7, dmg: 11 },
-  { name: 'Emberite lantern glass', in: { emberite: 6, glass: 4, embercore: 2 }, needs: 'ember', mana: 9, tier: 8, dmg: 13, share: .7 },
-  { name: 'Twinsilver lantern glass', in: { twinsilver: 6, glass: 4, dawnmetal: 2 }, needs: 'mirror', mana: 11, tier: 12, dmg: 19, share: .85 }];
+  { name: 'Tin lantern glass', in: { tin: 4, glass: 4 }, needs: 'dunes', plans: 'foreman', mana: 8, tier: 2, dmg: 4 },
+  { name: 'Silver lantern glass', in: { silver: 6, glass: 4, shell: 2 }, needs: 'bar', mana: 10, tier: 4, dmg: 6 },
+  { name: 'Stormite lantern glass', in: { stormite: 6, glass: 4, feather: 3 }, needs: 'ppit', mana: 12, tier: 4, dmg: 7 },
+  { name: 'Moonsilver lantern glass', in: { moonsilver: 6, glass: 4, petal: 4 }, needs: 'garden', mana: 14, tier: 5, dmg: 9 },
+  { name: 'Rime lantern glass', in: { rime: 6, glass: 4, frostcore: 2 }, needs: 'fpit', mana: 16, tier: 7, dmg: 11 },
+  { name: 'Emberite lantern glass', in: { emberite: 6, glass: 4, embercore: 2 }, needs: 'ember', mana: 18, tier: 8, dmg: 13, share: .7 },
+  { name: 'Twinsilver lantern glass', in: { twinsilver: 6, glass: 4, dawnmetal: 2 }, needs: 'mirror', mana: 22, tier: 12, dmg: 19, share: .85 }];
 // The last spells. secs = how long it lasts, or how far ahead it jumps. Any of them can have a rest of its own, in seconds of play; without one it is MAGIC.rest.
 // soar: how long a flight is, its rest, how much faster than walking, and how many tiles it keeps from an awake boss's island.
 const LAST = { soar: { secs: 600, rest: 3600, speed: 1.7, clear: 8 }, haul: { casts: 50 }, slumber: { secs: 600, ms: 9 }, copy: { plain: 100, ore: 60, bar: 20 }, hunt: { n: 15, secs: 30 }, forge: { most: 200 } };
-export const MAGIC = { ...LAST, casts: 24, top: 25, rest: 3600, need: n => 20 + 20 * n, learnOwn: 4, learnAll: 0, perLevel: .01, ball: { speed: 11, secs: .68, seek: 7, times: 2, r: [1.3, 2.1] }, ring: { r: [1.7, 2.4], secs: [6, 9] }, rain: { n: [5, 8], reach: 7, wait: .8, r: 1.1, times: 2 }, camp: { r: 3, secs: [20, 30], every: [5, 3] }, mark: { reach: [60, 120], near: 2.5 }, every: 5, carry: 8,
+export const MAGIC = { ...LAST, casts: 24, top: 25, rest: 3600, need: n => 20 + 20 * n, learnOwn: 4, learnAll: 0, perLevel: .01, ball: { speed: 11, secs: .68, seek: 7, times: 2, r: [1.3, 2.1] }, ring: { r: [1.7, 2.4], secs: [6, 9] }, rain: { n: [5, 8], reach: 7, wait: .8, r: 1.1, times: 2 }, camp: { r: 3, secs: [20, 30], every: [5, 3] }, mark: { reach: [60, 120], near: 2.5 }, every: 3, carry: 8,
   sprite: { n: [1, 2], secs: [15, 20], every: 1.5, r: 5, times: .4 }, coat: [120, 300], wave: { speed: 9, secs: [.8, 1.15], r: [1.5, 2.1], times: 1.5, push: 9 }, spring: [2, 3], whirl: { r: [3.5, 4.6], secs: [4, 6], times: .5, every: .6, pull: 2.6 }, cloud: { r: [5, 9], wet: [120, 240] }, call: [45, 90],
   quake: { r: [3, 4.5], times: 1.5, stun: 1.5 }, skin: { n: [2, 4], secs: 40 }, thorns: { r: [2.2, 3], secs: [12, 18], times: .4, every: .8 }, seam: { n: [3, 6], near: 8 }, burrow: { secs: [5, 8], speed: 1.4 },
   blade: { speed: 16, secs: .56, r: .6, times: 1.5, fan: .35 }, haste: { secs: [20, 40], speed: 1.33 }, twister: { secs: [5, 8], speed: 3, r: 1.2, times: .6, every: .6 }, gather: [15, 40], leap: [14, 22],

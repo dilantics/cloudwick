@@ -7,6 +7,9 @@ export const WONDERS = {
   watercharm:  { name: 'Water charm', pace: .2, wet: .5, does: 'You walk 20% faster, and 50% beside water, but not in boss fights.' },
   lodering:    { name: 'Lodestone ring', pull: 7, does: 'Things on the ground come to you from much farther away.' },
   shadowcloak: { name: 'Shadow cloak', every: 60, does: 'Takes a hit for you, once a minute.' },
+  tidevial:    { name: 'Tideglass vial', holds: 6, does: 'Holds 6 more mana.' },
+  moonpendant: { name: 'Moonstone pendant', flow: .5, does: 'Mana comes back half again as fast.' },
+  shadowband:  { name: 'Shadow bracelet', blows: 6, does: 'Every sixth hit with your blade gives back 1 mana.' },
   suncharm:    { name: 'Sun charm', might: 1.2, does: 'Everything you do hits 20% harder.' },
 };
 export const SUNNY = { r: 8, grow: 1.25 }; // the Prism lamp: how many tiles to every side, and how much faster crops grow there. By day and by night, crops here grow alike without one
@@ -14,6 +17,8 @@ export const has = (s, k) => !!s.wonders?.[k];
 // How fast Wick walks. The charms and Cloud boots add up. In a boss fight only the boots count, so fights stay as they were made.
 export const pace = (s, calm, wet) => { const cloud = s.gifts.boots ? 1.34 : 1, a = has(s, 'windcharm'), b = has(s, 'watercharm'); return !a && !b || !calm() ? cloud : cloud + (a ? WONDERS.windcharm.pace : 0) + (b ? wet() ? WONDERS.watercharm.wet : WONDERS.watercharm.pace : 0); };
 export const might = s => has(s, 'suncharm') ? WONDERS.suncharm.might : 1; // blades, slings and spells alike
+// Mana: how much more there is room for, how fast it comes back, and after how many blows with a blade some comes back.
+export const holds = s => has(s, 'tidevial') ? WONDERS.tidevial.holds : 0, flow = s => 1 + (has(s, 'moonpendant') ? WONDERS.moonpendant.flow : 0), sips = s => has(s, 'shadowband') ? WONDERS.shadowband.blows : 0;
 export const pullOf = s => has(s, 'lodering') ? WONDERS.lodering.pull : 0;
 // The first hit does nothing, and then the cloak needs a minute. Each player has their own.
 export function cloaked(s, p, pid, ev) { if (!has(s, 'shadowcloak') || s.time < p.cloakAt) return false; p.cloakAt = s.time + WONDERS.shadowcloak.every; ev.push({ e: 'cloakhit', x: p.x, y: p.y, pid }); return true; }
@@ -34,6 +39,9 @@ export const W_CRAFT = {
   watercharm:  { in: { tideglass: 6, pearl: 2 }, n: 1, once: true, needs: 'reef', magic: 'water' },
   lodering:    { in: { lodestone: 6, bronze: 4 }, n: 1, once: true, needs: 'marsh', magic: 'earth' },
   shadowcloak: { in: { shadowthread: 9, dawnmetal: 2 }, n: 1, once: true, needs: 'last', magic: 'dark' },
+  tidevial:    { in: { tideglass: 6, pearl: 3 }, n: 1, once: true, needs: 'reef', magic: 'water' },
+  moonpendant: { in: { moonstone: 6, moonsilver: 4, cord: 2 }, n: 1, once: true, needs: 'frost', magic: 'moon' },
+  shadowband:  { in: { shadowthread: 6, dawnmetal: 2 }, n: 1, once: true, needs: 'last', magic: 'dark' },
   suncharm:    { in: { sunstone: 6, sunmetal: 4 }, n: 1, once: true, needs: 'ddeep', magic: 'sun' },
   evercore:    { in: { heartcoal: 12, bronze: 4 }, n: 1, needs: 'marsh', magic: 'fire' },
   prismlamp:   { in: { prism: 6, glass: 4, twinsilver: 2 }, n: 1, needs: 'mden', magic: 'light' },
@@ -60,6 +68,9 @@ export function wonderArt(P, S, I) {
   const ring = (a, b, g, h) => P(16, 16).b(8, 10, 5, 5, [a, b]).b(8, 10, 3, 3, ['#00000000', '#00000000']).r(5, 0, 6, 6, g).r(4, 1, 8, 4, g).r(5, 1, 3, 2, h).r(5, 6, 6, 1, b);
   const hollow = c => { const g = c.getContext('2d'); g.clearRect(6, 8, 6, 5); g.clearRect(7, 7, 4, 7); return c; };
   I.lodering = hollow(ring('#5d6178', '#c3c8d2', '#6bab45', '#f4ffc4').o().c());
+  I.tidevial = P(16, 16).r(6, 1, 4, 2, '#a8752f').r(6, 1, 4, 1, '#d9a24a').r(6, 3, 4, 3, '#7fd8ee').r(4, 6, 8, 8, '#7fd8ee').r(3, 8, 10, 5, '#7fd8ee').r(4, 9, 8, 4, '#7a55d8').r(5, 13, 6, 1, '#4a2f9a').r(4, 9, 8, 1, '#a98bff').r(9, 10, 2, 2, '#a98bff').r(5, 7, 1, 4, '#e6fbff').o().c();
+  I.moonpendant = P(16, 16).l(3, 1, 7, 7, '#c9a86a', 1).l(12, 1, 8, 7, '#c9a86a', 1).b(8, 10, 4.6, 4.6, ['#6f6aa8', '#b9b4ec', '#eef0ff']).b(10, 8.6, 3, 3, ['#4a2f9a', '#7a55d8']).r(5, 10, 1, 2, '#ffffff').o().c();
+  I.shadowband = P(16, 16).b(8, 9, 6.2, 5.2, ['#3a2260', '#5c348f', '#7a48b8']).b(8, 9, 3.6, 2.7, ['#1d1433', '#1d1433']).r(7, 2, 3, 4, '#d8b4ff').r(7, 2, 1, 2, '#ffffff').r(3, 7, 1, 3, '#a06ae0').o().c();
   I.suncharm = charm('#b8336a', '#ff6f91', '#ffb27a').b(8, 10, 2.4, 2.4, ['#ffb27a', '#fffbe0']).r(8, 6, 1, 1, '#fffbe0').r(4, 10, 1, 1, '#fffbe0').r(12, 10, 1, 1, '#fffbe0').r(8, 14, 1, 1, '#fffbe0').o().c();
   I.sunstone = P(16, 16).b(8, 9, 5.4, 5, ['#b8336a', '#ff6f91', '#ffb27a']).r(7, 7, 3, 4, '#ffe0a8').r(7, 7, 1, 2, '#fffbe0').r(4, 11, 2, 1, '#b8336a').o().c();
   I.evercore = P(16, 16).r(3, 3, 10, 10, '#a8752f').r(3, 3, 10, 1, '#f5d58a').r(3, 3, 1, 10, '#d9a24a').r(5, 5, 6, 6, '#34293a').b(8, 8, 3.2, 3.2, ['#e0482f', '#f47b34', '#ffcf6b']).r(7, 7, 2, 2, '#fff0a8').r(2, 6, 1, 4, '#d9a24a').r(13, 6, 1, 4, '#8c5a3c').o().c();

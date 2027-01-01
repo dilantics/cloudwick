@@ -17,7 +17,7 @@ const chest = (s, n, x, y) => { const m = put(s, 'crate', x, y, { box: {} }); Mc
 
 { // made once for the whole world, on for good, and kept
   const [s, p] = world(); put(s, 'bench', 62, 73); const make = k => { for (const i in R.CRAFT[k].in) s.inv[i] = R.CRAFT[k].in[i]; return act(s, { t: 'craft', kind: k, n: 1 }); };
-  assert.deepEqual(Object.keys(R.WONDERS), ['windcharm', 'watercharm', 'lodering', 'shadowcloak', 'suncharm']); for (const k in R.WONDERS) { make(k); assert(Wo.has(s, k), k); assert(!(s.inv[k] > 0), 'takes no place in the bag'); for (const i in R.CRAFT[k].in) assert.equal(s.inv[i], 0); make(k); for (const i in R.CRAFT[k].in) assert.equal(s.inv[i], R.CRAFT[k].in[i], 'not twice'); }
+  assert.deepEqual(Object.keys(R.WONDERS), ['windcharm', 'watercharm', 'lodering', 'shadowcloak', 'tidevial', 'moonpendant', 'shadowband', 'suncharm']); for (const k in R.WONDERS) { make(k); assert(Wo.has(s, k), k); assert(!(s.inv[k] > 0), 'takes no place in the bag'); for (const i in R.CRAFT[k].in) assert.equal(s.inv[i], 0); make(k); for (const i in R.CRAFT[k].in) assert.equal(s.inv[i], R.CRAFT[k].in[i], 'not twice'); }
   const c = unpack(pack(s)).s; assert.deepEqual(c.wonders, s.wonders); assert.equal(unpack(pack(world()[0])).s.wonders, undefined); }
 
 { // the charms add up with each other and with Cloud boots, more beside water, and not at all in a boss fight

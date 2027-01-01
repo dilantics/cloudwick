@@ -223,7 +223,7 @@ div#drag img { width: 40px; height: 40px; object-fit: contain; image-rendering: 
 #sheet .key i:first-child { margin-left: 2px; }
 #sheet .key .me { background: var(--gold); } #sheet .key .aim { background: var(--fire); } #sheet .key .fire { background: #fff1c4; }
 #sheet .key .wild { background: #8bcf62; } #sheet .key .rare { background: #ff9ad5; }
-#bottom:has(#hint:not([hidden])) :is(#mapb, #bookb, #linesb) { display: none; }
+#hint { max-width: calc(100% - 136px); }
 
 #sheet .trim { margin: 14px 0 6px; } #sheet .trim small { display: block; margin: 2px 0 8px; }
 #sheet .swatches img { width: 32px; height: 32px; image-rendering: pixelated; } #sheet .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -294,8 +294,8 @@ div#drag img { width: 40px; height: 40px; object-fit: contain; image-rendering: 
 body.titled #sheet, body.titled #toast { z-index: 5; }
 
 /* magic */
-#mana { grid-column: 1 / -1; display: flex; flex-wrap: wrap; pointer-events: none; }
-#mana:empty { display: none; }
+#mana { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; pointer-events: none; }
+#mana:empty { display: none; } #mana .pool { width: 118px; height: 14px; margin: 0 7px 0 3px; border: 3px solid var(--ink); background: #4a4660; } #mana .pool i { display: block; height: 100%; background: #a98bff; box-shadow: inset 0 -3px #7a55d8; } #mana b { font: 400 20px/1 "Jersey 15", sans-serif; color: #fff6da; text-shadow: 0 2px var(--ink), 2px 0 var(--ink), -2px 0 var(--ink), 0 -2px var(--ink); margin-right: 8px; }
 #mana img { width: 21px; height: 24px; image-rendering: pixelated; }
 #top #food { grid-column: 1 / -1; justify-self: start; display: flex; padding: 8px; margin: -8px; cursor: help; pointer-events: auto; touch-action: none; } /* a little larger than it looks, for a finger */
 #tip ul { margin: 6px 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.3; }
@@ -412,6 +412,9 @@ body:not(.fightleft):not([data-build=left]) #bottom:has(#castb:not([hidden])) #b
 body:not(.fightleft):not([data-build=left]) #bottom:has(#buildb:not([hidden])) #guardb, body.fightleft[data-build=left] #bottom:has(#buildb:not([hidden])) #guardb { bottom: calc(max(var(--sb), 8px) + 172px); }
 body:not(.fightleft):not([data-build=left]) #bottom:has(#buildb:not([hidden])):has(#castb:not([hidden])) #guardb, body.fightleft[data-build=left] #bottom:has(#buildb:not([hidden])):has(#castb:not([hidden])) #guardb { bottom: calc(max(var(--sb), 8px) + 260px); }
 #bottom:has(#buildb:not([hidden])) :is(#use, #hint) { max-width: calc(100% - 208px); }
+body:not(.fightleft)[data-build=left] #buildb, body.fightleft:not([data-build=left]) #buildb { --up: 188px; }
+body:not(.fightleft)[data-build=left] #bottom:has(#linesb:not([hidden])) #buildb, body.fightleft:not([data-build=left]) #bottom:has(#linesb:not([hidden])) #buildb { --up: 246px; }
+@media (max-height: 460px) and (min-width: 560px) { body:not(.fightleft)[data-build=left] #bottom #buildb#buildb#buildb { --up: 72px; left: 68px; } body.fightleft:not([data-build=left]) #bottom #buildb#buildb#buildb { --up: 72px; right: 68px; } }
 .fightleft :is(#castb, #guardb, #spells) { right: auto; left: 10px; }
 .fightleft :is(#mapb, #bookb, #linesb) { left: auto; right: 10px; }
 
