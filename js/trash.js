@@ -22,9 +22,9 @@ export function act(s, m, a, pid, ev, { no, near, worn, give, some }) {
   } else if (a.t === 'eats') { const l = m.eats ||= [], n = l.indexOf(a.item); if (n >= 0) { if (a.on !== true) l.splice(n, 1); } else if (a.on === true && mayEat(a.item)) { if (l.length >= EATS) return no('That is all it can look out for'); l.push(a.item); } }
 }
 // Once a second, for each line of pipes: what is marked goes, out of chests and machines alike.
-export function eat(s, ends, takes, gives) {
+export function eat(s, ends, takes, gives, may) {
   let any = false; for (const m of ends) { if (!is(m) || !gives.has(m) || !m.eats?.length) continue;
-    for (const i of m.eats) { if (!mayEat(i)) continue; let left = GULP; for (const o of ends) { const b = takes.has(o) && !is(o) && (o.box || o.store), n = b ? Math.min(left, Math.floor(b[i] || 0)) : 0; if (n > 0) { left -= n; if (o.box) Lk.take(o, i, n); else b[i] -= n; } } if (left < GULP) { any = true; m.at = s.time; } } }
+    for (const i of m.eats) { if (!mayEat(i)) continue; let left = GULP; for (const o of ends) { const b = takes.has(o) && !is(o) && (o.box || o.store), n = b ? Math.min(left, Math.floor((o.box && may ? may(o, i) : b[i]) || 0)) : 0; if (n > 0) { left -= n; if (o.box) Lk.take(o, i, n); else b[i] -= n; } } if (left < GULP) { any = true; m.at = s.time; } } }
   return any;
 }
 // What is on the pipes that touch it and could be marked.

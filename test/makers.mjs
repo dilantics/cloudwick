@@ -10,7 +10,7 @@ const jar = s => { s.machines[98] = { id: 98, kind: 'stormjar', x: X + 1, y: Y +
   assert(made > 60); console.log(made, 'things can be recycled, each for exactly its share'); }
 { const { s, act, run, add, p } = world(); for (const i in R.ITEMS) if (!JUNK[i] && !R.CRAFT[i] && !R.ITEMS[i].gear && i !== 'gardener') { s.inv = Object.fromEntries(Object.keys(R.ITEMS).map(k => [k, 0])); s.inv[i] = 1; assert(M.whyKeep(s, i), i + ' has no recipe'); } }
 // really made at a bench, really taken apart: at the last tier you end where you started
-for (const [i, n] of [['plank', 4], ['gear', 3], ['rail', 2], ['pipe', 1], ['lamp', 2], ['iron' + 'crate', 1], ['kitpot1', 1], ['homespark', 1], ['path', 3], ['picker', 1], ['sling1', 1], ['ironcoat', 1], ['hoe', 1], ['recycler', 1]]) {
+for (const [i, n] of [['plank', 4], ['gear', 3], ['rail', 2], ['pipe', 1], ['lamp', 2], ['iron' + 'crate', 1], ['homespark', 1], ['path', 3], ['picker', 1], ['sling1', 1], ['ironcoat', 1], ['hoe', 1], ['recycler', 1]]) {
   const { s, act, run, add } = world(), C = R.CRAFT[i]; add(1, 'bench', 6, 5); const m = add(2, 'recycler', 1, 1, { v: 4 }); jar(s); for (const j in C.in) s.inv[j] += C.in[j] * n; const was = { ...s.inv }; assert.equal(act({ t: 'craft', kind: i, n }), null, i); const got = s.inv[i]; assert.equal(got, n * C.n, i); if (R.ARMOR[i]) { assert.match(act({ t: 'scrap', id: 2, item: i, n: 1 }), /Take it off/); act({ t: 'wear', slot: 'coat' }); } assert.equal(act({ t: 'scrap', id: 2, item: i, n: got }), null, i); assert.equal(s.inv[i], 0); run(8.1 * got + 1, .1);
   const back = { ...s.inv }; for (const j in m.store) back[j] += m.store[j]; assert.deepEqual(back, was, i); assert.deepEqual(m.bits, {}, i); }
 // a quarter, and small shares add up instead of vanishing

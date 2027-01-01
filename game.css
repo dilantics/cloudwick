@@ -517,3 +517,6 @@ body.show #toast { opacity: 0; }
 #sheet.chest .opts .line .pick { margin: 5px 0; } #sheet.chest:has(.locking) .pack .cell:not(.none) { box-shadow: inset 0 0 0 3px var(--gold); }
 #sheet .wearing { display: flex; align-items: center; gap: 12px; } #sheet .wearing img { width: 56px; height: 68px; object-fit: contain; image-rendering: pixelated; }
 #sheet .leafs .blankcell { opacity: 1; background: var(--paper2); box-shadow: inset 0 0 0 3px rgb(107 74 63 / .18); }
+/* what pipes may take out of a chest */
+#sheet .pipepicks { margin: 10px 0 14px; } #sheet .pipepicks p { margin: 4px 0 8px; } #sheet .pipepicks .pack { margin: 8px 0 0; max-height: 220px; overflow-y: auto; } #sheet .pipepicks .picks .pick { justify-content: center; min-height: 44px; }
+#sheet .pipepick { display: grid; grid-template-columns: 32px minmax(0, 1fr) 44px 44px 44px; align-items: center; gap: 6px; padding: 5px 0; border-top: 2px solid var(--paper2); } #sheet .pipepick img { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; } #sheet .pipepick b, #sheet .pipepick small { display: block; line-height: 1.15; } #sheet .pipepick .pick { min-height: 44px; padding: 0; font-size: 20px; } #sheet .pipepick .off { background: none; } #sheet .pipepicks .row .pick { min-height: 44px; }

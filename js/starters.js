@@ -9,7 +9,7 @@ export const STARTERS = {
 const BEDS = [[1, -1, 0], [2, -1, 0], [1, 0, 0], [2, 0, 0], [1, 1, 40], [2, 1, 70]];
 const GRASS = [[-4, 0], [-3, -1], [-3, 1], [-2, -2], [-2, 0], [-2, 2], [-1, -3], [-1, -1], [-1, 1], [0, -2], [0, 2], [0, 3]], BUSHES = [[-3, 0], [-1, 3], [1, -3], [2, 3]];
 // Where a class can use its skill first.
-export const FIRST_ISLE = { farming: ['meadow', 'Build stone east to the Meadow'], fishing: ['meadow', 'Build stone east to the Meadow'], combat: ['dusk', 'Build stone south-west to the Dusk Patch'] };
+export const FIRST_ISLE = { farming: ['meadow', 'Build to the Meadow'], fishing: ['meadow', 'Build to the Meadow'], combat: ['dusk', 'Build to the Dusk Patch'] };
 export const firstIsle = (s, p) => { const F = !s.found.beacon && FIRST_ISLE[p?.main], I = F && !s.found[F[0]] && STARTERS[F[0]]; return I ? { text: F[1], at: { x: I.cx, y: I.cy }, build: 'stone' } : null; };
 // Once for every world, new or old. Ground that is already in use is left alone.
 export function settle(s, land, W) {

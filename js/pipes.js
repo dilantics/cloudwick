@@ -1,3 +1,4 @@
+import * as Pp from './pipepick.js';
 import * as Lk from './locks.js'; import * as Tr from './trash.js'; import * as Mc from './moonchest.js';
 import * as Ke from './kettle.js';
 import * as Mk from './makers.js'; import * as Fu from './fuels.js';
@@ -15,8 +16,8 @@ const meets = (s, at, k, i) => { const o = step(k, i), q = i < 4 && T(s)[o]; if 
 // pipes = tiles, ends = machines. takes = may go into the pipes, gives = may be filled by them, pushes = a chest told to send everything on.
 export function lines(s) {
   const at = things(s), done = new Set(), out = [];
-  for (const k0 of Object.keys(T(s)).map(Number)) { if (done.has(k0)) continue; const L = { pipes: [], ends: [], takes: new Set(), gives: new Set(), pushes: new Set() }, q = [k0]; done.add(k0);
-    while (q.length) { const k = q.pop(), p = T(s)[k]; L.pipes.push(k); for (let i = 0; i < 5; i++) { const o = step(k, i), m = at.get(o), M = sideOf(p, i), e = meets(s, at, k, i); if (e && !e.off && !e.a && !e.b && !done.has(o)) { done.add(o); q.push(o); } if (!m || M === 'off' || (e && !e.a)) continue; if (!L.ends.includes(m)) L.ends.push(m); if (M !== 'out') L.takes.add(m); if (M !== 'in') L.gives.add(m); if (M === 'in') L.pushes.add(m); } }
+  for (const k0 of Object.keys(T(s)).map(Number)) { if (done.has(k0)) continue; const L = { only: new Map(), pipes: [], ends: [], takes: new Set(), gives: new Set(), pushes: new Set() }, q = [k0]; done.add(k0);
+    while (q.length) { const k = q.pop(), p = T(s)[k]; L.pipes.push(k); for (let i = 0; i < 5; i++) { const o = step(k, i), m = at.get(o), M = sideOf(p, i), e = meets(s, at, k, i); if (e && !e.off && !e.a && !e.b && !done.has(o)) { done.add(o); q.push(o); } if (!m || M === 'off' || (e && !e.a)) continue; if (!L.ends.includes(m)) L.ends.push(m); if (M !== 'out') { const l = p.only?.[i] || null; L.only.set(m, L.only.has(m) ? Pp.join(L.only.get(m), l) : l); L.takes.add(m); } if (M !== 'in') L.gives.add(m); if (M === 'in') L.pushes.add(m); } }
     out.push(L); }
   return out;
 }
@@ -27,21 +28,21 @@ const LIST = {}, listOf = kind => LIST[kind] ||= Object.keys(R.RECIPES).filter(k
 export const turns = m => { const l = listOf(m.kind), i = l.indexOf(R.baseOf(m.recipe)) + 1; return [...l.slice(i), ...l.slice(0, i)].flatMap(R.waysOf); };
 export function flow(s, ev, { loaded, given }) {
   
-  for (const { pipes, ends, takes, gives, pushes } of lines(s)) {
-    if (Tr.eat(s, ends, takes, gives)) ev.push({ e: 'flow', k: pipes[0] });
-    const chests = ends.filter(m => m.box).sort((a, b) => a.id - b.id); if (!chests.length) continue; const from = Mc.once(chests.filter(c => takes.has(c))), to = Mc.once(chests.filter(c => gives.has(c))), count = (l, i) => l.reduce((n, c) => n + (c.box[i] || 0), 0); const held = i => count(from, i); let moved = false;
-    const take = (i, n) => { for (const c of from) { const k = Math.min(n, c.box[i] || 0); if (k) { Lk.take(c, i, k); n -= k; } } }, room = (l, i) => Lk.home(l, i) || l.find(c => Object.keys(c.box).length < R.chestRoom(c));
+  for (const { pipes, ends, takes, gives, pushes, only } of lines(s)) { const may = (c, i) => Pp.spare(only, c, i);
+    if (Tr.eat(s, ends, takes, gives, may)) ev.push({ e: 'flow', k: pipes[0] });
+    const chests = ends.filter(m => m.box).sort((a, b) => a.id - b.id); if (!chests.length) continue; const from = Mc.once(chests.filter(c => takes.has(c))), to = Mc.once(chests.filter(c => gives.has(c))), count = (l, i) => l.reduce((n, c) => n + (c.box[i] || 0), 0); const held = i => from.reduce((n, c) => n + may(c, i), 0); let moved = false;
+    const take = (i, n) => { for (const c of from) { const k = Math.min(n, may(c, i)); if (k) { Lk.take(c, i, k); n -= k; } } }, room = (l, i) => Lk.home(l, i) || l.find(c => Object.keys(c.box).length < R.chestRoom(c));
     for (const m of ends) {
       if (m.box) continue;
       const i = takes.has(m) && Object.keys(m.store).find(i => m.store[i] > 0), c = i && room(to, i); if (c) { const n = Math.min(R.PIPE_MOVES, m.store[i]); m.store[i] -= n; if (m.kind === 'trough') given(s, i, n, m.x, m.y, ev); c.box[i] = (c.box[i] || 0) + n; moved = true; }
       if (!gives.has(m)) continue;
-      if (S.cooks(m) && m.auto && !m.next?.length && loaded(m) < 3) { for (const w of turns(m)) { const r = R.RECIPES[w]; if (S.unlocked(s, r) && S.mixes(m, r) && (!r.hot || S.heats(m, r, S.powerOf(s, m))) && count(chests, r.out) < R.PIPE_KEEP) { const c = S.costIn(s, m, r); if (Object.keys(c).every(k => count(from, k) >= c[k])) { for (const k in c) take(k, c[k]); if (!m.queue) m.recipe = w; if (w === m.recipe) { m.queue++; if (c !== r.in) S.addDry(m, 1); } else m.next = [{ r: w, n: 1, ...(c !== r.in ? { dry: 1 } : {}) }]; moved = true; break; } } } }
+      if (S.cooks(m) && m.auto && !m.next?.length && loaded(m) < 3) { for (const w of turns(m)) { const r = R.RECIPES[w]; if (S.unlocked(s, r) && S.mixes(m, r) && (!r.hot || S.heats(m, r, S.powerOf(s, m))) && count(chests, r.out) < R.PIPE_KEEP) { const c = S.costIn(s, m, r); if (Object.keys(c).every(k => held(k) >= c[k])) { for (const k in c) take(k, c[k]); if (!m.queue) m.recipe = w; if (w === m.recipe) { m.queue++; if (c !== r.in) S.addDry(m, 1); } else m.next = [{ r: w, n: 1, ...(c !== r.in ? { dry: 1 } : {}) }]; moved = true; break; } } } }
       if (m.kind === 'dynamo' && Fu.count(m) < Fu.topUp(m)) { const i = Fu.PIPED.find(i => held(i) > (i === 'seedoil' && ends.some(o => gives.has(o) && S.wantsOil(s, o)) ? R.STEEL_OIL : 0)); if (i) { const spare = i === 'seedoil' && ends.some(o => gives.has(o) && S.wantsOil(s, o)) ? R.STEEL_OIL : 0, n = Math.min(Fu.pace(m), Fu.topUp(m) - Fu.count(m), held(i) - spare); take(i, n); Fu.add(m, i, n); moved = true; } }
       if (m.kind === 'kettle' && Ke.piped(m, held, take, q => count(chests, R.mealKey(q.a, q.b)) < R.PIPE_KEEP, R)) moved = true;
       if (Mk.is(m) && Mk.fromPipes(m, held, take)) moved = true;
     }
     // A chest set to "into the pipe" sends what it holds to the other chests.
-    for (const c of chests) { if (!pushes.has(c)) continue; const l = to.filter(o => !pushes.has(o) && !Mc.same(o, c)), i = Object.keys(c.box).find(i => c.box[i] > 0 && room(l, i)); if (!i) continue; const o = room(l, i), n = Math.min(R.PIPE_MOVES, c.box[i]); Lk.take(c, i, n); o.box[i] = (o.box[i] || 0) + n; moved = true; }
+    for (const c of chests) { if (!pushes.has(c)) continue; const l = to.filter(o => !pushes.has(o) && !Mc.same(o, c)), i = Object.keys(c.box).find(i => may(c, i) > 0 && room(l, i)); if (!i) continue; const o = room(l, i), n = Math.min(R.PIPE_MOVES, may(c, i)); Lk.take(c, i, n); o.box[i] = (o.box[i] || 0) + n; moved = true; }
     if (moved) ev.push({ e: 'flow', k: pipes[0] });
   }
 }
@@ -56,6 +57,8 @@ export function sidesOf(s, k) {
     return one(here ? own : m || null, e.off ? 'off' : (here ? e.b : e.a) || 'auto', here, true); });
   return p || l.some(q => q.pipe) ? l : [];
 }
+// Where pipes may take from a machine: each side that touches it and is not closed or set to only fill it. only = its list, or null for everything.
+export function outlets(s, m) { const at = things(s), o = S.key(m.x, m.y), l = []; if (at.get(o) !== m) return l; for (let i = 0; i < 5; i++) { const k = i === 4 ? o : step(o, i ^ 1), p = T(s)[k], M = sideOf(p, i); if (!p || M === 'off' || M === 'out') continue; const e = meets(s, at, k, i); if (e && !e.a) continue; l.push({ k, dir: i, only: p.only?.[i] || null }); } return l; }
 const put = (p, i, v) => { const l = { ...p.sides }; if (v === 'auto') delete l[i]; else l[i] = v; if (Object.keys(l).length) p.sides = l; else delete p.sides; };
 export function setSide(s, k, dir, mode) {
   const Q = Number.isInteger(dir) && sidesOf(s, k)[dir]; if (!Q || !Q.modes.includes(mode) || (!Q.pipe && Q.id == null)) return false; const p = T(s)[k], o = Q.pipe && T(s)[step(k, dir)];
@@ -66,6 +69,6 @@ export function oldSides(s) { for (const k of Object.keys(T(s)).map(Number)) for
 export function whyNotPipe(s, x, y) { const I = R.ISLANDS[S.isleAt(x, y)]; return I?.floor || I?.boss ? 'Not here' : !S.tileAt(s, x, y) ? 'Pipes need land under them' : T(s)[S.key(x, y)] ? 'There is a pipe here already' : s.inv.pipe > 0 ? null : 'Not enough pipes'; }
 export function layPipe(s, x, y, ev) { const k = S.key(x, y); s.inv.pipe--; if (!things(s).has(k)) for (let i = 0; i < 4; i++) { const o = T(s)[step(k, i)]; if (way(sideOf(o, across(i)))) put(o, across(i), 'auto'); } T(s)[k] = {}; ev.push({ e: 'pipe', x, y, on: true }); }
 export function liftPipe(s, k, back, ev) { if (!T(s)[k]) return; delete s.tubes[k]; for (let i = 0; i < 4; i++) { const o = s.tubes[step(k, i)]; if (sideOf(o, across(i)) === 'off') { delete o.sides[across(i)]; if (!Object.keys(o.sides).length) delete o.sides; } } const x = k % R.W, y = k / R.W | 0; if (R.TILES[S.tileAt(s, x, y)]?.grows && !s.nodes[k] && !s.floors[k] && !s.beds[k] && !Object.values(s.machines).some(m => m.x === x && m.y === y)) s.nodes[k] = { k: null, hp: 0, t: R.SPROUT }; back('pipe'); ev.push({ e: 'pipe', x, y, on: false }); }
-export const cleanTube = p => { const o = {}; for (let i = 0; i < 5; i++) if (MODES.indexOf(p?.sides?.[i]) > 0) o[i] = p.sides[i]; return Object.keys(o).length ? { sides: o } : {}; };
+export const cleanTube = p => { const o = {}; for (let i = 0; i < 5; i++) if (MODES.indexOf(p?.sides?.[i]) > 0) o[i] = p.sides[i]; const only = Pp.clean(p?.only); return { ...(Object.keys(o).length ? { sides: o } : {}), ...(only ? { only } : {}) }; };
 // Laying while walking: p.lay is 'pipe' while it is on.
 export function unroll(s, p, pid, ev) { if (p.lay !== 'pipe' || p.ride) return; if (!(s.inv.pipe > 0)) { ev.push({ e: 'no', pid, why: 'Out of pipes' }); p.lay = null; return; } const x = Math.floor(p.x), y = Math.floor(p.y); if (!whyNotPipe(s, x, y)) layPipe(s, x, y, ev); }

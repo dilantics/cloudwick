@@ -43,7 +43,7 @@ export function goesInto(s, i) {
   const out = [], put = n => out.includes(n) || out.push(n), B = R.REPAIRS[s.stage]?.cost[i]; let kits = 0;
   for (const g of ['tool', 'sword']) { const T = g === 'tool' ? R.TOOLS[s.tool + 1] : R.SWORDS[R.nextBlade(s.sword)]; if (T?.cost[i] && !S.heldBack(s, T)) put(T.name.toLowerCase()); }
   R.SWORDS.forEach((T, n) => { if (T.side && T.cost[i] && !S.heldBack(s, T) && !s.had?.['sword' + n]) put(T.name.toLowerCase()); });
-  const chests = R.CHOICES.crate; for (const k in R.CRAFT) { const C = R.CRAFT[k]; if (![C.in, ...(C.or || [])].some(c => c[i]) || !S.unlocked(s, C) || (R.ITEMS[k].pack && R.ITEMS[k].pack <= s.pack) || s.wonders?.[k]) continue; if (R.KITS[k]) kits++; else put(chests.includes(k) ? 'storage chests' : plain(k)); }
+  const chests = R.CHOICES.crate; for (const k in R.CRAFT) { const C = R.CRAFT[k]; if (![C.in, ...(C.or || [])].some(c => c[i]) || !S.unlocked(s, R.KITS[k] ? R.UPGRADES[R.KITS[k].kind][R.KITS[k].v] : C) || (R.ITEMS[k].pack && R.ITEMS[k].pack <= s.pack) || s.wonders?.[k]) continue; if (R.KITS[k]) kits++; else put(chests.includes(k) ? 'storage chests' : plain(k)); }
   for (const k in R.RECIPES) { const q = R.RECIPES[k]; if (q.in[i] && S.unlocked(s, q)) put(plain(q.out)); }
   if (kits) put('machine upgrades'); const some = out.slice(0, 4), more = out.length - some.length;
   return [B ? `The beacon needs ${B}.` : '', some.length ? `Goes into: ${some.join(', ')}${more ? `, and ${more} more` : ''}.` : ''].filter(Boolean).join(' ');

@@ -1,7 +1,7 @@
 // Hunger. Ten bars, and behind them a reserve that good food fills. The reserve goes first, then the bars, one bar a minute of play.
 // Nothing here touches the world: sim.js calls it, main.js reads it.
 import { T_FILLS } from './feasts.js';
-export const BARS = 10, SECS = 60, LOAVES = 10; // LOAVES wait in the first chest, and older worlds and new friends get them once
+export const BARS = 10, SECS = 60, LOAVES = 10, EXTRA = 5; // LOAVES wait in the first chest, and older worlds and new friends get them once. EXTRA is the reserve a new world starts with
 export const MEND = 5, SLUGGISH = 2;     // at this many bars or fewer: hearts stop healing, and Wick gets slow
 export const SLOW = { walk: .7, act: .7 };
 export const STARVE = 10, WAKE = 6;      // at no bars, a heart goes every STARVE seconds. Whoever faints wakes with WAKE bars or more

@@ -45,8 +45,10 @@ export function show(now) {
   begin(); mode = 'show'; stage = now; document.body.classList.add('show'); ringFrom = ring = view.keep = R.LIGHT[now - 1]; ringTo = R.LIGHT[now]; grew = 0; news = opened(now); for (const I of news) delete lit[I.id]; from = { ...cam }; t = all = seg = 0; aim();
   segs = plan(to.wide, news.length ? to.near : null); return segs.reduce((n, q) => n + q.d, 0);
 }
+// The first time Wick reaches the beacon: up to see where its light ends, and back.
+export function edge() { begin(); mode = 'show'; stage = 0; document.body.classList.add('show'); ring = ringFrom = ringTo = view.keep = R.LIGHT[0]; grew = 0; news = []; from = { ...cam }; t = all = seg = 0; aim(); segs = [{ to: 'wide', d: 1.9 }, { to: 'at', d: 1.5, hold: true }]; }
 // Where the show goes, worked out again when the screen turns.
-function aim() { const r = room(), sw = innerWidth, sh = innerHeight, me = ISLES.find(I => I.id === 'beacon'); to = { sw, sh, wide: fit(boxOf(news.length ? [me, ...news] : inLight(stage), 5), r, sw, sh, 9), near: news.length ? fit(boxOf(news, 5), r, sw, sh, 9) : null }; }
+function aim() { const r = room(), sw = innerWidth, sh = innerHeight, me = ISLES.find(I => I.id === 'beacon'); to = { sw, sh, wide: fit(stage ? boxOf(news.length ? [me, ...news] : inLight(stage), 5) : { x: BX - ring, y: BY - ring, w: ring * 2, h: ring * 2 }, r, sw, sh, 9), near: news.length ? fit(boxOf(news, 5), r, sw, sh, 9) : null }; }
 // The part of the screen with nothing on top of it.
 function room() {
   const sw = innerWidth, sh = innerHeight, st = U.inset(), s = U.sheet(); if (mode === 'show' || !s) return { x: 14, y: st + 40, w: sw - 28, h: Math.max(120, sh - st - 80) };
@@ -106,7 +108,7 @@ function step(dt) {
   else { all += dt; if (to.sw !== innerWidth || to.sh !== innerHeight) aim(); const q = segs[seg], u = Math.min(1, t / q.d), end = q.to === 'home' ? home : q.to === 'at' ? cam : to[q.to];
     if (still) { cam = q.to === 'at' ? cam : end; alpha = q.to === 'home' ? Math.max(0, seg ? 0 : 1 - u) : Math.min(1, alpha + dt * 4); if (q.to === 'home' && seg) cam = to.wide; } else cam = q.hold ? { ...end } : between(from, end, ease(u));
     if (seg >= 2) { grew += dt; const v = ease((grew - .9) / 2.2); ring = ringFrom + (ringTo - ringFrom) * v; view.keep = ring; }
-    if (u >= 1) { t = 0; from = { ...cam }; if (++seg === 1) U.landed(); if (seg >= segs.length) { U.over(); go(1.6); } } }
+    if (u >= 1) { t = 0; from = { ...cam }; if (++seg === 1 && stage) U.landed(); if (seg >= segs.length) { U.over(); go(1.6); } } }
   if (!still) alpha = clamp(Math.log(home.k / cam.k) / Math.log(1.3), 0, 1); layers(); owed += dt; const now = [cam.k, cam.x, cam.y, ring, innerWidth, innerHeight].map(v => v.toFixed(2)).join(); if (now === drawn && owed < .045 && !rough.length) return; drawn = now; draw(U.state(), owed); owed = 0; // with nothing moving but the rings, every third frame will do
 }
 function finish() { on = false; mode = ''; leaving = 0; alpha = 0; view.keep = null; document.body.classList.remove('far', 'show'); layers(); for (const c of [cv, mask, words]) c.style.display = 'none'; U.done(); }

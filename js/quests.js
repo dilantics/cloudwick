@@ -64,16 +64,17 @@ const MAIN = [
     crops: { icon: 'wheat', name: 'First harvest', side: true, text: 'Tap ripe wheat to take it. To grow more, make a bed with a hoe and sow seeds.', after: ['meadow'], done: had('wheat') },
     pond: { icon: 'rod', name: 'Fish the pond', side: true, text: 'Make a rod and tap the water. When the float dips, tap again.', after: ['meadow'], done: s => Object.keys(s.fish || {}).some(k => /^homel/.test(k)), cost: R.CRAFT.rod.in },
     dusk: { ...isle('dusk', 'About ten stones south-west of Home. Two shades leave coal here. You need a copper blade.'), side: true, big: false, after: ['tool2'] } } },
-  { name: 'The Quarry', order: 'quarry furnace copper sword1 pit tool3 seam iron sword2 brute tool4 foreman parts repair1', rows: ['quarry furnace copper sword1 pit', 'brute sword2 iron seam tool3', 'tool4 . parts . .', '. foreman . repair1 .'], nodes: {
+  { name: 'The Quarry', order: 'quarry furnace copper sword1 pit tool3 pack1 seam iron sword2 brute tool4 foreman parts repair1', rows: ['quarry furnace copper sword1 pit', 'brute sword2 iron seam tool3', 'tool4 . parts . pack1', '. foreman . repair1 .'], nodes: {
     quarry: { ...isle('quarry', 'Across the clouds, north of the beacon. Copper and coal are here.'), after: ['beacon'] },
     furnace: { icon: 'furnace', name: 'Furnace', text: 'Turns ore into bars and logs into coal.', after: ['quarry'], done: had('furnace', 'copper'), cost: R.CRAFT.furnace.in },
     copper: { ...bar('copper', 'You will need a lot of it.'), after: ['furnace'] },
     sword1: { ...sword(1, 'The first thing shades can feel.'), after: ['copper'] },
-    pit: { icon: 'isle_pit', name: 'The Dark End', text: 'At the dark end of the Quarry. When a shade shakes, step aside, then hit back.', after: ['sword1'], done: found('pit') },
+    pit: { icon: 'isle_pit', name: 'The Dark End', text: 'At the dark end of the Quarry. Shades live here.', after: ['sword1'], done: found('pit') },
     tool3: { ...pick(3), after: ['pit'] },
     seam: { icon: 'ironore', name: 'Open the iron seam', text: s => `Beat ${R.LOCKS.ironore.n} shades in the Dark End to reach the iron. ${Math.min(s.locks.ironore || 0, R.LOCKS.ironore.n)} so far.`, after: ['tool3'], done: clear('ironore', 'iron') },
     iron: { ...bar('iron'), after: ['seam'] },
     parts: { icon: 'gear', name: 'Gears and brackets', text: 'Parts for the beacon, made at a workbench.', after: ['tool4'], done: s => had('gear')(s) && had('bracket')(s) || s.stage > 0 },
+    pack1: { icon: 'pack1', name: item('pack1'), side: true, text: `Seven more squares for your bag.`, after: ['tool3'], done: inHand('pack1'), cost: R.CRAFT.pack1.in },
     sword2: { ...sword(2, 'You need it before the iron pickaxe, for the brute.'), after: ['iron'] },
     foreman: { ...boss('foreman', `North of the Quarry. Stand behind a boulder and let it charge. It holds the ${low(item('pin'))}.`), after: ['tool4'] },
     brute: { icon: 'brute', name: 'Beat the brute', text: 'In the Dark End. An iron blade breaks its shield. It leaves cores for the iron pickaxe.', after: ['sword2'], done: had('core') },
@@ -202,7 +203,7 @@ const MACHINES = [
   { name: 'Pipes', ...grid(['pipe pipeset pipejoin pipehammer pipeoven'], {
     pipe: thing('pipe', 'Lay pipes from a chest to machines. Furnaces, foundries, compressors and electric kettles make whatever it holds the parts for. Dynamos take fuel.'),
     pipeset: note('toolkit', 'Set each side', 'Hold the toolkit and tap a machine or chest with pipes. Tap a side to change it: Joined, Out of, Into, Closed.', known('toolkit'), ['pipe']),
-    pipejoin: note('crate', 'Joined and Closed', `Joined lets goods go where they are needed. Closed stops everything. Every line needs a storage chest, and furnaces stop once it holds ${R.PIPE_KEEP} of what they make.`, known('toolkit'), ['pipeset']),
+    pipejoin: note('crate', 'Joined and Closed', `Joined lets goods go where they are needed. Closed stops everything. Under Options in a chest you pick what pipes take out of it. Every line needs a storage chest, and furnaces stop once it holds ${R.PIPE_KEEP} of what they make.`, known('toolkit'), ['pipeset']),
     pipehammer: { ...note('hammer', 'Stone hammer to chest', 'Lay pipe from the hammer to a storage chest. Set the pipe to Out of hammer at one end, and Into chest at the other.', s => known('hammer')(s) && known('toolkit')(s), ['pipejoin']), path: [['hammer', 'Out of hammer'], ['pipe', 'Into chest'], ['crate']] },
     pipeoven: { ...note('furnace', 'In one side, out the other', 'Set the ore side to Into furnace, and the bar side to Out of furnace. Foundries work the same way.', known('toolkit'), ['pipehammer']), path: [['crate', 'Into furnace'], ['furnace', 'Out of furnace'], ['crate']] } }) },
   { name: 'Moving things', ...grid(['dolly trashcan . . .'], { trashcan: thing('trashcan', 'Open it and tap what you want to be rid of. Piped to a chest or a machine, it throws away what you pick by itself.'), dolly: thing('dolly', 'Hold it and tap a storage chest to carry it, full. Tap a free tile to set it down.') }) },
@@ -219,7 +220,7 @@ const LAMPS = [
   { name: 'Shrines', ...flow(Object.entries(R.SHRINES).map(([k, H]) => ['shrine_' + k, { icon: 'shrine_' + k, name: H.name, text: s => S.blessed(s, k) ? H.gift : `A puzzle in ${R.ROOMS} rooms on ${the(R.ISLANDS[k].name)}. ${s.shrines[k] | 0} of ${R.ROOMS} done.`, open: found(k), done: s => S.blessed(s, k) }])) },
   { name: 'Mines', ...flow(Object.entries(R.MINES).map(([k, D]) => ['mine_' + k, { icon: D.mark, name: D.name, text: s => `Three floors down from ${the(R.ISLANDS[D.isle].name)}. ${S.mineOf(s, k).done} of ${R.FLOORS} cleared. The bottom one holds a mark, for a new pickaxe or blade power.`, open: s => s.found[D.isle] && (D.opens.tool ? s.tool >= D.opens.tool : D.opens.blade ? s.sword >= D.opens.blade : !S.sealed(s, D.opens.lock)), done: s => S.mineOf(s, k).done >= R.FLOORS }])) }];
 const FIGHT = [
-  { name: 'The basics', ...grid(['dodge worn . . .'], { dodge: note('sword1', 'Step aside', 'Creatures shake before they lunge. Step aside, then hit back.', s => !!(s.found.pit || s.found.dusk)), worn: note('hammer', 'Worn tools', `A worn-out pickaxe or blade works at a third of its speed. Mend it in your bag.`, found('pit')) }) },
+  { name: 'The basics', ...grid(['dodge worn . . .'], { dodge: note('sword1', 'Dodging', 'A creature trembles just before it jumps at you. Walk out of its way, then hit it.', s => !!(s.found.pit || s.found.dusk)), worn: note('hammer', 'Worn tools', `A worn-out pickaxe or blade works at a third of its speed. Mend it in your bag.`, found('pit')) }) },
   { name: 'From afar, and up close', ...flow([1, 2, 3, 4].map(n => ['sling' + n, thing('sling' + n, R.SLINGS[n]?.blurb + ' Each throw takes a stone.')]).concat([['buckler', thing('buckler', R.OUTFIT.shield.does)]])) },
   { name: 'Armor', ...flow([['coat', thing('coat', R.OUTFIT.coat.does)], ...Object.entries(R.SETS).map(([k, Z]) => ['set_' + k, armor(k, Z)])]) },
   { name: 'Fights again', ...flow(Object.entries(R.REMATCH).map(([k, Q]) => ['again_' + k, { icon: k, name: `${R.FOES[k].name}, again`, text: s => (s.again?.[k] ? `Its keepsake is yours. ${R.KEEPSAKES[Q.keep].does}` : 'Leave an offering at the stone where it fell. Beat it again for a keepsake.'), open: s => s.beaten[k] && (!Q.won || s.stage >= R.WON), done: s => s.again?.[k] > 0, cost: Q.cost }])) }];

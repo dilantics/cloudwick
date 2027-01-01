@@ -457,7 +457,9 @@ export const CRAFT = { ...Wo.W_CRAFT, ...Rn.N_CRAFT, ...Tr.B_CRAFT, ...We.N_CRAF
   lighttower: { in: { stone: 40, steel: 4, pane: 4 }, n: 1, stage: 3 },
   stonelamp: { in: { stone: 6, coal: 1 }, n: 1, needs: 'quarry' },
 };
-for (const k in KITS) { const U = UPGRADES[KITS[k].kind][KITS[k].v]; CRAFT[k] = { in: U.cost, n: 1, needs: U.needs, plans: U.plans }; }
+// Kits at the workbench are off for now, as the owner asked (2027-01-01): machines are upgraded in their own windows. Kits players still hold keep working. True brings the shelf back.
+export const KIT_SHELF = false;
+for (const k in KITS) { const U = UPGRADES[KITS[k].kind][KITS[k].v]; CRAFT[k] = { ...(KIT_SHELF ? {} : { off: true }), in: U.cost, n: 1, needs: U.needs, plans: U.plans }; }
 // How the bag and chests are sorted: by kind, and the best of each kind first.
 const down = (k, n) => Array.from({ length: n }, (_, i) => k + (n - i));
 export const KINDS = { tools: [...down('tool', 9), 'toolkit', 'dolly', ...C.CAN_IDS.toReversed(), 'hoe', 'rod', 'rod3', 'rod2', 'rod1', 'net', 'glass7', 'glass6', 'glass5', 'glass4', 'glass3', 'glass2', 'glass1', 'waterbucket', 'bucket'], weapons: [...down('sword', 8), ...down('sling', 4)], ores: ['emberore', 'rimeore', 'stormore', 'silverore', 'tinore', 'ironore', 'ore', 'coal'], bars: ['dawnmetal', 'emberite', 'moonsilver', 'rime', 'skysteel', 'stormite', 'steel', 'silver', 'bronze', 'tin', 'iron', 'copper'],
@@ -494,6 +496,7 @@ SHELVES.upgrades.items.push(...UPGRADES.kettle.map((_, v) => kitOf('kettle', v))
 SHELVES.parts.items.push('cloth', 'scale', 'compost', 'bait'); SHELVES.machines.items.push('glowlamp'); SHELVES.armor.items.splice(1, 0, 'scalecap', 'scalecoat');
 for (const k in F.F_WAYS) CRAFT[k].or = [...(CRAFT[k].or || []), ...F.F_WAYS[k]]; SHELVES.parts.items.push('thread', 'glow'); Re.ways(CRAFT); SHELVES.parts.items.push(...Object.keys(Re.V_CRAFT)); SHELVES.armor.items.unshift(...Object.keys(Wo.WONDERS));
 SHELVES.machines.items = SHELVES.machines.items.filter(i => !SHELVES.cables.items.includes(i) && !SHELVES.energy.items.includes(i));
+if (!KIT_SHELF) delete SHELVES.upgrades;
 // Everything machines can gather while the game is closed, for the whole world.
 export const AWAY_TOTAL = 30;
 
@@ -675,7 +678,7 @@ export const BOSSES = {
 };
 export const FOES = {
   snuff:   { name: 'Shade', blade: 1, hp: 6, speed: 1.9, dmg: 1, wind: .75, rest: 1.1, drop: ['dust', 1], xp: 6 },
-  brute:   { name: 'Brute', blade: 2, hp: 20, speed: 1.2, dmg: 2, wind: 1, rest: 2, drop: ['core', 2], xp: 20, big: true, shield: 3 },
+  brute:   { name: 'Brute', blade: 2, hp: 20, speed: 1.2, dmg: 2, wind: 1, rest: 2, drop: ['core', 2], xp: 20, big: true, shield: 3, spares: 2 }, // spares: it leaves anyone with a weaker blade than this alone
   spitter: { name: 'Spitter', blade: 2, hp: 10, speed: 1.3, dmg: 1, wind: 1.1, rest: 1.4, drop: ['amber', 1], xp: 12, lob: 6 },
   foreman: { name: 'The Foreman', blade: 2, hp: 140, speed: 1.6, dmg: 2, big: true, boss: true, size: .7, drop: ['pin', 1], xp: 80 },
   swallower: { name: 'The Dune Swallower', blade: 2, hp: 200, speed: 3.1, dmg: 2, big: true, boss: true, size: .6, drop: ['eye', 1], xp: 100 },
@@ -798,7 +801,7 @@ import { PEOPLE } from './skyfolk.js'; export { PEOPLE, wishOf } from './skyfolk
 // quiet: this mine never says how a floor is won, on screen or at the hatch. Floor 1 keeps one faint nudge, by the owner's choice.
 // foes: two old enemies, grown tough. The second one can break the wall on floor 2.
 export const MINES = {
-  quarry: { name: 'The Quarry Mine', isle: 'quarry', off: [-4, 2], opens: { tool: 5 }, blade: 2, mark: 'mstone', foes: ['snuff', 'brute'], elite: 'Old Plate', tone: '#b48cff', twist: { twice: .7 }, quiet: true },
+  quarry: { name: 'Deep quarry', isle: 'quarry', off: [-4, 2], opens: { tool: 5 }, blade: 2, mark: 'mstone', foes: ['snuff', 'brute'], elite: 'Old Plate', tone: '#b48cff', twist: { twice: .7 }, quiet: true },
   dunes:  { name: 'The Glass Mine',   isle: 'dunes',  off: [2, -2], opens: { tool: 6 },  blade: 4, mark: 'msand',  foes: ['snuff', 'spitter'],     elite: 'The Kiln',         tone: '#efca82', twist: { lob: 5, wind: 1.2, rest: 2 } },
   reef:   { name: 'The Salt Mine',    isle: 'bar',    off: [2, 0],  opens: { tool: 7 },  blade: 5, mark: 'mtide',  foes: ['spitter', 'shellback'], elite: 'Barnacle Jack',    tone: '#6fd6c8', twist: { dmg: 2, wind: 1.2, rest: 2.2 } },
   peaks:  { name: 'The Thunder Mine', isle: 'peaks',  off: [2, -2], opens: { tool: 8 },  blade: 5, mark: 'mstorm', foes: ['brute', 'moth'],        elite: 'The Bellows',      tone: '#8fa0ee', twist: { push: 3, speed: 1.9 } },

@@ -64,13 +64,12 @@ function lay(first) { if (!shown() || !(U.left() > 0)) return; const q = next(fi
 const shown = () => seen && U.live() && !U.open() && !U.me().ride && !!LABEL[U.ui.build?.cat] && (U.ui.build.cat !== 'dolly' || U.spots().length > 0);
 // Once a frame, after the walking: keep both thumbs' work going as the world slides by, and show where the next piece goes.
 export function frame() {
-  const ui = U.ui, b = $('buildb'), d = U.dir(), h = heading(...d), on = shown(); if (h) way = h; if (b.hidden === on) { b.hidden = !on; if (!on) push = null; else if (ui.build.cat === 'tile') teach(); }
+  const ui = U.ui, b = $('buildb'), d = U.dir(), h = heading(...d), on = shown(); if (h) way = h; if (b.hidden === on) { b.hidden = !on; if (!on) push = null; }
   if (h) for (const f of fingers.values()) if (f.mode === 'paint') paint(f);
   if (!on) { ui.front = null; return; } if (push && h) lay(false);
   ui.front = next(true); b.classList.toggle('none', !ui.front); b.classList.toggle('down', !!push); put(document.body, 'build', side); const s = ui.build.item; if (s !== sig) { sig = s; b.replaceChildren(U.img(s, ''), Object.assign(document.createElement('span'), { textContent: LABEL[ui.build.cat] })); }
 }
 export const touched = () => seen; // was the last press a finger?
-let taught = false; function teach() { if (taught) return; taught = true; try { if (localStorage.getItem('cloudwick.thumbs')) return; localStorage.setItem('cloudwick.thumbs', 1); } catch {} U.say('Walk with one thumb and hold Build with the other.'); }
 // Which side Cast and Guard sit on, for the settings.
 export const fightSide = () => document.body.classList.contains('fightleft') ? 'left' : 'right';
 export function swapFight() { const l = document.body.classList.toggle('fightleft'); try { localStorage.setItem('cloudwick.fight', l ? 'left' : 'right'); } catch {} }
