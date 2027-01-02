@@ -1,0 +1,8 @@
+// Mine creatures leave their regular item and a shard. Elites and creatures above ground are as they were.
+import assert from 'assert'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js';
+const kill = (isle, kind) => { const s = S.newWorld(5), p = S.join(s, 'a'), I = R.ISLANDS[isle]; s.sword = 8; S.tidy(s); s.wear = {}; for (const k in R.ISLANDS) s.found[k] = true; p.x = I.cx + .5; p.y = I.cy + .5; p.safe = 1e9; s.driftIn = s.skyNext = 1e9;
+  s.foes = [{ id: 9001, isle, kind, x: p.x + .5, y: p.y, st: 'walk', t: 1, hp: 1, kx: 0, ky: 0, hurt: 0, dx: 0, dy: 0, rocks: [] }]; const was = { ...s.inv }, ev = []; for (let i = 0; i < 600 && !ev.some(e => e.e === 'poof'); i++) { s.foes = s.foes.filter(f => f.id === 9001); const f = s.foes[0]; if (f) { f.x = p.x + .5; f.y = p.y; f.plate = 0; f.hp = Math.min(f.hp, 1); S.act(s, 'a', { t: 'fight', id: 9001 }, ev); } S.tick(s, .05, ev); }
+  assert(ev.some(e => e.e === 'poof'), 'beaten: ' + kind); const got = {}; for (const d of s.drops) got[d.item] = (got[d.item] || 0) + d.n; for (const i in s.inv) if (s.inv[i] > (was[i] || 0)) got[i] = (got[i] || 0) + s.inv[i] - (was[i] || 0); return got; };
+for (const m in R.MINES) { for (const b of R.MINES[m].foes) { const g = kill(m + 1, m + '_' + b), [i, n] = R.FOES[b].drop; assert.equal(g.shard, 1, m + ' ' + b + ' shard'); assert.equal(g[i], n, m + ' ' + b + ' ' + i); } assert(!R.FOES[m + '_elite'].too); }
+assert.deepEqual(kill('pit', 'brute'), { core: R.FOES.brute.drop[1] }); assert.deepEqual(kill('hollow', 'snuff'), { spark: 1 });
+console.log('mine creatures leave their regular items too');

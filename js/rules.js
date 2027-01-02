@@ -833,7 +833,7 @@ export const FLOORS = 3, FLOOR = { rects: [[2, 0, 7, 11], [0, 2, 11, 7]],
 export const DEEP_HITS = 4;
 export const floorId = (m, n) => m + n, ORDER = ['quarry', 'dunes', 'reef', 'peaks', 'frost', 'ember'];
 for (const m in MINES) { const M = MINES[m], dmg = SWORDS[M.blade].dmg;
-  for (const k of M.foes) FOES[m + '_' + k] = { ...FOES[k], name: 'Deep ' + FOES[k].name.toLowerCase(), base: k, deep: m, hp: dmg * DEEP_HITS, drop: ['shard', 1], blade: 1, xp: FOES[k].xp + 6 };
+  for (const k of M.foes) FOES[m + '_' + k] = { ...FOES[k], name: 'Deep ' + FOES[k].name.toLowerCase(), base: k, deep: m, hp: dmg * DEEP_HITS, drop: ['shard', 1], too: FOES[k].drop, blade: 1, xp: FOES[k].xp + 6 };
   FOES[m + '_elite'] = { name: M.elite, deep: m, blade: 1, hp: dmg * FLOOR[3].hits, speed: 1.5, dmg: 1, wind: 1, rest: 1.6, size: .45, ...M.twist, drop: ['shard', 4], xp: 60, big: true, elite: true };
   for (let n = 1; n <= FLOORS; n++) { const x = 2 + (n - 1) * 14, y = 276 + ORDER.indexOf(m) * 13; ISLANDS[floorId(m, n)] = { name: M.name, floor: n, mine: m, cx: x + 5, cy: y + 5, rx: 5.5, ry: 5.5, rects: FLOOR.rects.map(([a, b, w, h]) => [x + a, y + b, w, h]), kind: 'gloom', nodes: FLOOR[n].nodes, late: 2, foes: { [m + '_' + M.foes[0]]: FLOOR[n].pack[0], [m + '_' + M.foes[1]]: FLOOR[n].pack[1] } }; } }
 Object.assign(ISLANDS, STARTERS); // last, so nothing older changes place
