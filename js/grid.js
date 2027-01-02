@@ -147,7 +147,7 @@ export const treesBy = (s, m) => standing(s, m.x, m.y) ? 1 : 0; // a tap hangs o
 export function drip(s, m, dt, away) { const n = treesBy(s, m); if (!n || S.stored(m) >= P.sap.cap) return; if ((m.t = (m.t ?? P.sap.every) - dt * n) > 0) return; m.t += P.sap.every; m.store.sap = (m.store.sap || 0) + 1; }
 
 // Laying wire. Wires are their own layer under everything (s.wires, tile -> kind), so a cable can run beneath machines, floors, pipes and grass.
-export const whyNot = (s, kind, x, y) => kind === 'tap' ? noTap(s, x, y) : kind === 'tide' && !D4.some(([a, b]) => S.lakeAt(s, x + a, y + b)) ? 'It needs a lake right beside it' : null;
+export const whyNot = (s, kind, x, y) => kind === 'tap' ? noTap(s, x, y) : kind === 'tide' && !D4.some(([a, b]) => S.lakeAt(s, x + a, y + b)) ? 'It needs a natural lake, not poured water' : null;
 const thick = was => !!P.wires[was]?.as; // a metal wire doesn't fit into a cable of another thickness, so a copper cable from the bag takes its place
 export function whyNotWire(s, kind, x, y) {
   const I = R.ISLANDS[S.isleAt(x, y)], k = S.key(x, y); if (I?.floor || I?.boss) return 'Not here'; if (!S.tileAt(s, x, y)) return 'Wires need land under them'; if ((s.wires ||= {})[k] === laidAs(kind) && !P.wires[kind].core) return 'It is here already';

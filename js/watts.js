@@ -29,7 +29,7 @@ export const P_MACHINES = upTo([
     sun: { cost: { sun: 1 }, source: true, blurb: 'Turns daylight into power.', v: tiers(v => `Gives ${volts(v * POWER.sun)}, only by day.`) } },
   { bulb: { cost: { bulb: 1 }, draws: true, flat: true, volts: 1, blurb: 'Hangs overhead and lights up at dusk. Needs a little power. It won\u2019t keep shades away.' },
     lightswitch: { cost: { lightswitch: 1 }, blurb: 'Switches every electric lamp in its room, or within 6 tiles outdoors.' } },
-  { tide: { cost: { tide: 1 }, source: true, blurb: 'Stands at the edge of a lake and never stops.', v: tiers(v => `Gives ${volts(v * POWER.tide)}. A machine of the same metal takes ${v.toLocaleString('en-US')}.`, 3) },
+  { tide: { cost: { tide: 1 }, source: true, blurb: 'Stands beside a natural lake and never stops.', v: tiers(v => `Gives ${volts(v * POWER.tide)}. A machine of the same metal takes ${v.toLocaleString('en-US')}.`, 3) },
     moon: { cost: { moon: 1 }, source: true, blurb: 'Turns moonlight into power.', v: tiers(v => `Gives ${volts(v * POWER.moon)} by night and nothing by day. A machine of the same metal takes ${v.toLocaleString('en-US')}.`, 4) } },
   { rod480: { cost: { rod480: 1 }, source: true, blurb: 'Catches lightning for a battery on its line. Struck often in a storm, and once a minute on the Windy Peaks.', v: tiers((_, i) => `Needs ${['steel', 'skysteel', 'dawnmetal'][i - 3]} cable or better. Each strike runs one ${['skysteel', 'dawnmetal', 'voltsteel'][i - 3]} machine for ${Math.round(POWER.strike.work / 1024)} seconds.`, 4) } },
   { dawnheart: { cost: { dawnheart: 1 }, source: true, volts: 4, blurb: `Gives as much as its cable can hold, up to ${volts(POWER.heart)}, for good.` } }]);
