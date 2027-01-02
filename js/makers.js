@@ -1,13 +1,13 @@
 // What the machines in autos.js do. sim.js calls step() once a tick for each of them and passes in what it keeps to itself.
 import * as R from './rules.js'; import * as S from './sim.js';
-import * as Te from './teach.js'; import { kept } from './away.js'; import * as Lu from './lures.js'; import * as Fb from './fishbook.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, DEEP, LOCAL, SHARE, COALS, EDGE, GROWN, POUCH, HOLDS, hooked } from './autos.js';
+import * as Te from './teach.js'; import { kept } from './away.js'; import * as Lu from './lures.js'; import * as Gr from './grinder.js'; import * as Fb from './fishbook.js'; import * as Pl from './pools.js'; import { AUTOS, JUNK, JOIN, JOIN_FROM, DEEP, LOCAL, SHARE, COALS, EDGE, GROWN, POUCH, HOLDS, hooked } from './autos.js';
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], { W } = R, UNIT = 24; // recyclers count in 1/288ths, so thirds and quarters of a third all come out even
 export const is = m => Object.hasOwn(AUTOS, m?.kind ?? '');
 const at = (s, x, y) => s._still ? s._still.at.get(S.key(x, y)) : Object.values(s.machines).find(m => m.x === x && m.y === y), has = o => Object.hasOwn(JUNK, o);
 
 // ---------- where they may stand. null, or why not
 export function whyNot(s, kind, x, y, v = 0) {
-  { const w = Lu.whyNot(s, kind, x, y); if (w) return w; }
+  { const w = Lu.whyNot(s, kind, x, y) || Gr.whyNot(s, kind, x, y); if (w) return w; }
   if (kind === 'driftnet') { if (!water({ x, y }, s)) return D4.some(([a, b]) => Pl.poured(s, x + a, y + b)) ? `This pool is too small for fish. It needs ${R.POOL.size} tiles` : 'Put it at an edge, right beside clouds, a lake or a pool'; }
   if (kind === 'hammer' && !D4.some(([a, b]) => s.nodes[S.key(x + a, y + b)]?.gen)) return 'Put it right beside the fresh stone of your generator';
   if (kind === 'drill' && !(v >= DEEP) && !spots(s, { x, y }, AUTOS.drill.v[0].range).some(o => isVein(o.n))) return 'Put it right beside an ore vein';
@@ -112,12 +112,12 @@ function fell(s, m, dt, ev, io) {
 }
 // ---------- one tick. io: { rand, feed, hit }. feed is only called while there is work, so nobody burns coal for nothing.
 export function step(s, m, dt, away, ev, io) {
-  if (m.kind === 'recycler') return grind(s, m, dt, away, ev, io); if (away) return; /* while the game is closed these rest */ if (m.kind === 'drill' && S.statOf(m).dig) return delve(s, m, dt, ev, io); if (REACH[m.kind]) return strike(s, m, dt, ev, io); if (m.kind === 'forester') return fell(s, m, dt, ev, io); if (m.kind === 'lurelamp') return Lu.lure(s, m, dt, ev, io); if (m.kind === 'sparkcoil') return Lu.zap(s, m, dt, ev, io);
+  if (m.kind === 'recycler') return grind(s, m, dt, away, ev, io); if (away) return; /* while the game is closed these rest */ if (m.kind === 'drill' && S.statOf(m).dig) return delve(s, m, dt, ev, io); if (REACH[m.kind]) return strike(s, m, dt, ev, io); if (m.kind === 'forester') return fell(s, m, dt, ev, io); if (m.kind === 'grinder') return Gr.grind(s, m, dt, ev, io); if (m.kind === 'lurelamp') return Lu.lure(s, m, dt, ev, io); if (m.kind === 'sparkcoil') return Lu.zap(s, m, dt, ev, io);
   const V = S.statOf(m), J = JOBS[m.kind]; let c = SEEN.get(m), go = 0; if (!c || !(s.time < c.till) || c.till - s.time > 1) SEEN.set(m, c = { till: s.time + .5, jobs: J.map(j => j[2](s, m, V) || null) });
   if (!c.jobs.some(Boolean)) return; go = io.feed(s, m, dt);
   J.forEach(([T, secs, find, work], n) => { if (!c.jobs[n]) return; if (!(m[T] > 0)) m[T] = secs(V); if ((m[T] -= dt * go) > 0) return; const j = c.jobs[n] = find(s, m, V) || null; if (j) { work(s, m, V, j, ev, io); m[T] += secs(V); c.jobs[n] = find(s, m, V) || null; } });
 }
-export const busy = (s, m) => m.kind === 'lurelamp' || m.kind === 'sparkcoil' ? Lu.busy(s, m) : m.kind === 'recycler' ? !!m.line?.length : m.kind === 'forester' ? !(m.left <= 0) && ((room(s, m) && trees(s, m, S.statOf(m)).length > 0) || (m.seeds > 0 && plots(s, m, S.statOf(m)).length > 0)) : m.kind === 'drill' && S.statOf(m).dig ? room(s, m) && finds(s, m).length > 0 : REACH[m.kind] ? room(s, m) && !(m.left <= 0) && REACH[m.kind](s, m, S.statOf(m)).length > 0 : !!JOBS[m.kind]?.some(j => j[2](s, m, S.statOf(m)));
+export const busy = (s, m) => m.kind === 'grinder' ? Gr.busy(s, m) : m.kind === 'lurelamp' || m.kind === 'sparkcoil' ? Lu.busy(s, m) : m.kind === 'recycler' ? !!m.line?.length : m.kind === 'forester' ? !(m.left <= 0) && ((room(s, m) && trees(s, m, S.statOf(m)).length > 0) || (m.seeds > 0 && plots(s, m, S.statOf(m)).length > 0)) : m.kind === 'drill' && S.statOf(m).dig ? room(s, m) && finds(s, m).length > 0 : REACH[m.kind] ? room(s, m) && !(m.left <= 0) && REACH[m.kind](s, m, S.statOf(m)).length > 0 : !!JOBS[m.kind]?.some(j => j[2](s, m, S.statOf(m)));
 export const waters = (s, m) => { const w = water(m, s); return w && S.watersAt(s, w[0] + .5, w[1] + .5); }, tends = (s, m) => bedsBy(s, m, S.statOf(m)).length;
 // For the screens: how many blocks, veins or trees are in reach, what they are, and how many are grown.
 export const reach = (s, m) => { const V = S.statOf(m), l = m.kind === 'hammer' ? blocks(s, m, V).map(k => ({ n: s.nodes[k], k })) : m.kind === 'drill' ? veins(s, m, V) : trees(s, m, V); return { n: l.length, up: l.filter(o => up(o.n)).length, kinds: [...new Set(l.map(o => R.NODES[o.n.k].drop))], plots: m.kind === 'forester' ? plots(s, m, V).length : 0 }; };
@@ -176,7 +176,7 @@ export function spill(s, m, back) { if (m.seeds > 0 && canSow(m, m.sows)) { cons
 export function act(s, m, a, p, ev, io) {
   const { no, near, give, pay } = io; if (!is(m)) return; if (!near(m.x, m.y)) return no('Walk closer first');
   if (a.t === 'scrap') { if (m.kind === 'recycler' && typeof a.item === 'string') { if (io.worn(a.item) && s.inv[a.item] < 2) return no('Take it off first'); scrap(s, m, a.item, a.n, ev, no); } }
-  else if (a.t === 'lure') Lu.want(s, m, a.kind);
+  else if (a.t === 'lure') { Lu.want(s, m, a.kind); Gr.want(s, m, a.kind); }
   else if (a.t === 'unscrap') { if (m.kind === 'recycler' && m.line?.length) { unscrap(s, m, give); ev.push({ e: 'cancel', x: m.x, y: m.y, pid: io.pid }); } }
   else if (a.t === 'empty') { for (const i in m.store) if (m.store[i] > 0 && S.canCarry(s, i)) { give(i, m.store[i]); ev.push({ e: 'gain', item: i, n: m.store[i], x: m.x + .5, y: m.y, pid: io.pid }); m.store[i] = 0; } }
   else if (a.t === 'pouch') { // { crop, n } puts seeds in. Another crop swaps the old ones out
@@ -189,6 +189,6 @@ export function act(s, m, a, p, ev, io) {
 // ---------- saves
 export function clean(m, num) {
   const o = {}; if (m.kind === 'recycler') { o.line = []; let n = HOLDS; for (const q of Array.isArray(m.line) ? m.line.slice(0, HOLDS) : []) if (typeof q?.i === 'string' && Object.hasOwn(R.ITEMS, q.i) && (has(q.i) || madeOf(q.i)) && q.n >= 1 && n > 0) { const c = Math.min(n, Math.floor(num(q.n))); n -= c; o.line.push({ i: q.i, n: c, ...(q.w != null ? { w: Math.floor(num(q.w, 0, 1e5)) } : {}) }); } o.bits = {}; for (const i in m.bits || {}) if (Object.hasOwn(R.ITEMS, i)) { const b = Math.floor(num(m.bits[i], 0, WHOLE - 1)); if (b) o.bits[i] = b; } }
-  if (canSow(m, m.sows)) { o.sows = m.sows; o.seeds = num(m.seeds, 0, POUCH) | 0; } if (m.left != null) o.left = num(m.left, 0, 99); if (m.kind === 'gardener') o.t = num(m.t, 0, 99); return Lu.clean(m, o);
+  if (canSow(m, m.sows)) { o.sows = m.sows; o.seeds = num(m.seeds, 0, POUCH) | 0; } if (m.left != null) o.left = num(m.left, 0, 99); if (m.kind === 'gardener') o.t = num(m.t, 0, 99); return Gr.clean(m, Lu.clean(m, o));
 }
 export const cleanWorld = (s, o) => { for (const i in o.scrapped || {}) if (/^(tool|sword)\d+$/.test(i) && Object.hasOwn(R.ITEMS, i)) (s.scrapped ||= {})[i] = 1; };

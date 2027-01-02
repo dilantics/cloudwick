@@ -14,7 +14,7 @@ import { kept as keptDolly } from './dolly.js';
 import { keep as keepWild } from './green.js';
 import { keep as keepFar } from './places.js';
 import { cleanTube, oldSides } from './pipes.js'; import { settle, given } from './starters.js'; import { clean as cleanPools } from './pools.js';
-const REV = 50, GEAR = 25, BACK = 'cloudwick.backup';
+const REV = 51, GEAR = 25, BACK = 'cloudwick.backup';
 function oldSky(o) {
   const count = n => Math.min(50, Math.max(0, n | 0));
   for (const m of Object.values(o.machines || {})) { if (m?.kind !== 'pot' || !(m.queue > 0)) continue; const l = [{ r: m.recipe, n: m.queue, dry: m.dry }, ...(Array.isArray(m.next) ? m.next : [])], sky = l.filter(q => q?.r === 'skysteel'); if (!sky.length) continue;

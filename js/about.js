@@ -16,16 +16,19 @@ const WHY = {
   gear: 'The moving part in almost every machine.', bracket: 'Holds machines together.', pane: 'For lamps and panels.', cord: 'Strong enough to sail, sling and swing from.', coil: 'A part for the strongest machines.', sail: 'Catches the wind.', mirror: 'Bends light around the dark.', brazier: 'The beacon needs four.', mast: 'Holds a bigger light.',
   scale: 'Light, tough and good for armor.', cloth: 'Tough cloth that holds the wind.', thread: 'Twist it into cord.', glow: 'Shines on its own, with no fuel.', dawnkey: 'Wakes the Long Dark.', homespark: 'Takes Wick Home from anywhere.',
   coat: 'Two extra hearts.', bread: 'A simple meal to take along.', cake: 'A big cake for a long trip.',
-  dawncable: 'Holds 16,384 volts, enough for four dawnmetal machines. Safe to step on.', dawncable4: 'Holds 65,536 volts, 4 times as much as plain cable.', dawncable16: 'Holds 262,144 volts, 16 times as much as plain cable.', voltcable: 'Holds 65,536 volts, enough for four voltsteel machines. Safe to step on.', voltcable4: 'Holds 262,144 volts, 4 times as much as plain cable.', voltcable16: 'Holds 1,048,576 volts, 16 times as much as plain cable.',
-  bare: 'Holds 64 volts. No cover, so it shocks you while it has power.', cable: 'Holds 64 volts, enough for four copper machines. Safe to step on.', bronzecable: 'Holds 256 volts, enough for four bronze machines. Safe to step on.', steelcable: 'Holds 1,024 volts, enough for four steel machines. Safe to step on.', skycable: 'Holds 4,096 volts, enough for four skysteel machines. Safe to step on.', cable4: 'Holds 256 volts, 4 times as much as plain cable.', cable16: 'Holds 1,024 volts, 16 times as much as plain cable.', bronzecable4: 'Holds 1,024 volts, 4 times as much as plain cable.', bronzecable16: 'Holds 4,096 volts, 16 times as much as plain cable.', steelcable4: 'Holds 4,096 volts, 4 times as much as plain cable.', steelcable16: 'Holds 16,384 volts, 16 times as much as plain cable.', skycable4: 'Holds 16,384 volts, 4 times as much as plain cable.', skycable16: 'Holds 65,536 volts, 16 times as much as plain cable.', bronzewire: 'Tap a cable and the whole line holds 256 volts. On its own it shocks you while it has power.', steelwire: 'Tap a cable and the whole line holds 1,024 volts. On its own it shocks you while it has power.', skywire: 'Tap a cable and the whole line holds 4,096 volts. On its own it shocks you while it has power.', pipe: 'Moves things between chests and machines.',
+  
+  pipe: 'Moves things between chests and machines.',
   rail: 'Ride a cart along it, faster than walking.', erail: 'Faster than a plain rail, with a motor.',
   board: 'A floor, just for looks.', brick: 'A floor, just for looks.', claytile: 'A floor, just for looks.', rug: 'A floor, just for looks.', path: 'A path, just for looks.', bench: 'Makes tools, stations, armor and machines.', furnace: 'Smelts ore into bars, and logs into coal.',
 };
+// The most a cable or wire carries. Without a cover it shocks.
+export const holds = i => { const w = R.POWER.wires[i]; return w ? `Holds up to ${w.max.toLocaleString('en-US')} volts.${w.open || w.core ? ' Shocks you while it has power.' : ''}` : ''; };
 const plain = i => R.ITEMS[i].name.toLowerCase(), times = (i, T) => T.uses ? ` Good for ${T.uses} ${{ tool: 'blocks', sword: 'hits', sling: 'throws' }[R.ITEMS[i].gear] || 'uses'}.` : '';
 export const gearOf = i => ({ tool: R.TOOLS, sword: R.SWORDS, sling: R.SLINGS })[R.ITEMS[i]?.gear]?.[R.ITEMS[i].n];
 export const nameOf = i => { const t = Ti.asTier(i); return t ? R.UPGRADES[t.kind][t.v - 1].name : R.ITEMS[i].name; };
 // One or two sentences. Empty when nothing is known about it, which test/about.mjs does not allow for anything craftable.
 export function does(i) {
+  if (holds(i)) return holds(i);
   const tier = Ti.asTier(i); if (tier) return [WHY[tier.kind] || R.MACHINES[tier.kind].blurb, R.MACHINES[tier.kind].v[tier.v].does].join(' ');
   const T = gearOf(i), P = R.PLACE[i], M = R.MACHINES[i], K = R.KITS[i], F = R.FOOD[i], fed = F ? Hu.says(i) : '', first = WHY[i];
   if (T) return (first || (i.startsWith('sling') ? S.source(i) : T.blurb)) + times(i, T);

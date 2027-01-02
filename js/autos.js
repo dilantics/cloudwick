@@ -100,6 +100,13 @@ const LADDER = {
     { volts: 5, secs: 4, dmg: 60, tier: 99, range: 5.6, cap: 600, does: 'Hits nearly twice as hard, within 5 tiles. Needs 4,096 volts.' },
     { volts: 6, secs: 4, dmg: 110, tier: 99, range: 6.6, cap: 1200, does: 'Hits nearly twice as hard again, within 6 tiles. Needs 16,384 volts.' }],
     up: [['Steel coil', { steel: 18, coil: 6, feather: 12 }, { needs: 'ppit', plans: 'snuffer' }], ['Skysteel coil', { skysteel: 22, coil: 8, frostcore: 10 }, { needs: 'epit', plans: 'longdark' }], ['Dawnmetal coil', { dawnmetal: 18, coil: 10, frostcore: 14 }, { needs: 'epit', lock: 'crucible', plans: 'longdark' }], ['Voltsteel coil', { voltsteel: 20, brightcoil: 3, zapwool: 12 }, { needs: 'sden', plans: 'longdark' }]] },
+  // The owner: a grinder that simulates, a separate thing, from skysteel on (grinder.js). Big creatures take twice the seconds. The pace matches a lamp and coil of the same metal.
+  grinder: { on: 6, at: { needs: 'epit', plans: 'longdark' }, name: 'Mob grinder', blurb: 'Makes the drops of a creature you have beaten here.',
+    in: { skysteel: 30, coil: 14, embercore: 10, frostcore: 10, gear: 12 }, v: [
+    { volts: 4, secs: 40, cap: 300, does: 'One creature\'s drops every 10 seconds. Big ones take twice as long. Needs 1,024 volts.' },
+    { volts: 5, secs: 35, cap: 600, does: 'One every 7 seconds. Needs 4,096 volts.' },
+    { volts: 6, secs: 30, cap: 1200, does: 'One every 5 seconds. Needs 16,384 volts.' }],
+    up: [['Dawnmetal grinder', { dawnmetal: 26, coil: 16, embercore: 14, frostcore: 14 }, { needs: 'epit', lock: 'crucible', plans: 'longdark' }], ['Voltsteel grinder', { voltsteel: 28, brightcoil: 5, zapwool: 18 }, { needs: 'sden', plans: 'longdark' }]] },
   // Not crafted: a steel (or skysteel) sprinkler and farmhand that stand side by side become one of these.
   gardener: { on: 5, name: 'Gardener', blurb: 'Waters, picks and plants, all in one.', v: [
     { volts: 3, secs: 9, cap: 256, range: 8.3, spray: 8, does: 'Waters, picks and plants everything within 8 tiles. Needs 256 volts.' },

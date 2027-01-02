@@ -1,6 +1,6 @@
 import { amount } from './toolkit.js';
 // The screens of the machines in autos.js. main.js calls panel() from its machine sheet and passes in its own helpers.
-import * as R from './rules.js'; import * as S from './sim.js'; import * as M from './makers.js'; import * as Lu from './lures.js';
+import * as R from './rules.js'; import * as S from './sim.js'; import * as M from './makers.js'; import * as Lu from './lures.js'; import * as Gr from './grinder.js';
 import { JUNK, JOIN, POUCH, HOLDS } from './autos.js';
 const low = t => t[0].toLowerCase() + t.slice(1), nm = i => low(R.ITEMS[i].name);
 const FR = [[1 / 4, '¼'], [1 / 3, '⅓'], [1 / 2, '½'], [2 / 3, '⅔'], [3 / 4, '¾']], much = q => { const n = Math.floor(q + 1e-9), f = q - n; if (f < .005) return String(n); const g = FR.find(x => Math.abs(x[0] - f) < .005); return g ? (n || '') + g[1] : n ? q.toFixed(1) : f < .1 ? 'a bit of' : f.toFixed(1); };
@@ -12,6 +12,7 @@ export function panel(h) {
   const every = (secs = V.secs) => { const t = secs / R.HASTE[Pw.can]; return t < 10 ? t.toFixed(1).replace('.0', '') : Math.round(t); }, holds = V.cap ? `It holds ${held} of ${V.cap}.` : '', item = (i, big, text) => el('div', 'item', img(i, ''), el('p', '', el('b', '', big + ' '), text)), row = (...l) => el('div', 'row', ...l);
   const take = () => held ? btn('act', 'Take everything', () => { send({ t: 'empty', id }); redo(); }) : null;
   if (m.kind === 'lurelamp' || m.kind === 'sparkcoil') return Lu.panel(h, { item, row, every, holds, held, sig, V, Pw });
+  if (m.kind === 'grinder') return Gr.panel(h, { item, row, every, holds, held, sig, V, Pw });
   if (m.kind === 'driftnet') {
     const w = M.waters(s, m); if (sig(w?.region, w?.lake, JSON.stringify(m.store))) return; const l = Object.keys(m.store).filter(i => m.store[i] > 0);
     return sheet(S.nameOf(m), V.does, item(l[0] || 'fish', !w ? 'No water here any more.' : held >= V.cap ? 'It is full.' : `One catch every ${every()} seconds.`, `${holds}${l.length ? ' Inside: ' + l.map(i => `${m.store[i]} ${nm(i)}`).join(', ') + '.' : ''}`), power(), el('small', '', 'Walk by to collect. A recycler beside it takes the junk.'), row(...[take(), away].filter(Boolean)), better());
