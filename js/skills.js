@@ -62,10 +62,10 @@ export const MAIN = { learn: 1.25, every: 3, bars: 5, near: 5 };
 export const LUCK = [[0, 8], [5, 6], [10, 5], [15, 4], [20, 3]], FORTUNE = 2, TART = 2;
 export const luckAt = level => LUCK.findLast(([from]) => level >= from)[1];
 export const CLASSES = {
-  mining:  { name: 'Miner',   line: 'Every eighth ore drops one more, and it comes more often as Mining grows.', start: 'A wooden pickaxe' },
-  farming: { name: 'Farmer',  line: 'Every third harvest gives one more.', start: 'A hoe and three seeds' },
-  fishing: { name: 'Angler',  line: 'Every third catch brings one more.', start: 'A fishing rod' },
-  combat:  { name: 'Fighter', line: 'Every third creature drops one more.', start: 'A copper blade' },
+  mining:  { name: 'Miner',   line: 'Every eighth ore drops one more, and it comes more often as Mining grows.' },
+  farming: { name: 'Farmer',  line: 'Every third harvest gives one more.' },
+  fishing: { name: 'Angler',  line: 'Every third catch brings one more.' },
+  combat:  { name: 'Fighter', line: 'Every third creature drops one more.' },
 };
 // Worlds from the five-level days. Old levels 1 to 5 become 1, 5, 10, 15 and 20, and the way to the next one carries over.
 const WAS = [0, 25, 100, 300, 800, 1600];

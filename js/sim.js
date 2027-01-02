@@ -639,9 +639,8 @@ function doAct(s, pid, a, ev) {
     // The first choice is free anywhere, and in a new world it comes with something to start on. Changing it takes the beacon and a few bars.
     case 'class': {
       if (!Object.hasOwn(R.CLASSES, a.skill) || p.main === a.skill) break; const K = a.skill, first = !p.main;
-      if (!first) { if (Math.hypot(p.x - R.BEACON.x - .5, p.y - R.BEACON.y - .5) > R.MAIN.near) { no('Stand by the beacon to change your class'); break; } const c = classCost(s); if (!canPay(s, c, p)) { no('Not enough ' + missing(s, c, p)); break; } pay(s, c, p); }
+      if (Math.hypot(p.x - R.BEACON.x - .5, p.y - R.BEACON.y - .5) > R.MAIN.near) { no(`Stand by the beacon to ${first ? 'pick a' : 'change your'} class`); break; } if (!first) { const c = classCost(s); if (!canPay(s, c, p)) { no('Not enough ' + missing(s, c, p)); break; } pay(s, c, p); }
       p.main = K; if (p.skills[K] < R.LEVELS[0]) { p.skills[K] = R.LEVELS[0]; ev.push({ e: 'level', skill: K, level: 1, pid }); }
-      if (first && (p.own || s.time < 60)) { if (K === 'mining' && !p.own && !s.tool) { s.tool = 1; tidy(s); } if (K === 'combat' && !p.own && !s.sword) { s.sword = 1; tidy(s); p.blade = 1; } if (K === 'farming') { s.inv.hoe ||= 1; s.inv.seed += 3; tidy(s); } if (K === 'fishing') { s.inv.rod ||= 1; tidy(s); } }
       ev.push({ e: 'class', skill: K, first, pid }); break;
     }
     case 'brew': { // two of each into the kettle, three meals out after a while. They wait in the kettle, and come along when someone with room walks by.

@@ -126,11 +126,11 @@ for (const [lag, rate] of [[.05, 0], [.15, 0], [.12, .08]]) {
   for (let i = 0; i < 3; i++) h({ t: 'stow', id: 93, item: 'wood', half: true, out: true }); assert.equal(s.inv.wood, 5); assert(!('wood' in b), 'an empty slot is gone'); s.inv.hoe = 3; h({ t: 'stow', id: 93, item: 'hoe', half: true }); assert.equal(b.hoe, 1); console.log('halves ok');
 }
 console.log('coop ok');
-// A visitor who picks a class gets its starting things in their own bag, once, and the host's bag stays as it was.
+// A visitor picks a class by the beacon, and nobody's bag changes.
 {
   const { newWorld, join, newPack, act } = S, z = newWorld(7); join(z, 'a'); const g = join(z, 'g_kit1'); g.own = newPack(z); z.time = 900;
-  const was = z.inv.seed, ev = []; act(z, 'g_kit1', { t: 'class', skill: 'farming' }, ev);
-  if (g.main !== 'farming' || g.own.inv.hoe !== 1 || g.own.inv.seed !== 3 || z.inv.seed !== was || z.inv.hoe) throw new Error('visitor kit ' + JSON.stringify([g.main, g.own.inv.hoe, g.own.inv.seed, z.inv.hoe, z.inv.seed]));
+  g.x = R.BEACON.x + 1.5; g.y = R.BEACON.y + .5; const was = JSON.stringify([z.inv, g.own.inv]), ev = []; act(z, 'g_kit1', { t: 'class', skill: 'farming' }, ev);
+  if (g.main !== 'farming' || JSON.stringify([z.inv, g.own.inv]) !== was) throw new Error('visitor kit ' + JSON.stringify([g.main, g.own.inv.hoe, g.own.inv.seed, z.inv.hoe, z.inv.seed]));
 }
 console.log('visitor kit ok');
 // Bosses have twice the health with a friend in the world, first fights and rematches, and the old amount once the friend has left.
