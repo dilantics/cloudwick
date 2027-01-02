@@ -678,8 +678,8 @@ export const BOSSES = {
   tidecap: { isle: 'shoal', piece: 'bell', tag: 'Dodge the claw, then strike', armour: 0, open: 2.8, warn: 1.05, tide: 7, slow: .55, full: ['open'] },
   topplestone: { isle: 'crag', piece: 'singstone', tag: 'Hit the stone that glows', armour: .05, warn: 1.15, full: ['open'] }, // topple.js
   // Hits count for more the more lamps are lit. Its breath puts lamps out; stand by one to light it again.
-  snuffer: { isle: 'court', piece: 'nheart', tag: 'Keep the lamps lit', lock: 'court', lamps: [[29, 150], [35, 150], [29, 156], [35, 156]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: .8, blow: [1.05, .95], aim: [.9, .8], cone: 4.6, wide: .5, lane: .9, run: 11.5, rest: .9, calm: [.6, .4], helpers: 2, full: [],
-    gulp: .9, puts: [2, 3], first: 3.6, every: 3.2, cold: 1.6 }, // gulp: how long it draws the light in, puts: how many lamps go out at once (more in a rage). first, every: when a dark lamp's corner is struck, cold: how long that shows
+  snuffer: { isle: 'court', piece: 'nheart', tag: 'Keep the lamps lit', lock: 'court', lamps: [[29, 150], [35, 150], [29, 156], [35, 156]], relight: 1, by: [.25, .5, .75, 1, 1], armour: 1, warn: .8, blow: [1.05, .95], hold: .5, aim: [.9, .8], cone: 4.6, wide: .5, lane: .9, run: 11.5, rest: .9, calm: [.6, .4], helpers: 2, full: [],
+    gulp: .9, puts: [2, 3], first: 3.6, every: 3.2, cold: 1.6 }, // hold: how much longer it keeps some breaths in. gulp: how long it draws the light in, puts: how many lamps go out at once (more in a rage). first, every: when a dark lamp's corner is struck, cold: how long that shows
   hushfang: { isle: 'still', piece: 'huntclaw', tag: 'Don\u2019t move when it stares', armour: .05, warn: 1.1, full: ['open'] }, // hush.js
   // Everything so far, one after another. Each part borrows an earlier fight; losing keeps the part you reached.
   // It only wakes for the Dawn key. The key is shown, not spent.

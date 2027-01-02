@@ -70,7 +70,7 @@ export const boss = { keelback(s, f, B, here, near, dt, ev, ok, L) {
   // Every gun at one half of the deck, then at the other.
   if (f.st === 'more') { const Q = B.side, n = f.mad ? 3 : 2; return P.more(f, k => { if (k >= n) return false; const t = k ? Q.then : Q.secs; const w = k % 2 ? -f.way : f.way; for (let x = Q.gap * .55; x < 8; x += Q.gap) for (let y = -7; y <= 7; y += Q.gap) P.blast(s, ok, A.cx + .5 + w * x, A.cy + .5 + y, Q.r, t, 'ball', { n: 2 }); ev.push({ e: 'spit', x: f.x, y: f.y }); return t + .05; }, calm); }
   if (f.st === 'fire') { if (f.t > 0 || !p) return;
-    if (f.fire-- > 1) { P.blast(s, ok, p.x, p.y, T.r, T.secs * (f.mad ? R.RAGE : 1), 'ball', { x0: f.x, y0: f.y }); ev.push({ e: 'spit', x: f.x, y: f.y }); f.t = f.mad ? T.gap * .75 : T.gap; return; }
+    if (f.fire-- > 1) { P.blast(s, ok, p.x, p.y, T.r, T.secs * (f.mad ? R.RAGE : 1), 'ball', { x0: f.x, y0: f.y }); ev.push({ e: 'spit', x: f.x, y: f.y }); f.t = f.fire === 2 && (f.mad || L.rand(s) < .5) ? T.hold : T.gap; if (f.fire === 1) ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); return; }
     for (let i = 0; i < 16; i++) { const a = L.rand(s) * 6.283, r = B.dud.from + L.rand(s) * (B.dud.to - B.dud.from), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; if (!ok(x, y) || Math.hypot(x - f.x, y - f.y) < 1.8) continue; const o = P.small(s, f.isle, 'dud', x, y, R.FOES.dud.hatch); f.duds.push({ id: o.id, x, y }); ev.push({ e: 'laid', kind: 'dud', x, y }); if (f.mad && f.duds.length < 2) continue; break; }
     f.st = 'cast'; f.t = f.mad ? .8 : 1.2; return; }
   if (f.st === 'slam') { if (f.t <= 0) { P.slam(s, f, here, B.ring, ev, L); calm(); } return; }

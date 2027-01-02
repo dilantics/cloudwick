@@ -12,7 +12,7 @@ export const X_LOCKS = { sunore: { isle: 'ddeep', foe: 'ashling', n: 8, name: 'T
 export const X_LAMPS = { darksun: 20 };
 export const X_BOSSES = { darksun: { isle: 'dsun', piece: 'sunember', tag: 'Stand by each bowl to light it. All four together warm the sun, and it opens', armour: .05, open: 8, warn: 1, ring: 2.6, full: ['open'],
   bowls: [[-4.1, -3.3], [4.1, -3.3], [-4.1, 3.8], [4.1, 3.8]], light: { near: 1.5, secs: .7 }, burn: [999, 26, 17],
-  flare: { at: [2.3, 3.5, 4.7, 5.9, 7], arms: [3, 3, 4], laps: 3, turn: .42, r: .74, secs: 1.15, next: .6 }, dim: { secs: [3.2, 2.9, 2.6], r: 1.7, n: 3 }, calm: 1.1, madcalm: .7 } };
+  flare: { at: [2.3, 3.5, 4.7, 5.9, 7], arms: [3, 3, 4], laps: 3, turn: .42, r: .74, secs: 1.15, next: [.45, 1.05] }, dim: { secs: [3.2, 2.9, 2.6], r: 1.7, n: 3 }, calm: 1.1, madcalm: .7 } };
 export const X_FOES = {
   darksun: { name: 'The Dark Sun', blade: 13, hp: 21500, speed: 0, dmg: 5, big: true, boss: true, size: 1.7, drop: ['sunember', 1], xp: 600 },
   // Creeps from the sun to a bowl that burns, and puts it out.

@@ -4,9 +4,9 @@ export const A = {
   grasp: { gap: .95, r: .56, secs: 1.35, then: 1.5, reach: 1.15 },                             // Greenkeeper: thorns between every two living roots, then from each root to you
   roll: { n: 2, mad: 3, v: 3.4, every: .16, lead: 1.15, steps: 28, r: .62 },                   // Keelback: loose barrels bounce about the deck
   wind: { warn: 1.1, blow: 3, n: 2, mad: 3, push: .42, every: .25, edge: 2.5, again: .9, r: .74 }, // Stormcrown: walk against the wind, the far edge crackles
-  order: { n: 3, mad: 5, show: .62, wait: .4, secs: 1.15, madsecs: 1 },                        // Twinswan: quarters flash in an order, then break in that order
-  trail: { gap: .8, r: .8, secs: .95 }, tall: 1.6, broad: 1.3,             // the Long Dark: its run, its tall sweeps
-  spot: { n: 5, again: 7, r: 1.4, first: 1.7, secs: 1.15, step: 2.2, dmg: 3 },                 // and one light that walks
+  order: { n: 3, mad: 5, show: .5, wait: .4, secs: 1.05, madsecs: .95, hold: .65 },                        // Twinswan: quarters flash in an order and a rhythm, then break the same way. hold: how long the pause in it is
+  trail: { gap: .8, r: .8, secs: .95 }, tall: 1.6, broad: 1.3, wait: 1.4,             // the Long Dark: its run, its tall sweeps, and how much longer some of them wait
+  spot: { n: 5, again: 7, r: 1.4, first: 1.7, secs: 1.1, hold: .8, step: 2.2, dmg: 3 },                 // and one light that walks
   steps: { late: [1.7, 4.3], hit: .55, n: 1, every: .05 },                                         // the Long Dark: your own steps come after you. late: how long after you
   ball: { first: 4, again: 5, v: 2.3, faster: .12, secs: 9, hit: .6, n: 3, burst: 1.5, warn: 1.1 },  // Stormcrown: a ball of lightning hunts you while it does everything else
   flip: { n: 1, mad: 2, least: 2, pace: 3.4, think: .8, r: 1.5, dmg: 3, gap: .5 },                // Twinswan: you and your reflection trade places, and only one spot is safe
@@ -38,11 +38,11 @@ export function wind(s, f, here, I, ok, dt, ev, L, calm) { const Q = A.wind, all
 // ---------- Twinswan. Quarters: 0 top left, 1 top right, 2 bottom left, 3 bottom right.
 export const quarter = (I, x, y) => (x >= I.cx + .5 ? 1 : 0) + (y >= I.cy + .5 ? 2 : 0);
 export function order(s, f, here, I, ev, L, calm) { const Q = A.order, n = f.mad ? Q.mad : Q.n;
-  if (!f.seq) { if (f.t > 0) return; f.seq = []; const four = [0, 1, 2, 3].map(q => [L.rand(s), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); for (let i = 0; i < n; i++) f.seq.push(four[i % 4]); f.k = 0; f.hit = -1; f.t = Q.show; ev.push({ e: 'paired', x: I.cx + .5, y: I.cy + .5 }); return; }
+  if (!f.seq) { if (f.t > 0) return; f.seq = []; const four = [0, 1, 2, 3].map(q => [L.rand(s), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); for (let i = 0; i < n; i++) f.seq.push(four[i % 4]); f.k = 0; f.hit = -1; f.late = 1 + Math.floor(L.rand(s) * (n - 1)); f.t = Q.show + (f.late === 1 ? Q.hold : 0); ev.push({ e: 'paired', x: I.cx + .5, y: I.cy + .5 }); return; }
   if (f.t > 0) return;
-  if (f.hit < 0) { if (++f.k < n) { f.t = Q.show; return; } f.hit = 0; f.k = n; f.w = f.t = Q.wait + (f.mad ? Q.madsecs : Q.secs); return; }
+  if (f.hit < 0) { if (++f.k < n) { f.t = Q.show + (f.k + 1 === f.late ? Q.hold : 0); return; } f.hit = 0; f.k = n; f.w = f.t = Q.wait + (f.mad ? Q.madsecs : Q.secs); return; }
   const q = f.seq[f.hit], X = I.cx + .5 + (q % 2 ? 2.6 : -2.6), Y = I.cy + .5 + (q > 1 ? 2.6 : -2.6); ev.push({ e: 'shatter', x: X, y: Y }); for (const [id, p] of here) if (quarter(I, p.x, p.y) === q) L.harm(s, p, id, 3, ev);
-  if (++f.hit >= n) { f.seq = null; f.hit = -1; return calm(); } f.w = f.t = f.mad ? Q.madsecs : Q.secs; }
+  if (++f.hit >= n) { f.seq = null; f.hit = -1; return calm(); } f.w = f.t = (f.mad ? Q.madsecs : Q.secs) + (f.hit === f.late ? Q.hold : 0); }
 
 // ---------- the Long Dark. It borrows, but never the same way twice.
 export const borrows = f => f.kind === 'longdark';
@@ -50,7 +50,7 @@ export function trail(s, f, ok) { const Q = A.trail; if (f.mark && dist(f, ...f.
 export function spot(s, f, here, p, ok, ev, L, over) { const Q = A.spot, n = f.again ? Q.again : Q.n, hop = (o, far) => { for (let i = 0; i < 30; i++) { const a = L.rand(s) * pi2, r = far * (.6 + L.rand(s) * .4), x = o.x + Math.cos(a) * r, y = o.y + Math.sin(a) * r; if (ok(x, y) && ok(x + .8, y) && ok(x - .8, y) && ok(x, y + .8) && ok(x, y - .8)) return { x, y }; } return { x: R.ISLANDS[f.isle].cx + .5, y: R.ISLANDS[f.isle].cy + .5 }; };
   if (!f.spot) { if (!p) return over(); f.k = 0; f.spot = hop(p, 2); f.next = hop(f.spot, Q.step); f.w = f.t = Math.max(Q.first, .6 + Math.max(0, ...here.map(([, q]) => dist(q, f.spot.x, f.spot.y) - Q.r)) / 3.6); return; } if (f.t > 0) return;
   ev.push({ e: 'gasp', x: f.spot.x, y: f.spot.y }); for (const [id, q] of here) if (dist(q, f.spot.x, f.spot.y) > Q.r) L.harm(s, q, id, Q.dmg, ev);
-  if (++f.k >= n) { f.spot = f.next = null; return over(); } f.spot = f.next; f.next = hop(f.spot, Q.step); f.w = f.t = Q.secs; }
+  if (++f.k >= n) { f.spot = f.next = null; return over(); } f.spot = f.next; f.next = hop(f.spot, Q.step); const late = L.rand(s) < .35; f.w = f.t = Q.secs + (late ? Q.hold : 0); if (late) ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); }
 
 // ---------- what runs beside a boss's moves, every moment of its fight.
 const asleep = f => ['sleep', 'wake', 'open', 'last'].includes(f.st), tracks = new WeakMap();
@@ -99,7 +99,7 @@ export function darksun(s, f, B, here, near, dt, ev, ok, L) {
   // Its own pieces, going round it.
   if (part > 1) { f.orb = (f.orb || 0) + Q.orb.v * dt; if (f.st !== 'blaze') for (const [x, y] of orbs(f)) for (const [id, q] of here) if (dist(q, x, y) < Q.orb.hit) L.harm(s, q, id, 1, ev); }
   if (f.st === 'walk') { if (f.t > 0 || !p) return; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind }); const l = [['flare', 'blaze'], ['flare', 'steal', 'dim'], ['flare', 'steal', 'blaze', 'dim']][part], m = l[f.turn++ % l.length];
-    if (m === 'flare') { const G = B.flare, m = G.arms[part], a = L.rand(s) * pi2, way = L.rand(s) < .5 ? 1 : -1; for (let k = 0; k < G.laps; k++) for (let i = 0; i < m; i++) for (const r of G.at) { const w = a + i / m * pi2 + way * k * G.turn; P.blast(s, ok, f.x + Math.cos(w) * r, f.y + Math.sin(w) * r, G.r, G.secs + k * G.next + r * .02, 'ember', { n: 1 }); } f.st = 'cast'; f.t = G.secs + (G.laps - 1) * G.next + .2; return; }
+    if (m === 'flare') { const G = B.flare, m = G.arms[part], a = L.rand(s) * pi2, way = L.rand(s) < .5 ? 1 : -1, late = L.rand(s) < .5 ? 1 : 2, when = [0, G.next[late === 1 ? 1 : 0], G.next[0] + G.next[1]]; for (let k = 0; k < G.laps; k++) for (let i = 0; i < m; i++) for (const r of G.at) { const w = a + i / m * pi2 + way * k * G.turn; P.blast(s, ok, f.x + Math.cos(w) * r, f.y + Math.sin(w) * r, G.r, G.secs + when[k] + r * .02, 'ember', { n: 1 }); } f.st = 'cast'; f.t = G.secs + when.at(-1) + .2; return; }
     if (m === 'steal') { const l = f.fire.map((t, i) => [L.rand(s), i, t]).filter(q => q[2] > 0).sort((a, b) => a[0] - b[0]).slice(0, Q.gloam.n[part]); for (const [, i] of l) { const [x, y] = bowl(i), d = dist(f, x, y), o = P.small(s, f.isle, 'gloam', f.x + (x - f.x) / d * 1.6, f.y + (y - f.y) / d * 1.6); o.aim = i; ev.push({ e: 'spawn', x: o.x, y: o.y }); } f.st = 'cast'; f.t = l.length ? 1.6 : .1; return; }
     f.st = m; f.w = f.t = (m === 'blaze' ? Q.blaze : B.dim).secs[part]; return; }
   // Everything burns at once, except behind a bowl.

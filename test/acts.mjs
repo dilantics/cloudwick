@@ -5,7 +5,7 @@ const ring = (kind, share, dx, dy, more = {}) => { const isle = R.BOSSES[kind].i
 // Runs one move and writes down everything that hurts: from when it shows, when it lands, and where.
 function hits(g, done, most = 20) { const { s, p, f, C, isle } = g, l = [], had = new Set(), px = p.x, py = p.y, know = (id, h) => { if (!had.has(id)) { had.add(id); l.push(h); } }; let t = 0;
   for (; t < most; t += .05) { at(p, px, py); p.shove = 0; p.safe = 9; for (const b of s.blasts) know(b, { on: (x, y) => Math.hypot(b.x - x, b.y - y) < b.r, seen: t, at: t + b.t });
-    if (f.seq) { const Q = M.A.order, n = f.seq.length, w = f.mad ? Q.madsecs : Q.secs; if (f.hit === 0) f.seq.forEach((q, i) => know('q' + i, { on: (x, y) => M.quarter(C, x, y) === q, seen: t, at: t + f.t + i * w, i, n })); }
+    if (f.seq) { const Q = M.A.order, n = f.seq.length, w = f.mad ? Q.madsecs : Q.secs; if (f.hit === 0) f.seq.forEach((q, i) => know('q' + i, { on: (x, y) => M.quarter(C, x, y) === q, seen: t, at: t + f.t + i * w + (i >= f.late ? Q.hold : 0), i, n })); }
     if (f.spot) { const { x: a, y: b } = f.spot; know('s' + f.k, { on: (x, y) => Math.hypot(x - a, y - b) > M.A.spot.r, seen: t, at: t + f.t }); }
     if (f.st === 'breath') { const all = [{ ...f }]; know('b', { on: (x, y) => all.some(o => S.inCone(o, x, y)), seen: t, at: t + f.t }); }
     if (f.st === 'claw') { const { ax, side } = f; know('c' + f.turns + f.both + ax, { on: (x, y) => (ax ? y < C.cy + .5 ? -1 : 1 : x < C.cx + .5 ? -1 : 1) === side, seen: t, at: t + f.t }); }

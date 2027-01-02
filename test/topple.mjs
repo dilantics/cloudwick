@@ -14,7 +14,7 @@ for (const [name, turn, share] of [['fall', 0, .9], ['fall twice', 0, .7], ['thr
     const judge = () => { if (!l.length) return; worst = Math.min(worst, ways(l, Math.max(...l.map(h => h.at)) + .3, start, at)); n += l.length; l = []; };
     for (; t < 30; t += .05) { s.time += 0; p.safe = 9; p.shove = 0; const k = f.st + (f.st === 'tip' ? f.over : f.st === 'drop' ? '' : '');
       if (f.st === 'tip' && f.fixed && !had.has('t' + f.over)) { had.add('t' + f.over); const g = { ...f }; l.push({ on: (x, y) => M.under(g, x, y), at: t + f.t }); start = t; at = [p.x, p.y]; judge(); }
-      if (f.st === 'drop' && !had.has('d')) { had.add('d'); start = t; at = [p.x, p.y]; let w = t + f.t; M.Q.rings.forEach((r, i) => { const b = M.band({ k: i }), x0 = f.x, y0 = f.y; l.push({ on: (x, y) => { const d = Math.hypot(x - x0, y - y0); return d >= b[0] && d < b[1]; }, at: w }); w += M.Q.each[M.part(f)]; }); judge(); }
+      if (f.st === 'drop' && !had.has('d')) { had.add('d'); start = t; at = [p.x, p.y]; let w = t + f.t; M.Q.rings.forEach((r, i) => { const b = M.band({ k: i }), x0 = f.x, y0 = f.y; l.push({ on: (x, y) => { const d = Math.hypot(x - x0, y - y0); return d >= b[0] && d < b[1]; }, at: w }); w += M.Q.each[M.part(f)][i + 1 === f.late ? 1 : 0]; }); judge(); }
       if (s.blasts.length && !had.has('b')) { had.add('b'); start = t; at = [p.x, p.y]; for (const b of s.blasts) { const { x: a, y: c, r } = b; l.push({ on: (x, y) => Math.hypot(x - a, y - c) < r, at: t + b.t }); } judge(); }
       if (f.st !== 'walk') began = true; if (f.st === 'open' && f.t < 1 || began && f.st === 'walk') break;
       // It keeps coming after a player who has stepped aside of the last blow.

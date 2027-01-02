@@ -5,8 +5,8 @@ import * as R from './rules.js'; import * as P from './places.js';
 export const Q = {
   step: .7, keep: 7, old: 3.2, r: .62, first: .75, apart: .12, after: .65, still: .5, track: [2.4, 3, 3.6], // your tracks: how far apart, how many it finds, when the first bursts and how long each new one takes
   warn: [1.5, 1.35, 1.2], hold: [1.3, 1.5, 1.8], grace: .3, ice: 1.2, spots: [2, 4, 6], land: .55,       // the stare: how long you have to find your place, then how long to hold it; icicles land meanwhile
-  runs: [2, 3, 5], gap: [.9, .75, .6], run: .95, wide: .75,                                              // through the snow
-  leap: .95, again: .8, paw: 1.55, open: 3, rise: .7, calm: [.8, .6, .45],
+  runs: [2, 3, 5], gap: [[.45, .9], [.45, 1.15, .6], [.4, 1.1, .4, 1.1, .5]], run: .95, wide: .75,                                              // through the snow, two close together and then a wait
+  leap: .95, again: [.8, 1.3], paw: 1.55, open: 3, rise: .7, calm: [.8, .6, .45],
 };
 const pi2 = 6.283;
 export const part = f => f.again || f.hp < f.max / 2 ? 2 : f.hp < f.max * .78 ? 1 : 0;
@@ -33,8 +33,8 @@ export function hushfang(s, f, B, here, near, dt, ev, ok, L) {
   if (f.st === 'prowl') {
     for (const o of f.runs) if ((o.t -= dt) <= 0 && !o.done) { o.done = true; f.x = o.x + o.dx * o.len; f.y = o.y + o.dy * o.len; for (const r of [.2, .5, .8]) ev.push({ e: 'thud', x: o.x + o.dx * o.len * r, y: o.y + o.dy * o.len * r }); for (const [id, q] of here) if (inRun(o, q.x, q.y)) L.harm(s, q, id, 1, ev); }
     f.runs = f.runs.filter(o => o.t > -.25); if (f.t > 0 || !p) return; if (!f.left) { if (!f.runs.some(o => !o.done)) pounce(Q.leap); return; }
-    f.left--; f.a += 1 + L.rand(s) * 1.1; const dx = Math.cos(f.a), dy = Math.sin(f.a), far = d => { let r = 0; while (r < 14 && ok(p.x + dx * d * (r + .2), p.y + dy * d * (r + .2))) r += .2; return r; }, a = far(-1), b = far(1); f.runs.push({ x: p.x - dx * a, y: p.y - dy * a, dx, dy, len: a + b, t: Q.run }); f.t = Q.gap[n]; return; }
-  if (f.st === 'pounce') { if (f.t > 0) return; f.x = f.tx; f.y = f.ty; ev.push({ e: 'slam', x: f.x, y: f.y }); for (const [id, q] of here) if (Math.hypot(q.x - f.x, q.y - f.y) < Q.paw) L.harm(s, q, id, F.dmg, ev); if (f.more-- > 0) return pounce(Q.again); f.st = 'open'; f.t = Q.open; ev.push({ e: 'crack', x: f.x, y: f.y }); return; }
+    f.left--; f.a += 1 + L.rand(s) * 1.1; const dx = Math.cos(f.a), dy = Math.sin(f.a), far = d => { let r = 0; while (r < 14 && ok(p.x + dx * d * (r + .2), p.y + dy * d * (r + .2))) r += .2; return r; }, a = far(-1), b = far(1); f.runs.push({ x: p.x - dx * a, y: p.y - dy * a, dx, dy, len: a + b, t: Q.run }); f.t = Q.gap[n][Q.runs[n] - f.left - 1] ?? .5; return; }
+  if (f.st === 'pounce') { if (f.t > 0) return; f.x = f.tx; f.y = f.ty; ev.push({ e: 'slam', x: f.x, y: f.y }); for (const [id, q] of here) if (Math.hypot(q.x - f.x, q.y - f.y) < Q.paw) L.harm(s, q, id, F.dmg, ev); if (f.more-- > 0) return pounce(Q.again[L.rand(s) < .5 ? 1 : 0]); f.st = 'open'; f.t = Q.open; ev.push({ e: 'crack', x: f.x, y: f.y }); return; }
   if (f.st === 'open') { if (f.t <= 0) { f.st = 'rise'; f.t = Q.rise; } return; }
   if (f.t <= 0) { f.st = 'walk'; f.t = Q.calm[n]; f.runs = null; }
 }

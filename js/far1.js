@@ -21,7 +21,7 @@ export const X_LOCKS = { leafore: { isle: 'gpit', foe: 'briarling', n: 6, name: 
 export const X_BOSSES = {
   // Nothing gets through while its four roots feed it. roots: where they are, from the middle. n: how many lines of thorns, by how angry it is.
   greenkeeper: { isle: 'grove', piece: 'greenheart', tag: 'Cut the four roots that feed it', roots: [[-3, -4], [3, -4], [-3, 4], [3, 4]], armour: .08, open: 5.5, warn: 1, ring: 2.5, full: ['open'],
-    line: { from: 1.3, gap: 1.05, n: 7, secs: .85, step: .09, r: .74, n2: 2, fan: .62 }, seeds: 2, calm: .75, mad: .4 },
+    line: { from: 1.3, gap: 1.05, n: 7, secs: .85, step: .09, r: .74, n2: 2, fan: .62, late: .55 }, seeds: 2, calm: .75, mad: .4 },
 };
 const still = { speed: 0, dmg: 0, still: true, big: true, drop: ['thorn', 1], xp: 0 };
 export const X_FOES = {

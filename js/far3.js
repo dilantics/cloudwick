@@ -11,8 +11,8 @@ export const X_SETS = { stormglass: { name: 'Stormglass', needs: 'sden', drop: '
 export const X_LOCKS = { thunderore: { isle: 'sden', foe: 'voltray', n: 7, name: 'The thunder stones', what: 'voltrays', done: 'The thunder stones can be mined now.' } };
 export const X_LAMPS = { stormcrown: 18 };
 export const X_BOSSES = { stormcrown: { isle: 'seye', piece: 'stormcrest', tag: 'When its crown glows, stand close, then step away', armour: .06, open: 6.5, warn: 1, ring: 2.6, full: ['open'],
-  own: { aim: .9, secs: 1.45, r: 1.35, near: 2.4 }, arms: { at: [1.4, 2.7, 4, 5.3], r: .72, secs: 1.1, gap: .7 }, calm: 1, madcalm: .55,
-  sheet: { gap: 1.3, r: .74, secs: 1.1, every: .42, n: 11, hole: 1.45, drift: 1.2 }, // a wall of sparks crosses the island, with one way through that wanders
+  own: { aim: .9, secs: 1.45, r: 1.35, near: 2.4 }, arms: { at: [1.4, 2.7, 4, 5.3], r: .72, secs: 1.1, gap: [.5, 1.1] }, calm: 1, madcalm: .55,
+  sheet: { gap: 1.3, r: .74, secs: 1.1, every: .36, hold: .85, gust: 4, n: 11, hole: 1.45, drift: 1.2 }, // a wall of sparks crosses the island, with one way through that wanders
   eye: { near: 2.5, gap: 1.35, r: .9, secs: 1.5, pace: 3 } } }; // lightning everywhere but close to it, then a stomp
 export const X_FOES = {
   stormcrown: { name: 'Stormcrown', blade: 11, hp: 9000, speed: 1.35, dmg: 4, big: true, boss: true, size: 1.1, drop: ['stormcrest', 1], xp: 360 },

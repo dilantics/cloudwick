@@ -30,8 +30,8 @@ export const BOSS = {
 };
 const length = (song, c) => song.cuts ? song.cuts[c] : song.parts?.[c]?.[1] ?? song.secs, offset = (song, c) => song.parts ? song.parts[c]?.[0] ?? 0 : (song.cuts || []).slice(0, c).reduce((a, b) => a + b + .6, 0); // each piece has .3 s spare at both ends
 const LEAD = .15, TIMES = 2, REST = 5, MUSIC = .55, SOUND = .8;
-const STAMP = '6c17da00', SHEETS = ['sfx', 'spells'], sheets = []; // effects, then spells once the effects are in
-// STAMP changes whenever the sheets do, so a browser never pairs an old sheet with new positions.
+const SHEETS = ['sfx', 'spells', 'bosses'], STAMP = ['6c17da00', '6c17da00', 'c57d9bac'], sheets = []; // effects, then spells, then the bosses' warnings
+// A sheet's STAMP changes whenever it does, so a browser never pairs an old sheet with new positions.
 // A slow download is left alone for as long as bytes keep coming. If none come for HEDGE seconds a second try starts beside it,
 // and whichever finishes first is used. One that has been silent for IDLE seconds is dropped, so nothing waits for ever.
 const HEDGE = 10, IDLE = 60;
@@ -53,7 +53,7 @@ function get(u) {
 }
 // Unpacking uses an offline engine: it needs no tap first, and it is not lost when the real one is replaced.
 const decode = (raw, rate) => new Promise((yes, no) => { setTimeout(no, 30000, new Error('decode took too long')); const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; new C(2, 128, rate || ac?.sampleRate || 48000).decodeAudioData(raw, yes, no)?.then?.(yes, no); });
-const file = n => { const u = new URL(`../audio/${n}.mp3`, import.meta.url).href; return SHEETS.includes(n) ? get(u + '?s=' + STAMP).catch(() => get(u)) : get(u); };
+const file = n => { const u = new URL(`../audio/${n}.mp3`, import.meta.url).href; return SHEETS.includes(n) ? get(u + '?s=' + STAMP[SHEETS.indexOf(n)]).catch(() => get(u)) : get(u); };
 let ac, music, sound, cur = null, idx = 0, ahead = 1, loading = null, fetching = false, restUntil = 0, retryAt = 0, fetchAt = 0;
 const held = new Map(); // songs already downloaded, still compressed, about 1.4 MB each
 let warm = null; // the song being unpacked, or unpacked and waiting for the first tap
@@ -96,6 +96,8 @@ async function loadSheet(k, p) {
 }
 /** True once an effect can be heard. Until then play() is silent. */
 export function ready(name = 'tap') { return !!sheets[MAP[name]?.f || 0] && ac?.state === 'running'; }
+/** The warning for a boss's attack, such as 'foreman_slam': its own sound, or the plain one while that is not here. */
+export const attack = as => MAP['m_' + as] && sheets[2] ? 'm_' + as : 'warn';
 const ALSO = { flare: 'sp_blast', pop: 'plop' }; // names the game used before these sounds existed
 const last = {}, took = {};
 export function play(name, level = 1) {
@@ -134,7 +136,7 @@ function turn() {
 /** The boss Wick is most likely to meet next, or null. Its song is downloaded then, once the effects are in, and no other boss's is kept. */
 export function near(boss) {
   const d = BOSS[boss] || null; if (d !== close) { close = d; closeAt = 0; for (const b of Object.values(BOSS)) if (b !== d && b !== duel) { held.delete(b.id); held.delete(b.then?.id); } }
-  const w = !d || !vol.music || !sheets[SHEETS.length - 1] ? null : !held.has(d.id) ? d : d.then && !held.has(d.then.id) ? d.then : null;
+  const w = !d || !vol.music || !sheets[1] ? null : !held.has(d.id) ? d : d.then && !held.has(d.then.id) ? d.then : null;
   if (w && !coming.has(w.id) && Date.now() > closeAt) { const at = closeAt = Date.now() + 8000; bytes(w).then(() => { if (closeAt === at) closeAt = 0; }).catch(() => {}); }
 }
 const LOW = .05; let low = false, place = 0; // low: the song is held down to almost nothing. place: how far the stalking had got
@@ -187,7 +189,7 @@ async function load(song, start) {
 // Before the first tap: fetch and unpack the effects, then the first song, so that the tap itself can start the music.
 const first = file('sfx').catch(() => null); loadSheet(0, first);
 first.then(() => { if (vol.touch && vol.music && !cur && !loading) unpacked(SONGS[idx]).catch(() => { warm = null; }); });
-/** Where each sound sits: [start, length] in seconds for every take. key: 1 follows the song's key. f: 1 is in spells.mp3, the rest in sfx.mp3. */
+/** Where each sound sits: [start, length] in seconds for every take. key: 1 follows the song's key. f: 1 is in spells.mp3, 2 in bosses.mp3, the rest in sfx.mp3. */
 export const MAP = {
   wood: {at: [[0.15, 0.1435], [0.3535, 0.1433], [0.5568, 0.1425]]},
   stone: {at: [[0.7593, 0.091], [0.9102, 0.0848], [1.055, 0.0688]]},
@@ -331,5 +333,53 @@ export const MAP = {
   sp_slumber: {at: [[151.052, 3.4091]], key: 1, f: 1},
   sp_copy: {at: [[154.5211, 2.9946]], key: 1, f: 1},
   sp_hunt: {at: [[157.5758, 2.7517]], key: 1, f: 1},
-  sp_zenith: {at: [[160.3874, 3.2826]], key: 1, f: 1}
+  sp_zenith: {at: [[160.3874, 3.2826]], key: 1, f: 1},
+  m_foreman_aim: {at: [[0.15, 0.4545], [0.6645, 0.4508]], f: 2},
+  m_foreman_slam: {at: [[1.1754, 0.5384], [1.7737, 0.5322]], f: 2},
+  m_foreman_cast: {at: [[2.3659, 0.6794], [3.1053, 0.6372]], f: 2},
+  m_foreman_lift: {at: [[3.8025, 0.3963], [4.2588, 0.3963]], f: 2},
+  m_swallower_wait: {at: [[4.7151, 0.5921], [5.3672, 0.5928]], f: 2},
+  m_swallower_spit: {at: [[6.02, 0.3474], [6.4274, 0.346]], f: 2},
+  m_tidecap_claw: {at: [[6.8334, 0.4733], [7.3667, 0.4777]], f: 2},
+  m_tidecap_cast: {at: [[7.9044, 0.4698], [8.4341, 0.4061]], f: 2},
+  m_topplestone_tip: {at: [[8.9003, 0.5177], [9.478, 0.5194]], f: 2},
+  m_topplestone_drop: {at: [[10.0574, 0.8033], [10.9206, 0.8032]], key: 1, f: 2},
+  m_topplestone_cups: {at: [[11.7839, 0.9691]], key: 1, f: 2},
+  m_topplestone_hum: {at: [[12.8129, 0.8395]], key: 1, f: 2},
+  m_hushfang_track: {at: [[13.7125, 0.4463], [14.2188, 0.4457]], f: 2},
+  m_hushfang_prowl: {at: [[14.7245, 0.7495], [15.534, 0.7434]], f: 2},
+  m_hushfang_stare: {at: [[16.3374, 0.891]], key: 1, f: 2},
+  m_hushfang_pounce: {at: [[17.2884, 0.4861], [17.8345, 0.485]], f: 2},
+  m_snuffer_breath: {at: [[18.3795, 0.4467], [18.8862, 0.4574]], f: 2},
+  m_snuffer_aim: {at: [[19.4036, 0.3759], [19.8394, 0.3756]], f: 2},
+  m_snuffer_gulp: {at: [[20.2751, 1.005]], key: 1, f: 2},
+  m_last_more: {at: [[21.3401, 1.0408]], key: 1, f: 2},
+  m_last_cast: {at: [[22.4409, 0.8462]], f: 2},
+  m_last_slam: {at: [[23.347, 0.7633]], f: 2},
+  m_halo_cast: {at: [[24.1703, 0.9872]], key: 1, f: 2},
+  m_halo_slam: {at: [[25.2175, 0.5786]], key: 1, f: 2},
+  m_greenkeeper_slam: {at: [[25.8562, 0.4446], [26.3608, 0.4449]], f: 2},
+  m_greenkeeper_cast: {at: [[26.8657, 0.4039], [27.3295, 0.4506]], f: 2},
+  m_greenkeeper_grasp: {at: [[27.8402, 0.5387], [28.4389, 0.5398]], f: 2},
+  m_keelback_slam: {at: [[29.0387, 0.4279], [29.5266, 0.4267]], f: 2},
+  m_keelback_fire: {at: [[30.0133, 0.4131], [30.4865, 0.4132]], f: 2},
+  m_keelback_haul: {at: [[30.9597, 0.4506], [31.4703, 0.452]], f: 2},
+  m_keelback_roll: {at: [[31.9823, 0.5368], [32.5791, 0.5375]], f: 2},
+  m_keelback_side: {at: [[33.1766, 0.5984]], key: 1, f: 2},
+  m_stormcrown_call: {at: [[33.835, 0.3365], [34.2315, 0.357]], f: 2},
+  m_stormcrown_cast: {at: [[34.6485, 0.4917], [35.2002, 0.4914]], f: 2},
+  m_stormcrown_wind: {at: [[35.7516, 0.7521], [36.5637, 0.7514]], f: 2},
+  m_stormcrown_sheet: {at: [[37.3751, 0.3809], [37.816, 0.3826]], f: 2},
+  m_stormcrown_eye: {at: [[38.2586, 0.5317]], f: 2},
+  m_stormcrown_slam: {at: [[38.8503, 0.5872], [39.4975, 0.5928]], f: 2},
+  m_twinswan_call: {at: [[40.1502, 0.3798], [40.59, 0.3816]], f: 2},
+  m_twinswan_cast: {at: [[41.0317, 0.5562]], key: 1, f: 2},
+  m_twinswan_order: {at: [[41.6478, 0.8783]], key: 1, f: 2},
+  m_twinswan_flip: {at: [[42.5861, 0.9935]], key: 1, f: 2},
+  m_twinswan_wings: {at: [[43.6396, 0.4567], [44.1563, 0.457]], f: 2},
+  m_twinswan_row: {at: [[44.6733, 0.5901]], key: 1, f: 2},
+  m_darksun_flare: {at: [[45.3233, 0.5535], [45.9368, 0.5572]], f: 2},
+  m_darksun_steal: {at: [[46.554, 0.8495]], f: 2},
+  m_darksun_blaze: {at: [[47.4635, 0.9793]], f: 2},
+  m_darksun_dim: {at: [[48.5029, 0.8013]], f: 2}
 };

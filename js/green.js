@@ -69,7 +69,7 @@ export function stepKeeper(s, f, B, here, near, dt, ev, ok, L) {
   if (f.st === 'walk') { if (!p || f.t > 0) return; const n = f.casts++, wild = f.again || f.hp < f.max * .8; ev.push({ e: 'wind', x: f.x, y: f.y, kind: f.kind });
     if (d < B.ring && f.slams < 1) { f.slams++; f.st = 'slam'; L.winds(f, B.warn); return; } f.slams = 0; f.st = 'cast';
     if (wild && n % 4 === 3) { f.st = 'more'; f.move = 'grasp'; f.k = 0; f.t = .05; return; }
-    const Q = B.line, a = Math.atan2(p.y - f.y, p.x - f.x), t = Q.secs * (f.mad ? R.RAGE : 1); line(s, f, ok, Q, a, t); if (f.mad) for (const w of [-Q.fan, Q.fan]) line(s, f, ok, Q, a + w, t); f.t = t; return; }
+    const Q = B.line, a = Math.atan2(p.y - f.y, p.x - f.x), t = Q.secs * (f.mad ? R.RAGE : 1); const late = f.mad ? Q.late : 0, mid = L.rand(s) < .5; line(s, f, ok, Q, a, t + (mid ? 0 : late)); if (f.mad) for (const w of [-Q.fan, Q.fan]) line(s, f, ok, Q, a + w, t + (mid ? late : 0)); f.t = t + late; return; }
   if (f.st === 'more') { if (f.t > 0) return; const t = Ac.grasp(s, f, ok, roots(s, f), p); if (t) f.t = t; else calm(); return; }
   if (f.st === 'slam') { if (f.t <= 0) { ev.push({ e: 'slam', x: f.x, y: f.y }); for (const [id, q] of here) if (Math.hypot(q.x - f.x, q.y - f.y) < B.ring) L.harm(s, q, id, R.FOES[f.kind].dmg, ev); calm(); } return; }
   if (f.t <= 0) calm();

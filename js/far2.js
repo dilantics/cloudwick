@@ -10,7 +10,7 @@ export const X_SWORDS = [{ name: 'Pearlsteel blade', uses: 900, fix: 'pearlsteel
 export const X_SETS = { pearlsteel: { name: 'Pearlsteel', needs: 'fhold', drop: 'tarrope', power: 'Pearl shell', does: 'Takes a blow for you, once every 30 seconds.', every: 30 } };
 export const X_LOCKS = { pearlore: { isle: 'fhold', foe: 'moorling', n: 6, name: 'The wrecks', what: 'moorlings', done: 'The wrecks can be mined now.' } };
 export const X_BOSSES = { keelback: { isle: 'flagship', piece: 'shiplamp', tag: 'Strike the shot that does not go off, and it flies back', armour: .06, open: 7.5, warn: 1, ring: 2.6, full: ['open'], need: 2,
-  shot: { n: 3, mad: 5, gap: .5, secs: 1, r: .95 }, dud: { r: 2.1, from: 1.6, to: 2.6 }, calm: 1, madcalm: .6,
+  shot: { n: 3, mad: 5, gap: .36, hold: 1.05, secs: 1, r: .95 }, dud: { r: 2.1, from: 1.6, to: 2.6 }, calm: 1, madcalm: .6,
   haul: { at: [1.5, 2.9, 4.3, 5.7], r: .8, secs: 1.05, turn: .5, every: .32, n: 13 }, // the anchor, swung round on its chain
   side: { r: .95, gap: 1.4, secs: 2.5, then: 2 } } }; // every gun at half the deck, then the other half
 export const X_FOES = {
