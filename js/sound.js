@@ -3,13 +3,16 @@
 // Songs: each file has a little of its own end before the start, and of its start after the
 // end, so looping between LEAD and LEAD + secs joins exactly whatever padding a decoder adds.
 export const vol = { sound: true, music: true, stage: 0, repeat: false, touch: true }; // repeat: stay on one song. touch: any tap, click or key turns the sound on
+// Five for the day and three for the night. The first of each opens it, and the others take turns after that.
 export const SONGS = [
-  { id: 'lantern-light', name: 'Lantern Light', secs: 102.4, key: 0 },
-  { id: 'above-the-clouds', name: 'Above the Clouds', secs: 110, key: -3 },
-  { id: 'ember-hours', name: 'Ember Hours', secs: 92, key: -2 },
-  { id: 'glass-dunes', name: 'Glass Dunes', secs: 98, key: 2 },
-  { id: 'tide-pools', name: 'Tide Pools', secs: 96, key: 3 },
-  { id: 'moonmoss', name: 'Moonmoss', secs: 90, key: -1 },
+  { id: 'calm-cloudbreak', name: 'Morning Cloudbreak', secs: 4838400 / 44100, key: 0 },
+  { id: 'calm-terraces', name: 'Sunlit Terraces', secs: 5292000 / 44100, key: 2 },
+  { id: 'calm-workshop', name: 'Windmill Workshop', secs: 4456421 / 44100, key: -5 },
+  { id: 'calm-pond', name: 'Sky-Pond Drift', secs: 5292000 / 44100, key: -3 },
+  { id: 'calm-amber', name: 'Amber Horizon', secs: 4980706 / 44100, key: -2 },
+  { id: 'calm-starlight', name: 'Starlight Canopy', secs: 5462710 / 44100, key: 3, night: true },
+  { id: 'calm-crystals', name: 'Moonlit Crystals', secs: 5644800 / 44100, key: 0, night: true },
+  { id: 'calm-threeam', name: '3:00 AM Above the World', secs: 5109517 / 44100, key: -5, night: true },
 ];
 // One song for each boss, by the boss's name in rules.js. It loops for as long as you are in the arena.
 export const BOSS = {
@@ -29,7 +32,7 @@ export const BOSS = {
   darksun: { id: 'boss-sun-fight', name: 'Every Last Wick', key: 0, rate: 32000, cuts: [16, 32, 32, 32], then: { id: 'boss-sun-lights', name: 'Every Last Wick', key: 0, rate: 32000, cuts: [16, 16, 16, 16, 16, 16, 16, 32] } },
 };
 const length = (song, c) => song.cuts ? song.cuts[c] : song.parts?.[c]?.[1] ?? song.secs, offset = (song, c) => song.parts ? song.parts[c]?.[0] ?? 0 : (song.cuts || []).slice(0, c).reduce((a, b) => a + b + .6, 0); // each piece has .3 s spare at both ends
-const LEAD = .15, TIMES = 2, REST = 5, MUSIC = .55, SOUND = .8;
+const LEAD = .15, TIMES = 1, REST = 5, MUSIC = .55, SOUND = .8;
 const SHEETS = ['sfx', 'spells', 'bosses'], STAMP = ['6c17da00', '6c17da00', 'c57d9bac'], sheets = []; // effects, then spells, then the bosses' warnings
 // A sheet's STAMP changes whenever it does, so a browser never pairs an old sheet with new positions.
 // A slow download is left alone for as long as bytes keep coming. If none come for HEDGE seconds a second try starts beside it,
@@ -110,7 +113,7 @@ export function play(name, level = 1) {
 }
 const BIG = { repair: 2.4, level: 1.2, found: 1.5 };
 
-/** Jump to a song by number. Without a call, each plays twice through, rests a moment, and hands over to the next. */
+/** Jump to a song by number. Without a call, each plays through, rests a moment, and hands over to the next. */
 export function song(i) { idx = (i + SONGS.length) % SONGS.length; ahead = after(idx); restUntil = retryAt = 0; kept = null; if (cur) stop(.6); }
 /** Hold the songs back, and let them go on later from the same place. Effects keep playing. */
 export function pause(on) { on = !!on; if (on === paused) return; paused = on; if (on && cur && !duel) { kept = { song: cur.song, at: position(), left: cur.until - ac.currentTime }; stop(1.4); } }
@@ -155,7 +158,14 @@ function begin(song, b, at, fade) {
   gain.gain.setValueAtTime(0, n); gain.gain.linearRampToValueAtTime(low && song === duel ? LOW : 1, n + fade); src.connect(gain).connect(music); src.start(n, base + at); cur = { song, src, gain, secs, cut, zero: n - at, until: n - at + secs * TIMES - 5 };
 }
 function stop(fade) { const { src, gain } = cur, t = ac.currentTime; cur = null; gain.gain.cancelScheduledValues(t); gain.gain.setTargetAtTime(0, t, fade / 4); src.stop(t + fade * 1.5); src.onended = () => { src.disconnect(); gain.disconnect(); src.buffer = null; }; }
-const after = i => (i + 1) % SONGS.length;
+let dark = false; const turns = [0, 0]; // turns: whose turn it is among the day's songs and the night's, kept from one day to the next
+const these = () => SONGS.map((_, i) => i).filter(i => !!SONGS[i].night === dark);
+function after(i) { const l = these().slice(1), k = l.indexOf(i), n = +dark; if (!l.length) return i; if (k >= 0) turns[n] = k + 1; return l[turns[n] % l.length]; }
+/** Whether it is night. The song that is playing gives way to one that fits as soon as that one is here. */
+export function night(on) {
+  if (!!on === dark) return; dark = !!on; const [first] = these(); if (first === undefined) return; kept = null;
+  if (cur && !duel && !paused) { ahead = first; cur.until = Math.min(cur.until, ac.currentTime); } else { idx = first; ahead = after(idx); restUntil = 0; }
+}
 const coming = new Map(); // downloads on their way, so that nothing is asked for twice
 async function bytes(song) {
   const id = song.id; if (held.has(id)) return held.get(id).slice(0);
@@ -173,7 +183,7 @@ async function tick() {
   if (kept) { if (loading !== kept.song && t >= retryAt) load(kept.song, b => { const k = kept; kept = null; begin(k.song, b, k.at, 2.5); cur.until = ac.currentTime + k.left; }); return; }
   if (cur) {
     if (vol.repeat) return; const next = SONGS[ahead];
-    if (!held.has(next.id)) { if (!fetching && t > fetchAt) prepare(); if (t > cur.until) cur.until += cur.song.secs; return; } // not here yet: play this one round again
+    if (!held.has(next.id)) { if (!fetching && t > fetchAt) prepare(); if (t > cur.until && !!cur.song.night === dark) cur.until += cur.song.secs; return; } // not here yet: play this one round again
     if (t > cur.until) { stop(5); restUntil = t + 5 + REST; idx = ahead; ahead = after(idx); } return;
   }
   if (loading || t < restUntil || t < retryAt) return; load(SONGS[idx], b => begin(SONGS[idx], b, 0, 1.2));

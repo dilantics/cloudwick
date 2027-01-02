@@ -102,6 +102,7 @@ let den = null, out = false;
 // Which piece of the last boss's song belongs to this moment: asleep, the three parts, the lights carried home after it goes out (seven, or five in a rematch), and won.
 const stageOf = f => f.kind === 'hushfang' ? f.st : f.st === 'sleep' ? 0 : f.st === 'last' ? 4 + Math.min(6, Math.round((f.given || 0) * 7 / (f.again ? 5 : 7))) : f.hp > f.max * 2 / 3 ? 1 : f.hp > f.max / 3 ? 2 : 3;
 const songs = (s, p) => {
+  if (started) Snd.night?.(S.night(s) > .5);
   const x = Math.floor(p.x), y = Math.floor(p.y), i = S.isleAt(x, y), here = b => s.foes.some(f => f.isle === b && R.FOES[f.kind].boss), there = started && R.ISLANDS[i]?.boss && here(i);
   den = there || (started && i === den) ? i : null; const f = there && s.foes.find(f => f.isle === i && R.FOES[f.kind].boss); out = f ? f.st === 'last' : out && den != null;
   Snd.arena?.(den != null, f || out ? R.ISLANDS[i]?.boss : null, f ? stageOf(f) : 11);
