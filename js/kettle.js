@@ -1,7 +1,7 @@
 // The kettle: batches cook one after another over its own fire, and finished meals wait inside. Electric ones are faster while power
-// reaches them, and can keep cooking one meal by themselves out of chests that reach them or are piped to them.
+// reaches them, and can keep cooking one meal by themselves out of chests piped to them.
 // m.pots = what is in it, [{ a, b, n meals, each }], the first one cooking. m.left = seconds to go on it. m.dish = the meal it keeps cooking, { a, b, n, each }.
-import * as Lk from './locks.js'; import { keyOf } from './meals.js'; import { reachOf } from './reach.js'; import { once } from './moonchest.js';
+import { keyOf } from './meals.js';
 export const SECS = 20, HOLD = 36; // seconds for a batch at normal speed, and the most meals in it, cooking ones counted
 
 const plans = 'foreman', fast = (v, n) => `${n} times as fast. Needs ${v} volts.`;
@@ -34,11 +34,6 @@ export function piped(m, held, take, wanted, R) {
   if (!(m.v > 0) || (m.pots?.length || 0) > 1) return false; const D = m.dish, n = D?.n || R.KETTLE.makes, each = D?.each || R.KETTLE.each, l = Object.keys(R.TASTES).filter(i => held(i) >= each).sort((a, b) => held(b) - held(a)), all = D ? [D] : [];
   for (const [x, i] of l.entries()) for (const j of l.slice(x + 1)) all.push({ ...pair(R, { a: i, b: j }), n, each }); for (const i of l) all.push({ a: i, b: i, n, each });
   return all.some(q => wanted(q) && refill(m, held, take, q));
-}
-// Out of the chests that reach it, nearest first.
-export function reachIn(s, m) {
-  if (!keeps(m)) return; const far = c => Math.hypot(c.x - m.x, c.y - m.y), l = once(Object.values(s.machines).filter(c => c.box && !c.dolly && reachOf(c) && far(c) <= reachOf(c)).sort((a, b) => far(a) - far(b))); if (!l.length) return;
-  refill(m, i => l.reduce((n, c) => n + (c.box[i] || 0), 0), (i, n) => { for (const c of l) { const k = Math.min(n, c.box[i] || 0); if (!k) continue; n -= k; Lk.take(c, i, k); } });
 }
 // What was put in and is not done yet comes back.
 export function spill(m, back) { for (const q of m.pots || []) { const c = needs(q); for (const i in c) back[i] = (back[i] || 0) + c[i]; } }

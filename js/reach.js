@@ -1,7 +1,7 @@
 // Clingvine, and how far a storage chest reaches. A plain chest keeps what it holds to itself. Fed with clingvine it lends its
 import { once } from './moonchest.js';
-// things to workbenches, furnaces and hands within reach. Data and small questions only; sim.js does the work.
-// It never feeds a machine by itself: someone still has to load it, so pipes keep their job.
+// things to workbenches and hands within reach, for crafting and upgrades. Data and small questions only; sim.js does the work.
+// It never feeds a machine, not even when someone loads one: that takes from the bag, and pipes do the rest.
 // at = the place that has to be found first. reach is counted in tiles from the chest.
 export const ANY = 999;      // reaches everything, however far
 export const REACHES = [{ reach: 0 },
@@ -27,22 +27,22 @@ const each = f => Object.fromEntries(Object.entries(VINES).map(([k, V]) => [k, f
 export const span = n => n >= ANY ? 'anywhere' : `within ${n} tiles`;
 const feeds = k => REACHES.filter(T => T.cost?.[k]).map(T => span(T.reach)).join(', then ');
 export const V_ITEMS = each((k, V) => ({ name: V.name })), V_PLACE = each(k => ['sow', k]);
-export const V_USES = each((k, V) => ({ cost: { [k]: 1 }, blurb: `${V.soil ? `Plant it in a garden bed, on grass or ${V.on}.` : 'Plant it in a garden bed.'} Feed it to a chest, and things you make ${feeds(k)} can use what is inside.` }));
+export const V_USES = each((k, V) => ({ cost: { [k]: 1 }, blurb: `${V.soil ? `Plant it in a garden bed, on grass or ${V.on}.` : 'Plant it in a garden bed.'} Feed it to a chest, and things you craft ${feeds(k)} can use what is inside.` }));
 export const V_CROPS = each((k, V) => ({ name: V.name, secs: V.secs, seed: k, out: { [k]: 2 }, xp: [V.xp, 5] }));
 // alt: nothing else in the game needs one, so nothing plans on making it.
 export const V_CRAFT = Object.fromEntries(grafts.map(k => [k, { in: VINES[k].from, n: 1, needs: VINES[k].at, seen: Object.keys(VINES[k].from)[0], alt: true }]));
-export const V_WHERE = each((k, V) => (V.from ? `Make the first at a workbench, then plant it.` : 'Hides in tall grass now and then. Plant one to grow more.') + ` Feed it to a chest, and things you make ${feeds(k)} can use what is inside. ${V.also}`);
+export const V_WHERE = each((k, V) => (V.from ? `Make the first at a workbench, then plant it.` : 'Hides in tall grass now and then. Plant one to grow more.') + ` Feed it to a chest, and things you craft ${feeds(k)} can use what is inside. ${V.also}`);
 // The second use of each: one more way to make something that can be made already.
 export const V_WAYS = { cord: { cling: 4 }, cloth: { shellvine: 2 }, glow: { moonvine: 1 }, compost: { goldvine: 1 }, mirror: { twinvine: 2 } };
 export function ways(CRAFT) { for (const k in V_WAYS) { const C = CRAFT[k]; C.or = [...(C.or || []), V_WAYS[k]]; if (C.seen) C.seen = [].concat(C.seen, Object.keys(V_WAYS[k])); } }
 // Which vine a chest wants next.
 export const vineOf = T => Object.keys(T?.cost || {}).find(i => VINES[i]);
 
-export const STAND = 4;      // this close to a workbench or furnace counts as using it
+export const STAND = 4;      // this close to a workbench counts as using it, and so does this close to a machine that gets an upgrade
 const far = (m, x, y) => Math.hypot(m.x + .5 - x, m.y + .5 - y), STATIONS = new Set(['bench', 'furnace', 'pot', 'kettle', 'compressor']);
 export const reachOf = m => REACHES[m.reach | 0]?.reach || 0;
 export const putFrom = m => { const r = reachOf(m); return r >= ANY ? 36 : r; }; // things are still put away from close by
-export const stations = (s, m) => { const r = reachOf(m); return r ? Object.values(s.machines).filter(o => STATIONS.has(o.kind) && far(o, m.x + .5, m.y + .5) <= r) : []; };
+export const stations = (s, m) => { const r = reachOf(m); return r ? Object.values(s.machines).filter(o => o.kind === 'bench' && far(o, m.x + .5, m.y + .5) <= r) : []; };
 // The chests that lend to someone: those that reach them, or reach the station they stand at. Nearest first.
 export function lenders(s, p) {
   if (!p) return []; const l = []; let at = null;

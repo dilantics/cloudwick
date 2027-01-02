@@ -543,8 +543,8 @@ function doAct(s, pid, a, ev) {
     case 'load': {
       const m = s.machines[a.id]; if (!cooks(m)) break;
       const want = R.baseOf(String(a.recipe ?? m.recipe)), r = Object.hasOwn(RECIPES, want) && RECIPES[want]; if (!r || (r.at || 'furnace') !== m.kind || !unlocked(s, r)) break; if (!mixes(m, r)) { no(`This needs a ${R.UPGRADES[m.kind][r.pot - 1].name.toLowerCase()}`); break; } let n = 0; const room = 50 - loaded(m), most = Math.min(room, a.n);
-      for (const w of R.waysOf(want)) { const c = costIn(s, m, RECIPES[w]); let k = 0; while (n < most && canPay(s, c, p)) { pay(s, c, p); n++; k++; } if (k) line(m, w, k, c === RECIPES[w].in ? 0 : k); }
-      if (!n) { no(room < 1 ? 'It is full' : 'Not enough ' + lacks(s, m, want, p)); break; }
+      for (const w of R.waysOf(want)) { const c = costIn(s, m, RECIPES[w]); let k = 0; while (n < most && canPay(s, c)) { pay(s, c); n++; k++; } if (k) line(m, w, k, c === RECIPES[w].in ? 0 : k); }
+      if (!n) { no(room < 1 ? 'It is full' : 'Not enough ' + lacks(s, m, want) + inBag(s, p, costIn(s, m, RECIPES[want]))); break; }
       ev.push({ e: 'load', x: m.x, y: m.y, n }); break;
     }
     // Everything not made yet comes back.
@@ -575,8 +575,8 @@ function doAct(s, pid, a, ev) {
       ev.push({ e: 'calm', id: a.id, on: !!a.on, pid }); break;
     }
     case 'feed': {
-      const m = s.machines[a.id]; if (m?.kind !== 'trough') break; const n = Math.min(Math.max(0, Math.floor(a.n) || 0), R.HAY - m.hay, have(s, 'wheat', p));
-      if (n < 1) { no(m.hay >= R.HAY ? 'It is full' : 'Not enough wheat'); break; } pay(s, { wheat: n }, p); m.hay += n; ev.push({ e: 'load', x: m.x, y: m.y, n }); break;
+      const m = s.machines[a.id]; if (m?.kind !== 'trough') break; const n = Math.min(Math.max(0, Math.floor(a.n) || 0), R.HAY - m.hay, have(s, 'wheat'));
+      if (n < 1) { no(m.hay >= R.HAY ? 'It is full' : 'Not enough wheat' + inBag(s, p, { wheat: 1 })); break; } pay(s, { wheat: n }); m.hay += n; ev.push({ e: 'load', x: m.x, y: m.y, n }); break;
     }
     case 'animal': {
       const m = s.machines[a.id]; if (m?.kind !== 'trough' || m.animal === a.kind || !Object.hasOwn(R.ANIMALS, a.kind) || !unlocked(s, R.ANIMALS[a.kind])) break;
@@ -585,9 +585,9 @@ function doAct(s, pid, a, ev) {
     case 'scrap': case 'unscrap': case 'empty': case 'pouch': case 'lure': case 'join': { const m = s.machines[a.id]; if (m) Mk.act(s, m, a, p, ev, { no, near, pid, worn: i => wornBy(s).has(i), give: (i, n) => give(s, i, n, p.x, p.y, ev, pid), pay: c => pay(s, c, p) }); break; }
     case 'fuel': {
       const m = s.machines[a.id]; if (m?.kind !== 'dynamo') break; const what = a.kind ?? 'coal';
-      if (what === Fu.CORE) { const c = m.cores | 0, n = Math.min(Fu.pace(m) - c, have(s, what, p)); if (a.out) { if (c && give(s, what, c, p.x, p.y, ev, pid)) ev.push({ e: 'gain', item: what, n: c, x: p.x, y: p.y - .6, pid }); delete m.cores; break; } if (n < 1) { no(c >= Fu.pace(m) ? 'It is full' : 'Not enough everburning cores'); break; } pay(s, { [what]: n }, p); m.cores = c + n; ev.push({ e: 'load', x: m.x, y: m.y, n }); break; }
-      if (!Fu.isFuel(what)) break; const room = Fu.most(m) - Fu.count(m), n = Math.min(Math.max(0, Math.floor(a.n) || 0), room, have(s, what, p));
-      if (n < 1) { no(room < 1 ? 'It is full' : 'Not enough ' + R.ITEMS[what].name.toLowerCase()); break; } pay(s, { [what]: n }, p); Fu.add(m, what, n); ev.push({ e: 'load', x: m.x, y: m.y, n }); break;
+      if (what === Fu.CORE) { const c = m.cores | 0, n = Math.min(Fu.pace(m) - c, have(s, what)); if (a.out) { if (c && give(s, what, c, p.x, p.y, ev, pid)) ev.push({ e: 'gain', item: what, n: c, x: p.x, y: p.y - .6, pid }); delete m.cores; break; } if (n < 1) { no(c >= Fu.pace(m) ? 'It is full' : 'Not enough everburning cores' + inBag(s, p, { [what]: 1 })); break; } pay(s, { [what]: n }); m.cores = c + n; ev.push({ e: 'load', x: m.x, y: m.y, n }); break; }
+      if (!Fu.isFuel(what)) break; const room = Fu.most(m) - Fu.count(m), n = Math.min(Math.max(0, Math.floor(a.n) || 0), room, have(s, what));
+      if (n < 1) { no(room < 1 ? 'It is full' : 'Not enough ' + R.ITEMS[what].name.toLowerCase() + inBag(s, p, { [what]: 1 })); break; } pay(s, { [what]: n }); Fu.add(m, what, n); ev.push({ e: 'load', x: m.x, y: m.y, n }); break;
     }
     case 'secret': { if (!Object.hasOwn(R.SECRETS, a.id) || s.secrets[a.id] || !secretOpen(s, a.id) || !s.found[a.id]) break; const [x, y] = SECRET_AT[a.id]; if (Math.hypot(p.x - x - .5, p.y - y - .5) > 3) { no('Walk closer first'); break; } s.secrets[a.id] = true; learn(s, pid, 'exploring', R.WILD.secret, 5, ev); ev.push({ e: 'secret', id: a.id, x: x + .5, y, pid }); break; }
     case 'scarf': { if (a.id == null) p.scarf = null; else if ((Object.hasOwn(R.SECRETS, a.id) && s.secrets[a.id]) || (Object.hasOwn(R.PAGES, a.id) && s.pages?.[a.id]) || (a.id === 'gulp' && Gulp.scarf(s))) p.scarf = a.id; break; }
@@ -651,8 +651,8 @@ function doAct(s, pid, a, ev) {
     }
     case 'brew': { // two of each into the kettle, three meals out after a while. They wait in the kettle, and come along when someone with room walks by.
       const m = s.machines[a.id], T = R.TASTES; if (m?.kind !== 'kettle' || ![a.a, a.b].every(i => typeof i === 'string' && Object.hasOwn(T, i))) break; if (!near(m.x, m.y)) { no('Walk closer to the kettle'); break; }
-      const Q = kettleFor(p), [x, y] = R.sameMeal(a.a, a.b), c = {}; for (const i of [x, y]) c[i] = (c[i] || 0) + Q.each; if (!Ke.room(m, Q.makes)) { no('Take out what is waiting in the kettle first'); break; } if (!canPay(s, c, p)) { no('Not enough ' + missing(s, c, p)); break; }
-      for (let k = Math.max(1, Math.min(Ke.HOLD, Math.floor(a.n) || 1)); k-- > 0 && Ke.room(m, Q.makes) && canPay(s, c, p);) { pay(s, c, p); Ke.add(m, { a: x, b: y, n: Q.makes, each: Q.each }); tidy(s); learn(s, pid, 'cooking', 12, 5, ev, 'm_' + x + y); } const id = x + '+' + y, first = !s.tried?.[id]; (s.tried ||= {})[id] = 1; ev.push({ e: 'brew', x: m.x, y: m.y, id: m.id, a: x, b: y, first, pid }); break;
+      const Q = kettleFor(p), [x, y] = R.sameMeal(a.a, a.b), c = {}; for (const i of [x, y]) c[i] = (c[i] || 0) + Q.each; if (!Ke.room(m, Q.makes)) { no('Take out what is waiting in the kettle first'); break; } if (!canPay(s, c)) { no('Not enough ' + missing(s, c) + inBag(s, p, c)); break; }
+      for (let k = Math.max(1, Math.min(Ke.HOLD, Math.floor(a.n) || 1)); k-- > 0 && Ke.room(m, Q.makes) && canPay(s, c);) { pay(s, c); Ke.add(m, { a: x, b: y, n: Q.makes, each: Q.each }); tidy(s); learn(s, pid, 'cooking', 12, 5, ev, 'm_' + x + y); } const id = x + '+' + y, first = !s.tried?.[id]; (s.tried ||= {})[id] = 1; ev.push({ e: 'brew', x: m.x, y: m.y, id: m.id, a: x, b: y, first, pid }); break;
     }
     case 'simmer': { // an electric kettle keeps cooking one meal, the way this cook makes it. Without a and b it stops.
       const m = s.machines[a.id]; if (m?.kind !== 'kettle' || !(m.v > 0)) break; if (a.a == null) { delete m.dish; break; } if (![a.a, a.b].every(i => typeof i === 'string' && Object.hasOwn(R.TASTES, i))) break;
@@ -802,9 +802,11 @@ function line(m, r, n, dry) {
   if (!m.queue) { m.recipe = r; m.queue = n; m.left = 0; m.batch = n; m.next = []; delete m.dry; addDry(m, dry); return; }
   const l = m.next ||= [], last = l.at(-1); m.batch = (m.batch || 0) + n; if (!l.length && r === m.recipe) { m.queue += n; addDry(m, dry); } else if (last?.r === r) { last.n += n; addDry(last, dry); } else l.push({ r, n, ...(dry ? { dry } : {}) });
 }
-const lacks = (s, m, k, p) => { const [a, b] = R.waysOf(k).map(w => costIn(s, m, RECIPES[w])), i = Object.keys(a).find(i => have(s, i, p) < a[i]); return !b || b[i] ? missing(s, a, p) : R.ITEMS[i].name.toLowerCase() + ' or ' + missing(s, b, p); };
-// How many can be loaded with what is at hand, all ways together.
-export function canLoad(s, m, k, p) { const got = {}; let n = 0; for (const w of R.waysOf(k)) { const c = costIn(s, m, RECIPES[w]); for (const i in c) got[i] ??= have(s, i, p); while (n < 50 && Object.keys(c).every(i => got[i] >= c[i])) { for (const i in c) got[i] -= c[i]; n++; } } return n; }
+// Said when a chest close by has what the bag is short of: machines are loaded out of the bag.
+const inBag = (s, p, c) => Object.keys(c).some(i => have(s, i) < c[i] && have(s, i, p) > have(s, i)) ? ' in your bag' : '';
+const lacks = (s, m, k) => { const [a, b] = R.waysOf(k).map(w => costIn(s, m, RECIPES[w])), i = Object.keys(a).find(i => have(s, i) < a[i]); return !b || b[i] ? missing(s, a) : R.ITEMS[i].name.toLowerCase() + ' or ' + missing(s, b); };
+// How many can be loaded out of the bag, all ways together.
+export function canLoad(s, m, k) { const got = {}; let n = 0; for (const w of R.waysOf(k)) { const c = costIn(s, m, RECIPES[w]); for (const i in c) got[i] ??= have(s, i); while (n < 50 && Object.keys(c).every(i => got[i] >= c[i])) { for (const i in c) got[i] -= c[i]; n++; } } return n; }
 // What it is making, in the player's words: steel is steel, whichever oil went in.
 export const making = m => { const l = []; for (const o of m.queue ? [{ r: m.recipe, n: m.queue }, ...(m.next || [])] : []) { const r = R.baseOf(o.r); if (l.at(-1)?.r === r) l.at(-1).n += o.n; else l.push({ r, n: o.n }); } return l; };
 // A foundry that pipes keep in steel. Dynamos on its line leave it some seed oil.
@@ -938,7 +940,7 @@ function turn(s, dt, ev, away) {
     if (m.kind === 'tap') { G.drip(s, m, DT, away); continue; } if (m.kind === 'bulb') { G.shine(s, m, DT, away); continue; }
     const M = statOf(m), dt = storms.length && (s._still ? As.kept(s._still.quick, m, () => stormy(m)) : stormy(m)) ? DT * statOf(storms[0]).speed : DT;
     if (m.kind === 'ice') { if (m.left > 0 && (m.left -= dt) <= 0) { m.left = 0; ev.push({ e: 'melt', x: m.x, y: m.y }); generators(s, ev); } }
-    else if (m.kind === 'kettle') { if (Math.floor(s.time) !== Math.floor(s.time - DT)) Ke.reachIn(s, m); Ke.step(m, () => DT * G.feed(s, m, DT), ev); }
+    else if (m.kind === 'kettle') { Ke.step(m, () => DT * G.feed(s, m, DT), ev); }
     else if (cooks(m)) {
       if (m.queue > 0) {
         if (m.left <= 0) m.left = RECIPES[m.recipe].secs;

@@ -208,7 +208,7 @@ export function act(s, m, a, p, ev, io) {
   else if (a.t === 'empty') { for (const i in m.store) if (m.store[i] > 0 && S.canCarry(s, i)) { give(i, m.store[i]); ev.push({ e: 'gain', item: i, n: m.store[i], x: m.x + .5, y: m.y, pid: io.pid }); m.store[i] = 0; } }
   else if (a.t === 'pouch') { // { crop, n } puts seeds in. Another crop swaps the old ones out
     if (!canSow(m, a.crop)) return; const i = seedOf(a.crop); if (m.sows !== a.crop) { if (m.seeds > 0 && canSow(m, m.sows)) give(seedOf(m.sows), m.seeds); m.sows = a.crop; m.seeds = 0; if (grows(m)) m.left = 1; }
-    const n = Math.min(Math.floor(a.n) || 0, (grows(m) ? 1 : POUCH) - (m.seeds | 0), S.have(s, i, p)); if (n > 0) { pay({ [i]: n }); m.seeds = (m.seeds | 0) + n; ev.push({ e: 'load', x: m.x, y: m.y, n }); } }
+    const n = Math.min(Math.floor(a.n) || 0, (grows(m) ? 1 : POUCH) - (m.seeds | 0), S.have(s, i)); if (n > 0) { pay({ [i]: n }); m.seeds = (m.seeds | 0) + n; ev.push({ e: 'load', x: m.x, y: m.y, n }); } }
   else if (a.t === 'join') {
     const why = whyNotJoin(s, m); if (why) return no(why); if (!S.canPay(s, JOIN, p)) return no('Not enough to combine them'); const o = pairOf(s, m), G = m.kind === 'farmhand' ? m : o, Q = G === m ? o : m; pay(JOIN); delete s.machines[Q.id];
     if (R.TILES[S.tileAt(s, Q.x, Q.y)]?.grows && !s.floors[S.key(Q.x, Q.y)]) s.nodes[S.key(Q.x, Q.y)] = { k: null, hp: 0, t: R.SPROUT }; G.kind = 'gardener'; G.v = G.v - JOIN_FROM; if (!G.v) delete G.v; G.left = G.t = 0; SEEN.delete(G); ev.push({ e: 'machine', x: G.x, y: G.y, kind: 'gardener', id: G.id, look: true }); }

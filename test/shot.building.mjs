@@ -5,7 +5,7 @@ const run = async (w, h, touch, deep) => {
   const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }), p = await c.newPage(), tag = `${w}x${h}${touch ? '' : ' mouse'}`; p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(tag + ' ' + e.message));
   await p.goto(`http://127.0.0.1:${process.env.PORT || 8123}/`); await p.waitForTimeout(400); await play(p); await p.waitForTimeout(900);
   const W = (n = 200) => p.waitForTimeout(n), G = (f, a) => p.evaluate(f, a), hit = l => touch ? l.tap() : l.click(), now = () => G(() => ({ held: game.ui.build?.item || null, open: !document.getElementById('sheet').hidden })), slot = n => p.locator('#slots .slot').nth(n);
-  await G(() => { const s = game.state; for (const k in s.inv) s.inv[k] = 0; s.tool = 1; Object.assign(s.inv, { tool1: 1, plank: 20, toolkit: 1, bread: 3 }); s.bag = Array.from({ length: 21 }, (_, n) => ['tool1', 'plank', 'toolkit', null, 'bread'][n] || null); }); await p.waitForFunction(() => document.querySelectorAll('#slots .slot')[1].dataset.item === 'plank');
+  await G(() => { const s = game.state; s.players.p1.skills.mining = 5; for (const k in s.inv) s.inv[k] = 0; s.tool = 1; Object.assign(s.inv, { tool1: 1, plank: 20, toolkit: 1, bread: 3 }); s.bag = Array.from({ length: 21 }, (_, n) => ['tool1', 'plank', 'toolkit', null, 'bread'][n] || null); }); await p.waitForFunction(() => document.querySelectorAll('#slots .slot')[1].dataset.item === 'plank');
   await hit(slot(1)); await W(); assert.equal((await now()).held, 'plank', tag); if (touch) await p.waitForFunction(() => !document.getElementById('buildb').hidden);
   // Nothing on top of anything else, wherever Build and Cast are.
   for (const left of [0, 1]) for (const fl of [0, 1]) {
