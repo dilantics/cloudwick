@@ -1,5 +1,5 @@
 import * as Pp from './pipepick.js';
-import * as Vt from './vault.js';
+import * as Vt from './vault.js'; import * as Vn from './vaultnet.js';
 import * as Lk from './locks.js'; import * as Mc from './moonchest.js'; import * as Wo from './wonders.js'; import * as Rn from './runes.js';
 import * as Tr from './trash.js';
 import { WATERED_PACE } from './growth.js';
@@ -233,7 +233,7 @@ export const toPutAway = (s, p, only) => { const l = only ? [only] : cratesBy(s,
 export const have = (s, i, p) => Re.lenders(s, p).reduce((a, m) => a + (m.box[i] || 0), s.inv[i] || 0);
 // Every storage chest, and of Moon chests that share one box only the first. Add chests up with this, never with s.machines.
 export const boxes = s => Mc.once(Object.values(s.machines).filter(m => m.box));
-export const total = (s, i) => boxes(s).reduce((a, m) => a + (m.box?.[i] || 0), s.inv[i] || 0) + Pk.inPacks(s, i); // a dropped backpack is still yours
+export const total = (s, i) => boxes(s).reduce((a, m) => a + (m.box?.[i] || 0), s.inv[i] || 0) + Pk.inPacks(s, i) + Vn.apart(s, i); // a dropped backpack is still yours
 export const canPay = (s, cost, p) => Object.keys(cost).every(i => have(s, i, p) >= cost[i]);
 function pay(s, cost, p, m = 1) { for (const i in cost) { let n = cost[i] * m; const a = Math.min(n, s.inv[i]); s.inv[i] -= a; n -= a; for (const c of n > 0 ? Re.lenders(s, p) : []) { const b = Math.min(n, c.box[i] || 0); if (b) { Lk.take(c, i, b); n -= b; } } } }
 export const bare = (s, x, y) => { if (TILES[tileAt(s, x, y)]?.grows && !s.floors[key(x, y)]) s.nodes[key(x, y)] = { k: null, hp: 0, t: R.SPROUT }; }; // ground that something stood on
@@ -433,7 +433,7 @@ function land(s, p, pid, l, id, cm, ev) {
   (s.fish ||= {})[id] = Math.max(best, cm); count(s, 'catch'); give(s, item, m, p.x, p.y, ev, pid); learn(s, pid, 'fishing', R.FISH.xp * (big ? 4 : 1), 5, ev, 'f_' + id); ev.push({ e: 'caught', item, n: m, fish: id, cm, first: !best, best: cm > best, x: l.x, y: l.y, pid }, { e: 'gain', item, n: m, x: p.x, y: p.y - .6, pid }); Gulp.caught(s, id, ev, pid);
   if (F.kind === 2) { Fb.fished(s, 'glow'); give(s, 'glow', 1, p.x, p.y, ev, pid); ev.push({ e: 'gain', item: 'glow', n: 1, x: p.x, y: p.y - 1.2, pid }); }
 }
-export const act = (s, pid, a, ev = []) => { const n = ev.length; if (a.t !== 'move') Te.stir(s, s.players[pid]); as(s, pid, () => doAct(s, pid, a, ev)); Mg.heed(s, ev, n); return ev; };
+export const act = (s, pid, a, ev = []) => { const n = ev.length; if (a.t !== 'move') { Te.stir(s, s.players[pid]); Vn.link(s); } as(s, pid, () => doAct(s, pid, a, ev)); if (a.t !== 'move') Vn.link(s); Mg.heed(s, ev, n); return ev; };
 // Whether someone here can reach into a chest or a Vault: null, or why not.
 const shutTo = (s, p, m, near) => Vt.is(m) ? Vt.refuse(s, p, m, near) : near(m.x, m.y) || Mg.pocketOpen(s, p) ? null : 'Walk closer to the chest';
 function doAct(s, pid, a, ev) {
@@ -479,13 +479,13 @@ function doAct(s, pid, a, ev) {
       if (!near(a.x, a.y)) { no('Walk closer to build there'); break; }
       const tier = a.kind === 'crate' && R.CRATES.includes(a.metal) ? a.metal : null, v = Object.hasOwn(R.UPGRADES, a.kind) && Number.isInteger(a.v) && R.UPGRADES[a.kind][a.v - 1] ? a.v : 0, link = a.kind === 'crate' && a.metal === 'moon', price = link ? { moonchest: 1 } : tier ? { [tier + 'crate']: 1 } : v ? { [R.tierItem(a.kind, v)]: 1 } : M.cost, why = whyNotMachine(s, a.kind, a.x, a.y, price, v); if (why) { no(why); break; }
       pay(s, price); const id = s.nextId++;
-      s.machines[id] = { id, kind: a.kind, x: a.x, y: a.y, store: {}, cd: 0, ...(v ? { v } : {}), ...(a.kind === 'crate' ? { box: {}, ...(tier ? { tier } : {}) } : a.kind === 'vault' ? { box: {}, cells: [] } : {}), ...(a.kind === 'compressor' ? { recipe: 'seedoil', queue: 0, left: 0, auto: true } : a.kind === 'pot' ? { recipe: 'bronze', queue: 0, left: 0, auto: true } : a.kind === 'furnace' ? { recipe: 'copper', queue: 0, left: 0, auto: true } : a.kind === 'ice' ? { left: R.MELT } : a.kind === 'trough' ? { animal: 'hen', n: 0, hay: 0, t: R.ARRIVE } : {}) };
+      s.machines[id] = { id, kind: a.kind, x: a.x, y: a.y, store: {}, cd: 0, ...(v ? { v } : {}), ...(a.kind === 'crate' ? { box: {}, ...(tier ? { tier } : {}) } : a.kind === 'vault' ? { box: {}, cells: {} } : a.kind === 'vdrive' ? { cells: {} } : {}), ...(a.kind === 'compressor' ? { recipe: 'seedoil', queue: 0, left: 0, auto: true } : a.kind === 'pot' ? { recipe: 'bronze', queue: 0, left: 0, auto: true } : a.kind === 'furnace' ? { recipe: 'copper', queue: 0, left: 0, auto: true } : a.kind === 'ice' ? { left: R.MELT } : a.kind === 'trough' ? { animal: 'hen', n: 0, hay: 0, t: R.ARRIVE } : {}) };
       if (link) Mc.tie(s, s.machines[id], 0); const n = s.nodes[key(a.x, a.y)]; if (n && a.kind !== 'tap') delete s.nodes[key(a.x, a.y)];
       if (Pl.holdsBucket(s, a.kind)) give(s, 'bucket', 1, p.x, p.y, ev, pid); ev.push({ e: 'machine', x: a.x, y: a.y, kind: a.kind, id }); generators(s, ev); if (M.wall || a.kind === 'door') for (const [u, v] of D4) { const q = roomAt(s, a.x + u, a.y + v); if (q) { ev.push({ e: 'room', x: a.x, y: a.y, n: q.tiles.length }); break; } } break;
     }
     case 'unmachine': {
       const m = s.machines[a.id]; if (!m) break;
-      if (m.box && !Mc.is(m) && (!Lk.empty(m) || m.orders)) { no('Empty it first'); break; } if (!Pl.byHand(s, m)) { if (!(s.inv.bucket > 0)) { no(`You need an empty iron bucket to move ${m.kind === 'lava' ? 'lava' : 'water'}`); break; } s.inv.bucket--; } G.plug(s, m, false); if (m.line) Mk.unscrap(s, m, (i, n) => give(s, i, n, p.x, p.y, ev, pid)); const back = { ...m.store }; Mk.spill(s, m, back); Ke.spill(m, back); if (m.queue) { const c = unmade(m); for (const i in c) back[i] = (back[i] || 0) + c[i]; } for (const i in Fu.FUELS) if (Fu.held(m, i)) back[i] = (back[i] || 0) + Fu.held(m, i); if (m.cores) back[Fu.CORE] = m.cores; if (m.pet) back['nap' + m.pet] = 1; if (m.hay) back.wheat = (back.wheat || 0) + m.hay; for (const i in m.box && !Vt.is(m) ? { [R.chestItem(m)]: 1 } : Pl.backs(s, m)) back[i] = 1; for (const c of m.cells || []) back[c] = (back[c] || 0) + 1; if (m.reach) for (const [i, n] of Object.entries(Re.spent(m))) back[i] = (back[i] || 0) + n; delete s.machines[a.id]; for (const i in back) if (give(s, i, back[i], p.x, p.y, ev, pid) && back[i] && i !== R.tierItem(m.kind, m.v) && !m.box) ev.push({ e: 'gain', item: i, n: back[i], x: p.x, y: p.y - .6, pid });
+      if (m.cells ? m.orders || Vn.cellsOf(m).some(Vn.kindsIn) : m.box && !Mc.is(m) && !Lk.empty(m)) { no(m.orders ? 'It is still making something' : m.cells ? 'Take its cells out first' : 'Empty it first'); break; } if (!Pl.byHand(s, m)) { if (!(s.inv.bucket > 0)) { no(`You need an empty iron bucket to move ${m.kind === 'lava' ? 'lava' : 'water'}`); break; } s.inv.bucket--; } G.plug(s, m, false); if (m.line) Mk.unscrap(s, m, (i, n) => give(s, i, n, p.x, p.y, ev, pid)); const back = { ...m.store }; Mk.spill(s, m, back); Ke.spill(m, back); if (m.queue) { const c = unmade(m); for (const i in c) back[i] = (back[i] || 0) + c[i]; } for (const i in Fu.FUELS) if (Fu.held(m, i)) back[i] = (back[i] || 0) + Fu.held(m, i); if (m.cores) back[Fu.CORE] = m.cores; if (m.pet) back['nap' + m.pet] = 1; if (m.hay) back.wheat = (back.wheat || 0) + m.hay; for (const i in m.box && !Vt.is(m) ? { [R.chestItem(m)]: 1 } : Pl.backs(s, m)) back[i] = 1; for (const c of Vn.cellsOf(m)) back[c.t] = (back[c.t] || 0) + 1; if (m.reach) for (const [i, n] of Object.entries(Re.spent(m))) back[i] = (back[i] || 0) + n; delete s.machines[a.id]; for (const i in back) if (give(s, i, back[i], p.x, p.y, ev, pid) && back[i] && i !== R.tierItem(m.kind, m.v) && !m.box) ev.push({ e: 'gain', item: i, n: back[i], x: p.x, y: p.y - .6, pid });
       const T = TILES[tileAt(s, m.x, m.y)]; if (T?.grows && !s.floors[key(m.x, m.y)] && m.kind !== 'tap') s.nodes[key(m.x, m.y)] = { k: null, hp: 0, t: R.SPROUT };
       generators(s, ev); ev.push({ e: 'unmachine', x: m.x, y: m.y, kind: m.kind }); break;
     }
@@ -494,12 +494,17 @@ function doAct(s, pid, a, ev) {
       const why = T.whyNotPipe(s, a.x, a.y); if (why) { no(why); break; } T.layPipe(s, a.x, a.y, ev); break;
     }
     case 'takeup': { // many pieces at once: a list of tiles someone dragged over, or the whole line from one tile. They come back in one go, and what does not fit lies at the player's feet.
-      if (!Number.isInteger(a.x) || !Number.isInteger(a.y) || !near(a.x, a.y, a.line ? 9 : 24)) { if (a.line) no('Walk closer first'); break; } const k = key(a.x, a.y), back = {}, gain = (i, n = 1) => { back[i] = (back[i] || 0) + n; }, quiet = []; let pipes = 0, wires = 0;
+      if (!Number.isInteger(a.x) || !Number.isInteger(a.y) || !near(a.x, a.y, a.line ? 9 : 24)) { if (a.line) no('Walk closer first'); break; } const k = key(a.x, a.y), back = {}, gain = (i, n = 1) => { back[i] = (back[i] || 0) + n; }, quiet = []; let pipes = 0, wires = 0, vlines = 0;
       if (a.pipe === true) for (const q of a.line ? T.wholeLine(s, k) : [k]) if (s.tubes?.[q]) { T.liftPipe(s, q, gain, quiet); pipes++; }
       if (a.wire === true) for (const q of a.line ? [...(G.nets(s).all.find(L => L.tiles.has(k))?.tiles || [])] : [k]) if (s.wires?.[q]) { G.lay(s, s.wires[q], q % W, q / W | 0, gain, quiet, { off: true }); wires++; }
-      if (!pipes && !wires) break; for (const i in back) give(s, i, back[i], p.x, p.y, ev, pid); ev.push({ e: pipes ? 'pipe' : 'wire', x: a.x, y: a.y, on: false }); if (a.line) ev.push({ e: 'tookup', pid, pipes, wires }); break;
+      if (a.vline === true) for (const q of a.line ? Vn.walk(s, k) : [k]) if (Vn.lift(s, q, gain, quiet)) vlines++;
+      if (!pipes && !wires && !vlines) break; for (const i in back) give(s, i, back[i], p.x, p.y, ev, pid); ev.push({ e: pipes ? 'pipe' : wires ? 'wire' : 'vline', x: a.x, y: a.y, on: false }); if (a.line) ev.push({ e: 'tookup', pid, pipes, wires, vlines }); break;
     }
-    case 'lay': { p.lay = a.kind === 'pipe' || (Object.hasOwn(R.POWER.wires, a.kind ?? '') && R.ITEMS[a.kind]) ? a.kind : null; break; }
+    case 'vline': { // lays one piece of Vault cable, or takes it up with what sits on it
+      if (!Number.isInteger(a.x) || !Number.isInteger(a.y)) break; if (!near(a.x, a.y)) { no('Walk closer to build there'); break; } if (Vn.lift(s, key(a.x, a.y), (i, n) => give(s, i, n, p.x, p.y, ev, pid), ev)) break; const why = Vn.why(s, a.x, a.y); if (why) { no(why); break; } Vn.lay(s, a.x, a.y, ev); break;
+    }
+    case 'vface': case 'vpick': case 'vback': Vn.face(s, a, pid, ev, { no, near, give: (i, n) => give(s, i, n, p.x, p.y, ev, pid) }); break;
+    case 'lay': { p.lay = a.kind === 'pipe' || a.kind === 'vcable' || (Object.hasOwn(R.POWER.wires, a.kind ?? '') && R.ITEMS[a.kind]) ? a.kind : null; break; }
     case 'side': { if (!Number.isInteger(a.x) || !Number.isInteger(a.y)) break; if (!near(a.x, a.y)) { no('Walk closer to the pipe'); break; } if (T.setSide(s, key(a.x, a.y), a.dir, a.mode)) ev.push({ e: 'side', x: a.x, y: a.y, dir: a.dir, mode: a.mode }); break; }
     case 'trim': {
       const m = s.machines[a.id], look = a.look; if (!m || !R.TRIMS.includes(m.kind) || (m.look || '') === look) break; if (look !== '' && !(Object.hasOwn(R.LOOKS, look) && RECIPES[look] && unlocked(s, RECIPES[look]))) break;
@@ -618,8 +623,8 @@ function doAct(s, pid, a, ev) {
     case 'swap': { const ok = n => Number.isInteger(n) && n >= 0 && n < roomIn(s); if (ok(a.a) && ok(a.b)) { tidy(s); const b = s.bag; [b[a.a], b[a.b]] = [b[a.b], b[a.a]]; } break; }
     case 'stow': {
       const m = s.machines[a.id], i = a.item; if (!m?.box || !Object.hasOwn(R.ITEMS, i) || (!a.out && wornBy(s).has(i))) break; { const w = shutTo(s, p, m, near); if (w) { no(w); break; } }
-      if (a.out) { if (!(m.box[i] > 0)) break; if (!canCarry(s, i)) { no('Your bag is full'); break; } const n = R.SINGLE(i) ? 1 : fits(s, i, some(m.box[i], a.half)); s.inv[i] = (s.inv[i] || 0) + n; Lk.take(m, i, n); }
-      else { if (!(s.inv[i] > 0)) break; if (!Object.hasOwn(m.box, i) && Object.keys(m.box).length >= R.chestRoom(m)) { no(Vt.is(m) ? 'No room. Add a cell' : 'This chest is full'); break; } const n = R.SINGLE(i) ? 1 : some(s.inv[i], a.half); m.box[i] = (m.box[i] || 0) + n; s.inv[i] -= n; }
+      if (a.out) { if (!(m.box[i] > 0)) break; if (!canCarry(s, i)) { no('Your bag is full'); break; } const n = Math.min(m.box[i], R.SINGLE(i) ? 1 : fits(s, i, some(m.box[i], a.half))); s.inv[i] = (s.inv[i] || 0) + n; Lk.take(m, i, n); }
+      else { if (!(s.inv[i] > 0)) break; if (Vt.is(m)) { const n = Lk.put(m, i, R.SINGLE(i) ? 1 : some(s.inv[i], a.half)); if (!n) { no(Vn.isFull(i) ? 'Cells go in a drive' : !m.net.cells.length ? 'It needs a drive with cells' : 'No room. Add a cell'); break; } s.inv[i] -= n; } else { if (!Object.hasOwn(m.box, i) && Object.keys(m.box).length >= R.chestRoom(m)) { no('This chest is full'); break; } const n = R.SINGLE(i) ? 1 : some(s.inv[i], a.half); m.box[i] = (m.box[i] || 0) + n; s.inv[i] -= n; } }
       ev.push({ e: 'stow', id: m.id, out: !!a.out, pid }); break;
     }
     case 'lock': { // an item locked to a chest keeps its slot there
@@ -628,7 +633,7 @@ function doAct(s, pid, a, ev) {
     }
     case 'putaway': { // everything a chest close by already holds goes into it. What is in the hotbar stays in hand.
       const c = a.id != null && Object.hasOwn(s.machines, a.id) && s.machines[a.id]; if (a.id != null) { if (!c?.box) break; const w = shutTo(s, p, c, near); if (w) { no(w); break; } }
-      const l = toPutAway(s, p, c); for (const [i, m] of l) { m.box[i] += s.inv[i]; s.inv[i] = 0; } tidy(s); ev.push({ e: 'putaway', n: l.length, chests: new Set(l.map(x => x[1].id)).size, ...(c ? { one: true } : {}), pid }); break;
+      const l = toPutAway(s, p, c); for (const [i, m] of l) s.inv[i] -= Lk.put(m, i, s.inv[i]); tidy(s); ev.push({ e: 'putaway', n: l.length, chests: new Set(l.map(x => x[1].id)).size, ...(c ? { one: true } : {}), pid }); break;
     }
     case 'sleep': {
       const m = s.machines[a.id]; if (m?.kind !== 'cot') break; if (!near(m.x, m.y)) { no('Walk closer to the bed'); break; } if (hour(s) < R.DAY.dusk) { no('It is still light out'); break; } if (bossAt(s, p) || s.foes.some(f => f.hp > 0 && f.st !== 'sleep' && Math.hypot(f.x - p.x, f.y - p.y) < 7)) { no('Not with something this close'); break; }
@@ -662,7 +667,8 @@ function doAct(s, pid, a, ev) {
       const i = a.item; if (!Object.hasOwn(R.ITEMS, i) || !(s.inv[i] > 0) || wornBy(s).has(i)) break; if (p.ride) { no('Not on the way somewhere'); break; }
       const n = R.SINGLE(i) ? 1 : some(s.inv[i], a.half), [x, y] = floorBy(s, p); s.inv[i] -= n; s.drops.push({ item: i, n, x, y, age: 0, by: pid, ...(s.inv[i] || s.wear[i] == null ? {} : { w: s.wear[i] }) }); tidy(s); ev.push({ e: 'dropped', item: i, n, x, y, pid }); break;
     }
-    case 'vcell': case 'vorder': case 'vcancel': { const m = Object.hasOwn(s.machines, a.id ?? '') && s.machines[a.id]; if (m) Vt.act(s, m, a, p, pid, ev, { no, near, give: (i, n) => give(s, i, n, p.x, p.y, ev, pid) }); break; }
+    case 'vorder': case 'vcancel': { const m = Object.hasOwn(s.machines, a.id ?? '') && s.machines[a.id]; if (m) Vt.act(s, m, a, p, pid, ev, { no, near }); break; }
+    case 'vcell': { const m = Object.hasOwn(s.machines, a.id ?? '') && s.machines[a.id]; if (m) Vn.act(s, m, a, pid, ev, { no, near, give: (i, n) => give(s, i, n, p.x, p.y, ev, pid), canPay: c => canPay(s, c, p), pay: c => pay(s, c, p) }); break; }
     case 'pick': { const m = Object.hasOwn(s.machines, a.id ?? '') && s.machines[a.id]; if (!m?.box) break; if (!near(m.x, m.y)) { no('Walk closer to the chest'); break; } Pp.act(s, m, a); break; } // what one side of a pipe may take out
     case 'trash': case 'untrash': case 'eats': { const m = Object.hasOwn(s.machines, a.id ?? '') && s.machines[a.id]; if (m) Tr.act(s, m, a, pid, ev, { no, near, some, worn: i => wornBy(s).has(i), give: (i, n) => give(s, i, n, p.x, p.y, ev, pid) }); break; }
     case 'toss': { if (!Object.hasOwn(R.ITEMS, a.item) || !(s.inv[a.item] > 0) || R.KEEP(a.item)) break; s.inv[a.item] = 0; ev.push({ e: 'toss', item: a.item, pid }); break; }
@@ -787,7 +793,7 @@ function breakTile(s, x, y, p, ev, no) {
       if ((!(over && s.bridges[k] === 2) && after.size < before.size - 1) || (own && Gd.splits(s, a.x, a.y))) { no('That would cut off land behind it'); break; }
       if (!over && leans(s, k)) { no('Planks are leaning on this'); return; }
       if (!over) { const pid = Object.keys(s.players).find(i => s.players[i] === p); for (const f of Wild.wilds(s)) if (f.k === k && !f.dig) Wild.pick(s, p, pid, f.id, ev, lend(s, pid, ev), true); }
-      if (kind === 'turf') clear(s, a.x, a.y, p, ev); if (s.nodes[k]?.planted) { no(young(s, a.x, a.y) ? 'Pull up the sapling first' : 'A tree has its roots here'); break; } if (s.beds[k]) { no('There is a garden bed here'); break; } if (s.floors[k]) { drop(s, s.floors[k], 1, p.x, p.y); delete s.floors[k]; } if (s.wires?.[k]) { for (const i of G.partsOf(s.wires[k])) drop(s, i, 1, p.x, p.y); delete s.wires[k]; G.pull(s, k); } T.liftPipe(s, k, i => drop(s, i, 1, p.x, p.y), ev);
+      if (kind === 'turf') clear(s, a.x, a.y, p, ev); if (s.nodes[k]?.planted) { no(young(s, a.x, a.y) ? 'Pull up the sapling first' : 'A tree has its roots here'); break; } if (s.beds[k]) { no('There is a garden bed here'); break; } if (s.floors[k]) { drop(s, s.floors[k], 1, p.x, p.y); delete s.floors[k]; } if (s.wires?.[k]) { for (const i of G.partsOf(s.wires[k])) drop(s, i, 1, p.x, p.y); delete s.wires[k]; G.pull(s, k); } T.liftPipe(s, k, i => drop(s, i, 1, p.x, p.y), ev); Vn.lift(s, k, (i, n) => drop(s, i, n, p.x, p.y), ev);
       for (const i in own ? { [Gd.backOf(kind)]: 1 } : TILES[kind].back || TILES[kind].cost) drop(s, i, 1, p.x, p.y); if (over) Br.lift(s, k); else { if (own) (s.dug ||= {})[k] = 1; delete s.tiles[k]; delete s.nodes[k]; } for (const o of s.drops) if (Math.floor(o.x) === a.x && Math.floor(o.y) === a.y) { o.x = p.x; o.y = p.y; } generators(s, ev);
       ev.push({ e: 'untile', x: a.x, y: a.y, kind }); if (!over && !own) Far.lifted(s, a.x, a.y, kind, ev);
   } while (false);
@@ -824,7 +830,7 @@ function floorBy(s, p) {
 function drop(s, item, n, x, y) {
   const o = s.drops.find(d => d.item === item && !d.by && Math.hypot(d.x - x, d.y - y) < .9); if (o) { o.n += n; return; }
   let a = x + (rand(s) - .5) * .7, b = y + (rand(s) - .5) * .5; if (!tileAt(s, Math.floor(a), Math.floor(b))) { a = x; b = y; }
-  s.drops.push({ item, n, x: a, y: b, age: 0 }); if (s.drops.length > 150) { const k = s.drops.findIndex(d => canCarry(s, d.item)); if (k >= 0) { const d = s.drops.splice(k, 1)[0]; s.inv[d.item] = (s.inv[d.item] || 0) + d.n; } else if (s.drops.length > 400) s.drops.splice(s.drops.findIndex(d => !R.KEEP(d.item)), 1); }
+  s.drops.push({ item, n, x: a, y: b, age: 0 }); if (s.drops.length > 150) { const k = s.drops.findIndex(d => canCarry(s, d.item) && !Vn.isFull(d.item)); if (k >= 0) { const d = s.drops.splice(k, 1)[0]; s.inv[d.item] = (s.inv[d.item] || 0) + d.n; } else if (s.drops.length > 400) s.drops.splice(s.drops.findIndex(d => !R.KEEP(d.item)), 1); }
 }
 // ---------- day and night, worked out from the clock alone. shift is the time slept away.
 // The last boss's fire given back: the sun is lit, and the day turns so that night falls just as it has set. js/homeward.js shows it.
@@ -858,8 +864,8 @@ function given(s, i, n, x, y, ev) {
 function stepPet(s, p, pid, ev) {
   const k = p.pet, q = s.pets?.[k]; if (!q || p.ride || p.petAt > s.time) return; const P = R.PETS[k], lv = petLevel(q), n = (q.xp || 0) + 1, near = (x, y, r) => Math.hypot(x - p.x, y - p.y) <= r; let at = null;
   if (k === 'pip') {
-    const d = s.drops.filter(d => d.age > 1 && !d.by && near(d.x, d.y, picked(s, k, 2, 0) ? 10 : P.range) && !near(d.x, d.y, R.REACH + .6)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)), box = d => picked(s, k, 4, 1) && Object.values(s.machines).find(m => m.box?.[d.item] && !m.dolly && near(m.x + .5, m.y + .5, 8)), o = d.find(d => box(d) || canCarry(s, d.item)); if (!o) return;
-    const m = box(o), all = o.n; if (!m) o.n = fits(s, o.item, o.n); const c = o.n + (!R.mealOf(o.item) && picked(s, k, 4, 0) && n % 10 === 0 && !R.KEEP(o.item) ? 1 : 0); if (m) m.box[o.item] += c; else s.inv[o.item] = (s.inv[o.item] || 0) + c; s.stats.gathered += o.n; ev.push(m ? { e: 'tidied', item: o.item, n: c, x: m.x + .5, y: m.y } : { e: 'gain', item: o.item, n: c, x: p.x, y: p.y - .6, pid }); o.n = all - o.n; s.drops = s.drops.filter(d => d.n > 0); at = o;
+    const d = s.drops.filter(d => d.age > 1 && !d.by && near(d.x, d.y, picked(s, k, 2, 0) ? 10 : P.range) && !near(d.x, d.y, R.REACH + .6)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)), box = d => picked(s, k, 4, 1) && Object.values(s.machines).find(m => m.box?.[d.item] && !m.dolly && Lk.space(m, d.item) > 0 && near(m.x + .5, m.y + .5, 8)), o = d.find(d => box(d) || canCarry(s, d.item)); if (!o) return;
+    const m = box(o), all = o.n; if (!m) o.n = fits(s, o.item, o.n); const c = o.n + (!R.mealOf(o.item) && picked(s, k, 4, 0) && n % 10 === 0 && !R.KEEP(o.item) ? 1 : 0); if (m) { const n = Lk.put(m, o.item, c); if (n < o.n) { o.n = n; } } else s.inv[o.item] = (s.inv[o.item] || 0) + c; s.stats.gathered += o.n; ev.push(m ? { e: 'tidied', item: o.item, n: c, x: m.x + .5, y: m.y } : { e: 'gain', item: o.item, n: c, x: p.x, y: p.y - .6, pid }); o.n = all - o.n; s.drops = s.drops.filter(d => d.n > 0); at = o;
   } else if (k === 'flutter') {
     const o = s.foes.find(f => (f.id === p.foe || f.id === p.shotAt) && near(f.x, f.y, P.range)); if (!o || hidden(o)) return; const F = R.FOES[o.kind], { B, tier } = edge(s, p); if (!B || tier < F.blade || o.plate > 0 || o.st === 'sleep' || ((F.shell || o.shield > 0) && o.st !== 'rest') || (F.boss && !bossShare(o))) return;
     at = { x: o.x, y: o.y }; const small = !F.boss && !F.big; if (picked(s, k, 4, 0)) o.lamp = s.time + 5; if (small && picked(s, k, 4, 1)) o.dust = s.time + 4; cut(s, p, pid, [o], ev, false, 1, { tier, dmg: B.dmg * (picked(s, k, 2, 1) ? 1 / 3 : P.part), pet: true }); if (o.hp > 0 && small && picked(s, k, 2, 0) && n % 4 === 0) { o.st = 'rest'; o.t = 1.5; ev.push({ e: 'flare', x: o.x, y: o.y, small: true }); }
@@ -896,7 +902,7 @@ function collect(s, m, ev, by, pid) {
 }
 
 // ---------- pipes. A line is every pipe that touches another, and whatever stands beside any of them.
-export const joins = m => m.dolly ? false : m.kind === 'pipe' || m.kind === 'trashcan' || m.kind === 'vterm' || m.box || m.kind === 'kettle' || cooks(m) || m.kind === 'picker' || m.kind === 'tap' || m.kind === 'dynamo' || Mk.is(m);
+export const joins = m => m.dolly ? false : m.kind === 'vault' || m.kind === 'vterm' ? !!m.old : m.kind === 'pipe' || m.kind === 'trashcan' || m.box || m.kind === 'kettle' || cooks(m) || m.kind === 'picker' || m.kind === 'tap' || m.kind === 'dynamo' || Mk.is(m);
 // The rest of the pipes is in pipes.js.
 
 // ---------- time
@@ -905,12 +911,12 @@ const feedMk = (s, m, dt, hot) => { if (typeof G !== 'undefined') return G.feed(
 const MK = { rand, feed: feedMk, hit };
 // What picking a wild find needs from here.
 const lend = (s, pid, ev) => ({ give, learn, rand, no: why => ev.push({ e: 'no', pid, why }) });
-export function tick(s, dt, ev = [], away = false) { const n = ev.length; turn(s, dt, ev, away); if (!away) { Mg.step(s, dt, ev); Mg.heed(s, ev, n); } return ev; }
+export function tick(s, dt, ev = [], away = false) { const n = ev.length; if (!away) Vn.link(s); turn(s, dt, ev, away); if (!away) { Mg.step(s, dt, ev); Mg.heed(s, ev, n); } return ev; }
 function turn(s, dt, ev, away) {
   s.time += dt; s._reach = null; if (!s._still || s._still.look) tidyAll(s);
   for (const k in s.slick) if ((s.slick[k] -= dt) <= 0) delete s.slick[k];
   if (!s._still || s._still.look) noteDown(s, ev); if (!away) { const h = hour(s), was = h - dt / R.DAY.secs; if (h >= R.DAY.dusk && was < R.DAY.dusk) { s.nights = (s.nights || 0) + 1; ev.push({ e: 'dusk', n: s.nights }); } Gulp.step(s, ev, rand); stepSky(s, ev); Echo.step(s, ev, give); }
-  if (!away) { for (const id in s.players) as(s, id, () => { stepPlayer(s, s.players[id], id, dt, ev); G.unroll(s, s.players[id], id, i => give(s, i, 1, s.players[id].x, s.players[id].y, ev, id), ev); T.unroll(s, s.players[id], id, ev); shock(s, s.players[id], id, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); }); stepDrops(s, dt, ev); Pk.step(s, dt, ev); Dl.step(s, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
+  if (!away) { for (const id in s.players) as(s, id, () => { stepPlayer(s, s.players[id], id, dt, ev); G.unroll(s, s.players[id], id, i => give(s, i, 1, s.players[id].x, s.players[id].y, ev, id), ev); T.unroll(s, s.players[id], id, ev); Vn.unroll(s, s.players[id], id, ev); shock(s, s.players[id], id, ev); if (s.players[id].pet) stepPet(s, s.players[id], id, ev); }); stepDrops(s, dt, ev); Pk.step(s, dt, ev); Dl.step(s, ev); stepDrift(s, dt, ev); stepFoes(s, dt, ev); }
   if (!away) Rail.watch(s, dt); if ((!away || away.leap) && Math.floor(s.time) !== Math.floor(s.time - dt)) T.flow(s, ev, { loaded, given });
   if (away.late) away.late.clear(); const ms = Object.values(s.machines), jars = ms.filter(m => m.kind === 'jar'), storms = away && !away.closed ? [] : ms.filter(m => m.kind === 'stormjar'), DT = dt, rain = (x, y) => { let v = 1; for (const j of jars) { const J = statOf(j); if (J.speed > v && Math.hypot(j.x - x, j.y - y) <= J.range) v = J.speed; } return v; };
   const base = dt * (s.gifts.seeds ? 2 : 1);
@@ -1405,9 +1411,9 @@ function noteDown(s, ev) {
 export function heldBack(s, d) { if (d.needs && !s.found[d.needs]) return `Reach ${ISLANDS[d.needs].name.replace('The ', 'the ')} to learn this.`; return null; }
 // While the game was closed. away.js decides what is played out; the clock itself stays where it was. Hands back what there is more of, in machines and chests too.
 let shut = null;
-const holdings = s => { const o = {}, add = (b, n = 1) => { for (const i in b || {}) if (b[i] > 0) o[i] = (o[i] || 0) + b[i] * n; }; add(s.inv); const ms = Object.values(s.machines); for (const m of ms) { add(m.store); for (const q of m.orders || []) add(q.pool); } for (const m of Mc.once(ms.filter(m => m.box))) add(m.box); return o; };
+const holdings = s => { const o = {}, add = (b, n = 1) => { for (const i in b || {}) if (b[i] > 0) o[i] = (o[i] || 0) + b[i] * n; }; add(s.inv); const ms = Object.values(s.machines); for (const m of ms) { add(m.store); for (const q of m.orders || []) add(q.pool); if (Vn.isDrive(m) && !Vn.vaultOfDrive(s, m)) for (const c of Vn.cellsOf(m)) add(c.box); } for (const m of Mc.once(ms.filter(m => m.box))) add(m.box); return o; };
 export function* catchingUp(s, secs) {
-  const before = holdings(s), away = { leap: true, closed: true, late: new Map() }, was = s.time; let at = was;
+  Vn.link(s); const before = holdings(s), away = { leap: true, closed: true, late: new Map() }, was = s.time; let at = was;
   const end = () => { shut = null; for (const m of Object.values(s.machines)) for (const c of m.lured || []) { c.at += was - at; if (c.z) c.z += was - at; } s._reach = null; };
   try { for (const part of As.run(s, secs, dt => { shut = away; s.time = at; try { turn(s, dt, NULL, away); } finally { shut = null; at = s.time; s.time = was; } })) yield part; } finally { end(); }
   tidyAll(s); const now = holdings(s), out = {}; for (const i in now) { const d = Math.floor(now[i] - (before[i] || 0)); if (d > 0) out[i] = d; } return out;

@@ -18,7 +18,7 @@ A vertical-first island building game for the browser. No build step: serve this
 - `js/cans.js` watering can numbers, `js/watering.js` what they do, `js/canart.js` their pictures
 - `js/ground.js` digging up the islands' own ground, and the spots that stay
 - `js/bridges.js` wooden bridges, which leave the lake or pool under them as water
-- `js/vault.js` the Vault: cells, crafting to order, terminals; `js/vaultui.js` its window; `js/vaultart.js` its numbers, costs and pictures
+- `js/vault.js` the Vault: crafting to order, terminals; `js/vaultnet.js` its drives, cells, cable and interfaces; `js/vaultui.js` and `js/driveui.js` their windows; `js/vaultart.js` its numbers, costs and pictures
 - `js/pipepick.js` what each side of a pipe may take out of a chest, and how much it leaves
 - `js/trash.js` the trash can: throwing things away by hand and off the pipes; `js/trashart.js` its numbers and picture
 - `js/runeart.js` what the rune table is made of and its picture, `js/runes.js` its rules and what a round pays; `js/runeui.js` its window; `js/runekit.js` what the puzzles share; `js/runeearth.js`, `runefire.js`, `runewater.js`, `runewind.js`, `runemoon.js`, `runelight.js`, `runedark.js` and `runesun.js` one puzzle each. Every board is checked by a solver before it is shown (test/runes.mjs)

@@ -2,9 +2,9 @@
 // Both classes have the same send() and step() as LocalHost, and talk through a pipe: { send(message), onmessage, onstate, close() }.
 // The guest walks on its own device so walking never lags; everything else is decided by the host.
 import { hueFor, okHue } from './hues.js';
-import * as S from './sim.js'; import * as R from './rules.js'; import * as Mg from './magic.js'; import { LocalHost } from './host.js'; import { nameOf } from './worlds.js'; import * as Pk from './packs.js'; import { LOAVES } from './hunger.js';
+import * as S from './sim.js'; import * as R from './rules.js'; import * as Mg from './magic.js'; import { LocalHost } from './host.js'; import { nameOf } from './worlds.js'; import * as Pk from './packs.js'; import * as Vn from './vaultnet.js'; import { LOAVES } from './hunger.js';
 const EVERY = .2, BEAT = 8, GONE = 25;
-export const VERSION = [91, R.VERSION, R.W, R.H, Object.keys(R.ITEMS).length, Object.keys(R.NODES).length, Object.keys(R.MACHINES).length, Object.keys(R.ISLANDS).length].join('.');
+export const VERSION = [92, R.VERSION, R.W, R.H, Object.keys(R.ITEMS).length, Object.keys(R.NODES).length, Object.keys(R.MACHINES).length, Object.keys(R.ISLANDS).length].join('.');
 export const guestId = account => 'g_' + account.replace(/[^a-z0-9]/g, '').slice(0, 12);
 
 // ---------- the world as plain data, and the difference between two moments of it
@@ -102,13 +102,13 @@ export class GuestHost {
     if (m.k === 'no') { this.done = true; return this.tell('over', m.why); } if (m.k === 'bye') { this.done = true; return this.tell('over', 'bye'); } if (m.k === 'zz') { this.up = false; this.paused = true; return this.tell('paused'); } if (m.k === 'again') return this.hi();
     if (m.k === 'full') {
       if (!isObj(m.s) || !m.s.players?.[this.me]) return; const first = !this.state, mine = this.join(), s = { ...S.newWorld(1), fresh: false, ...m.s, time: m.time, _reach: null }; Object.assign(s.players[this.me], mine && !first ? { dx: mine.dx, dy: mine.dy, face: mine.face } : { dx: 0, dy: 0, face: 1 }, { cd: 0, dashIn: 0, safe: 0, heal: 0 });
-      this.state = s; this.host = m.host; this.n = m.n; this.gap = false; this.eye = {}; const was = !this.up; this.up = true; this.paused = false; const p = this.join(); if (mine && m.w[0] === this.epoch) { p.x = mine.x; p.y = mine.y; } else [this.epoch, p.x, p.y] = m.w; this.held = false; return this.tell(first ? 'ready' : was ? 'back' : 'fresh');
+      Vn.link(s); this.state = s; this.host = m.host; this.n = m.n; this.gap = false; this.eye = {}; const was = !this.up; this.up = true; this.paused = false; const p = this.join(); if (mine && m.w[0] === this.epoch) { p.x = mine.x; p.y = mine.y; } else [this.epoch, p.x, p.y] = m.w; this.held = false; return this.tell(first ? 'ready' : was ? 'back' : 'fresh');
     }
     if (m.k !== 'd' || !this.state) return; if (m.n !== this.n + 1) { if (m.n > this.n) { this.gap = true; if (this.asked > 1) this.hi(); } return; } this.n = m.n; const s = this.state;
     if (!this.up) { this.up = true; this.tell('back'); }
     if (Math.abs(s.time - m.time) > .4) s.time = m.time; const eased = this.things(), from = new Map(eased.map(([k, o]) => [k, [o.x, o.y]])), p = this.join(), mine = { x: p.x, y: p.y, dx: p.dx, dy: p.dy, face: p.face, dash: p.dash, dashIn: p.dashIn, ddx: p.ddx, ddy: p.ddy };
     for (const [k, o] of eased) if (this.eye[k]) [o.x, o.y] = this.eye[k]; // back to what the host last said, then on to the news
-    if (isObj(m.d)) { apply(s, m.d); s._reach = null; } const q = this.join(); if (!q) return this.hi(); Object.assign(q, mine);
+    if (isObj(m.d)) { apply(s, m.d); Vn.link(s); s._reach = null; } const q = this.join(); if (!q) return this.hi(); Object.assign(q, mine);
     this.eye = {}; for (const [k, o] of this.things()) { this.eye[k] = [o.x, o.y]; const f = from.get(k); if (f && Math.hypot(f[0] - o.x, f[1] - o.y) < 3) [o.x, o.y] = f; }
     if (Array.isArray(m.w)) { const [ep, x, y, on] = m.w; this.epoch = ep; this.held = !!on && !q.ride; if (q.ride) this.pull = null; else if (on && Math.hypot(x - q.x, y - q.y) < 3) this.pull = [x, y]; else { this.pull = null; q.x = x; q.y = y; } } else this.held = false;
     if (Array.isArray(m.e)) this.queue.push(...m.e.filter(e => isObj(e) && typeof e.e === 'string' && !NAMES.has(e.e)));

@@ -15,7 +15,7 @@ let ground = null; const lands = () => ground ||= Object.fromEntries([...WILD_RE
 export const turn = s => Math.floor((s.time + (s.shift || 0)) / (R.DAY.secs / WILD.sets)); // which morning or afternoon this is
 const raws = new WeakMap();
 // Bare ground only: nothing built, planted or standing on it.
-const free = (s, used, k) => !(used.has(k) || s.dug?.[k] || s.pools?.[k] || s.floors[k] || s.beds[k] || s.tubes?.[k] || s.nodes[k]?.k || s.nodes[k + W]?.k === 'tree');
+const free = (s, used, k) => !(used.has(k) || s.dug?.[k] || s.pools?.[k] || s.floors[k] || s.beds[k] || s.tubes?.[k] || s.vlines?.[k] || s.nodes[k]?.k || s.nodes[k + W]?.k === 'tree');
 // Everything growing this half-day, picked or not. Taking one never moves the others; building on one moves only that one.
 function growing(s) {
   const e = turn(s), at = Math.floor(s.time * 4), was = raws.get(s); if (was && was.e === e && was.at === at) return was.l;

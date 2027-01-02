@@ -34,7 +34,7 @@ export function gapsBy(s, lava) {
 // ---------- what may happen where. null, or why not. The slow check, for land it would cut off, waits until the water is poured.
 export function whyNotPour(s, x, y) {
   if (poured(s, x, y) || S.lakeAt(s, x, y)) return 'There is water here already'; if (dried(s, x, y) || s.bridges?.[key(x, y)] === 2) return null; if (!S.tileAt(s, x, y)) return 'Water needs ground to hold it'; const k = key(x, y);
-  if (k === key(Math.floor(R.SPAWN.x), Math.floor(R.SPAWN.y))) return 'This is where Wick wakes up'; if (s.nodes[k]?.gen) return 'Your stone generator is here'; if (s.floors[k]) return 'Take up the floor first'; if (s.wires?.[k] || s.tubes?.[k]) return 'Something runs under here';
+  if (k === key(Math.floor(R.SPAWN.x), Math.floor(R.SPAWN.y))) return 'This is where Wick wakes up'; if (s.nodes[k]?.gen) return 'Your stone generator is here'; if (s.floors[k]) return 'Take up the floor first'; if (s.wires?.[k] || s.tubes?.[k] || s.vlines?.[k]) return 'Something runs under here';
   const why = S.whyNotMachine(s, 'crate', x, y, {}); return why === 'Planks are too weak for this' ? 'Water runs through planks' : why;
 }
 export const byHand = (s, m) => !(s.made && (m.kind === 'lava' || (m.kind === 'ice' && m.left <= 0))); // an older world that has not got its generator going yet can still move the pieces

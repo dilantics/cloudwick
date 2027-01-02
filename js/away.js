@@ -2,7 +2,7 @@
 // Every second of the first two days in the game is played out. After that the world mostly repeats itself, so what those days changed is counted again for as many days as nothing
 // runs out or fills up. Then another day is played out, the next leap may be twice as long, and so on. That way a year takes little longer than a night.
 // Nothing here knows the rules of a machine. sim.js hands over step(s, dt), which is one tick of the world without its players.
-import * as R from './rules.js'; import * as S from './sim.js'; import { once } from './moonchest.js';
+import * as R from './rules.js'; import * as S from './sim.js'; import { once } from './moonchest.js'; import * as Vn from './vaultnet.js';
 const DAY = R.DAY.secs, LOOKS = 12, TRUST = 8, EAGER = 8; // looks a day. The first leap is at most TRUST days. After EAGER days played out, a machine filling up no longer stops a leap
 export const kept = (map, k, f) => { let v = map.get(k); if (v === undefined) map.set(k, v = f()); return v; };
 // Nobody builds while nobody is there, so what stands where is looked up once (s._still). look: now and then the bag is put in order too.
@@ -43,6 +43,8 @@ function ahead(s, W, most, eager, past) {
     else if (kind === 'out' && !eager) limit(roomIn(s, m) / d + .999);
     if (q) l.push([q, d]);
   }
+  // Cells fill up.
+  const fill = new Map(); for (const [q, d] of l) if (d > 0 && q.kind === 'box' && q.m.kind === 'vault') { fill.set(q.m, (fill.get(q.m) || 0) + d); limit(Vn.spaceFor(q.m, q.i) / d); } for (const [v, d] of fill) { const r = Vn.room(v); limit((r.cap - r.items) / d); }
   past.days++; // What was still lying in a machine and went into a chest is no gain.
   for (const [i, d] of rest) { const b = l.filter(([q]) => q.i === i && (q.kind === 'box' || q.kind === 'bag')).sort((a, b) => b[1] - a[1])[0]; if (b && b[1] + d >= 0) b[1] += d; else if (d < -1) return [0]; }
   // Pipes stop making something once there is enough of it on their line.
@@ -52,10 +54,10 @@ function ahead(s, W, most, eager, past) {
 // Where something stops being used up: kites and pipes leave some behind.
 function floorOf(s, kind, i, n) {
   if (kind === 'bag') return Math.min(n, 30); if (kind !== 'box') return 0; let low = i === 'seedoil' && n >= R.STEEL_OIL ? R.STEEL_OIL : 0;
-  for (const k in s.tubes || {}) for (const d in s.tubes[k].only || {}) { const v = s.tubes[k].only[d][i]; if (v <= n && v > low) low = v; } return low;
+  for (const k in s.tubes || {}) for (const d in s.tubes[k].only || {}) { const v = s.tubes[k].only[d][i]; if (v <= n && v > low) low = v; } for (const k in s.vlines || {}) for (const d in s.vlines[k].f || {}) { const v = s.vlines[k].f[d].in?.[i]; if (v <= n && v > low) low = v; } return low;
 }
 function leap(s, days, l) {
-  for (const [{ o, i, kind, m }, d] of l) { let n = d * days; if (d > 0 && kind === 'out') n = Math.min(n, Math.max(0, roomIn(s, m))); if (kind === 'charge') o[i] = Math.max(0, Math.min(S.holds(m), o[i] + n)); else o[i] = Math.max(0, o[i] + Math.round(n)); }
+  for (const [{ o, i, kind, m }, d] of l) { let n = d * days; if (d > 0 && kind === 'out') n = Math.min(n, Math.max(0, roomIn(s, m))); if (kind === 'charge') o[i] = Math.max(0, Math.min(S.holds(m), o[i] + n)); else if (kind === 'box' && m.kind === 'vault') { const k = Math.round(n); k > 0 ? Vn.put(m, i, k) : Vn.pull(m, i, -k); } else o[i] = Math.max(0, o[i] + Math.round(n)); }
 }
 // ---------- all of it. Hands back after every tick, with how far it is from 0 to 1, and leaves the world as it is for a moment in between whenever `rest` is called.
 export function* run(s, secs, step) {

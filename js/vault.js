@@ -1,19 +1,20 @@
 // The Vault: one list for everything, and crafting to order. Its numbers and pictures are in vaultart.js, its window in vaultui.js.
-// A Vault is a machine with a box like a chest's (m.box), so pipes, totals and quests count what is in it. m.cells = the cells in it, which decide how many kinds fit.
+// Its things lie in cells, most of them in drives beside it or on its cable (vaultnet.js). v.box is the sum of them, so totals, quests and orders read it like a chest's; only Lk.put and Lk.take change it.
+// v.old and d.old: a Vault or terminal from before Vault cable. Pipes still reach those, a Vault of any tier makes things to order, and cells may sit in it.
 // m.orders = what it is making, first come first served. An order: { id, i: item, n: how many, todo: { step: runs }, pool: what is set aside for it, owe: what it still has to fetch, jobs: [{ k: tile of the furnace, q: step, n: runs }], all: runs at the start }.
 // A step is 'c|gear|0' (craft, by its first way), 'r|copper' (smelt) or 'd|copper' (smelt without coal, on electricity).
 import * as R from './rules.js'; import * as S from './sim.js'; import * as G from './grid.js'; import * as Lk from './locks.js'; import * as Ti from './tiers.js';
-import { CELLS, SLOTS } from './vaultart.js';
+import * as Vn from './vaultnet.js';
 export const is = m => m?.kind === 'vault', isDesk = m => m?.kind === 'vterm', ORDERS = 12, MOST = 999;
-const own = (o, k) => Object.hasOwn(o, k), known = i => typeof i === 'string' && own(R.ITEMS, i), tile = m => S.key(m.x, m.y), vaults = s => Object.values(s.machines).filter(is), add = (o, i, n) => { o[i] = (o[i] || 0) + n; if (!o[i]) delete o[i]; };
-export const room = m => R.chestRoom(m), kinds = m => Object.keys(m.box).length, statOf = m => S.statOf(m);
+const own = (o, k) => Object.hasOwn(o, k), known = i => typeof i === 'string' && own(R.ITEMS, i), tile = m => S.key(m.x, m.y), vaults = s => Object.values(s.machines).filter(is), orderOf = (v, T = S.statOf(v)) => Math.max(T.jobs, v.old ? 1 : 0), add = (o, i, n) => { o[i] = (o[i] || 0) + n; if (!o[i]) delete o[i]; };
+export const statOf = m => S.statOf(m), jobsOf = v => orderOf(v);
 // Has it got what it needs to run? Standing there it takes nothing: only work does.
 export const on = (s, m) => !m.dolly && S.powerOf(s, m).volts >= statOf(m).volts;
 // Pipes only reach into a Vault that has power. A chest is always open.
 export const open = (s, m) => !is(m) || on(s, m);
-// ---------- terminals: beside the Vault, or anywhere on its pipes
+// ---------- terminals: beside the Vault, or anywhere on its cable
 const beside = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 1;
-export function vaultOf(s, d) { const l = vaults(s).filter(v => !v.dolly), v = l.find(v => beside(v, d)); if (v || !l.length) return v || null; const on = S.linesOf(s, d).flatMap(L => L.ends); return l.find(v => on.includes(v)) || null; }
+export function vaultOf(s, d) { const l = vaults(s).filter(v => !v.dolly), v = l.find(v => beside(v, d)); if (v || !l.length) return v || null; const c = l.find(v => v.net?.desks.includes(d)); if (c || !d.old) return c || null; const on = S.linesOf(s, d).flatMap(L => L.ends); return l.find(v => v.old && on.includes(v)) || null; }
 export const desks = (s, v) => Object.values(s.machines).filter(d => isDesk(d) && vaultOf(s, d) === v);
 export const pocketed = s => s.inv.vpocket > 0;
 // The Vault a pocket terminal opens: the closest one that has power, else the closest.
@@ -23,7 +24,7 @@ export function refuse(s, p, v, near) {
   if (near(v.x, v.y)) return null; const far = pocketed(s) || desks(s, v).some(d => near(d.x, d.y)); return !far ? 'Walk closer to the Vault' : on(s, v) ? null : 'The Vault has no power';
 }
 // Orders want a terminal and a Vault good enough to craft.
-export const canOrder = (s, v) => statOf(v).jobs > 0 && (pocketed(s) || desks(s, v).length > 0);
+export const canOrder = (s, v) => orderOf(v) > 0 && (pocketed(s) || desks(s, v).length > 0);
 // ---------- recipes. Every way to make something, each as a step.
 const tierCost = (kind, v) => { const c = { ...R.CRAFT[kind].in }; for (const U of R.UPGRADES[kind].slice(0, v)) for (const i in U.cost) c[i] = (c[i] || 0) + U.cost[i]; return c; };
 const stepsMade = new Map();
@@ -40,9 +41,9 @@ const SMELTS = {}; const smelts = i => { if (!Object.keys(SMELTS).length) for (c
 const plainCraft = (s, i) => own(R.CRAFT, i) && !R.CRAFT[i].once && !own(R.KITS, i) && !R.ITEMS[i].pack && !R.ITEMS[i].glass && !R.ITEMS[i].rod && S.unlocked(s, R.CRAFT[i]);
 const tierCraft = (s, i) => { const T = Ti.asTier(i); return !!T && own(R.CRAFT, T.kind) && plainCraft(s, T.kind) && T.v <= Ti.top(s, { kind: T.kind, v: 0 }); };
 export function orderable(s, v, st = stations(s, v)) { const l = []; for (const i in R.CRAFT) if (plainCraft(s, i)) { if (own(R.UPGRADES, i)) l.push(...Ti.offered(s, i).reverse()); else l.push(i); } const on = new Set(l); for (const k in R.RECIPES) { const o = R.RECIPES[k].out; if (!on.has(o) && S.unlocked(s, R.RECIPES[k]) && st.some(m => fits(m, k))) { on.add(o); l.push(o); } } return l.sort(R.byKind); }
-// ---------- furnaces and foundries on its pipes
+// ---------- furnaces, foundries and compressors with an interface, or on the pipes of an old Vault
 const cookAt = r => r.at || 'furnace', fits = (o, k) => { const r = R.RECIPES[k]; return o.m.kind === cookAt(r) && S.mixes(o.m, r) && (!r.hot || S.heats(o.m, r, o.P)); };
-export function stations(s, v) { const l = new Map(); for (const L of S.linesOf(s, v)) if (L.takes.has(v)) for (const m of L.ends) if (S.cooks(m) && L.gives.has(m) && m.auto && !m.off && !l.has(m)) l.set(m, { m, P: S.powerOf(s, m), strong: G.strong(s, m) }); return [...l.values()]; }
+export function stations(s, v) { const l = new Map(), add = m => { if (S.cooks(m) && m.auto && !m.off && !l.has(m)) l.set(m, { m, P: S.powerOf(s, m), strong: G.strong(s, m) }); }; for (const q of v.net?.faces || []) if (s.machines[q.m.id] === q.m && !q.m.dolly) add(q.m); if (v.old) for (const L of S.linesOf(s, v)) if (L.takes.has(v)) for (const m of L.ends) if (L.gives.has(m)) add(m); return [...l.values()]; }
 // ---------- planning: what it takes to make n of something out of what is in the Vault.
 // Returns { ok, todo, uses, made, miss, wants }: runs of each step, what is taken out, the parts made on the way, what is missing, and stations that would help.
 export function plan(s, v, item, n, st = stations(s, v)) {
@@ -62,17 +63,9 @@ export function plan(s, v, item, n, st = stations(s, v)) {
 // The most that can be made right now, up to MOST.
 export function most(s, v, item, st = stations(s, v)) { let a = 0, b = MOST; if (!plan(s, v, item, 1, st).ok) return 0; while (a < b) { const c = Math.ceil((a + b) / 2); if (plan(s, v, item, c, st).ok) a = c; else b = c - 1; } return a; }
 // ---------- what people do with it
-export const ACTS = new Set(['vcell', 'vorder', 'vcancel']);
-export function act(s, v, a, p, pid, ev, { no, near, give }) {
+export const ACTS = new Set(['vorder', 'vcancel']);
+export function act(s, v, a, p, pid, ev, { no, near }) {
   if (!is(v) || v.dolly) return;
-  if (a.t === 'vcell') { // cells go in and out at the Vault itself
-    if (!near(v.x, v.y)) return no('Walk closer to the Vault'); const l = v.cells ||= [];
-    if (a.out) { const c = Number.isInteger(a.n) && l[a.n]; if (!c || c !== a.item) return; if (room(v) - CELLS[c] < kinds(v)) return no('Too much is in it for that'); if (!S.canCarry(s, c)) return no('Your bag is full'); l.splice(a.n, 1); give(c, 1); ev.push({ e: 'stow', id: v.id, out: true, pid }); return; }
-    if (!own(CELLS, a.item ?? '') || !(s.inv[a.item] > 0)) return;
-    if (l.length >= SLOTS) { // a better one takes the place of the smallest, which comes back
-      const k = l.reduce((b, c, n) => CELLS[c] < CELLS[l[b]] ? n : b, 0), old = l[k]; if (CELLS[old] >= CELLS[a.item]) return no('All six slots are full'); l[k] = a.item; s.inv[a.item]--; give(old, 1);
-    } else { l.push(a.item); s.inv[a.item]--; } S.tidy(s); ev.push({ e: 'machine', x: v.x, y: v.y, kind: 'vault', id: v.id, cell: true }); return;
-  }
   const why = refuse(s, p, v, near); if (why) return no(why);
   if (a.t === 'vcancel') { const o = v.orders?.find(o => o.id === a.o); if (!o) return; o.todo = {}; o.owe = {}; o.jobs = []; o.off = 1; settle(s, v); return; }
   if (!canOrder(s, v) || !known(a.item) || !Number.isInteger(a.n)) return;
@@ -90,13 +83,13 @@ function fetch(s, o) { for (const j of o.jobs) { const m = stationAt(s, j.k), P 
 export function smelted(s, m) { const k = tile(m); for (const v of vaults(s)) for (const o of v.orders || []) if (o.jobs.some(j => j.k === k)) fetch(s, o); }
 // Finished and cancelled orders are put away as far as there is room.
 function settle(s, v, ev) {
-  if (!v.orders) return; for (const o of v.orders) { if (left(o)) continue; for (const i in o.pool) if (own(v.box, i) || kinds(v) < room(v)) { add(v.box, i, o.pool[i]); delete o.pool[i]; } if (!Object.keys(o.pool).length) { if (!o.off && ev) ev.push({ e: 'vdone', id: v.id, x: v.x, y: v.y, item: o.i, n: o.n }); o.gone = 1; } }
+  if (!v.orders) return; for (const o of v.orders) { if (left(o)) continue; for (const i in o.pool) { const n = Lk.put(v, i, o.pool[i]); if (n) add(o.pool, i, -n); } if (!Object.keys(o.pool).length) { if (!o.off && ev) ev.push({ e: 'vdone', id: v.id, x: v.x, y: v.y, item: o.i, n: o.n }); o.gone = 1; } }
   v.orders = v.orders.filter(o => !o.gone); if (!v.orders.length) delete v.orders;
 }
 // Every tick, while the machines run. The screen reads v.state: 'power', 'full', 'wait' (something it set aside was taken) or nothing.
 export function step(s, v, dt, ev) {
   const T = statOf(v); if (!v.orders) { delete v.got; delete v.share; delete v.state; return; } if (v.dolly) return;
-  for (const o of v.orders || []) fetch(s, o); const now = (v.orders || []).filter(o => left(o)).slice(0, T.jobs), busy = now.length > 0;
+  for (const o of v.orders || []) fetch(s, o); const now = (v.orders || []).filter(o => left(o)).slice(0, orderOf(v)), busy = now.length > 0;
   if (busy) { G.feed(s, v, dt); if (!(v.share > 0)) v.state = 'power'; else if (v.state === 'power') delete v.state; } else { delete v.got; delete v.share; }
   if (busy && v.share > 0) { v.vt = (v.vt || 0) + dt; if (v.vt >= T.every) { v.vt = Math.min(v.vt - T.every, T.every); const st = stations(s, v); let wait = false; for (const o of now) { work(s, v, o, T, st); if (Object.keys(o.owe).length) wait = true; } if (wait) v.state = 'wait'; else delete v.state; } }
   settle(s, v, ev); if (!busy) { if ((v.orders || []).length) v.state = 'full'; else delete v.state; }
@@ -113,8 +106,7 @@ function work(s, v, o, T, st) {
 }
 // ---------- saves. What an order had set aside is never lost: an order that makes no sense any more hands it back.
 export function clean(m, all, num) {
-  const cells = (Array.isArray(m.cells) ? m.cells : []).filter(c => own(CELLS, c ?? '')).slice(0, SLOTS), box = {}; for (const i of all) if (m.box?.[i] >= 1) box[i] = Math.floor(num(m.box[i], 0, 1e9));
   const bag = (o, ok = i => all.includes(i)) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([i, n]) => ok(i) && n >= 1).map(([i, n]) => [i, Math.floor(num(n, 0, 1e9))])), step = q => !!stepOf(q), orders = [];
   for (const o of (Array.isArray(m.orders) ? m.orders : []).slice(0, ORDERS + 4)) { if (!o || !all.includes(o.i)) continue; const todo = bag(o.todo, step); orders.push({ id: num(o.id, 0, 1e9) | 0, i: o.i, n: num(o.n, 1, MOST) | 0, todo, pool: bag(o.pool), owe: bag(o.owe), jobs: (Array.isArray(o.jobs) ? o.jobs : []).filter(j => j && stepOf(j.q)?.r && Number.isInteger(j.k) && j.n >= 1).slice(0, 40).map(j => ({ k: j.k, q: j.q, n: Math.floor(num(j.n, 0, 999)) })), all: Math.max(1, num(o.all, 1, 1e7) | 0), ...(o.off ? { off: 1 } : {}) }); }
-  return { box, cells, ...(orders.length ? { orders, oid: Math.max(num(m.oid, 0, 1e9) | 0, ...orders.map(o => o.id)) } : m.oid > 0 ? { oid: num(m.oid, 0, 1e9) | 0 } : {}) };
+  return { box: {}, cells: Vn.cleanCells(m, all, num), ...(m.old ? { old: 1 } : {}), ...(orders.length ? { orders, oid: Math.max(num(m.oid, 0, 1e9) | 0, ...orders.map(o => o.id)) } : m.oid > 0 ? { oid: num(m.oid, 0, 1e9) | 0 } : {}) };
 }

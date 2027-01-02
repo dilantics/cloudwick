@@ -1,5 +1,5 @@
 import * as Pp from './pipepick.js';
-import * as Vt from './vault.js';
+import * as Vt from './vault.js'; import * as Vn from './vaultnet.js';
 import * as Lk from './locks.js'; import * as Tr from './trash.js'; import * as Mc from './moonchest.js';
 import * as Ke from './kettle.js';
 import * as Mk from './makers.js'; import * as Fu from './fuels.js';
@@ -28,23 +28,23 @@ export const lineOf = (s, m) => linesOf(s, m).reduce((a, L) => a && a.ends.lengt
 const LIST = {}, listOf = kind => LIST[kind] ||= Object.keys(R.RECIPES).filter(k => !R.RECIPES[k].of && (R.RECIPES[k].at || 'furnace') === kind);
 export const turns = m => { const l = listOf(m.kind), i = l.indexOf(R.baseOf(m.recipe)) + 1; return [...l.slice(i), ...l.slice(0, i)].flatMap(R.waysOf); };
 export function flow(s, ev, { loaded, given }) {
-  
-  for (const { pipes, ends, takes, gives, pushes, only } of s._still ? s._still.lines ||= lines(s) : lines(s)) { const may = (c, i) => Pp.spare(only, c, i);
+  // Vault interfaces work like a pipe of their own, between one machine and the Vault, and never rest because there is enough.
+  for (const { pipes, ends, takes, gives, pushes, only, face, moves = R.PIPE_MOVES, may = (c, i) => Pp.spare(only, c, i) } of [...(s._still ? s._still.lines ||= lines(s) : lines(s)), ...Vn.lines(s)]) {
     if (Tr.eat(s, ends, takes, gives, may)) ev.push({ e: 'flow', k: pipes[0] });
     const chests = ends.filter(m => m.box && Vt.open(s, m)).sort((a, b) => a.id - b.id); if (!chests.length) continue; const from = Mc.once(chests.filter(c => takes.has(c))), to = Mc.once(chests.filter(c => gives.has(c))), count = (l, i) => l.reduce((n, c) => n + (c.box[i] || 0), 0); const held = i => from.reduce((n, c) => n + may(c, i), 0); let moved = false;
-    const take = (i, n) => { for (const c of from) { const k = Math.min(n, may(c, i)); if (k) { Lk.take(c, i, k); n -= k; } } }, room = (l, i) => Lk.home(l, i) || l.find(c => Object.keys(c.box).length < R.chestRoom(c));
+    const take = (i, n) => { for (const c of from) { const k = Math.min(n, may(c, i)); if (k) { Lk.take(c, i, k); n -= k; } } }, room = (l, i) => Lk.spot(l, i, R.chestRoom), enough = i => !face && count(chests, i) >= R.PIPE_KEEP;
     for (const m of ends) {
       if (m.box) continue;
-      const i = takes.has(m) && Object.keys(m.store).find(i => m.store[i] > 0), c = i && room(to, i); if (c) { const n = Math.min(R.PIPE_MOVES, m.store[i]); m.store[i] -= n; if (m.kind === 'trough') given(s, i, n, m.x, m.y, ev); c.box[i] = (c.box[i] || 0) + n; moved = true; }
+      const i = takes.has(m) && Object.keys(m.store).find(i => m.store[i] > 0), c = i && room(to, i); if (c) { const n = Lk.put(c, i, Math.min(moves, m.store[i])); m.store[i] -= n; if (m.kind === 'trough') given(s, i, n, m.x, m.y, ev); moved = true; }
       if (!gives.has(m)) continue;
-      if (S.cooks(m) && m.auto && !m.next?.length && loaded(m) < 3) { for (const w of turns(m)) { const r = R.RECIPES[w]; if (S.unlocked(s, r) && S.mixes(m, r) && (!r.hot || S.heats(m, r, S.powerOf(s, m))) && count(chests, r.out) < R.PIPE_KEEP) { const c = S.costIn(s, m, r); if (Object.keys(c).every(k => held(k) >= c[k])) { for (const k in c) take(k, c[k]); if (!m.queue) m.recipe = w; if (w === m.recipe) { m.queue++; if (c !== r.in) S.addDry(m, 1); } else m.next = [{ r: w, n: 1, ...(c !== r.in ? { dry: 1 } : {}) }]; moved = true; break; } } } }
+      if (S.cooks(m) && m.auto && !m.next?.length && loaded(m) < 3) { for (const w of turns(m)) { const r = R.RECIPES[w]; if (S.unlocked(s, r) && S.mixes(m, r) && (!r.hot || S.heats(m, r, S.powerOf(s, m))) && !enough(r.out)) { const c = S.costIn(s, m, r); if (Object.keys(c).every(k => held(k) >= c[k])) { for (const k in c) take(k, c[k]); if (!m.queue) m.recipe = w; if (w === m.recipe) { m.queue++; if (c !== r.in) S.addDry(m, 1); } else m.next = [{ r: w, n: 1, ...(c !== r.in ? { dry: 1 } : {}) }]; moved = true; break; } } } }
       if (m.kind === 'dynamo' && Fu.count(m) < Fu.topUp(m)) { const i = Fu.PIPED.find(i => held(i) > (i === 'seedoil' && ends.some(o => gives.has(o) && S.wantsOil(s, o)) ? R.STEEL_OIL : 0)); if (i) { const spare = i === 'seedoil' && ends.some(o => gives.has(o) && S.wantsOil(s, o)) ? R.STEEL_OIL : 0, n = Math.min(Fu.pace(m), Fu.topUp(m) - Fu.count(m), held(i) - spare); take(i, n); Fu.add(m, i, n); moved = true; } }
-      if (m.kind === 'kettle' && Ke.piped(m, held, take, q => count(chests, R.mealKey(q.a, q.b)) < R.PIPE_KEEP, R)) moved = true;
+      if (m.kind === 'kettle' && Ke.piped(m, held, take, q => !enough(R.mealKey(q.a, q.b)), R)) moved = true;
       if (Mk.is(m) && Mk.fromPipes(m, held, take)) moved = true;
     }
     // A chest set to "into the pipe" sends what it holds to the other chests.
-    for (const c of chests) { if (!pushes.has(c)) continue; const l = to.filter(o => !pushes.has(o) && !Mc.same(o, c)), i = Object.keys(c.box).find(i => may(c, i) > 0 && room(l, i)); if (!i) continue; const o = room(l, i), n = Math.min(R.PIPE_MOVES, may(c, i)); Lk.take(c, i, n); o.box[i] = (o.box[i] || 0) + n; moved = true; }
-    if (moved) ev.push({ e: 'flow', k: pipes[0] });
+    for (const c of chests) { if (!pushes.has(c)) continue; const l = to.filter(o => o !== c && (face || !pushes.has(o)) && !Mc.same(o, c)), i = Object.keys(c.box).find(i => may(c, i) > 0 && room(l, i)); if (!i) continue; const o = room(l, i), n = Lk.put(o, i, Math.min(moves, may(c, i))); Lk.take(c, i, n); moved = true; }
+    if (moved) ev.push({ e: 'flow', k: pipes[0], ...(face ? { face: true } : {}) });
   }
 }
 // For the panel: every side of this tile that touches something, what it is set to and what it could be. Works on a tile with a pipe, and on a machine with pipes beside it.

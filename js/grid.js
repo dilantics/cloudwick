@@ -172,5 +172,5 @@ export function lay(s, kind, x, y, give, ev, { off, one } = {}) {
   const by = on && endsOf(s, x, y).find(q => !q.wire && !q.on && !plugged(s, s.machines[q.id])); ev.push({ e: 'wire', x, y, kind, on, ...(n ? { n, left } : {}), ...(by ? { by: by.id } : {}) });
 }
 // Laying while walking: hold the wire, turn it on, and it goes down under your feet until you stop or run out.
-export function unroll(s, p, pid, give, ev) { if (!p.lay || p.ride) return; if (p.lay === 'pipe') return; if (!(s.inv[p.lay] > 0)) { ev.push({ e: 'no', pid, why: 'Out of ' + R.ITEMS[p.lay].name.toLowerCase() }); p.lay = null; return; } const x = Math.floor(p.x), y = Math.floor(p.y); const was = (s.wires ||= {})[S.key(x, y)], T = P.wires[p.lay]; if ((!was || lifts(was, T)) && !whyNotWire(s, p.lay, x, y)) lay(s, p.lay, x, y, give, ev, { one: true }); }
+export function unroll(s, p, pid, give, ev) { if (!p.lay || p.ride) return; if (!R.POWER.wires[p.lay]) return; if (!(s.inv[p.lay] > 0)) { ev.push({ e: 'no', pid, why: 'Out of ' + R.ITEMS[p.lay].name.toLowerCase() }); p.lay = null; return; } const x = Math.floor(p.x), y = Math.floor(p.y); const was = (s.wires ||= {})[S.key(x, y)], T = P.wires[p.lay]; if ((!was || lifts(was, T)) && !whyNotWire(s, p.lay, x, y)) lay(s, p.lay, x, y, give, ev, { one: true }); }
 export const lineAt = (s, m) => nets(s).of.get(m) || null;

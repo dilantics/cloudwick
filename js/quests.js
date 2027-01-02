@@ -6,6 +6,7 @@
 import { task as gulpTask } from './gulp.js';
 import { taskOf, thanked, prize } from './skyhelp.js';
 import * as R from './rules.js'; import * as S from './sim.js'; import * as M from './magic.js'; import { AUTOS } from './autos.js';
+import { CAPS } from './vaultart.js';
 const had = (...l) => s => l.some(i => s.had?.[i] || s.inv[i] > 0), found = k => s => !!s.found[k], beat = k => s => !!s.beaten[k], tool = n => s => s.tool >= n, blade = n => s => s.sword >= n, stage = n => s => s.stage >= n;
 const low = t => t[0].toLowerCase() + t.slice(1), the = t => t.replace('The ', 'the '), item = i => R.ITEMS[i].name, clear = (lock, after) => s => !S.sealed(s, lock) || had(after)(s);
 // The eight who want a hand: sky creatures once skyfolk.js is in, people before that.
@@ -213,11 +214,28 @@ const MACHINES = [
     pipehammer: { ...note('hammer', 'Stone hammer to chest', 'Lay pipe from the hammer to a storage chest. Set the pipe to Out of hammer at one end, and Into chest at the other.', s => known('hammer')(s) && known('toolkit')(s), ['pipejoin']), path: [['hammer', 'Out of hammer'], ['pipe', 'Into chest'], ['crate']] },
     pipeoven: { ...note('furnace', 'In one side, out the other', 'Set the ore side to Into furnace, and the bar side to Out of furnace. Foundries work the same way.', known('toolkit'), ['pipehammer']), path: [['crate', 'Into furnace'], ['furnace', 'Out of furnace'], ['crate']] } }) },
   { name: 'Moving things', ...grid(['dolly trashcan . . .'], { trashcan: thing('trashcan', 'Open it and tap what you want to be rid of. Piped to a chest or a machine, it throws away what you pick by itself.'), dolly: thing('dolly', 'Hold it and tap a storage chest to carry it, full. Tap a free tile to set it down.') }) },
-  { ...stack('The Vault', [ladder('vault')]), ...(q => ({ rows: [...q.rows, 'cell1 cell2 cell3 vterm vpocket'], nodes: { ...q.nodes, ...Object.fromEntries(['cell1', 'cell2', 'cell3', 'vterm', 'vpocket'].map(i => [i, thing(i, i[0] === 'c' ? `Room for ${R.CELLS[i]} kinds of things. Add it in the Vault\u2019s window.` : i === 'vterm' ? 'Stand it beside a Vault, or join them with pipe. Pick anything, and the Vault makes it, parts and all.' : 'Opens your Vault from anywhere.')])) } }))(ladder('vault')) },
   { name: 'Chests that reach', ...flow(R.REACHES.slice(1).map((T, n) => { const v = R.vineOf(T); return ['reach' + (n + 1), { icon: v, name: T.reach >= R.ANY ? 'Reach anywhere' : `Reach ${T.reach} tiles`, open: s => !!s.found[T.at || 'quarry'], done: s => Object.values(s.machines).some(m => m.reach > n), cost: T.cost,
     text: n ? `${S.source(v)}` : 'Tall grass hides clingvine now and then. Feed it to a storage chest, and workbenches near it can use what is inside. Machines still need pipes.' }]; })) },
   stack('Gathering for you', [ladder('kite'), ladder('picker'), ladder('jar')]),
   stack('Working for you', Object.keys(AUTOS).map(k => R.CRAFT[k] ? ladder(k) : ladder(k, { text: () => S.source(k), open: s => S.unlocked(s, R.UPGRADES.farmhand?.[2] || { needs: '-' }) })))];
+// The Vault and every part of it, one entry each. Parts that come later (js/vaultart.js) get a row of their own here when they are in the game.
+const plan = v => R.UPGRADES.vault[v - 1], cellText = (i, more) => `Goes in a drive. Holds ${R.CELLS[i]} kinds and ${CAPS[i].toLocaleString('en-US')} items. ${more}`;
+const betterVault = (v, text, after) => ({ icon: R.kitOf('vault', v - 1), name: plan(v).name, text: `${text} Upgrade it in its own window.`, after: after ? [after] : [], tag: V[R.MACHINES.vault.v[v].volts] + 'V', open: s => S.unlocked(s, plan(v)), done: s => !!s.had?.[R.kitOf('vault', v - 1)] || Object.values(s.machines).some(m => m.kind === 'vault' && (m.v | 0) >= v), cost: plan(v).cost });
+const VAULT = !exists('vdrive') ? [] : [
+  { name: 'One place for everything', ...grid(['vault vdrive cell1 cell2 cell3'], {
+    vault: thing('vault', 'One list of everything in its drives. Take, store and search from one window. It holds nothing by itself.', { tag: V[R.MACHINES.vault.v[0].volts] + 'V' }),
+    vdrive: thing('vdrive', 'Holds eight cells. Stand it beside the Vault, or join them with Vault cable.', { after: ['vault'] }),
+    cell1: thing('cell1', cellText('cell1', 'Take it out, and its items come along.'), { after: ['vdrive'] }),
+    cell2: thing('cell2', cellText('cell2', 'Upgrade a cell in its drive, and it keeps its items.'), { after: ['cell1'] }),
+    cell3: thing('cell3', cellText('cell3', 'The biggest there is.'), { after: ['cell2'] }) }) },
+  { name: 'Joining things', ...grid(['vcable vface . . .'], {
+    vcable: thing('vcable', 'Joins the Vault to drives, terminals and interfaces. It runs on the same tiles as pipes and wires.'),
+    vface: thing('vface', 'Sits on Vault cable beside a chest or a machine. Pick what goes in from the Vault, and switch on whether what comes out goes back.', { after: ['vcable'] }) }) },
+  { name: 'Making things to order', ...grid(['vault1 vault2 . . .', 'vterm . vpocket . .'], {
+    vault1: betterVault(1, 'Makes things to order, one at a time.', ''),
+    vterm: thing('vterm', 'Stand it beside the Vault, or on its cable. Pick something, and the Vault makes it, parts and all. It uses furnaces, foundries and compressors with an interface.', { after: ['vault1'] }),
+    vault2: betterVault(2, 'Three orders at once, and much faster.', 'vault1'),
+    vpocket: thing('vpocket', 'Opens your Vault from anywhere.') }) }];
 const TRAVEL = [
   { name: 'By rail', ...grid(['rail erail motor motor1 motor2', '. . motor5 motor4 motor3'], { ...ladder('motor').nodes, rail: thing('rail', 'Lay a line and walk onto it to ride.'), erail: thing('erail', 'Faster than plain rail while a motor drives it.', { after: ['rail'] }), motor: { ...ladder('motor').nodes.motor, after: ['erail'] } }) },
   { name: 'Island to island', ...grid(['post dock homespark gate .'], { post: thing('post'), dock: thing('dock'), gate: thing('gate'), homespark: thing('homespark', 'Tap it and hold still for a second, and you are Home. Not in a boss fight.') }) }];
@@ -272,6 +290,7 @@ export const TABS = {
   power:    { name: 'Electricity', icon: 'dynamo',    parts: POWER, about: 'Where power comes from and how it gets around.' },
   volts:    { name: 'Voltage',     icon: 'bolt',      parts: VOLTS, open: elec, about: 'What gives volts, what takes them, and what cables hold.' },
   machines: { name: 'Machines',    icon: 'gear',      parts: MACHINES, about: 'They work for you. The beacon never asks for one.' },
+  vault:    { name: 'Vault',       icon: 'vault',     parts: VAULT, open: known('vault'), about: 'One place for everything you own.' },
   magic:    { name: 'Magic',       icon: 'el_fire',   parts: MAGIC, open: magical, locked: 'Beat the Foreman and reach the Dunes.', about: 'Wild flames to win. The beacon never asks for them.' },
 };
 for (const t of Object.values(TABS)) for (const P of t.parts) { P.at = {}; P.rows.forEach((r, y) => r.split(' ').forEach((id, x) => { if (id !== '.' && P.nodes[id]) P.at[id] = [x, y]; })); }

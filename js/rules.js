@@ -875,16 +875,16 @@ export const KEEPSAKES = {
 for (const k in KEEPSAKES) { ITEMS[k] = { name: KEEPSAKES[k].name }; ARMOR[k] = { slot: 'keep' }; }
 // Storage chests in metal: every metal, in the order you meet them, is one row bigger than the one before.
 export const CRATES = ['copper', 'iron', 'tin', 'bronze', 'silver', 'steel', 'stormite', 'skysteel', 'moonsilver', 'rime', 'emberite', 'dawnmetal'], CHEST_BARS = 4;
-export const chestRoom = m => m?.kind === 'vault' ? (m.cells || []).reduce((n, c) => n + Jv.CELLS[c], 0) : SLOTS + HOT * (CRATES.indexOf(m?.link != null ? 'moonsilver' : m?.tier) + 1), chestItem = m => m?.link != null ? 'moonchest' : (m?.tier || '') + 'crate';
+export const chestRoom = m => SLOTS + HOT * (CRATES.indexOf(m?.link != null ? 'moonsilver' : m?.tier) + 1), chestItem = m => m?.link != null ? 'moonchest' : (m?.tier || '') + 'crate';
 CRATES.forEach(k => { ITEMS[k + 'crate'] = { name: `${ITEMS[k].name.replace(/ bar$/, '')} chest` }; PLACE[k + 'crate'] = ['machine', 'crate', k]; CRAFT[k + 'crate'] = { in: { plank: 8, [k]: CHEST_BARS }, n: 1, needs: RECIPES[k].needs || 'quarry', needsTool: 1 }; });
 // Recipes that share one line at the workbench; tap the picture to choose.
 export const CHOICES = { crate: ['crate', ...CRATES.map(k => k + 'crate')], can1: C.CAN_IDS, sling1: SLINGS.map((_, n) => 'sling' + n).slice(1) }; // worst first; the screen turns them round
 // Gear people swap and spare: a chest takes and gives these one at a time. ONLY is what one of is enough for a whole world, so it can't be made again.
-export const SINGLE = i => !!ITEMS[i]?.gear || !!ARMOR[i] || Object.hasOwn(GEAR, i) || i === 'net' || i === 'toolkit' || i === 'dolly';
+export const SINGLE = i => !!ITEMS[i]?.gear || !!ARMOR[i] || Object.hasOwn(GEAR, i) || i === 'net' || i === 'toolkit' || i === 'dolly' || /^cell\d#/.test(i);
 export const ONLY = i => !!CRAFT[i]?.once && !!(ITEMS[i].pack || ITEMS[i].glass || ITEMS[i].rod || i === 'dawnkey' || i === 'dawnheart' || i === 'homespark');
 // Dropped by hand: seconds before the one who dropped it can take it back, and how close they have to walk. Nobody else waits.
 export const DROP = { wait: 3, near: .9 };
-export const KEEP = i => !!ITEMS[i]?.gear || /^(coat|nap\w+|dawnkey|homespark|moonchest|lava|ice|bucket|waterbucket|hoe|rod|\w*crate)$/.test(i) || !!TEMPERS[i] || !!ARMOR[i] || Object.values(BOSSES).some(B => B.piece === i);
+export const KEEP = i => !!ITEMS[i]?.gear || /^(coat|nap\w+|dawnkey|homespark|moonchest|lava|ice|bucket|waterbucket|hoe|rod|\w*crate|cell\d#\d+)$/.test(i) || !!TEMPERS[i] || !!ARMOR[i] || Object.values(BOSSES).some(B => B.piece === i);
 
 // Where each thing comes from, for the pop-up on a material. Things made from others describe themselves.
 Object.assign(RECIPES, T.T_RECIPES); // last in the furnace
@@ -977,4 +977,4 @@ for (const r of REPAIRS) { const l = Object.keys(r.cost).filter(holderOf); r.cos
 // The boss item to go for now, where a repair takes two. Someone already on the way to the Snuffer goes on there.
 export const wanted = (s, cost, have) => { const l = Object.keys(cost).filter(i => holderOf(i) && have(i) < cost[i]); return l.includes('nheart') && !stormFirst(s) ? 'nheart' : l[0]; };
 // Last of all: each tier of a machine as an item. UNLISTED = every item that Object.keys(ITEMS) leaves out.
-import * as Tu from './tieritems.js'; export const tierItem = Tu.tierItem, TIER_KEYS = Tu.hang({ UPGRADES, ITEMS, PLACE, RANK }), UNLISTED = [...MEAL_KEYS, ...TIER_KEYS];
+import * as Tu from './tieritems.js'; export const tierItem = Tu.tierItem, TIER_KEYS = Tu.hang({ UPGRADES, ITEMS, PLACE, RANK }), FULL_KEYS = Jv.full({ ITEMS, RANK }), UNLISTED = [...MEAL_KEYS, ...TIER_KEYS, ...FULL_KEYS];

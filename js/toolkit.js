@@ -1,6 +1,6 @@
 import { carries, supply, laidName, wholeOf, fitFor, gets, loadOf, packed, plain } from './grid.js';
 // The panels for pipes, wires and electricity. main.js hands over its helpers once, and asks here for whatever has to do with a line.
-import * as R from './rules.js'; import * as S from './sim.js';
+import * as R from './rules.js'; import * as S from './sim.js'; import * as Vn from './vaultnet.js';
 // A pipe's side, said from the machine: "Into furnace", "Out of chest".
 export const short = m => m.kind === 'trashcan' ? 'trash can' : S.nameOf(m).split(' ').pop().toLowerCase(), wayOf = (q, m) => q.mode === 'auto' ? 'Joined' : q.mode === 'off' || !m ? 'Closed' : `${q.mode === 'in' ? 'Out of' : 'Into'} ${short(m)}`;
 const GLOW = { dusk: 'On at dusk', on: 'Always on', off: 'Off' }, V = v => N(R.VOLTS[v]), N = v => `${(Math.round(v * 10) / 10).toLocaleString('en-US')} volts`, many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -10,14 +10,17 @@ export function amount(s, m, P, coal) {
   const v = R.MACHINES[m.kind].v.findIndex(V => V.volts === G.step);
   return [G.step ? `Works as a ${S.nameOf({ kind: m.kind, v }).replace(' electric', '').toLowerCase()}. ` : plain(m) && !(m.off === 1) ? `Works slowly${coal ? ' with coal' : ''}. ` : 'Stopped. ', `Needs ${n(G.want)} volts, gets ${n(G.got)}. ${G.by.length ? `${G.by.length > 1 ? 'Others use' : `The ${S.nameOf(G.by[0]).toLowerCase()} uses`} ${n(G.used)}.` : packed(s, m) ? 'Upgrade the cable.' : 'Add more sources.'}`];
 }
-export function toolkit({ el, btn, img, sheet, again, send, show, close, st, me }) {
+export function toolkit({ el, btn, img, sheet, again, send, show, close, face, st, me }) {
   const cell = (dir, ...kids) => { const e = el('div', 'side s' + dir, ...kids); return e; }, side = (name, now, cls, fn) => { const b = btn('pick ' + cls, '', fn); b.append(el('b', '', name), el('small', '', now)); b.ariaLabel = `${name}: ${now}`; return b; };
   // One tile: every side of its pipe, and every end of its wire.
   let sure = ''; // the line button asks once: the tile and kind it was pressed for
   const whole = (k, kind, n) => { const id = kind + k, b = btn('act alt', sure === id ? `Sure? All ${n}` : `Take up all ${n}`, () => { if (sure !== id) { sure = id; b.textContent = `Sure? All ${n}`; setTimeout(() => { if (sure !== id) return; sure = ''; if (b.isConnected) b.textContent = `Take up all ${n}`; }, 3000); return; } sure = ''; send({ t: 'takeup', x: k % R.W, y: k / R.W | 0, line: true, [kind]: true }); }); return n > 1 ? b : null; };
+  // Vault cable beside a machine: the sides an interface sits on or could, and one line for its window. Nothing where none fits.
+  const cabled = m => { if (!S.joins(m)) return null; const s = st(), l = Vn.linesBy(s, m).map(q => ({ ...q, f: s.vlines[q.k].f?.[q.dir] })); return l.length ? l : null; }, faceSig = m => JSON.stringify([cabled(m), st().inv.vface > 0]);
+  const fit = (k, dir) => send({ t: 'vface', x: k % R.W, y: k / R.W | 0, dir }), faces = m => { const l = cabled(m); if (!l) return null; const on = l.filter(q => q.f), free = l.find(q => !q.f); if (!on.length && !(st().inv.vface > 0)) return null; return el('div', 'vfaces', ...(on.length ? on.map(q => el('div', 'line', 'Vault interface', btn('pick', 'Open', () => face(q.k, q.dir)))) : [el('div', 'line', 'Vault cable runs right here.', btn('act', 'Fit an interface', () => fit(free.k, free.dir)))])); };
   const tile = k => () => {
-    const s = st(), x = k % R.W, y = k / R.W | 0, P = s.tubes?.[k], W = s.wires?.[k]; const on = Object.values(s.machines).find(m => m.x === x && m.y === y), a = S.sidesOf(s, k), pipes = P || a.length; if (!pipes && !W) return close(); const b = W ? S.endsOf(s, x, y) : [], L = P && S.lineOf(s, k), net = W && S.nets(s).all.find(L => L.tiles.has(k)), many = P ? S.wholeLine(s, k).length : 0;
-    if (again('tk' + JSON.stringify([!!s.inv.toolkit, k, many, net?.tiles.size, P, a, b, !P && on && key(on), L?.ends.length, net?.ms.map(m => m.id), net?.max, net && carries(s, net), net && supply(s, net)]))) return; const mid = (name, icon) => cell(4, img(icon, ''), el('small', '', on ? S.nameOf(on) : name));
+    const s = st(), x = k % R.W, y = k / R.W | 0, P = s.tubes?.[k], W = s.wires?.[k], C = s.vlines?.[k]; const on = Object.values(s.machines).find(m => m.x === x && m.y === y), a = S.sidesOf(s, k), pipes = P || a.length; const cs = C ? Vn.sidesOf(s, k) : [], nt = C && Vn.nets(s).find(L => L.tiles.has(+k)), F = !C && on ? faces(on) : null; if (!pipes && !W && !C && !F) return close(); const b = W ? S.endsOf(s, x, y) : [], L = P && S.lineOf(s, k), net = W && S.nets(s).all.find(L => L.tiles.has(k)), many = P ? S.wholeLine(s, k).length : 0;
+    if (again('tk' + JSON.stringify([!!s.inv.toolkit, k, many, net?.tiles.size, P, a, b, !P && on && key(on), L?.ends.length, net?.ms.map(m => m.id), net?.max, net && carries(s, net), net && supply(s, net), C, cs, nt?.tiles.size, nt?.vaults.length, nt?.drives.length, nt?.desks.length, on && faceSig(on), s.inv.vface > 0]))) return; const mid = (name, icon) => cell(4, img(icon, ''), el('small', '', on ? S.nameOf(on) : name));
     const end5 = q => cell(q.dir, side(q.name, wayOf(q, s.machines[q.id]), q.mode, () => send({ t: 'side', x, y, dir: q.dir, mode: q.modes[(q.modes.indexOf(q.mode) + 1) % q.modes.length] })));
     const alone = a.some(q => q.pipe) && a.every(q => !q.pipe || q.mode !== 'auto'); // every side is set by itself, so the middle has nothing left to say
     const pipe = pipes && el('div', '', el('h3', '', P ? 'Pipe' : 'Pipes'), el('div', 'cross', ...a.filter(q => q.dir < 4 && (q.pipe || q.id != null)).map(end5), P && a[4].id != null && !(alone && a[4].mode === 'auto') ? end5(a[4]) : mid('Pipe', P && !on ? 'pipe' : on.kind)),
@@ -26,16 +29,18 @@ export function toolkit({ el, btn, img, sheet, again, send, show, close, st, me 
     const said = q => (q.wire ? (q.on ? 'Joined' : 'Cut') : q.on ? 'Plugged in here' : line(q) === net ? 'Plugged in elsewhere on this line' : 'Not plugged in') + (burns(q) ? `. This will burn the ${R.POWER.wires[W]?.open ? 'wire' : 'cable'}` : ''), flip = q => () => send({ t: 'plug', x, y, dir: q.dir, wire: q.wire, on: !q.on }), end = q => side(q.name, said(q), q.on ? 'auto' : 'off', flip(q)), here = b.filter(q => q.dir === 4);
     const wire = W && el('div', '', el('h3', '', laidName(W)), el('div', 'cross', ...[0, 1, 2, 3].map(d => { const l = b.filter(q => q.dir === d); return l.length ? cell(d, ...l.map(end)) : null; }), here.length ? cell(4, ...here.map(end)) : mid(laidName(W), wholeOf(W))),
       R.POWER.wires[W] && !R.POWER.wires[W].open ? null : el('p', '', 'It has no cover, so it shocks you while it has power.'), net && (c => el('p', '', el('b', '', `${N(c.volts).replace(' volts', '')} of ${N(c.max)}. `), adds(net).replace(/^.*? now\. /, '')))(carries(s, net)), el('small', '', net?.ms.length ? `Plugged into this line: ${tally(net.ms)}.${carries(s, net).held ? ` Its sources add up to ${N(carries(s, net).load)}, more than it holds. Upgrade it to ${laidName(fitFor(carries(s, net).load)).toLowerCase()}, or it burns out.` : ''}` : 'Nothing is plugged into this line yet.'), el('div', 'row', btn('act alt', net?.tiles.size > 1 ? 'Take up this one' : R.POWER.wires[W]?.open ? 'Take up the wire' : 'Take up the cable', () => send({ t: 'wire', kind: W, x, y, off: true })), whole(k, 'wire', net?.tiles.size || 0)));
-    sheet(P && W ? 'Pipe and wire' : 'What runs here', W ? 'Tap a neighbor to plug it in or out.' : 'Tap a side to change it.', pipe, wire);
+    const plate = q => cell(q.dir, side(q.name, q.part ? 'Joined' : q.f ? 'Interface' : s.inv.vface > 0 ? 'Fit an interface' : 'No interface', q.part || q.f ? 'auto' : 'none', () => q.part ? 0 : q.f ? face(+k, q.dir) : fit(k, q.dir)));
+    const cable = C ? el('div', '', el('h3', '', 'Vault cable'), el('div', 'cross', ...cs.filter(q => q.dir < 4 && q.id != null).map(plate), cs[4].id != null ? plate(cs[4]) : mid('Vault cable', 'vcable')), el('small', '', nt && nt.vaults.length + nt.drives.length + nt.desks.length ? `On this line: ${tally([...nt.vaults, ...nt.drives, ...nt.desks])}.${nt.vaults.length ? '' : ' It needs a Vault.'}` : 'No Vault on this line yet.'), el('div', 'row', btn('act alt', nt?.tiles.size > 1 ? 'Take up this one' : 'Take up the cable', () => send({ t: 'vline', x, y })), whole(k, 'vline', nt?.tiles.size || 0))) : F;
+    sheet(P && W && !C ? 'Pipe and wire' : 'What runs here', W ? 'Tap a neighbor to plug it in or out.' : pipes ? 'Tap a side to change it.' : '', pipe, wire, cable);
   };
   const tally = l => { const n = {}; for (const m of l) n[S.nameOf(m)] = (n[S.nameOf(m)] || 0) + 1; return Object.keys(n).map(k => n[k] > 1 ? `${n[k]} × ${k.toLowerCase()}` : k.toLowerCase()).join(', '); };
   const item = (icon, big, text) => el('div', 'item', img(icon, ''), el('p', '', el('b', '', big), text));
   // How a machine is wired: said in words, with the plug right there.
   function plug(m) {
-    const s = st(), L = S.lineAt(s, m), by = S.wiresBy(s, m).length, on = S.plugged(s, m); if (!by && !on) return null;
-    return el('div', 'line', on ? `Plugged into a line${L && L.ms.length > 1 ? ` with ${tally(L.ms.filter(o => o !== m))}` : ', with nothing else on it yet'}.` : 'A wire runs right here.', btn(on ? 'pick' : 'act', on ? 'Unplug' : 'Plug in', () => send({ t: 'plug', id: m.id, on: !on })));
+    const s = st(), L = S.lineAt(s, m), by = S.wiresBy(s, m).length, on = S.plugged(s, m); const F = faces(m); if (!by && !on) return F;
+    const L1 = el('div', 'line', on ? `Plugged into a line${L && L.ms.length > 1 ? ` with ${tally(L.ms.filter(o => o !== m))}` : ', with nothing else on it yet'}.` : 'A wire runs right here.', btn(on ? 'pick' : 'act', on ? 'Unplug' : 'Plug in', () => send({ t: 'plug', id: m.id, on: !on }))); return F ? el('div', '', L1, F) : L1;
   }
-  const key = m => { const s = st(), L = S.lineAt(s, m); return [S.plugged(s, m), S.wiresBy(s, m).length, L?.ms.map(o => o.id), L?.max]; };
+  const key = m => { const s = st(), L = S.lineAt(s, m); return [faceSig(m), S.plugged(s, m), S.wiresBy(s, m).length, L?.ms.map(o => o.id), L?.max]; };
   // What a line's sources give, and what its machines want.
   const adds = L => { const { makes, wants } = supply(st(), L); return `Its sources give ${N(makes)} right now. ${wants ? `The machines plugged in take ${N(wants)}.` : 'No machine is plugged in.'}`; };
   // The sheet for anything that is only about electricity. Returns true if it was one.
@@ -56,5 +61,5 @@ export function toolkit({ el, btn, img, sheet, again, send, show, close, st, me 
     }
     return false;
   }
-  return { tile: k => show(tile(k)), plug, key, amount, machine, tally };
+  return { tile: k => show(tile(k)), cabled, faces, faceSig, plug, key, amount, machine, tally };
 }
