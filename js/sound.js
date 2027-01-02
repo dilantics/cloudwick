@@ -33,7 +33,7 @@ export const BOSS = {
 };
 const length = (song, c) => song.cuts ? song.cuts[c] : song.parts?.[c]?.[1] ?? song.secs, offset = (song, c) => song.parts ? song.parts[c]?.[0] ?? 0 : (song.cuts || []).slice(0, c).reduce((a, b) => a + b + .6, 0); // each piece has .3 s spare at both ends
 const LEAD = .15, TIMES = 1, REST = 5, MUSIC = .55, SOUND = .8;
-const SHEETS = ['sfx', 'spells', 'bosses'], STAMP = ['6c17da00', '6c17da00', 'c57d9bac'], sheets = []; // effects, then spells, then the bosses' warnings
+const SHEETS = ['sfx', 'spells', 'bosses'], STAMP = ['02459f4e', '6c17da00', 'c57d9bac'], sheets = []; // effects, then spells, then the bosses' warnings
 // A sheet's STAMP changes whenever it does, so a browser never pairs an old sheet with new positions.
 // A slow download is left alone for as long as bytes keep coming. If none come for HEDGE seconds a second try starts beside it,
 // and whichever finishes first is used. One that has been silent for IDLE seconds is dropped, so nothing waits for ever.
@@ -110,6 +110,12 @@ export function play(name, level = 1) {
   const [at, len] = m.at[k], s = ac.createBufferSource(), g = ac.createGain(); s.buffer = sh.b;
   s.playbackRate.value = m.key ? 2 ** ((cur?.song.key ?? 0) / 12) : .96 + Math.random() * .08; g.gain.value = level; s.connect(g).connect(sound); s.start(t, sh.zero + at, len + .02);
   if (BIG[name]) { const v = music.gain; v.cancelScheduledValues(t); v.setTargetAtTime(MUSIC * .45, t, .08); v.setTargetAtTime(MUSIC, t + BIG[name], .6); }
+}
+/** A machine finished something, this many tiles away: heard only from nearby. Several at once make one hiss, and in a busy workshop it sinks to a third. */
+let doneAt = -9, busy = 0;
+export function done(away) {
+  const level = Math.min(1, 1 - (away - 2) / 8), t = ac?.currentTime ?? 0; if (!(level > 0) || t - doneAt < 1.5) return;
+  busy = Math.max(0, busy - (t - doneAt) / 6) + 1; doneAt = t; play('smelt', level * Math.max(.33, .7 ** (busy - 1)));
 }
 const BIG = { repair: 2.4, level: 1.2, found: 1.5 };
 
@@ -215,44 +221,44 @@ export const MAP = {
   craft: {at: [[9.5183, 1.5934], [11.1717, 1.6436]]},
   forge: {at: [[12.8753, 1.0183], [13.9536, 0.9583]]},
   machine: {at: [[14.9719, 1.09]], key: 1},
-  smelt: {at: [[16.1219, 0.6746], [16.8566, 0.6746], [17.5912, 0.6746]], key: 1},
-  tool: {at: [[18.3259, 1.8025]], key: 1},
-  mend: {at: [[20.1884, 1.9062], [22.1546, 1.9062]], key: 1},
-  worn: {at: [[24.1208, 0.243]]},
-  till: {at: [[24.4238, 0.1509], [24.6347, 0.1509], [24.8456, 0.1502]]},
-  plant: {at: [[25.0558, 0.1555], [25.2713, 0.1549]]},
-  water: {at: [[25.4862, 0.5738], [26.1201, 0.5765]]},
-  harvest: {at: [[26.7566, 1.4453], [28.2619, 1.366], [29.6879, 1.4538]], key: 1},
-  eat: {at: [[31.2017, 0.3182], [31.58, 0.3246]]},
-  cast: {at: [[31.9646, 0.4681], [32.4928, 0.4698]]},
-  plop: {at: [[33.0226, 0.1257], [33.2083, 0.1262]]},
-  bite: {at: [[33.3945, 1.6477]], key: 1},
-  reel: {at: [[35.1022, 0.3616], [35.5239, 0.3616]]},
-  catch: {at: [[35.9455, 1.7668]], key: 1},
-  miss: {at: [[37.7722, 0.3641]]},
-  swing: {at: [[38.1964, 0.1604], [38.4168, 0.1612], [38.6379, 0.1612]]},
-  hit: {at: [[38.8592, 0.1271], [39.0463, 0.127], [39.2333, 0.1271]]},
-  block: {at: [[39.4203, 0.3615], [39.8418, 0.3591]]},
-  warn: {at: [[40.2609, 0.3337]]},
-  spit: {at: [[40.6546, 0.1286], [40.8432, 0.1273]]},
-  hurt: {at: [[41.0304, 0.2365], [41.3269, 0.2369]]},
-  defeat: {at: [[41.6239, 1.5024], [43.1862, 1.5286]]},
-  faint: {at: [[44.7749, 2.332]], key: 1},
-  lamp: {at: [[47.1668, 2.3548]], key: 1},
-  dash: {at: [[49.5816, 0.2276], [49.8692, 0.2295]]},
-  xp: {at: [[50.1587, 0.25], [50.4687, 0.25]], key: 1},
-  level: {at: [[50.7787, 2.4727]], key: 1},
-  found: {at: [[53.3114, 3.1844]], key: 1},
-  gift: {at: [[56.5558, 1.8361]], key: 1},
-  repair: {at: [[58.4519, 4.7388]], key: 1},
-  rope: {at: [[63.2507, 0.7731]]},
-  ferry: {at: [[64.0838, 2.3917]], key: 1},
-  gate: {at: [[66.5355, 2.9447]], key: 1},
-  spark: {at: [[69.5402, 1.6652]], key: 1},
-  dock: {at: [[71.2654, 0.3709]]},
-  tap: {at: [[71.6962, 0.0423], [71.7985, 0.0432]]},
-  no: {at: [[71.9017, 0.6575]]},
-  burnout: {at: [[72.6192, 1.1501], [73.8293, 1.1359]]},
+  smelt: {at: [[16.1219, 0.69], [16.8719, 0.6992], [17.6311, 0.627]]},
+  tool: {at: [[18.318, 1.8025]], key: 1},
+  mend: {at: [[20.1806, 1.9062], [22.1468, 1.9062]], key: 1},
+  worn: {at: [[24.113, 0.243]]},
+  till: {at: [[24.416, 0.1509], [24.6269, 0.1509], [24.8378, 0.1502]]},
+  plant: {at: [[25.048, 0.1555], [25.2635, 0.1549]]},
+  water: {at: [[25.4784, 0.5738], [26.1123, 0.5765]]},
+  harvest: {at: [[26.7488, 1.4453], [28.2541, 1.366], [29.6801, 1.4538]], key: 1},
+  eat: {at: [[31.1939, 0.3182], [31.5722, 0.3246]]},
+  cast: {at: [[31.9568, 0.4681], [32.485, 0.4698]]},
+  plop: {at: [[33.0148, 0.1257], [33.2005, 0.1262]]},
+  bite: {at: [[33.3867, 1.6477]], key: 1},
+  reel: {at: [[35.0944, 0.3616], [35.5161, 0.3616]]},
+  catch: {at: [[35.9377, 1.7668]], key: 1},
+  miss: {at: [[37.7644, 0.3641]]},
+  swing: {at: [[38.1886, 0.1604], [38.409, 0.1612], [38.6301, 0.1612]]},
+  hit: {at: [[38.8514, 0.1271], [39.0385, 0.127], [39.2255, 0.1271]]},
+  block: {at: [[39.4125, 0.3615], [39.834, 0.3591]]},
+  warn: {at: [[40.2531, 0.3337]]},
+  spit: {at: [[40.6468, 0.1286], [40.8354, 0.1273]]},
+  hurt: {at: [[41.0226, 0.2365], [41.3191, 0.2369]]},
+  defeat: {at: [[41.6161, 1.5024], [43.1784, 1.5286]]},
+  faint: {at: [[44.7671, 2.332]], key: 1},
+  lamp: {at: [[47.159, 2.3548]], key: 1},
+  dash: {at: [[49.5738, 0.2276], [49.8614, 0.2295]]},
+  xp: {at: [[50.1509, 0.25], [50.4609, 0.25]], key: 1},
+  level: {at: [[50.7709, 2.4727]], key: 1},
+  found: {at: [[53.3036, 3.1844]], key: 1},
+  gift: {at: [[56.548, 1.8361]], key: 1},
+  repair: {at: [[58.4441, 4.7388]], key: 1},
+  rope: {at: [[63.2429, 0.7731]]},
+  ferry: {at: [[64.076, 2.3917]], key: 1},
+  gate: {at: [[66.5277, 2.9447]], key: 1},
+  spark: {at: [[69.5324, 1.6652]], key: 1},
+  dock: {at: [[71.2576, 0.3709]]},
+  tap: {at: [[71.6884, 0.0423], [71.7907, 0.0432]]},
+  no: {at: [[71.8939, 0.6575]]},
+  burnout: {at: [[72.6114, 1.1501], [73.8215, 1.1359]]},
   sp_trail: {at: [[0.15, 0.5675]], f: 1},
   sp_ball: {at: [[0.7775, 0.3936], [1.2311, 0.3944]], f: 1},
   sp_blast: {at: [[1.6855, 0.4047], [2.1502, 0.4042]], f: 1},
