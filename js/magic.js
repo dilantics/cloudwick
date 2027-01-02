@@ -352,6 +352,8 @@ export const flyAt = (o, now) => { const t = now - o.at, d = o.k === 'arc' ? Mat
 export const rollAt = (o, now) => { const d = (now - o.at) * M.roll.speed; return [o.x + o.dx * d, o.y + o.dy * d]; };
 
 // ---------- saving
+// Fireball used to cost a point, and Flame trail came first. A world from then keeps its spells and the points it had left, and gets Fireball.
+export function ballFirst(o) { const q = o.magic; if (!q?.awake?.fire || q.own?.ball) return; q.own = { ...q.own, ball: 1, trail: 1 }; q.free = { ...q.free, fire: (+q.free?.fire || 0) + 1 }; for (const p of Object.values(o.players || {})) if (Array.isArray(p?.hand)) { const i = p.hand.findIndex(k => !k); if (i >= 0) p.hand[i] = 'ball'; else if (p.hand.length < M.carry) p.hand.push('ball'); } }
 export function restore(s, o) {
   const q = o.magic; if (q && typeof q === 'object') { const m = magicOf(s), n = (v, b) => Number.isFinite(+v) ? Math.max(0, Math.min(b, Math.floor(+v))) : 0; m.glass = n(q.glass, GLASSES.length - 1); for (const el in ELEMENTS) if (q.met?.[el] && (el !== 'moon' || o.found?.frost)) (m.met ||= {})[el] = 1; if (q.quiet) m.quiet = 1; if (!q.awake?.sun && q.shown > 0) { m.shown = n(q.shown, (1 << OTHERS.length) - 1); } if (q.awake?.dark && Array.isArray(q.doors)) { const ok = a => Array.isArray(a) && a.length === 2 && a.every(Number.isInteger) && !!S.tileAt(s, ...a), l = q.doors.filter(d => ok(d?.a) && /^[a-z][a-z0-9_]{0,15}$/.test(d.by)).slice(-20); if (l.length) m.doors = l.map(d => ({ by: d.by, a: d.a.slice(), b: ok(d.b) ? d.b.slice() : null })); } if (!q.awake?.dark && q.ring > 0) m.ring = n(q.ring, (1 << M.six.length) - 1);
     for (const el in ELEMENTS) if (q.awake?.[el] && q.xp?.[el] > 0) (m.xp ||= {})[el] = n(q.xp[el], MOST_XP);

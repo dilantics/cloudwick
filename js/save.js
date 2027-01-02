@@ -14,7 +14,7 @@ import { kept as keptDolly } from './dolly.js';
 import { keep as keepWild } from './green.js';
 import { keep as keepFar } from './places.js';
 import { cleanTube, oldSides } from './pipes.js'; import { settle, given } from './starters.js'; import { clean as cleanPools } from './pools.js';
-const REV = 51, GEAR = 25, BACK = 'cloudwick.backup';
+const REV = 53, GEAR = 25, BACK = 'cloudwick.backup';
 function oldSky(o) {
   const count = n => Math.min(50, Math.max(0, n | 0));
   for (const m of Object.values(o.machines || {})) { if (m?.kind !== 'pot' || !(m.queue > 0)) continue; const l = [{ r: m.recipe, n: m.queue, dry: m.dry }, ...(Array.isArray(m.next) ? m.next : [])], sky = l.filter(q => q?.r === 'skysteel'); if (!sky.length) continue;
@@ -48,7 +48,7 @@ function regear(d, text) {
 // Rebuilds a clean world from saved data. Returns null if it isn't one of ours.
 export function unpack(text) {
   let d; try { d = regear(JSON.parse(text), text); } catch { return null; }
-  let o = d?.s; if (d?.app !== 'cloudwick' || !o || typeof o !== 'object' || o.v !== R.VERSION || d.rev > REV) return null; /* a world from a newer game is left alone */ if (!(d.rev >= 6)) o = moved(o); else if (!(d.rev >= 8)) o = widen(o); if (!(d.rev >= 49)) Tu.reseat(o, 'picker', [0, 2, 4, 5, 6]); /* the copper and steel pickers came in between */ const parted = Tu.split(o, R); // each tier of a machine is an item of its own now
+  let o = d?.s; if (d?.app !== 'cloudwick' || !o || typeof o !== 'object' || o.v !== R.VERSION || d.rev > REV) return null; /* a world from a newer game is left alone */ if (!(d.rev >= 6)) o = moved(o); else if (!(d.rev >= 8)) o = widen(o); if (!(d.rev >= 49)) Tu.reseat(o, 'picker', [0, 2, 4, 5, 6]); /* the copper and steel pickers came in between */ if (!(d.rev >= 52)) Mg.ballFirst(o); const parted = Tu.split(o, R); // each tier of a machine is an item of its own now
   const s = S.newWorld(o.seed | 0), num = (v, a = 0, b = 1e9) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a;
   if (!o.deep) { delete s.deep; const k = S.key(...S.DEEP), n = S.MAP.nodes[k]; s.nodes[k] = { k: n, hp: R.NODES[n].hp, t: 0, nat: 1 }; } // an older world keeps its mine where it was
   s.fresh = false; s.machines = {}; s.nextId = 1; for (const k in s.nodes) if (!s.nodes[k].nat) delete s.nodes[k]; s.made = !!o.made; s.planted = num(o.planted) | 0; s.time = num(o.time); s.stage = num(o.stage, 0, d.rev >= 46 ? R.REPAIRS.length : 11) | 0; s.tool = num(o.tool, 0, R.TOOLS.length - 1) | 0; s.sword = d.rev >= 2 ? num(o.sword, 0, R.SWORDS.length - 1) | 0 : num(o.sword) ? 1 : 0; s.kills = num(o.kills); for (const k in R.BOSSES) { if (o.beaten?.[k]) s.beaten[k] = true; s.tries[k] = num(o.tries?.[k], 0, 5) | 0; } for (const k in R.LOCKS) s.locks[k] = k === 'ironore' && s.stage > 0 && !o.locks ? R.LOCKS[k].n : num(o.locks?.[k], 0, R.LOCKS[k].n) | 0; if (!(d.rev >= 7) && o.wear) o.wear = { ...o.wear, ['tool' + s.tool]: o.wear.tool, ['sword' + s.sword]: o.wear.sword };
@@ -99,6 +99,7 @@ export function unpack(text) {
   }
   settleTaps(s); // taps from before they hung on trees
   s.beds = {}; for (const k in o.beds || {}) { const b = o.beds[k] || {}; if (!S.bedGround(s, k % R.W, k / R.W | 0) || Object.values(s.machines).some(m => S.key(m.x, m.y) === +k)) continue; const c = R.CROPS[b.crop] ? b.crop : null; s.beds[+k] = { crop: c, t: c ? num(b.t, 0, R.CROPS[c].secs) : 0, wet: num(b.wet, 0, 600), ...(c && b.rich ? { rich: 1 } : {}) }; delete s.nodes[k]; }
+  if (!(d.rev >= 53)) Mk.adopt(s); // steel farmhands no longer tend beds
   // Worlds used to start with a chest. One nobody opened hands over its lava and ice here, and its bread in loaves(), once: every save from now on says it was opened.
   Mc.restore(s, o, num); s.gifts.start = true; if (!s.made && !o.gifts?.start && !s.inv.lava && !Object.values(s.machines).some(m => m.kind === 'lava' || m.box?.lava)) { s.inv.lava = 1; s.inv.ice = 1; }
   S.generators(s); for (const c of R.CHESTS) if (o.gifts?.[c.id]) s.gifts[c.id] = true;

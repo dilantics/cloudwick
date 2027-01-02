@@ -79,7 +79,7 @@ function chests() { U.show(() => { const s = st(), l = S.boxes(s); if (U.again('
 // ---------- the tree screen
 const known = el => !!st().magic?.awake[el], shown = () => Object.keys(EL).filter(el => !M.hidden(st(), el) && (!EL[el].late || EL[el].last || M.reached(st(), el) || known(el))); // Light and Dark only show once their islands are found, Sun after the ending
 export const news = s => Object.keys(EL).some(el => known(el) && Object.keys(EL[el].tree).some(id => M.canLearn(s, id))); // something can be learned right now
-export function tree(at) { if (at && EL[at]) tab = at; if (!tab) tab = Object.keys(EL).find(el => known(el)) || 'fire'; sel = null; U.show(draw); $('sheet').scrollTop = 0; }
+export function tree(at) { if (at && EL[at]) tab = at; if (!tab) tab = Object.keys(EL).find(el => known(el)) || 'fire'; sel = null; seenPoints = points(st()); U.show(draw); $('sheet').scrollTop = 0; }
 const WIDE = 100, TALL = 92, colOf = n => n.col ?? (n.tier === 0 ? 1 : n.id.replace(/2$/, '') === R.ROOT[n.el] ? 0 : /^(hop|raft|bridge|glide|step)/.test(n.id) ? 2 : 1);
 // The last spell of an element can be cast right from its page.
 function useIt(s, p, k) { const t = M.restOf(s, k); return U.btn('act', t > 0 ? 'Ready in ' + M.restText(t) : 'Use it', () => { if (Cr.ASKS[k]) return ask(k); U.close(); U.send({ t: 'spell', k, dx: face[0], dy: face[1] }); }, t > 0 || !!p.ride); }
@@ -109,8 +109,9 @@ function draw() {
   }
   U.sheet('Magic', G ? `${G.name}: ${M.manaMax(s)} mana` : 'Each element is a wild flame on an island somewhere.', tabs, ...body.filter(Boolean), ...list); $('sheet').scrollTop = keep;
 }
-// The row on the Skills page. It shows up once there is anything to know.
-export function row() { const s = st(); if (!Object.keys(EL).some(el => s.found[EL[el].isle])) return null; const n = Object.keys(EL).filter(known).length, b = U.btn('go' + (news(s) ? ' dot' : ''), '', () => tree()); b.append(U.img('el_' + (Object.keys(EL).find(known) || 'fire'), ''), U.el('span', '', n ? `Magic: ${n} of ${shown().length} elements` + (news(s) ? ', points to spend' : '') : 'Magic')); b.id = 'magicrow'; return b; }
+// The button beside the star. It shows up once there is anything to know. Its dot means points to spend, until the window has been opened.
+let seenPoints = 0; const points = s => Object.keys(EL).reduce((n, el) => n + (known(el) ? M.spare(s, el) : 0), 0);
+export function button(b) { const s = st(), off = !Object.keys(EL).some(el => s.found[EL[el].isle]), n = points(s); if (n < seenPoints) seenPoints = n; if (b.hidden !== off) { b.hidden = off; U.measure(); } b.classList.toggle('dot', n > seenPoints && news(s)); }
 
 // ---------- what to say when something magical happens
 const BORROWED = { kindle: 'sp_smelt', tidemelt: 'sp_stream', stonepress: 'sp_skin', silkspin: 'sp_gust', moonbath: 'sp_bench', lightcatch: 'sp_day', shadowspin: 'sp_cloak', sungild: 'sp_harvest' }; // until each has a sound of its own

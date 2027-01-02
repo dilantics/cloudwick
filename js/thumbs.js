@@ -39,23 +39,29 @@ function second() {
 const tile = f => U.spot(...U.world(f.sx, f.sy)), again = (o, q) => { const k = q + '', t = now(); if (o.last === k && t - o.at < 400) return; o.last = k; o.at = t; U.place(q); }; // a friend's world answers a moment later, so never ask twice at once
 function down(e) {
   if (!U.live() || fingers.has(e.pointerId) || fingers.size > 1 || (fingers.size && e.pointerType === 'mouse')) return; e.preventDefault(); const hi = $('high'), ui = U.ui; hi.focus({ preventScroll: true }); U.wake(); try { hi.setPointerCapture(e.pointerId); } catch {}
-  const f = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, x0: e.clientX, y0: e.clientY, mode: null, at: now() }, l = !U.open() && U.me().line, busy = walking(); fingers.set(f.id, f);
+  if (e.pointerType === 'mouse' && (e.button === 2 || (e.button === 0 && e.ctrlKey)) && U.right(e.clientX, e.clientY)) return;
+  const f = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, x0: e.clientX, y0: e.clientY, mode: null, at: now() }, l = !U.open() && U.me().line, busy = walking(); fingers.set(f.id, f); if (e.pointerType === 'mouse' && e.button === 0 && !U.open()) { f.w = U.world(f.x, f.y); f.pulls = U.pulls(...f.w); }
   if (l && (l.fish || l.bite)) { f.mode = 'reel'; if (!l.fish) U.send({ t: 'reel' }); return; } // the same press that hooks a fish can go on reeling
   if ((e.pointerType === 'mouse' || busy) && AIMED(ui.build) && !U.open()) { const q = tile(f); if (q) { f.mode = 'paint'; return again(f, q); } }
   setTimeout(() => { if (fingers.get(f.id) === f && !f.mode && !U.open() && U.live()) U.held(f); }, 320);
 }
 function move(e) {
   const f = fingers.get(e.pointerId), ui = U.ui; if (!f) return; f.sx = e.clientX; f.sy = e.clientY; const dx = f.sx - f.x, dy = f.sy - f.y, l = Math.hypot(dx, dy);
-  if (f.mode === 'paint') return paint(f);
+  if (f.mode === 'paint') return paint(f); if (f.mode === 'pull' || (!f.mode && l > 9 && f.pulls)) { f.mode = 'pull'; return pull(f); }
   if (!f.mode && l > 9) { if (!walking()) { f.mode = 'stick'; ui.path = ui.chase = null; if (!push && e.pointerType !== 'mouse') { const at = f.x0 / innerWidth; if (at < .4) side = 'right'; else if (at > .6) side = 'left'; } } else if (AIMED(ui.build) && !U.open()) { f.mode = 'paint'; return paint(f); } else f.mode = 'flick'; }
   if (f.mode !== 'stick') return; const q = Math.min(1, l / 40); ui.stick = { x: f.x, y: f.y, dx: l ? dx / l * q : 0, dy: l ? dy / l * q : 0 };
   if (l > 70) { f.x += dx / l * (l - 70); f.y += dy / l * (l - 70); }
 }
 function paint(f) { const b = U.ui.build; if (!b || !AIMED(b) || b.cat === 'machine' || b.cat === 'dolly' || U.open()) return; const q = tile(f); if (q) again(f, q); }
+// Nothing comes up until the mouse is on another tile, so a shaky click stays a click. Every tile on the way counts, however fast it goes.
+function pull(f) {
+  if (U.open() || U.ui.build?.cat !== 'lines') return; const a = f.w, b = U.world(f.sx, f.sy), n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 5) || 1, at = q => q.map(Math.floor); f.took ||= new Set(); if (!f.took.size && at(a) + '' === at(b) + '') return;
+  for (let i = 0; i <= n; i++) { const q = at([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); if (f.took.has(q + '')) continue; f.took.add(q + ''); U.take(...q, f.pulls); } f.w = b;
+}
 function up(e) {
   const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(f.id); const dx = e.clientX - f.x0, dy = e.clientY - f.y0; if (f.mode === 'stick') U.ui.stick = null;
   if (/stick|flick/.test(f.mode) && e.type === 'pointerup' && now() - f.at < 230 && Math.hypot(dx, dy) > 34) U.dash(dx, dy);
-  if (!f.mode && !f.did && e.type === 'pointerup') U.tap(f.x, f.y, walking());
+  if ((!f.mode || (f.mode === 'pull' && !f.took?.size)) && !f.did && e.type === 'pointerup') U.tap(f.x, f.y, walking());
 }
 export function letGo() { fingers.clear(); push = null; if (U) U.ui.stick = null; }
 

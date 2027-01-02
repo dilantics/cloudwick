@@ -11,7 +11,7 @@ await p.tap('#gear'); await W(500); await clean('settings'); const btn = p.locat
 // A double tap on plain text in a window is kept from the browser; a drag still scrolls.
 const t = await mid(p.locator('#sheet h2')); await tap(...t); await W(80); await tap(...t); await W(300); l = await G(() => seen.splice(0)); assert.equal(l.filter(q => q[0] === 'end')[1][1], true);
 await G(() => { document.getElementById('sheet').scrollTop = 0; }); await T('touchStart', 120, 560); for (let y = 540; y > 260; y -= 20) { await T('touchMove', 120, y); await W(16); } await T('touchEnd'); await W(300); assert(await G(() => document.getElementById('sheet').scrollTop) > 80, 'windows scroll'); await p.keyboard.press('Escape'); await W();
-for (const s of ['#bagb', '#questb', '#skills', '#mapb', '#bookb']) { await p.tap(s); await W(400); await clean(s); await p.keyboard.press('Escape'); await W(); }
+for (const s of ['#bagb', '#questb', '#skills', '#magicb', '#mapb', '#bookb']) { await p.tap(s); await W(400); await clean(s); await p.keyboard.press('Escape'); await W(); }
 // Two fast taps on the map tell it where, both times.
 await p.tap('#mapb'); await W(500); const m = await mid(p.locator('#sheet .chart')); await G(() => seen.splice(0)); await tap(...m); await W(80); await tap(...m); await W(300); const s = (await G(() => seen.splice(0))).filter(q => q[0] === 'click' && q[2] === 'CANVAS'); assert.equal(s.length, 2); for (const q of s) assert(Math.hypot(q[3] - m[0], q[4] - m[1]) < 2); await p.keyboard.press('Escape'); await W();
 // Quick taps on a puzzle all count, and every one after the first is kept from the browser. So do quick taps on Undo.

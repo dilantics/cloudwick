@@ -16,10 +16,10 @@ export const J_UPGRADES = { vault: [
   { name: 'Dawnmetal Vault', cost: { dawnmetal: 32, coil: 12, embercore: 12 }, needs: 'epit', lock: 'crucible', plans: 'snuffer' },
   { name: 'Voltsteel Vault', cost: { voltsteel: 32, brightcoil: 6, zapwool: 16 }, needs: 'sden', plans: 'snuffer' }] };
 export const J_CRAFT = {
-  vault: { in: { skysteel: 32, coil: 8, mirror: 4, pane: 12 }, n: 1, needs: 'garden', plans: 'snuffer' },
-  cell1: { in: { skysteel: 8, coil: 2, pane: 4 }, n: 1, needs: 'garden', plans: 'snuffer' },
-  cell2: { in: { dawnmetal: 8, coil: 3, embercore: 4 }, n: 1, needs: 'epit', lock: 'crucible', plans: 'snuffer' },
-  cell3: { in: { voltsteel: 8, brightcoil: 1, zapwool: 4 }, n: 1, needs: 'sden', plans: 'snuffer' },
+  vault: { in: { skysteel: 512, coil: 128, mirror: 64, pane: 192 }, n: 1, needs: 'garden', plans: 'snuffer' },
+  cell1: { in: { skysteel: 64, coil: 16, pane: 32 }, n: 1, needs: 'garden', plans: 'snuffer' },
+  cell2: { in: { dawnmetal: 64, coil: 24, embercore: 32 }, n: 1, needs: 'epit', lock: 'crucible', plans: 'snuffer' },
+  cell3: { in: { voltsteel: 64, brightcoil: 8, zapwool: 32 }, n: 1, needs: 'sden', plans: 'snuffer' },
   vterm: { in: { skysteel: 16, rime: 12, coil: 6, gear: 16, bracket: 16 }, n: 1, needs: 'fpit', plans: 'snuffer' },
   vpocket: { in: { voltsteel: 16, brightcoil: 4, zapwool: 8 }, n: 1, needs: 'sden', plans: 'snuffer' },
 };

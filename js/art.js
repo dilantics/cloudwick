@@ -390,6 +390,7 @@ export function sprites() { const FIRE = FIRE0;
   I.hoe = P(16, 16).l(3, 13, 10, 4, WOOD[2], 2).r(6, 2, 8, 2, ROCK[3]).r(6, 3, 3, 4, ROCK[2]).o().c();
   I.rod = P(16, 16).l(2, 13, 12, 2, WOOD[2], 2).l(13, 3, 13, 11, '#e6edf0').b(13.5, 12.5, 2, 2, ['#d9482f', '#ff8d63']).r(3, 10, 3, 2, BRASS[2]).o().c();
   I.heart = P(16, 16).b(8, 10, 4.5, 4.8, [FIRE[0], FIRE[1], FIRE[1]]).r(7, 2, 2, 5, FIRE[1]).r(5, 5, 6, 4, FIRE[1]).b(8, 11, 2.6, 3, [FIRE[2], FIRE[3]]).o('#7a2f33').c();
+  I.magichat = P(16, 16).r(9, 1, 3, 2, '#8d62d8').r(7, 3, 4, 3, '#8d62d8').r(6, 5, 5, 3, '#8d62d8').r(5, 7, 7, 3, '#8d62d8').r(9, 3, 2, 7, '#6a43b0').r(10, 7, 2, 3, '#6a43b0').r(8, 2, 1, 3, '#c9a8ff').r(7, 4, 1, 3, '#c9a8ff').r(4, 10, 9, 2, '#ffcf6b').r(10, 10, 3, 2, '#e8a23f').r(1, 12, 14, 2, '#8d62d8').r(8, 13, 7, 1, '#6a43b0').r(2, 12, 5, 1, '#c9a8ff').o().c();
   I.star = P(16, 16).r(7, 1, 2, 4, '#ffcf6b').r(1, 6, 14, 2, '#ffcf6b').r(5, 4, 6, 5, '#ffcf6b').r(3, 8, 10, 2, '#e8a23f').r(4, 10, 8, 2, '#e8a23f').r(3, 12, 3, 2, '#e8a23f').r(10, 12, 3, 2, '#e8a23f').r(6, 5, 2, 2, '#fff2c2').o().c();
   I.mining = S.pick[2]; I.farming = I.wheat; I.fishing = I.rod; I.combat = S.sword[2];
   I.echo = (() => { const c = canvas(22, 20), g = c.getContext('2d'); g.drawImage(S.hero('front', 0, 'open', 0), -3, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .62; g.fillStyle = '#bfe6ff'; g.fillRect(0, 0, 22, 20); return c; })();

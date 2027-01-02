@@ -8,7 +8,7 @@ let sel = null, last = null;
 export function panel(h) {
   const { s, m, id, me, send, el, btn, img, sheet, again, redo, carried, better, away, cost } = h, V = S.statOf(m); if (last !== id) { sel = null; last = id; }
   const Pw = S.powerOf(s, m), held = S.stored(m), sig = (...l) => again([m.kind, m.v, Pw.volts, Pw.sum, m.got, m.off, held, ...l].join() + carried());
-  const power = () => !Pw.can ? null : el('p', '', el('b', '', amount(s, m, Pw)[0]), amount(s, m, Pw)[1]);
+  const power = bare => !Pw.can ? null : el('p', '', el('b', '', amount(s, m, Pw)[0]), bare && Pw.volts ? '' : amount(s, m, Pw)[1]);
   const every = (secs = V.secs) => { const t = secs / R.HASTE[Pw.can]; return t < 10 ? t.toFixed(1).replace('.0', '') : Math.round(t); }, holds = V.cap ? `It holds ${held} of ${V.cap}.` : '', item = (i, big, text) => el('div', 'item', img(i, ''), el('p', '', el('b', '', big + ' '), text)), row = (...l) => el('div', 'row', ...l);
   const take = () => held ? btn('act', 'Take everything', () => { send({ t: 'empty', id }); redo(); }) : null;
   if (m.kind === 'lurelamp' || m.kind === 'sparkcoil') return Lu.panel(h, { item, row, every, holds, held, sig, V, Pw });
@@ -28,10 +28,12 @@ export function panel(h) {
     return sheet(S.nameOf(m), V.does, item(inside[0] || R.NODES[F[0][0]].drop, held >= V.cap ? 'It is full.' : `${V.dig} every ${every()} seconds.`, `${holds}${list}`), power(),
       el('div', '', el('h3', '', 'What it digs up'), el('div', 'finds', ...F.map(([k, q]) => { const c = el('span', '', img(R.NODES[k].drop, ''), `${Math.max(1, Math.round(q * 100))}%`); c.dataset.tip = R.NODES[k].drop; return c; })), M.oreSaid(why, o) ? el('small', '', M.oreSaid(why, o)) : null), better(), row(away));
   }
+  if (m.kind === 'hammer' && V.dig) { if (sig()) return; return sheet(S.nameOf(m), V.does, item('stone', held >= V.cap ? 'It is full.' : `${M.chips(V)} stone every ${every()} seconds.`, holds), power(), better(), row(...[take(), away].filter(Boolean))); }
   if (m.kind === 'hammer' || m.kind === 'drill') {
     const Q = M.reach(s, m), one = m.kind === 'hammer'; if (sig(JSON.stringify([Q, m.store]))) return; const seen = one ? `${Q.n} generator block${Q.n === 1 ? '' : 's'} beside it.` : `${Q.n} vein${Q.n === 1 ? '' : 's'} within reach, ${Q.up || 'none'} grown now.`;
     return sheet(S.nameOf(m), V.does, item(inside[0] || Q.kinds[0] || (one ? 'stone' : 'ore'), !Q.n ? 'Nothing here it can work on.' : held >= V.cap ? 'It is full.' : one ? `One strike every ${every()} seconds.` : !Q.up ? 'Waiting for ore to grow back.' : `One vein every ${every()} seconds.`, Q.n ? `${seen} ${holds}${list}` : one ? 'Put it beside a stone generator.' : 'It needs a vein in reach that you can mine.'), power(), better(), row(away));
   }
+  if (m.kind === 'forester' && V.dig) { if (sig()) return; return sheet(S.nameOf(m), V.does, item('wood', held >= V.cap ? 'It is full.' : `${M.logs(V)} wood every ${every()} seconds.`, holds), power(), better(), row(...[take(), away].filter(Boolean))); }
   if (m.kind === 'forester') {
     const Q = M.reach(s, m), mine = S.have(s, 'sapling', me), more = Math.min(POUCH - (m.seeds | 0), mine); if (sig(JSON.stringify([Q, m.store]), m.seeds)) return;
     return sheet(S.nameOf(m), V.does, item(inside[0] || 'wood', held >= V.cap ? 'It is full.' : `${['', 'One tree', 'Two trees', 'Three trees', 'Four trees', 'Five trees', 'Six trees'][V.trees]} every ${every()} seconds.`, `${Q.n} tree${Q.n === 1 ? '' : 's'} within reach, ${Q.up || 'none'} grown now. ${holds}${list}`), power(),
@@ -40,6 +42,13 @@ export function panel(h) {
   if (m.kind === 'recycler') return recycler(h, V, Pw, power, every, item, row, take);
   // the garden
   const n = M.tends(s, m), sows = m.sows && R.CROPS[m.sows], seed = sows?.seed, crops = Object.keys(R.CROPS).filter(k => M.canSow(m, k) && (S.have(s, R.CROPS[k].seed, me) > 0 || m.sows === k)), pair = M.pairOf(s, m), why = pair && M.whyNotJoin(s, m); if (sig(n, m.sows, m.seeds, pair?.id, why)) return;
+  if (M.grows(m)) {
+    const on = m.seeds > 0 && sows, wet = M.damp(s, m), y = on ? M.yield1(m.sows) : {}, per = q => { const t = q * M.reaps(s, m) * 60; return t < 10 ? t.toFixed(1).replace('.0', '') : Math.round(t); }; if (again(['grow', m.sows, m.seeds, wet, m.v, held, Pw.volts, Pw.sum, m.got, m.off, pair?.id, why, JSON.stringify(crops)].join() + carried())) return;
+    const join = pair ? el('div', 'part', img('gardener', ''), el('div', '', el('b', '', 'Combine into a gardener'), el('small', '', why ? why + '.' : 'Waters itself and grows more.'), cost(JOIN)), btn('act', 'Combine', () => { send({ t: 'join', id }); h.close(); }, !!why || !S.canPay(s, JOIN, me))) : null;
+    return sheet(S.nameOf(m), V.does, item(on ? Object.keys(y)[0] : 'seed', !on ? 'Put in a seed.' : held >= V.cap ? 'It is full.' : wet > 1 ? 'Watered by a sprinkler.' : wet === 1 ? 'Water is close.' : 'Dry ground.', holds), power(true),
+      on ? el('div', '', el('h3', '', 'What it grows a minute'), el('div', 'finds', ...Object.keys(y).map(i => { const c = el('span', '', img(i, ''), String(per(y[i]))); c.dataset.tip = i; return c; }))) : null,
+      el('div', '', el('h3', '', 'Seed'), crops.length ? el('div', 'picks', ...crops.map(k => { const b = btn('pick', '', () => { send({ t: 'pouch', id, crop: k, n: 1 }); redo(); }); b.append(img(R.CROPS[k].seed), el('span', '', R.CROPS[k].name || R.ITEMS[k].name)); b.ariaPressed = on && m.sows === k; return b; })) : el('p', 'more', 'You have no seeds with you.')), join, better(), row(...[take(), away].filter(Boolean)));
+  }
   const say = `${n} garden bed${n === 1 ? '' : 's'} within reach.`, more = seed ? Math.min(POUCH - (m.seeds | 0), S.have(s, seed, me)) : 0;
   const pouch = m.kind === 'sprinkler' ? null : el('div', '', el('h3', '', 'Seed pouch'), el('small', '', 'For empty beds.'), crops.length ? el('div', 'picks', ...crops.map(k => { const b = btn('pick', '', () => { send({ t: 'pouch', id, crop: k, n: 0 }); redo(); }); b.append(img(R.CROPS[k].seed), el('span', '', R.CROPS[k].name || R.ITEMS[k].name)); b.ariaPressed = m.sows === k; return b; })) : el('p', 'more', 'You have no seeds with you.'), seed ? row(btn('act', more > 1 ? `Add ${more} seeds` : 'Add a seed', () => { send({ t: 'pouch', id, crop: m.sows, n: more }); redo(); }, more < 1), el('small', '', `${m.seeds | 0} of ${POUCH} in the pouch`)) : null);
   const join = pair ? el('div', 'part', img('gardener', ''), el('div', '', el('b', '', 'Combine into a gardener'), el('small', '', why ? why + '.' : `Joins this ${m.kind === 'farmhand' ? 'sprinkler' : 'farmhand'} into one machine.`), cost(JOIN)), btn('act', 'Combine', () => { send({ t: 'join', id }); h.close(); }, !!why || !S.canPay(s, JOIN, me))) : null;

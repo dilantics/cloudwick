@@ -70,6 +70,11 @@ export function oldSides(s) { for (const k of Object.keys(T(s)).map(Number)) for
 export function whyNotPipe(s, x, y) { const I = R.ISLANDS[S.isleAt(x, y)]; return I?.floor || I?.boss ? 'Not here' : !S.tileAt(s, x, y) ? 'Pipes need land under them' : T(s)[S.key(x, y)] ? 'There is a pipe here already' : s.inv.pipe > 0 ? null : 'Not enough pipes'; }
 export function layPipe(s, x, y, ev) { const k = S.key(x, y); s.inv.pipe--; if (!things(s).has(k)) for (let i = 0; i < 4; i++) { const o = T(s)[step(k, i)]; if (way(sideOf(o, across(i)))) put(o, across(i), 'auto'); } T(s)[k] = {}; ev.push({ e: 'pipe', x, y, on: true }); }
 export function liftPipe(s, k, back, ev) { if (!T(s)[k]) return; delete s.tubes[k]; for (let i = 0; i < 4; i++) { const o = s.tubes[step(k, i)]; if (sideOf(o, across(i)) === 'off') { delete o.sides[across(i)]; if (!Object.keys(o.sides).length) delete o.sides; } } const x = k % R.W, y = k / R.W | 0; if (R.TILES[S.tileAt(s, x, y)]?.grows && !s.nodes[k] && !s.floors[k] && !s.beds[k] && !Object.values(s.machines).some(m => m.x === x && m.y === y)) s.nodes[k] = { k: null, hp: 0, t: R.SPROUT }; back('pipe'); ev.push({ e: 'pipe', x, y, on: false }); }
+// Every pipe that comes up with the one on this tile: its line, and single pieces under a machine beside it that would be left with nothing to do.
+export function wholeLine(s, k) {
+  const all = lines(s), L = all.find(L => L.pipes.includes(k)); if (!L) return []; const out = new Set(L.pipes), one = new Set(all.filter(o => o.pipes.length === 1).map(o => o.pipes[0]));
+  for (const q of L.pipes) for (let i = 0; i < 4; i++) { const o = step(q, i); if (one.has(o) && sideOf(T(s)[q], i) !== 'off' && sideOf(T(s)[o], across(i)) !== 'off') out.add(o); } return [...out];
+}
 export const cleanTube = p => { const o = {}; for (let i = 0; i < 5; i++) if (MODES.indexOf(p?.sides?.[i]) > 0) o[i] = p.sides[i]; const only = Pp.clean(p?.only); return { ...(Object.keys(o).length ? { sides: o } : {}), ...(only ? { only } : {}) }; };
 // Laying while walking: p.lay is 'pipe' while it is on.
 export function unroll(s, p, pid, ev) { if (p.lay !== 'pipe' || p.ride) return; if (!(s.inv.pipe > 0)) { ev.push({ e: 'no', pid, why: 'Out of pipes' }); p.lay = null; return; } const x = Math.floor(p.x), y = Math.floor(p.y); if (!whyNotPipe(s, x, y)) layPipe(s, x, y, ev); }

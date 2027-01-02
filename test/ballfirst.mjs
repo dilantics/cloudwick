@@ -1,0 +1,13 @@
+// node test/ballfirst.mjs: Fireball comes with the fire flame, and older worlds keep their spells and points.
+import assert from 'node:assert/strict'; import * as S from '../js/sim.js'; import * as R from '../js/rules.js'; import * as M from '../js/magic.js'; import { pack, unpack } from '../js/save.js';
+const T = R.ELEMENTS.fire.tree; assert.equal(R.ROOT.fire, 'ball'); assert.equal(R.GIFT.fire, 'smelt'); assert.equal(T.trail.pts, 1); assert.equal(T.trail.after, 'ball'); assert.equal(Object.values(T).reduce((n, q) => n + q.pts, 0), 24);
+const now = JSON.parse(pack(S.newWorld(5))).rev;
+// An older world: what it had learned, its points used and given, and its wheel. left = the points it had to spend then.
+const old = (own, xp, free, hand, rev = 51) => { const s = S.newWorld(5), p = S.join(s, 'a'); M.magicOf(s).glass = 3; const d = JSON.parse(pack(s)); d.rev = rev; d.s.magic = { ...d.s.magic, awake: { fire: 1 }, own: Object.fromEntries(own.map(k => [k, 1])), xp: { fire: xp }, free: free ? { fire: free } : {} }; d.s.players.a.hand = hand; d.s.players.a.spell = hand.find(Boolean); return unpack(JSON.stringify(d)).s; };
+const WAS = { ...Object.fromEntries(Object.keys(T).map(k => [k, T[k].pts])), trail: 0, ball: 1 }, need = n => Array.from({ length: n }, (_, i) => R.MAGIC.need(i + 1)).reduce((a, b) => a + b, 0), left = (own, lv, free) => Math.max(0, lv + free - own.reduce((n, k) => n + WAS[k], 0));
+for (const own of [['trail', 'smelt'], ['trail', 'smelt', 'trail2'], ['trail', 'smelt', 'hop', 'hop2'], ['trail', 'smelt', 'ball'], ['trail', 'smelt', 'ball', 'ball2', 'ring', 'trail2']]) for (const lv of [0, 1, 4, 8]) for (const free of [0, 1, 6]) {
+  const s = old(own, need(lv), free, ['trail', 'smelt']), what = own + ' at ' + lv + ' with ' + free; for (const k of own) assert(s.magic.own[k], k + ' stays: ' + what); assert(s.magic.own.ball, what); assert.equal(M.spare(s, 'fire'), left(own, lv, free), 'the same points left: ' + what); assert.equal(s.players.a.spell, 'trail', 'the chosen spell stays');
+  assert.deepEqual(M.handOf(s, s.players.a), own.includes('ball') ? ['trail', 'smelt'] : ['trail', 'smelt', 'ball']); const again = unpack(pack(s)).s; assert.deepEqual(again.magic, s.magic, 'once only'); assert.deepEqual(again.players.a.hand, s.players.a.hand); }
+{ const s = old(['trail', 'smelt'], 0, 0, ['trail', null, 'smelt']); assert.deepEqual(s.players.a.hand, ['trail', 'ball', 'smelt'], 'in the first empty place'); }
+{ const s = S.newWorld(5); const d = JSON.parse(pack(s)); d.rev = 51; assert(!unpack(JSON.stringify(d)).s.magic?.own?.ball, 'no Fire, no Fireball'); }
+assert(now > 51); console.log('fireball comes first');

@@ -83,7 +83,7 @@ function press(e) {
 }
 function renew() {
   const old = ac, t = old.currentTime, was = cur, at = cur && position(); if (!engine()) { ac = old; return; }
-  for (const k in last) delete last[k]; restUntil -= t; retryAt -= t; fetchAt -= t; cur = null;
+  for (const k in last) delete last[k]; restUntil -= t; retryAt -= t; fetchAt -= t; doneAt -= t; cur = null;
   if (was) { begin(was.song, was.src.buffer, at, .3); cur.until = was.until - t; } try { old.close()?.catch?.(() => {}); } catch {}
 }
 for (const n of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) globalThis.addEventListener?.(n, press, { capture: true, passive: true });
@@ -117,6 +117,8 @@ export function done(away) {
   const level = Math.min(1, 1 - (away - 2) / 8), t = ac?.currentTime ?? 0; if (!(level > 0) || t - doneAt < 1.5) return;
   busy = Math.max(0, busy - (t - doneAt) / 6) + 1; doneAt = t; play('smelt', level * Math.max(.33, .7 ** (busy - 1)));
 }
+/** Something reached the bag. From a machine that was just heard finishing, the hiss has already said it. */
+export function gained(from) { if (!from || !(ac?.currentTime - doneAt < 2)) play('gain'); }
 const BIG = { repair: 2.4, level: 1.2, found: 1.5 };
 
 /** Jump to a song by number. Without a call, each plays through, rests a moment, and hands over to the next. */
